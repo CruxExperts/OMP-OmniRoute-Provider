@@ -13,7 +13,7 @@ Connect the AI setup you already have to the coding assistant you want to use.
 
 **[Get started](#get-started)** · **[See the real screens](docs/visual-walkthrough.md)** · **[Get help](#need-a-hand)**
 
-[![Plugin release 1.0.5](assets/brand/marketing/badge-release.svg)](https://github.com/CruxExperts/OMP-OmniRoute-Provider/releases/tag/v1.0.5)
+[GitHub Releases](https://github.com/CruxExperts/OMP-OmniRoute-Provider/releases)
 [![Source code MIT licensed](assets/brand/marketing/badge-license.svg)](LICENSE)
 [![Plugin for Oh My Pi](assets/brand/marketing/badge-omp.svg)](https://github.com/can1357/oh-my-pi)
 
@@ -63,17 +63,19 @@ Connect, choose a model, and get to work. Additional model information, pricing 
 
 Have **OMP installed**, **a working OmniRoute gateway**, and **the gateway's address and runtime API key** ready. The runtime key is the access key OMP will use for model requests. It is not automatically an administration credential.
 
-New to either tool? Start with [Oh My Pi](https://github.com/can1357/oh-my-pi) and [OmniRoute](https://github.com/cheaper-inference/OmniRoute), then return here to connect them. The tagged install below targets OMP `>=18.12.2 <19`; see the [compatibility notes](#compatibility-and-release-notes) for the source checkout's range.
+New to either tool? Start with [Oh My Pi](https://github.com/can1357/oh-my-pi) and [OmniRoute](https://github.com/cheaper-inference/OmniRoute), then return here to connect them.
 
 ### 1. Install the plugin
 
-Run this in your normal terminal, **outside an OMP conversation**:
+For OMP `>=18.12.2 <19`, run this in your normal terminal, **outside an OMP conversation**, to install the latest published release:
 
 ```sh
-omp plugin install https://github.com/CruxExperts/OMP-OmniRoute-Provider#v1.0.5
+omp plugin install https://github.com/CruxExperts/OMP-OmniRoute-Provider#v1.0.4
 ```
 
 Close and restart OMP after installation. This command installs the tagged GitHub source; there is no npm-registry installation step for this release.
+
+On OMP 19.x, there is no published compatible release. For development, [link this 1.0.5 candidate checkout](docs/installation.md#link-a-local-checkout-development-only) and restart OMP.
 
 ### 2. Connect your gateway
 
@@ -246,12 +248,20 @@ The relevant question is whether your gateway exposes the model through a suppor
 
 | Item | Reference for this README |
 | --- | --- |
-| Tagged plugin installation | `v1.0.5` |
+| Latest published plugin | `v1.0.4` for OMP `>=18.12.2 <19` |
+| Source checkout | `1.0.5` candidate (unreleased) |
 | Declared OMP range (source checkout) | `>=18.12.2` |
 | Distribution | GitHub release assets and tagged GitHub source |
 | Optional administration | Availability is defined by the current operation inventory |
 
-A declared version range is not the same as a completed test matrix. The [generated compatibility reference](docs/reference/generated.md#version-and-compatibility) lists the requested host matrix, including OMP **19.2.1**. Future versions are not automatically tested; host checks do not constitute final-release or eight-platform qualification. The supplied startup screenshot displays OMP **18.12.6**; the gateway screenshot displays **3.8.51** and a customized label, illustrating that user's setup rather than the latest OmniRoute release.
+A declared version range is not the same as a completed test matrix. The
+[generated compatibility reference](docs/reference/generated.md#version-and-compatibility)
+lists the requested Linux x64 glibc host versions, including all seven OMP
+releases from **19.0.0** through **19.3.0**. Future versions are not automatically
+tested. These checks do not qualify other platforms or a public release. The
+supplied startup screenshot displays OMP **18.12.6**; the gateway screenshot
+displays **3.8.51** and a customized label, illustrating that user's setup
+rather than the latest OmniRoute release.
 
 [Compatibility reference](docs/reference/generated.md#version-and-compatibility) · [Changelog](CHANGELOG.md) · [Upgrade or remove the plugin](docs/upgrading.md)
 

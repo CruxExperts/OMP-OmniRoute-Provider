@@ -326,6 +326,10 @@ lifecycle and signed-retained native Windows proof for both architectures. The
 owned process fixture does not confine arbitrary production executables; without
 all current evidence the operation remains unavailable.
 
+This fork retains the previous ACP receipt as history, not active authority.
+`GET /api/acp/agents` has no executable adapter until both Windows targets have
+current signed proof. Other operations still require their own fresh evidence.
+
 
 For `GET /api/health`, `GET /api/health/degradation`, the three agent-skills reads,
 the five model-combo-mapping operations, the six qualified combo operations, the

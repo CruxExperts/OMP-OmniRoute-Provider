@@ -142,6 +142,40 @@ source, artifacts, notes, checksums, and release receipt described in the
 [release guide](release.md), then obtain approval for that payload. A tag push alone
 does not publish. Reconcile any partial npm or GitHub publication before retrying.
 
+## OMP 19.3.0 compatibility review
+
+The Linux x64 glibc OMP 19.3.0 release asset and checksum file matched the
+GitHub release API digests and the checksum entry. The release tag points at
+commit `828ffec8b1250c7da95df78d6ce27857ae9a8df7`. The disposable native smoke
+passed against 19.3.0 in a disposable WSL2 Ubuntu glibc environment using the
+verified release asset and an intermediate package archive, SHA-256
+`6a5614bea89b3bf1f7013ec5187ba26f275500a48b4fd2a1fef96e7943e846b7`,
+packed from this working tree's staged snapshot. It exercised guided setup,
+masked input, live discovery, streaming inference, the model-combo-mappings
+administration fixture, and plugin install, disable, enable, and uninstall
+lifecycle operations. The two injected uncertain administration outcomes
+remain unverified. This review does not qualify the final archive, the
+earliest declared host on this platform, or other platforms.
+
+The guarded inference follow-up keeps the outer host's concurrency permit and
+reports billable discarded attempts to hosts that support that callback. The
+Linux x64 glibc host matrix installs the exact same exported archive in every
+job. Its first-time wizard test uses a fresh profile and a prefilled loopback
+URL, then verifies the persisted key through inference after restart. The
+separate `/login` lifecycle and the eight-target qualification gate remain.
+
+OMP 19.3.0 breaking changes were reviewed against this client's imported SDK
+surface: the removed `/fast` argument forms, the `providers.fetch: local`
+replacement, the RPC `logout` `disconnect` removal, and the removed other-agent
+configuration discovery do not touch the provider registration, inference,
+prompt, credentials, or administration paths. The pi-tui 19.3.0 breaking
+changes (`MarkdownLook.linkUrls`, spinner interval options) target renderer
+hosts, not the host-provided `ui.input`/`ui.editor` context helpers this
+client calls. No source change was required for 19.3.0. The 18.12.5 source
+and development SDK pins remain unchanged. The open-ended host range permits
+future versions but does not constitute evidence that they work; new releases
+still require review.
+
 ## OMP 19.2.1 compatibility review
 
 The Linux x64 glibc OMP 19.2.1 release asset and checksum file matched the
@@ -171,6 +205,14 @@ archive, SHA-256
 `d9e4181b7a506715c772fce0e754676f776d87725a6030f129c583d4073ab385`.
 This verifies the earlier 19.x hosts on that platform only; it does not
 qualify the final archive or other platforms and operations.
+
+OMP 19.0.1, 19.1.1, and 19.2.0 each passed the Linux x64 glibc disposable
+smoke on a single intermediate package archive, SHA-256
+`c72105621d6d43abc504b41671540c548b931379fa7c1522c3b08124d2c5ce56`.
+Each tag commit, release binary digest, and checksum file digest was checked
+against GitHub's metadata and the downloaded checksum entry. This closes those
+three historical host gaps for the intermediate archive; it is not a final
+archive or release qualification receipt.
 
 ## OMP 18.21.0 compatibility review
 

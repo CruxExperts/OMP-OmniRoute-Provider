@@ -6,6 +6,20 @@ All notable changes to OMP OmniRoute Provider are recorded here.
 
 - Support OMP 19.x with no upper host-version bound, while retaining the
   18.12.5 SDK pin. Release qualification still requires fresh evidence.
+- Add OMP 19.3.0 to the requested host test matrix with immutable Linux x64
+  release-asset provenance and a fresh disposable host compatibility review.
+  The 18.12.5 SDK and source pins are unchanged.
+- Keep the host's provider concurrency permit across guarded inference retries
+  and native transport cleanup without acquiring a second slot. Report usage
+  from discarded retry attempts to host versions that support it.
+- Add 19.0.1, 19.1.1, and 19.2.0 to the requested Linux x64 host matrix.
+  Host smoke installs the same exported package in every job and now drives
+  first-time wizard activation and key-prompt cancellation alongside `/login`.
+- Document `v1.0.4` as the published 18.x-compatible release and link the
+  unreleased 1.0.5 checkout for OMP 19.x development.
+- Refresh fork eligibility from independent observations. Keep ACP agents
+  unavailable without current signed Windows proof; retain the previous proof
+  as history and leave requalification and release gates unchanged.
 
 ## 1.0.5 — 2026-11-10
 

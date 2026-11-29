@@ -4,14 +4,19 @@ Use an exact released GitHub tag when upgrading. Check the release notes and the
 [generated compatibility reference](reference/generated.md) first. Preserve your
 OMP profile using your normal private backup procedure before a migration.
 
+For OMP `>=18.12.2 <19`, the latest published release is `v1.0.4`:
+
 ```text
-omp plugin install https://github.com/CruxExperts/OMP-OmniRoute-Provider#v1.0.5
+omp plugin install https://github.com/CruxExperts/OMP-OmniRoute-Provider#v1.0.4
 ```
 
 Restart OMP, run `/omniroute`, and refresh discovery. The GitHub release does not imply npm publication. The package identity and
 `omniroute` provider identity remain stable. A client update does not update your
 OmniRoute server. Existing environment variable names and native runtime
 credential storage remain the configuration owners.
+
+There is no published compatible release for OMP 19.x. To evaluate the unreleased
+`1.0.5` candidate, [link this checkout](installation.md#link-a-local-checkout-development-only) instead.
 
 An interrupted pending connection remains inactive after restart. Use
 `/omniroute recover` in an interactive OMP terminal to confirm and revalidate

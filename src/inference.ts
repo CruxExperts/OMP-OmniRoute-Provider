@@ -1,8 +1,12 @@
-import { createAssistantMessageEventStream, streamSimple, type Api, type AssistantMessageEventStream, type AssistantMessageEvent, type Context, type Model, type SimpleStreamOptions } from "@oh-my-pi/pi-ai";
+import { createAssistantMessageEventStream, streamSimple, type Api, type AssistantMessage, type AssistantMessageEventStream, type AssistantMessageEvent, type Context, type Model, type SimpleStreamOptions } from "@oh-my-pi/pi-ai";
 import { buildModel } from "@oh-my-pi/pi-catalog/build";
 import type { EndpointApi } from "./catalog.ts";
 
 type FetchImpl = NonNullable<SimpleStreamOptions["fetch"]>;
+type DiscardAccountingOptions = SimpleStreamOptions & {
+  onDiscardedAttempt?: (message: AssistantMessage, reason: "provider-error") => void;
+};
+const noProviderLimits = Object.freeze({});
 
 export const OMNIROUTE_GUARDED_API = "omniroute-native-guard" as Api;
 
@@ -76,7 +80,7 @@ function hasUrlUserInfo(value: string): boolean {
   return authority.includes("@");
 }
 
-function composeAbortSignals(...signals: Array<AbortSignal | undefined>): { signal: AbortSignal; cleanup(): void } {
+function composeAbortSignals(...signals: Array<AbortSignal | undefined>): { signal: AbortSignal; abort(reason: unknown): void; cleanup(): void } {
   const controller = new AbortController();
   const active = signals.filter((signal): signal is AbortSignal => signal !== undefined);
   let cleaned = false;
@@ -99,7 +103,7 @@ function composeAbortSignals(...signals: Array<AbortSignal | undefined>): { sign
   }
 
 
-  return { signal: controller.signal, cleanup };
+  return { signal: controller.signal, abort: reason => controller.abort(reason), cleanup };
 }
 
 interface NativeModelCacheEntry {
@@ -201,6 +205,9 @@ export function createBoundInferenceStream(options: BoundInferenceOptions) {
 
     const nativeApi = options.currentModelApi(model.id);
     if (!nativeApi) throw inferenceError("model is not in the validated live catalog", "inference-model-invalid");
+    // The host sets this on a custom dispatch only after acquiring its provider slot.
+    const admitted = streamOptions?.waitForTerminalDrain === true;
+    const onDiscardedAttempt = (streamOptions as DiscardAccountingOptions | undefined)?.onDiscardedAttempt;
     const isCurrent = () => {
       const current = options.currentBinding();
       return !options.stopped() && !generationSignal.aborted && options.currentSignal() === generationSignal && current !== undefined && current.endpoint === binding.endpoint && current.generation === binding.generation && current.credential === binding.credential && options.currentModelApi(model.id) === nativeApi;
@@ -215,11 +222,20 @@ export function createBoundInferenceStream(options: BoundInferenceOptions) {
           const attemptSignal = composeAbortSignals(composed.signal);
           let status: number | undefined;
           let transportMessage: string | undefined;
+          let transportDrained: Promise<void> | undefined;
           const baseFetch = streamOptions?.fetch ?? globalThis.fetch;
           const observedFetch: FetchImpl = async (input, init) => {
             try {
               const response = await baseFetch(input, init);
               if (!response.ok) status = response.status;
+              // With no nested permit, the native transport can publish its terminal
+              // event before its bounded SSE tail drain finishes. Keep the outer
+              // permit until the body is closed, cancelled, or fails.
+              if (admitted && response.ok && response.body) {
+                const { readable, writable } = new TransformStream<Uint8Array>();
+                transportDrained = response.body.pipeTo(writable, { signal: attemptSignal.signal }).catch(() => {});
+                return new Response(readable, response);
+              }
               return response;
             } catch (error) {
               const details: string[] = [];
@@ -238,14 +254,18 @@ export function createBoundInferenceStream(options: BoundInferenceOptions) {
           try {
             const inner = streamSimple(nativeModel, context, {
               ...streamOptions, signal: attemptSignal.signal, apiKey: binding.credential,
+              ...(admitted ? { maxInFlightRequests: noProviderLimits } : {}),
               fetch: createSingleDispatchFetch(binding.endpoint, nativeApi, observedFetch, isCurrent, binding.credential),
               statefulResponses: false, preferWebsockets: false, maxHttpAttempts: 1, acceptEmptyResponse: true,
             });
             for await (const event of inner) {
               if (event.type === "done" || event.type === "error") { terminal = event; break; }
             }
+            await transportDrained;
             if (!terminal) throw inferenceError("inference stream ended without a result", "inference-stream-ended");
           } catch (error) {
+            attemptSignal.abort(error);
+            await transportDrained;
             attemptSignal.cleanup();
             const message = error instanceof Error ? error.message : "";
             if (!composed.signal.aborted && isCurrent() && retryableFailure(status, transportMessage || message)) {
@@ -290,7 +310,13 @@ export function createBoundInferenceStream(options: BoundInferenceOptions) {
           const recoverable = !composed.signal.aborted && isCurrent() && retryableFailure(status ?? terminal.error.errorStatus, transportMessage || terminal.error.errorMessage);
           if (recoverable && attempt < settings.maxAttempts) {
             try { await reconnectWait(settings.delayMs, composed.signal); } catch { /* handled below */ }
-            if (!composed.signal.aborted && isCurrent()) continue;
+            if (!composed.signal.aborted && isCurrent()) {
+              const discarded = terminal.error;
+              if (onDiscardedAttempt && (discarded.usage.totalTokens > 0 || (discarded.usage as AssistantMessage["usage"] & { aiu?: unknown }).aiu !== undefined)) {
+                try { onDiscardedAttempt(discarded, "provider-error"); } catch { /* accounting must not fail inference */ }
+              }
+              continue;
+            }
           }
           const error = { ...terminal.error, content: [] };
           if (composed.signal.aborted) { error.stopReason = "aborted"; error.errorMessage = "OmniRoute inference cancelled"; delete error.errorId; delete error.errorStatus; }
