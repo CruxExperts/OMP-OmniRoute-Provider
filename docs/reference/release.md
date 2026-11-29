@@ -537,6 +537,10 @@ Choose the publication destination when dispatching qualification; it is recorde
 in the prepared manifest and must match the later release workflow destination.
 Changing the destination requires a new qualified archive and approval receipt.
 
+This fork does not qualify `GET /api/acp/agents`. The historical proof is retained,
+but the operation is not invokable. Refreshing the remaining operations therefore
+does not require a new ACP signing run. It does not change the publication gate.
+
 For the separate Windows ACP owned-process investigation, run
 `bun run scripts/release-gate.ts verify-native-acp <run-id> <signed-revision> <private-output-directory>`
 from a clean checkout at the exact signed source revision with `GH_TOKEN` set.

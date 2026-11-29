@@ -1499,6 +1499,56 @@ async function nativeWizardCancel(binary: string, cwd: string, environment: Node
   return { rendered, cancelled };
 }
 
+async function nativeWizardConnection(binary: string, cwd: string, profile: string, fixture: FixtureServer, packageEvidence: PackageVerificationResult): Promise<InferenceEvidence> {
+  // First-time setup needs a separate credential pool from the /login lifecycle.
+  const environment = cleanEnvironment(process.env, profile);
+  await mkdir(profile, { recursive: true });
+  await installPackedPackage(binary, cwd, environment, profile, packageEvidence);
+  requireSuccess(await runCommand(binary, ["config", "set", "setupVersion", "3"], { cwd, env: environment }), "wizard setup version initialization");
+  const menu = new RegExp(`${DISPLAY_NAME}\\s+—\\s+Setup[\\s\\S]{0,1000}Connection`, "i");
+  const prefilled = new RegExp(`Gateway URL[\\s\\S]{0,1500}${escapeRegExp(fixture.url)}`, "i");
+  const confirm = new RegExp(`Replace environment connection[\\s\\S]{0,1500}${nativeAdminYesLabel}[\\s\\S]{0,1000}${nativeAdminNoLabel}`, "i");
+  const prefillEnvironment = { ...environment, OMP_OMNIROUTE_BASE_URL: fixture.url };
+  const common: DialogueStep[] = [
+    { when: nativePromptPattern, text: "/omniroute setup\n", afterMs: 4_000, captureDuringDispatch: true },
+    { when: menu, text: "\r", captureDuringDispatch: true },
+    { when: prefilled, text: "\r", captureDuringDispatch: true },
+  ];
+  const acceptKey = /Runtime API key/i;
+  const exit: DialogueStep[] = [
+    { when: menu, text: "\u001b", captureDuringDispatch: true },
+    { when: nativePromptPattern, text: "__SIGTERM__", afterMs: 250 },
+  ];
+  const exercise = async (cancel: boolean): Promise<void> => {
+    const start = fixture.requests.length;
+    const dialogue: DialogueStep[] = cancel
+      ? [...common, { when: acceptKey, text: "\u001b", captureDuringDispatch: true }, ...exit]
+      : [...common, { when: acceptKey, text: `${runtimeKey}\n`, captureDuringDispatch: true },
+        { when: confirm, text: "\r", captureDuringDispatch: true }, ...exit];
+    const result = await runPtyCommand(binary, { cwd, env: prefillEnvironment, timeoutMs: 45_000, dialogue });
+    const output = normalizeTerminalOutput(`${result.stdout}\n${result.stderr}`);
+    const phase = cancel ? "cancellation" : "activation";
+    if (output.includes(runtimeKey)) throw new Error(`guided wizard ${phase} leaked the fixture credential`);
+    if (result.dialogueCompleted !== dialogue.length || result.stderr === "command timeout" || (result.code !== 0 && result.code !== 143 && result.signal !== "SIGTERM")) {
+      throw new Error(`guided wizard ${phase} did not complete (dialogue ${result.dialogueCompleted}/${dialogue.length})`);
+    }
+    const validation = fixture.requests.slice(start).filter(request => request.method === "POST" && request.path === "/api/cloud/auth");
+    if (cancel ? validation.length !== 0 : !validation.some(request => request.status === 200 && request.authorization === `Bearer ${runtimeKey}`)) {
+      const outcome = /Connection not completed \(([a-z-]+)\)/i.exec(output)?.[1];
+      throw new Error(`guided wizard ${phase} made an unexpected key validation request${outcome ? ` (${outcome})` : ""}`);
+    }
+  };
+  await exercise(true);
+  // Inspect only the credential count from the isolated profile. Never print
+  // or persist the export, including on unexpected credentials or parse errors.
+  const exported = await runCommand(binary, ["auth", "export"], { cwd, env: environment });
+  if (exported.code !== 0) throw new Error("could not verify the cancelled wizard's native credential store");
+  const credentials = requireJsonText(exported.stdout, "cancelled wizard credential store").credentials;
+  if (!Array.isArray(credentials) || credentials.length !== 0) throw new Error("cancelling at the wizard key prompt changed native credentials");
+  await exercise(false);
+  return nativeProviderInference(binary, cwd, environment, "wizard activation after restart", fixture, "chat-completions", chatModelId, chatReplyText, false, true);
+}
+
 async function nativePromptSetup(
   binary: string,
   cwd: string,
@@ -2159,6 +2209,7 @@ export interface SmokeResult {
     cancellation: boolean;
     wizardRendered: boolean;
     wizardCancellation: boolean;
+    wizardConnection?: InferenceEvidence;
     maskedPrompt: boolean;
     persisted: true;
     inference: {
@@ -2541,6 +2592,12 @@ export async function runSmoke(): Promise<SmokeResult> {
       if (diagnosticError) throw diagnosticError;
     }
 
+    // The Linux host compatibility matrix adds this outcome independently of
+    // the eight-target release qualification's existing lifecycle contract.
+    const wizardConnection = platform.targetId === "linux-x64-glibc" && expectedTarget === undefined
+      ? await nativeWizardConnection(binary, workspace, join(root, "wizard-profile"), fixture, packageEvidence)
+      : undefined;
+
     const disabled = await runCommand(binary, ["plugin", "disable", packageName], { cwd: workspace, env: environment });
     requireSuccess(disabled, "plugin disable");
     await checkPluginState(binary, workspace, environment, "absent");
@@ -2590,6 +2647,7 @@ export async function runSmoke(): Promise<SmokeResult> {
         cancellation: cancelled.cancelled,
         wizardRendered: wizard.rendered,
         wizardCancellation: wizard.cancelled,
+        ...(wizardConnection === undefined ? {} : { wizardConnection }),
         maskedPrompt: nativeSetup.masked,
         persisted: true,
         inference: { startupResponses, startupChatCompletions, persistedChatCompletions },

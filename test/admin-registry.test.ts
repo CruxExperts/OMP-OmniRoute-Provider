@@ -235,6 +235,14 @@ test("unknown and source-justified non-invokable IDs fail closed", () => {
   expect(() => getOperationRegistry().require("POST /api/openapi/try")).toThrow();
   expect(() => new OperationRegistry([fixtureOperation(), fixtureOperation()], { records: [] })).toThrow();
 });
+
+test("the fork does not expose ACP agents without current native evidence", () => {
+  const registry = getOperationRegistry();
+  const operationId = "GET /api/acp/agents";
+  expect(registry.getEligibility(operationId).status).toBe("unavailable");
+  expect(() => registry.require(operationId)).toThrow(/not invokable/);
+});
+
 test("legacy isAuthenticated policy accepts only source-supported management alternatives", () => {
   const base = fixtureOperation();
   const policy = {

@@ -17,7 +17,7 @@ test("host and peer ranges retain the original floor without an upper bound", ()
     expect(Bun.semver.satisfies(version, range)).toBe(true);
   }
   for (const peer of Object.values(manifest.peerDependencies)) expect(peer).toBe(range);
-  for (const version of ["19.0.0", "19.1.0", "19.2.1"]) {
+  for (const version of ["19.0.0", "19.0.1", "19.1.0", "19.1.1", "19.2.0", "19.2.1", "19.3.0"]) {
     expect(manifest.omp.compatibility.tested).toContain(version);
   }
 });

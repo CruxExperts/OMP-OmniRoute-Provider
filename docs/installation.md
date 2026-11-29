@@ -2,8 +2,8 @@
 
 ## Requirements
 
-- Oh My Pi `>=18.12.2 <19` for the tagged release. The source checkout
-  declares `>=18.12.2` with no upper bound. See the
+- Oh My Pi `>=18.12.2 <19` for the published `v1.0.4` release. The unreleased
+  `1.0.5` candidate checkout declares `>=18.12.2` with no upper bound. See the
   [generated compatibility reference](reference/generated.md) for pinned source
   versions; release qualification requires fresh evidence for the latest stable host.
 - Bun `>=1.4.2` when installing from source or running package checks.
@@ -17,10 +17,10 @@ preserving model names and native credential identity.
 
 ## Install the GitHub release
 
-Install the pinned `1.0.5` GitHub source tag through OMP's native plugin installer:
+On OMP `>=18.12.2 <19`, install the published `v1.0.4` GitHub source tag through OMP's native plugin installer:
 
 ```text
-omp plugin install https://github.com/CruxExperts/OMP-OmniRoute-Provider#v1.0.5
+omp plugin install https://github.com/CruxExperts/OMP-OmniRoute-Provider#v1.0.4
 ```
 
 Restart OMP and run `/omniroute setup`. This command installs from GitHub; it does
@@ -44,6 +44,9 @@ These checks do not publish the candidate or qualify the remaining operation
 catalog and performance requirements.
 
 ## Link a local checkout (development only)
+
+There is no published compatible release for OMP 19.x. Run these commands from
+the root of this `1.0.5` candidate checkout:
 
 ```bash
 bun install --frozen-lockfile --ignore-scripts

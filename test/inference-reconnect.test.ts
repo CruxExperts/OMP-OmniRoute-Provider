@@ -1,4 +1,8 @@
 import { expect, test } from "bun:test";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { __providerInFlightForTesting, configureProviderMaxInFlightRequests, registerCustomApi, streamSimple, unregisterCustomApis, type AssistantMessage } from "@oh-my-pi/pi-ai";
 import { buildModel } from "@oh-my-pi/pi-catalog/build";
 import { createBoundInferenceStream, OMNIROUTE_GUARDED_API, parseReconnectSettings } from "../src/inference.ts";
 
@@ -6,17 +10,118 @@ const endpoint = "https://gateway.example";
 const model = buildModel({ id: "live", name: "live", api: OMNIROUTE_GUARDED_API, provider: "omniroute", baseUrl: `${endpoint}/v1`, reasoning: false, input: ["text"], contextWindow: 4096, maxTokens: 512, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } });
 const context = { messages: [{ role: "user" as const, content: [{ type: "text" as const, text: "hello" }], timestamp: 1 }], tools: [] };
 const chunk = (delta: object, finish: string | null = null) => `data: ${JSON.stringify({ id: "chatcmpl-1", object: "chat.completion.chunk", created: 1, model: "live", choices: [{ index: 0, delta, finish_reason: finish }] })}\n\n`;
+const usageChunk = `data: ${JSON.stringify({ id: "chatcmpl-1", object: "chat.completion.chunk", created: 1, model: "live", choices: [], usage: { prompt_tokens: 2, completion_tokens: 3, total_tokens: 5 } })}\n\n`;
 const success = () => new Response(`${chunk({ content: "recovered" })}${chunk({}, "stop")}data: [DONE]\n\n`, { headers: { "content-type": "text/event-stream" } });
-function fixture(fetcher: typeof fetch, settings = { maxAttempts: 5, delayMs: 1 }) {
+function fixture(fetcher: typeof fetch, settings = { maxAttempts: 5, delayMs: 1 }, fixtureModel = model) {
   let binding = { endpoint, credential: "key", generation: 1 };
   let api: "openai-completions" | undefined = "openai-completions";
   const generation = new AbortController();
-  const stream = createBoundInferenceStream({ expectedEndpoint: endpoint, expectedGeneration: 1, currentBinding: () => binding, currentModelApi: () => api, currentSignal: () => generation.signal, stopped: () => false, reconnectSettings: () => settings });
-  return { run: (signal?: AbortSignal) => stream(model, context, { fetch: fetcher, ...(signal ? { signal } : {}) }), changeBinding: () => { binding = { ...binding, credential: "rotated" }; }, changeModel: () => { api = undefined; }, generation };
+  const stream = createBoundInferenceStream({ expectedApi: fixtureModel.api, expectedEndpoint: endpoint, expectedGeneration: 1, currentBinding: () => binding, currentModelApi: () => api, currentSignal: () => generation.signal, stopped: () => false, reconnectSettings: () => settings });
+  return { stream, run: (signal?: AbortSignal) => stream(fixtureModel, context, { fetch: fetcher, ...(signal ? { signal } : {}) }), changeBinding: () => { binding = { ...binding, credential: "rotated" }; }, changeModel: () => { api = undefined; }, generation };
 }
 function fetchMock(fn: (input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => Promise<Response>): typeof fetch {
   return Object.assign(fn, { preconnect: globalThis.fetch.preconnect });
 }
+
+function registerFixture(fetcher: typeof fetch) {
+  const api = `${OMNIROUTE_GUARDED_API}-${crypto.randomUUID()}`;
+  const fixtureModel = buildModel({ ...model, api });
+  registerCustomApi(api, fixture(fetcher, undefined, fixtureModel).stream, api);
+  return {
+    run: (signal: AbortSignal, onDiscardedAttempt?: (message: AssistantMessage, reason: string) => void) => {
+      const options = { fetch: fetcher, signal, ...(onDiscardedAttempt ? { onDiscardedAttempt } : {}) };
+      return streamSimple(fixtureModel, context, options);
+    },
+    close: () => unregisterCustomApis(api),
+  };
+}
+
+test("the registered OmniRoute stream admits one request at a time and drops a cancelled waiter", async () => {
+  const root = mkdtempSync(join(tmpdir(), "omniroute-inference-limit-"));
+  const firstPost = Promise.withResolvers<void>();
+  const finishFirst = Promise.withResolvers<void>();
+  const abort = new AbortController();
+  const signal = AbortSignal.any([abort.signal, AbortSignal.timeout(4500)]);
+  const queued = new AbortController();
+  let posts = 0;
+  let overlapped = false;
+  let firstActive = false;
+  const encoder = new TextEncoder();
+  const registered = registerFixture(fetchMock(async (input, init) => {
+    expect(String(input)).toBe(`${endpoint}/v1/chat/completions`);
+    expect(init?.method).toBe("POST");
+    if (++posts !== 1) {
+      overlapped ||= firstActive;
+      return success();
+    }
+    firstActive = true;
+    firstPost.resolve();
+    await finishFirst.promise;
+    // Omit [DONE] so the real native terminal grace closes the transport.
+    return new Response(new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(encoder.encode(chunk({ content: "recovered" }) + chunk({}, "stop") + usageChunk));
+      },
+      cancel() { firstActive = false; },
+    }), { headers: { "content-type": "text/event-stream" } });
+  }));
+  const settled: Promise<unknown>[] = [];
+  __providerInFlightForTesting.setRoot(root);
+  configureProviderMaxInFlightRequests({ omniroute: 1 });
+  try {
+    const first = registered.run(signal).result();
+    settled.push(first);
+    await Promise.race([firstPost.promise, first.catch(() => undefined)]);
+    expect(posts).toBe(1);
+    const waiting = Promise.withResolvers<void>();
+    __providerInFlightForTesting.setWaitObserver(provider => { if (provider === "omniroute") waiting.resolve(); });
+    const cancelled = registered.run(AbortSignal.any([signal, queued.signal])).result();
+    settled.push(cancelled);
+    await Promise.race([waiting.promise, cancelled]);
+    const second = registered.run(signal).result();
+    settled.push(second);
+    queued.abort();
+    await cancelled.then(message => expect(message.stopReason).toBe("aborted"), error => expect(error).toBe(queued.signal.reason));
+    finishFirst.resolve();
+    for (const result of await Promise.all([first, second])) {
+      expect(result.content).toEqual([{ type: "text", text: "recovered" }]);
+    }
+    expect(posts).toBe(2);
+    expect(overlapped).toBe(false);
+  } finally {
+    finishFirst.resolve();
+    abort.abort();
+    await Promise.allSettled(settled);
+    registered.close();
+    configureProviderMaxInFlightRequests(undefined);
+    __providerInFlightForTesting.setRoot(undefined);
+    __providerInFlightForTesting.setWaitObserver(undefined);
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test.each([true, false])("the registered OmniRoute stream recovers with discarded-attempt accounting enabled: %s", async (account) => {
+  let posts = 0;
+  const discarded: { tokens: number; reason: string }[] = [];
+  const registered = registerFixture(fetchMock(async () => {
+    if (++posts > 1) return success();
+    return new Response(chunk({ content: "discard me" }) + usageChunk, { headers: { "content-type": "text/event-stream" } });
+  }));
+  try {
+    const stream = registered.run(AbortSignal.timeout(2500), account ? (message, reason) => {
+      discarded.push({ tokens: message.usage.totalTokens, reason });
+      throw new Error("accounting callback failure must not fail inference");
+    } : undefined);
+    const events = [];
+    for await (const event of stream) events.push(event);
+    expect((await stream.result()).content).toEqual([{ type: "text", text: "recovered" }]);
+    expect(JSON.stringify(events)).not.toContain("discard me");
+    expect(posts).toBe(2);
+    expect(discarded).toEqual(account ? [{ tokens: 5, reason: "provider-error" }] : []);
+  } finally {
+    registered.close();
+  }
+});
 
 test("reconnect settings enforce independent safe defaults and bounds", () => {
   expect(parseReconnectSettings({})).toEqual({ maxAttempts: 5, delayMs: 30000 });
