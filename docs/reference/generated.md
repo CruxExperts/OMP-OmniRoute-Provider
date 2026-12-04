@@ -52,7 +52,7 @@ Qualified means the inventory marks an operation invokable. It does not establis
 | api/compliance | 0 | 1 | 0 |
 | api/compression | 0 | 7 | 0 |
 | api/conductor | 0 | 5 | 0 |
-| api/context | 0 | 22 | 0 |
+| api/context | 0 | 20 | 2 |
 | api/conversations | 0 | 3 | 0 |
 | api/copilot | 0 | 1 | 0 |
 | api/cursor-cli | 0 | 2 | 0 |
@@ -116,7 +116,7 @@ Qualified means the inventory marks an operation invokable. It does not establis
 | api/services | 0 | 79 | 0 |
 | api/session-pools | 0 | 2 | 0 |
 | api/sessions | 0 | 1 | 0 |
-| api/settings | 8 | 145 | 0 |
+| api/settings | 12 | 141 | 0 |
 | api/shutdown | 0 | 1 | 0 |
 | api/skills | 0 | 13 | 0 |
 | api/storage | 0 | 1 | 0 |

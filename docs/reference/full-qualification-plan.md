@@ -37,28 +37,32 @@ all 56 operations through a shared import. The fresh observations matched
 their recorded behavior. Acceptance for a later revision requires refreshed
 input hashes and a native ACP run covering its signed source.
 
-The inventory enables 203 of 1,326 operations. It records 16 source-justified
-exclusions and 1,107 operations still awaiting qualification. This checkpoint
-adds 142 `OPTIONS` operations and `GET /api/pricing/defaults`.
+The inventory enables 207 of 1,326 operations. It records 18 source-justified
+exclusions and 1,101 operations still awaiting qualification. It includes
+142 source-bound proxy preflights and the default pricing table.
 
-The [preflight observations](../../provenance/qualification/ingress-e5bd390159dfb9411126d870ebe43094c2f91739c3e2ea3fada2b30c23846c50.json)
+The [preflight observations](../../provenance/qualification/ingress-b20ece944197a8770665480a5952078cfbdb69c77cb36c4d88d51255cc562a3d.json)
 cover each concrete path with six requests, including allowed and blocked
 origins, invalid credentials and shutdown. The proxy answered before the
 route handler ran. An unknown path can also return 204, so each operation
 has an independent binding to the actual method and route in the signed source.
-The [pricing observations](../../provenance/qualification/ingress-0c78187e7128d307280e313110bfd373921cedbbde49108f99ab2cedd60d36e9.json)
+The [pricing observations](../../provenance/qualification/ingress-b7513a92c82d24691894b2e7f52c77620076376771161f0af6b7c1b488d5d19e.json)
 cover anonymous, invalid-credential and authorized requests. The client
 returns pricing fields for the providers and models in the pinned table.
 
-Four candidate settings reads now have direct, HTTP and cold/warm evidence:
-auto-disable accounts, combo defaults, system prompt and payload rules.
-Each returned 401 anonymously, 403 with invalid credentials and 200 with
-authorized access in the HTTP fixture. Cold route imports initialized SQLite
-before the handler ran. The client requires confirmation for this effect and
-projects only counts for payload rules. These reads await full inventory
-verification. Thinking-budget has direct observations but lacks a matched
-HTTP result. The retired POST and PUT methods on `/api/context/combos/default`
-return 410 after management authorization. GET remains functional.
+Four settings reads cover auto-disable accounts, combo defaults, system
+prompt and payload rules. Each returned 401 anonymously, 403 with invalid
+credentials and 200 with authorized access in the HTTP fixture. Cold route
+imports initialized SQLite before the handler ran. The client requires
+confirmation for that effect and returns only counts for payload rules.
+[HTTP observations](../../provenance/qualification/ingress-b267e8173a408c617fcd17d6829083b4b1c86b025b8cec00b00e493fe504a024.json) and
+[cold and warm database observations](../../provenance/qualification/settings-read-native-55e1e92f1eb43fe263a9aca734345fedda4d9508a391fb2cee91c059e30e700e.json).
+
+Thinking-budget remains outside the enabled inventory. The retired POST and
+PUT methods on `/api/context/combos/default` return 410 after management
+authorization. GET on the same route remains functional. Both Windows
+architectures passed their ACP cases for the settings changes.
+[Windows ACP results](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47441795054)
 
 ## Reproduce the release inputs
 
