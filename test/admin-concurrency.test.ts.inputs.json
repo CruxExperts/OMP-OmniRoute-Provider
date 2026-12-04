@@ -28,11 +28,11 @@
     "test/fixtures/pinned-ingress/routes/management.ts",
     "test/fixtures/pinned-ingress/runtime.json",
     "test/fixtures/pinned-ingress/source-manifest.json",
-    "provenance/derivations/omniroute-3.8.53-startup/files/changelog.d/fixes/async-fresh-database-startup.md",
-    "provenance/derivations/omniroute-3.8.53-startup/files/src/lib/db/core.ts",
-    "provenance/derivations/omniroute-3.8.53-startup/files/tests/unit/db-async-fresh-startup.test.ts",
-    "provenance/derivations/omniroute-3.8.53-startup/manifest.json",
-    "provenance/derivations/omniroute-3.8.53-startup/manifest.json.asc",
+    "provenance/derivations/omniroute-3.8.54-startup/files/changelog.d/fixes/async-fresh-database-startup.md",
+    "provenance/derivations/omniroute-3.8.54-startup/files/src/lib/db/core.ts",
+    "provenance/derivations/omniroute-3.8.54-startup/files/tests/unit/db-async-fresh-startup.test.ts",
+    "provenance/derivations/omniroute-3.8.54-startup/manifest.json",
+    "provenance/derivations/omniroute-3.8.54-startup/manifest.json.asc",
     "provenance/upstreams.json",
     "scripts/prepare-upstream.py"
   ]

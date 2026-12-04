@@ -29,7 +29,9 @@
   "files": [
     "src",
     "contracts",
-    "provenance",
+    "provenance/*.json",
+    "provenance/qualification",
+    "provenance/derivations/omniroute-3.8.54-startup",
     ".github/crux-experts-release-signing-key.asc",
     "scripts",
     "test/fixtures",

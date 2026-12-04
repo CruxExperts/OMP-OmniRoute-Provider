@@ -38,9 +38,9 @@ embedded in each adapted module. This package does not claim ownership of those
 upstream identifiers or rules.
 
 The signed startup capsule in
-[`provenance/derivations/omniroute-3.8.53-startup/`](provenance/derivations/omniroute-3.8.53-startup/manifest.json)
-contains three repair payloads derived from the MIT-licensed official v3.8.53
-source at `191dce8d534ceb56c28a08e71381284a9a87838f`. Existing upstream
+[`provenance/derivations/omniroute-3.8.54-startup/`](provenance/derivations/omniroute-3.8.54-startup/manifest.json)
+contains three repair payloads derived from the MIT-licensed official v3.8.54
+source at `1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e`. Existing upstream
 copyright and permission notices remain unchanged. The owner signature attests
 the separately declared repair; it does not make that repair an official upstream
 release or transfer ownership of third-party source.

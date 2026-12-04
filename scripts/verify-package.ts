@@ -592,6 +592,11 @@ export async function scanText(root: string, files: string[], issues: ScanIssue[
     if (relativePath === "package.json" && (parent === "dependencies" || parent === "devdependencies" || parent === "peerdependencies" || parent === "optionaldependencies")) return true;
     if (words.includes("package") && (words.includes("name") || words.includes("version"))) return true;
     if (relativePath.endsWith(".schema.json") && leaf === "required" && isImmutableFieldName(value)) return true;
+    // OmniRoute's imported-key schema uses a lookahead after the end anchor.
+    // Compare the JSON-escaped pattern, since the scanner walks literal source text.
+    if ((relativePath === "contracts/operations.json" || relativePath === "provenance/route-sources.json")
+      && fieldPath.slice(-4).join(".") === "schema.properties.key.pattern"
+      && value === JSON.stringify(/^sk-[A-Za-z0-9_-]+$(?![\s\S])/.source).slice(1, -1)) return true;
     if ((relativePath === "contracts/operations.json" || relativePath === "provenance/route-sources.json")
       && leaf === "example" && parent === "model" && fieldPath[fieldPath.length - 3] === "properties") return true;
     if ((relativePath === "contracts/operations.json" || relativePath === "contracts/release-eligibility.json")

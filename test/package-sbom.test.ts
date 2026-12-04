@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
 import { cp, mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { resolveQualificationSource } from "../scripts/route-source-store.ts";
 import { buildSbom, capsulePayloads, scanImports, scanText, verifyPackage } from "../scripts/verify-package.ts";
 
 function dependencyMap(sbom: { dependencies: Array<{ ref: string; dependsOn: string[] }> }) {
@@ -87,7 +88,7 @@ test("configured capsule payloads remain opaque without exempting client or unex
   const source = join(import.meta.dir, "..", "provenance");
   try {
     await cp(source, join(root, "provenance"), { recursive: true, filter: path => path === source || path === join(source, "upstreams.json") || path.startsWith(join(source, "derivations")) });
-    const capsule = "provenance/derivations/omniroute-3.8.53-startup";
+    const capsule = dirname(resolveQualificationSource(root).derivation!.record);
     const payload = `${capsule}/files/src/lib/db/core.ts`;
     const files = ["provenance/upstreams.json", `${capsule}/manifest.json`, `${capsule}/manifest.json.asc`, payload,
       `${capsule}/files/tests/unit/db-async-fresh-startup.test.ts`, `${capsule}/files/changelog.d/fixes/async-fresh-database-startup.md`];
@@ -332,6 +333,25 @@ test("package scanning preserves public model examples and authorization prose b
     await writeFile(join(root, file), JSON.stringify({
       openApi: { schema: { properties: { apiKey: { example: opaque } } } },
     }));
+    await scanText(root, [file], issues);
+    expect(issues).toContainEqual({ kind: "secret", path: file, detail: "high-entropy secret-like literal" });
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("imported key schema pattern is public and an opaque value in its place is reported", async () => {
+  const root = await mkdtemp(join(tmpdir(), "crux-key-pattern-"));
+  const file = "contracts/operations.json";
+  const issues: Parameters<typeof scanText>[2] = [];
+  try {
+    await mkdir(join(root, "contracts"));
+    const schema = { schema: { properties: { key: { pattern: /^sk-[A-Za-z0-9_-]+$(?![\s\S])/.source } } } };
+    await writeFile(join(root, file), JSON.stringify(schema));
+    await scanText(root, [file], issues);
+    expect(issues).toEqual([]);
+    schema.schema.properties.key.pattern = ["Qm7vN2pR8t", "L4wX9cD6fH", "3kJ5sV1zA0"].join("");
+    await writeFile(join(root, file), JSON.stringify(schema));
     await scanText(root, [file], issues);
     expect(issues).toContainEqual({ kind: "secret", path: file, detail: "high-entropy secret-like literal" });
   } finally {

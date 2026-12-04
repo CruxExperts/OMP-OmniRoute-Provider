@@ -71,7 +71,10 @@ second full copy of each Git blob or raising subprocess output limits. A
 failed Git read or mismatched digest still rejects the export.
 Package verification measures decoded TypeScript and JavaScript string literals
 when checking entropy, so an escaped NUL delimiter is not mistaken for random
-credential material. Escaped high-entropy values remain rejected.
+credential material. Escaped high-entropy values remain rejected. The key-import schema's exact public
+regular expression is recognized in the generated operation and source documents.
+The package includes the active signed gateway repair capsule. Earlier repair
+capsules remain available in Git for their corresponding source releases.
 Isolated ingress failures export only bounded categories for missing modules,
 read-only output, denied permissions, compiler panic, configuration loading,
 type errors, or process creation. Unknown failures remain unclassified; raw
