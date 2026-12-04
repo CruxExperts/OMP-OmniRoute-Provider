@@ -1131,6 +1131,8 @@ export function parseWindowsDiagnostic(line: string): JsonObject | undefined {
   const value = event as JsonObject;
   if (!Number.isInteger(value.elapsedMs) || (value.elapsedMs as number) < 0 || (value.elapsedMs as number) > 0xffffff) return undefined;
   const keys = Object.keys(value).sort().join(",");
+  if (value.kind === "login-prompt" && keys === "elapsedMs,kind,stage"
+    && ["confirmed", "declined", "endpoint-requested", "credential-requested"].includes(String(value.stage))) return value;
   if ((value.kind === "config" || value.kind === "credential") && keys === "abortedAtEntry,elapsedMs,kind,outcome"
     && typeof value.abortedAtEntry === "boolean" && ["ok", "error", "aborted"].includes(String(value.outcome))) return value;
   if (value.kind === "staging" && keys === "elapsedMs,error,kind,outcome" && ["ok", "error"].includes(String(value.outcome))
@@ -1580,10 +1582,10 @@ async function nativePromptSetup(
   let postSwitchEnvironmentRequestIndex: number | undefined;
   const dialogue: DialogueStep[] = [
     nativeSetupLoginStep(scripted),
-    { when: nativeLoginSelectorReadyPattern, text: scripted ? "__OBSERVE_ONLY__" : "omniroute\n", afterMs: scripted ? 0 : 250 },
-    { when: nativeEnvironmentSwitchConfirmationPattern, text: scripted ? "__OBSERVE_ONLY__" : "yes\n", afterMs: scripted ? 0 : 250 },
-    { when: /OmniRoute base URL/i, text: scripted ? "__OBSERVE_ONLY__" : `${fixtureUrl}\n`, afterMs: scripted ? 0 : 250 },
-    { when: /OmniRoute API key/i, text: scripted ? "__OBSERVE_ONLY__" : `${runtimeKey}\n`, afterMs: scripted ? 0 : 250 },
+    { when: nativeLoginSelectorReadyPattern, text: scripted ? "__OBSERVE_ONLY__" : "omniroute\n", afterMs: scripted ? 0 : 250, captureDuringDispatch: !scripted },
+    { when: nativeEnvironmentSwitchConfirmationPattern, text: scripted ? "__OBSERVE_ONLY__" : "yes\n", afterMs: scripted ? 0 : 250, captureDuringDispatch: !scripted },
+    { when: /OmniRoute base URL/i, text: scripted ? "__OBSERVE_ONLY__" : `${fixtureUrl}\n`, afterMs: scripted ? 0 : 250, captureDuringDispatch: !scripted },
+    { when: /OmniRoute API key/i, text: scripted ? "__OBSERVE_ONLY__" : `${runtimeKey}\n`, afterMs: scripted ? 0 : 250, captureDuringDispatch: !scripted },
     {
       when: /Successfully logged in to omniroute/i,
       text: () => {

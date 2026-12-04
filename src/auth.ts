@@ -298,12 +298,14 @@ export function registerNativeLogin(options: NativeLoginOptions = {}): NativeLog
         if (error instanceof ConfigError) throw new AuthError("persistence-failed", "unable to load OmniRoute profile configuration", { cause: error });
         throw error;
       }
+      const promptStarted = performance.now();
       if (isEnvironmentRuntimeSelected(config)) {
         const approved = await loginStep(callbacks.onConfirm?.({
           message: "Use a native OmniRoute profile connection instead of the environment connection?",
           detail: "This OMP profile will use the endpoint and runtime key you enter. Environment variables remain unchanged; a missing native credential will fail closed.",
         }), callbacks.signal);
         checkCancelled(callbacks.signal);
+        windowsDiagnostic({ kind: "login-prompt", elapsedMs: diagnosticElapsed(promptStarted), stage: approved === true ? "confirmed" : "declined" });
         if (approved !== true) throw new AuthError("cancelled", "native connection switch was not approved");
       }
       const environmentEndpoint = resolveEnvironmentEndpointPrefill(config);
@@ -315,7 +317,9 @@ export function registerNativeLogin(options: NativeLoginOptions = {}): NativeLog
         placeholder: ENDPOINT_EXAMPLE,
       };
       if (existingEndpoint !== undefined) endpointPromptOptions.initialValue = existingEndpoint;
-      const endpointPrompt = await loginStep(callbacks.onPrompt(endpointPromptOptions), callbacks.signal);
+      const endpointResponse = callbacks.onPrompt(endpointPromptOptions);
+      windowsDiagnostic({ kind: "login-prompt", elapsedMs: diagnosticElapsed(promptStarted), stage: "endpoint-requested" });
+      const endpointPrompt = await loginStep(endpointResponse, callbacks.signal);
       checkCancelled(callbacks.signal);
       const enteredEndpoint = promptValue(endpointPrompt, "base URL");
       let endpoint: string;
@@ -332,7 +336,9 @@ export function registerNativeLogin(options: NativeLoginOptions = {}): NativeLog
         checkCancelled(callbacks.signal);
         allowInsecureHttp = true;
       }
-      const keyPrompt = await loginStep(callbacks.onPrompt({ message: "OmniRoute API key", secret: true }), callbacks.signal);
+      const keyResponse = callbacks.onPrompt({ message: "OmniRoute API key", secret: true });
+      windowsDiagnostic({ kind: "login-prompt", elapsedMs: diagnosticElapsed(promptStarted), stage: "credential-requested" });
+      const keyPrompt = await loginStep(keyResponse, callbacks.signal);
       checkCancelled(callbacks.signal);
       const key = promptValue(keyPrompt, "API key");
       await loginStep(callbacks.onMessage?.("Checking OmniRoute API key and live models…", "info"), callbacks.signal);

@@ -342,6 +342,10 @@ test("native setup submits login once without autocomplete and retains the provi
 
 test("Windows smoke diagnostics accept only bounded fixed fields", () => {
   const parse = (value: unknown) => parseWindowsDiagnostic(`CRUX_WINDOWS_DIAGNOSTIC:${JSON.stringify(value)}`);
+  const promptEvent = { kind: "login-prompt", elapsedMs: 2, stage: "confirmed" };
+  expect(parse(promptEvent)).toEqual(promptEvent);
+  expect(parse({ ...promptEvent, stage: "unknown" })).toBeUndefined();
+  expect(parse({ ...promptEvent, answer: "private" })).toBeUndefined();
   const credential = { kind: "credential", elapsedMs: 1, outcome: "aborted", abortedAtEntry: true };
   const acl = { kind: "acl", elapsedMs: 30000, outcome: "error", abortedAtEntry: false, exitCode: 1, signal: null, sentinel: "ACL_DIAGNOSTIC:9:System.Exception:None" };
   const staging = { kind: "staging", elapsedMs: 3, outcome: "error", error: "config-conflict" };

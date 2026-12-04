@@ -69,6 +69,13 @@ that rendering before typing an affirmative response. Subsequent requests
 must still use the expected endpoint and credentials.
 [Windows credential-switch observations](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47419721578)
 
+Both Windows runners subsequently echoed the affirmative response. Neither
+test observed the endpoint prompt or a gateway request. The diagnostic records
+whether the host returned the confirmation and whether the provider requested
+the endpoint or secret field. It records only fixed stage names and elapsed
+time. Setup acceptance still requires the native UI and the gateway checks.
+[Windows endpoint-prompt observations](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47423474025)
+
 ## Qualify the operation inventory
 
 At commit `5e186e8`, the previous backend inventory contained 1,292 operations. Of these, 55 had passing evidence, 16 had source-justified exclusions, and 1,221 required qualification. Derive the new work queue from the regenerated 3.8.54 inventory. Previously accepted operations also need current source bindings.
