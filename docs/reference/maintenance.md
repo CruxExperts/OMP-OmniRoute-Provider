@@ -161,7 +161,8 @@ platforms. It verifies each executable against its exact published byte length,
 release checksum and pinned digest before running the package smoke.
 The host test matrix and the immutable development source pin describe separate
 checks. OmniRoute 3.8.54 adds current-key usage and limits, available through
-`/omniroute usage` on a configured gateway. `/omniroute sessions` shows up to
+`/omniroute usage [page]` on a configured gateway. Each page displays
+up to eight limits. `/omniroute sessions` shows up to
 ten recent sessions for the active key. An optional page number selects another
 group of ten. `/omniroute session <id>` reads a single session's recent
 request outcomes and latency. These reads require the gateway's `self:usage`

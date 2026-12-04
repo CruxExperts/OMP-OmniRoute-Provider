@@ -195,7 +195,8 @@ Configure the separate credential through setup before enabling administration. 
 ## Check usage and recent sessions
 
 On OmniRoute 3.8.54, use `/omniroute usage` to check the active key's usage,
-budget and limits. Use `/omniroute sessions` to list its ten most recent
+budget and limits. When more limits are available, use `/omniroute usage 2`
+for the next page. Use `/omniroute sessions` to list its ten most recent
 sessions, or `/omniroute sessions 2` for the next ten. If you have a session ID
 from the gateway, `/omniroute session <id>` shows recent request outcomes,
 token counts and latency. These commands require the key's `self:usage` scope.

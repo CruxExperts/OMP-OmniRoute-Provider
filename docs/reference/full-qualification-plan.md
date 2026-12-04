@@ -18,6 +18,19 @@ must also match its handler and any additional effect evidence. Windows ACP
 requires its own native receipt. Package acceptance requires the final archive
 on all eight targets.
 
+### Qualification checkpoints
+
+| Revision | Verified result |
+| --- | --- |
+| `384157e` | Native Windows x64 and ARM64 passed the owned ACP fixture in [run 47315672853](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47315672853). |
+| `78f14ec` | The production contract and freshness checks accepted 56 operations against OmniRoute 3.8.54, including ACP discovery. |
+| `64a57ae` | The client suite passed 736 tests with five platform skips. OMP 19.4.3 on Linux x64 glibc installed and exercised the archive with SHA-256 `f74d0a4294d9ffc180352deee4cefd27a7cbdc4407c86822f8f016224f93a3a2`. |
+
+The provider-validation change in `64a57ae` changed the test inputs for
+all 56 operations through a shared import. The fresh observations matched
+their recorded behavior. Acceptance for a later revision requires refreshed
+input hashes and a native ACP run covering its signed source.
+
 ## Reproduce the release inputs
 
 1. Verify the official OmniRoute 3.8.54 source archive against the release digest and tag commit. Compare its startup behavior to the signed 3.8.53 derivation. If the database probe still touches the production database path, port the existing test-only repair to the new source, test fresh database startup, and verify both the repair commit and detached manifest signatures.

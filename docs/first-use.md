@@ -29,7 +29,8 @@ native key, or sign in again. Recovery never assumes the saved key was the
 original candidate.
 
 With a confirmed runtime connection, `/omniroute usage` reads today's and this
-week's UTC usage, the key's budget, and its limits. It uses the active runtime
+week's UTC usage, the key's budget, and up to eight limits per page. Use
+`/omniroute usage 2` to read the next page. Each page uses the active runtime
 key. OmniRoute v3.8.54 exposes this information at `GET /v1/me/status`.
 Older gateways that lack the route report that usage is unavailable.
 `/omniroute sessions` reads the current key's ten most recent sessions on

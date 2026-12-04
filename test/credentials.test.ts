@@ -79,6 +79,7 @@ interface IntegrationGate {
 
 type IntegrationFixtureOptions = {
   sessionDetail?: unknown;
+  usageStatus?: unknown;
   authStatus?: number;
   rejectedKeys?: readonly string[];
   modelCatalog?: unknown;
@@ -109,6 +110,7 @@ function integrationFixture(options: IntegrationFixtureOptions | boolean = {}): 
       const url = new URL(request.url);
       const observed = { path: url.pathname, authorization: request.headers.get("authorization") };
       requests.push(observed);
+      if (settings.usageStatus && url.pathname === "/v1/me/status") return Response.json(settings.usageStatus);
       if (settings.sessionDetail && url.pathname.startsWith("/v1/me/sessions/")) return Response.json(settings.sessionDetail);
       if (url.pathname === "/api/cloud/auth") {
         const authRequestCount = requests.filter(item => item.path === "/api/cloud/auth").length;
@@ -1098,6 +1100,43 @@ test("session command presents the last ten requests without truncating a full g
     expect(result).toEndWith("output=49, latency=49 ms");
     expect(result).not.toContain(id);
     expect(result.length).toBeLessThan(2000);
+  } finally { await cleanupIntegration?.(); }
+});
+
+test("registered usage command exposes all pages without truncating or disclosing credentials", async () => {
+  const limits = Array.from({ length: 22 }, (_, index) => ({ source: "token_limit", window: "monthly", metric: "tokens", scope: { type: "global", value: "private" }, used: 100000000 + index, limit: 999999999, remaining: 888888888, exceeded: false }));
+  const fixture = integrationFixture({ usageStatus: { usage: { daily: { costUsd: 1, requests: 2, tokens: { total: 3 } }, weekly: { costUsd: 4, requests: 5, tokens: { total: 6 } }, cost: { usedUsd: 4, limitUsd: 10, remainingUsd: 6 } }, limits } });
+  try {
+    const { host } = await startPendingNativeRestart(fixture, { runtimeKey: RUNTIME_KEY });
+    const messages: string[] = [];
+    const ctx = host.context({ notify: (message: string) => messages.push(message) });
+    await host.events.get("session_start")!(undefined as never, ctx);
+    for (let page = 1; page <= 3; page++) {
+      await host.commands.get("omniroute")!.handler(page === 1 ? "usage" : `usage ${page}`, ctx);
+      const output = messages.at(-1)!;
+      expect(output).toContain(`limits total=22, page=${page}/3`);
+      expect(output.length).toBeLessThan(2000);
+      expect(output).not.toContain(RUNTIME_KEY);
+      expect(output).not.toContain("private");
+      if (page < 3) expect(output).toContain(`next: /omniroute usage ${page + 1}`);
+      for (let index = (page - 1) * 8; index < Math.min(page * 8, 22); index++) expect(output).toContain(`used=${100000000 + index},`);
+    }
+    expect(fixture.requests.filter(item => item.path === "/v1/me/status")).toEqual(Array(3).fill({ path: "/v1/me/status", authorization: `Bearer ${RUNTIME_KEY}` }));
+    await host.commands.get("omniroute")!.handler("usage 0", ctx);
+    expect(messages.at(-1)).toContain("positive whole page number");
+    expect(fixture.requests.filter(item => item.path === "/v1/me/status")).toHaveLength(3);
+    await host.commands.get("omniroute")!.handler("usage 4", ctx);
+    expect(messages.at(-1)).toContain("page out of range; total pages=3");
+    const write = spyOn(process.stderr, "write").mockImplementation(() => true);
+    try {
+      const headless = { ...(ctx as unknown as object), hasUI: false } as never;
+      await host.commands.get("omniroute")!.handler("usage 3", headless);
+      const rendered = write.mock.calls.map(call => String(call[0])).join("");
+      expect(rendered).toContain("limits total=22, page=3/3");
+      expect(rendered).toContain("used=100000021,");
+      expect(rendered.length).toBeLessThanOrEqual(2001);
+      expect(rendered).not.toContain(RUNTIME_KEY);
+    } finally { write.mockRestore(); }
   } finally { await cleanupIntegration?.(); }
 });
 

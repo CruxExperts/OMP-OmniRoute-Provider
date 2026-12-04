@@ -7,8 +7,11 @@ const record = (value: unknown): Record<string, unknown> | undefined =>
 const number = (value: unknown): string => typeof value === "number" && Number.isFinite(value) && value >= 0 ? String(value) : "unavailable";
 const choice = (value: unknown, allowed: readonly string[]): string => typeof value === "string" && allowed.includes(value) ? value : "other";
 
+// Eight rows leave room for the summary and navigation even at maximum finite number widths.
+const USAGE_PAGE_SIZE = 8;
+
 /** Render only known numeric fields and fixed labels; never echo upstream strings. */
-export function formatUsage(value: unknown): string {
+export function formatUsage(value: unknown, page = 1): string {
 	const root = record(value);
 	const usage = record(root?.usage);
 	const daily = record(usage?.daily);
@@ -17,7 +20,10 @@ export function formatUsage(value: unknown): string {
 	if (!daily || !weekly || !cost || !Array.isArray(root?.limits)) throw new Error("invalid_usage");
 	const window = (name: string, item: Record<string, unknown>): string =>
 		`${name}: $${number(item.costUsd)}, requests=${number(item.requests)}, tokens=${number(record(item.tokens)?.total)}`;
-	const limits = root.limits.slice(0, 20).map((entry: unknown) => {
+	const pages = Math.max(1, Math.ceil(root.limits.length / USAGE_PAGE_SIZE));
+	if (!Number.isSafeInteger(page) || page < 1 || page > pages) return `omniroute usage: page out of range; total pages=${pages}.`;
+	const start = (page - 1) * USAGE_PAGE_SIZE;
+	const limits = root.limits.slice(start, start + USAGE_PAGE_SIZE).map((entry: unknown) => {
 		const item = record(entry);
 		if (!item) return "invalid limit";
 		const source = choice(item.source, ["usage_limit", "budget", "token_limit", "key_quota"]);
@@ -26,7 +32,7 @@ export function formatUsage(value: unknown): string {
 		const scope = choice(record(item.scope)?.type, ["global", "provider", "model"]);
 		return `${source}/${period}/${metric}/${scope}: used=${number(item.used)}, limit=${number(item.limit)}, remaining=${number(item.remaining)}, exceeded=${typeof item.exceeded === "boolean" ? item.exceeded : "unknown"}`;
 	});
-	return `omniroute usage: ${window("today UTC", daily)}; ${window("week UTC", weekly)}; budget: used=$${number(cost.usedUsd)}, limit=${cost.limitUsd === null ? "none" : `$${number(cost.limitUsd)}`}, remaining=${cost.remainingUsd === null ? "none" : `$${number(cost.remainingUsd)}`}; limits: ${limits.length ? limits.join("; ") : "none reported"}${root.limits.length > 20 ? "; additional limits omitted" : ""}`;
+	return `omniroute usage: ${window("today UTC", daily)}; ${window("week UTC", weekly)}; budget: used=$${number(cost.usedUsd)}, limit=${cost.limitUsd === null ? "none" : `$${number(cost.limitUsd)}`}, remaining=${cost.remainingUsd === null ? "none" : `$${number(cost.remainingUsd)}`}; limits: ${limits.length ? limits.join("; ") : "none reported"}${pages > 1 ? `; limits total=${root.limits.length}, page=${page}/${pages}${page < pages ? `; next: /omniroute usage ${page + 1}` : ""}` : ""}`;
 }
 
 const timestamp = (value: unknown): string => {
@@ -80,7 +86,13 @@ async function readSelfService(
 	}
 }
 
-export const readUsage = (binding: DiscoveryBinding, signal: AbortSignal | undefined): Promise<string> => readSelfService(binding, signal, "usage", "/v1/me/status", formatUsage);
+export function readUsage(binding: DiscoveryBinding, signal: AbortSignal | undefined, args: readonly string[] = []): Promise<string> {
+	const page = args.length ? Number(args[0]) : 1;
+	if (args.length > 1 || (args.length === 1 && !/^[1-9][0-9]*$/.test(args[0]!)) || !Number.isSafeInteger(page)) {
+		return Promise.resolve("Use /omniroute usage [page] with a positive whole page number.");
+	}
+	return readSelfService(binding, signal, "usage", "/v1/me/status", value => formatUsage(value, page));
+}
 export function readSessions(binding: DiscoveryBinding, signal: AbortSignal | undefined, args: readonly string[] = []): Promise<string> {
 	const page = args.length ? Number(args[0]) : 1;
 	const offset = (page - 1) * 10;

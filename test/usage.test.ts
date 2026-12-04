@@ -31,6 +31,44 @@ test("reads current-key usage with bearer authentication and emits only safe fie
 	expect(output).not.toContain("secret");
 });
 
+test("paginates all limits within the notification bound and rejects bad pages before requesting", async () => {
+	let requests = 0;
+	const limits = Array.from({ length: 22 }, (_, index) => ({ ...payload.limits[0], used: 100000000 + index }));
+	const server = Bun.serve({ port: 0, fetch(request) {
+		requests++;
+		expect(request.headers.get("authorization")).toBe("Bearer secret-key");
+		return Response.json({ ...payload, limits });
+	} });
+	servers.push(server);
+	const binding = { endpoint: `http://127.0.0.1:${server.port}`, credential: "secret-key", generation: 1 };
+	for (const args of [["0"], ["-1"], ["1.5"], ["2", "extra"], ["9007199254740992"]]) {
+		expect(await readUsage(binding, undefined, args)).toContain("positive whole page number");
+	}
+	expect(requests).toBe(0);
+	const pages = await Promise.all([readUsage(binding, undefined), readUsage(binding, undefined, ["2"]), readUsage(binding, undefined, ["3"])]);
+	for (const [index, output] of pages.entries()) {
+		expect(output.length).toBeLessThanOrEqual(2000);
+		expect(output).toContain(`limits total=22, page=${index + 1}/3`);
+		expect(output).not.toContain("secret");
+		if (index < 2) expect(output).toContain(`next: /omniroute usage ${index + 2}`);
+	}
+	for (let index = 0; index < limits.length; index++) {
+		expect(pages[Math.floor(index / 8)]).toContain(`used=${100000000 + index},`);
+	}
+	expect(await readUsage(binding, undefined, ["4"])).toContain("page out of range; total pages=3");
+	expect(formatUsage({ ...payload, limits: [] }, 2)).toContain("page out of range; total pages=1");
+});
+
+test("maximum-width finite numbers cannot overflow a usage notification", () => {
+	const maximum = 1.7976931348623157e+308;
+	const extreme = { costUsd: maximum, requests: maximum, tokens: { total: maximum } };
+	const row = { source: "usage_limit", window: "monthly", metric: "requests", scope: { type: "provider" }, used: maximum, limit: maximum, remaining: maximum, exceeded: false };
+	const output = formatUsage({ usage: { daily: extreme, weekly: extreme, cost: { usedUsd: maximum, limitUsd: maximum, remainingUsd: maximum } }, limits: Array(16).fill(row) });
+	expect(output.length).toBeLessThanOrEqual(2000);
+	expect(output).toContain("next: /omniroute usage 2");
+	expect(output.match(/usage_limit\/monthly\/requests\/provider/g)).toHaveLength(8);
+});
+
 test("handles absent route, denied key, malformed response and cancellation safely", async () => {
 	let status = 404;
 	const server = Bun.serve({ port: 0, fetch() { return status === 200 ? Response.json({ error: "secret" }) : new Response("secret", { status }); } });
