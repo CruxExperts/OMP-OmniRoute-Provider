@@ -100,7 +100,7 @@ time. Setup acceptance still requires the native UI and the gateway checks.
 On both Windows architectures, the stock host accepted the confirmation and
 the provider requested the endpoint within half a second. The captured terminal
 output contained no endpoint label, and neither run reached a gateway request.
-That leaves interactive login unqualified on Windows.
+Interactive login was still unqualified at that checkpoint.
 [Windows callback evidence](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47427902054)
 
 The package exporter checks the pinned public pricing table when it encounters
@@ -123,6 +123,14 @@ stopped while waiting for the plan-created notification. Neither runner sent
 a POST or DELETE request. The OMP host uses a status notification for plan
 creation and a warning containing the redacted preview when applying a plan.
 [Windows administration plan observations](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47439803110)
+
+The source exporter identified ten upstream dashboard files containing
+`/home/` inside repository-relative paths in the native settings receipt.
+It verifies the exact receipt digest before accepting those paths. Package
+verification also checks the settings fixture and its staging patch against
+their reviewed hashes. The patch places the fixture beside the pinned
+database core for replay.
+[Settings receipt export diagnostic](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47444015218)
 
 ## Qualify the operation inventory
 

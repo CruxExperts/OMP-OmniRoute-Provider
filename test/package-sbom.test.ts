@@ -114,6 +114,35 @@ test("configured capsule payloads remain opaque without exempting client or unex
   }
 });
 
+test("settings native fixture is opaque only with its exact reviewed relocation and core", async () => {
+  const root = await mkdtemp(join(tmpdir(), "crux-package-settings-capsule-"));
+  const source = join(import.meta.dir, "..", "provenance");
+  const fixture = "test/fixtures/settings-read-native/lifecycle.mjs";
+  const patch = "test/fixtures/settings-read-native/owner.patch";
+  try {
+    await cp(source, join(root, "provenance"), { recursive: true, filter: path => path === source || path === join(source, "upstreams.json") || path.startsWith(join(source, "derivations")) });
+    await mkdir(join(root, "test/fixtures/settings-read-native"), { recursive: true });
+    await cp(join(import.meta.dir, "..", fixture), join(root, fixture));
+    await cp(join(import.meta.dir, "..", patch), join(root, patch));
+    const capsule = dirname(resolveQualificationSource(root).derivation!.record);
+    const files = ["provenance/upstreams.json", `${capsule}/manifest.json`, `${capsule}/manifest.json.asc`, `${capsule}/files/src/lib/db/core.ts`, `${capsule}/files/tests/unit/db-async-fresh-startup.test.ts`, `${capsule}/files/changelog.d/fixes/async-fresh-database-startup.md`, fixture, patch];
+    const opaque = await capsulePayloads(root, files);
+    expect(opaque.has(fixture)).toBe(true);
+    const raw: Parameters<typeof scanImports>[2] = [];
+    await scanImports(root, [fixture], raw);
+    expect(raw.some(issue => issue.detail === "unresolved relative import: ./core.ts")).toBe(true);
+    const clean: Parameters<typeof scanImports>[2] = [];
+    await scanImports(root, [fixture], clean, opaque);
+    expect(clean).toEqual([]);
+    await writeFile(join(root, fixture), "import './missing';\n");
+    await expect(capsulePayloads(root, files)).rejects.toThrow("Invalid settings native source fixture");
+    await cp(join(import.meta.dir, "..", fixture), join(root, fixture));
+    await writeFile(join(root, patch), "altered");
+    await expect(capsulePayloads(root, files)).rejects.toThrow("Invalid settings native source fixture");
+    await expect(capsulePayloads(root, files.filter(value => value !== patch))).rejects.toThrow("Incomplete settings native source fixture");
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
 test("package secret scanning recognizes declared public identifiers without exempting other values", async () => {
   const root = await mkdtemp(join(tmpdir(), "crux-package-public-identifiers-"));
   const file = "identifiers.ts";

@@ -9,7 +9,7 @@ import { promisify } from "node:util";
 import ts from "typescript";
 
 const execFileAsync = promisify(execFile);
-const packageRoot = resolve(import.meta.dir, "..");
+const defaultPackageRoot = resolve(import.meta.dir, "..");
 const requiredDocs = ["README.md", "SECURITY.md", "CONTRIBUTING.md", "CHANGELOG.md", "ASSET_LICENSE.md", "THIRD_PARTY_NOTICES.md", "SUPPORT.md", "LICENSE"] as const;
 const maxPackageArchiveBytes = 512 * 1024 * 1024;
 const allowedExact = new Set(["package.json", "VERSION", ".github/crux-experts-release-signing-key.asc", ...requiredDocs]);
@@ -29,7 +29,7 @@ function hostCompatibilityRange(manifest: PackageManifest): string {
   return value;
 }
 
-async function pinnedOmpVersion(): Promise<string> {
+async function pinnedOmpVersion(packageRoot: string): Promise<string> {
   const provenance = JSON.parse(await readFile(join(packageRoot, "provenance/upstreams.json"), "utf8")) as unknown;
   if (!recordValue(provenance) || !Array.isArray(provenance.upstreams)) throw new Error("provenance.upstreams must be an array");
   const upstream = provenance.upstreams.find(value => recordValue(value) && value.id === "omp");
@@ -154,7 +154,7 @@ function parseBunLock(text: string): unknown {
 }
 
 
-async function readBunLock(manifest: PackageManifest): Promise<LockEvidence> {
+async function readBunLock(manifest: PackageManifest, packageRoot: string): Promise<LockEvidence> {
   const lockPath = join(packageRoot, "bun.lock");
   let bytes: Uint8Array;
   try {
@@ -217,7 +217,7 @@ async function readBunLock(manifest: PackageManifest): Promise<LockEvidence> {
   const declaredGroups = [manifest.dependencies, manifest.devDependencies, manifest.peerDependencies, manifest.optionalDependencies];
   const declared = declaredGroups.flatMap(group => Object.keys(group ?? {}));
   const hostRange = hostCompatibilityRange(manifest);
-  const hostVersion = await pinnedOmpVersion();
+  const hostVersion = await pinnedOmpVersion(packageRoot);
   for (const group of declaredGroups) {
     for (const [name, spec] of Object.entries(group ?? {})) {
       const exact = typeof spec === "string" && semverDependency.test(spec);
@@ -279,7 +279,7 @@ function packMetadata(parsed: unknown): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 
-async function packPackage(destination: string): Promise<{ archive: string }> {
+async function packPackage(destination: string, packageRoot: string): Promise<{ archive: string }> {
   const packed = await command("npm", ["pack", "--ignore-scripts", "--json", "--pack-destination", destination], packageRoot);
   let parsed: unknown;
   try {
@@ -385,6 +385,20 @@ export async function capsulePayloads(root: string, files: string[]): Promise<Se
   const expectedFiles = new Set([record, `${record}.asc`, ...payloads]);
   const capsuleFiles = files.filter(path => path.startsWith("provenance/derivations/"));
   if (capsuleFiles.length !== expectedFiles.size || capsuleFiles.some(path => !expectedFiles.has(path))) throw new Error("Unexpected or missing capsule file");
+  // This fixture is a source-replay input, copied by its reviewed owner patch
+  // beside the signed derived core at src/lib/db/pinnedSettingsReads.mjs.
+  // It is not runnable from its package location; authenticate both exact
+  // fixture and owner bytes before excluding its imports from package closure.
+  const settingsFixture = "test/fixtures/settings-read-native/lifecycle.mjs";
+  const settingsPatch = "test/fixtures/settings-read-native/owner.patch";
+  if (files.includes(settingsFixture) || files.includes(settingsPatch)) {
+    if (!files.includes(settingsFixture) || !files.includes(settingsPatch) || !payloads.has(`${directory}files/src/lib/db/core.ts`)) throw new Error("Incomplete settings native source fixture");
+    for (const [path, expected] of [[settingsFixture, "562c14b85d254c1980351571e048b79a0e4db0e4eaca7db5520a0cd1219ae016"], [settingsPatch, "8d22ed8808cd19c01c7be54abdad1c9f1b61cf2b477444c4c539c75debc2eef5"]]) {
+      const info = await lstat(join(root, path!));
+      if (!info.isFile() || info.isSymbolicLink() || (info.mode & 0o111) !== 0 || createHash("sha256").update(await readFile(join(root, path!))).digest("hex") !== expected) throw new Error(`Invalid settings native source fixture: ${path}`);
+    }
+    payloads.add(settingsFixture);
+  }
   return payloads;
 }
 
@@ -956,7 +970,7 @@ export async function validateExtractedPackageRoot(extracted: string, destinatio
   return actualCanonical;
 }
 
-async function extractPackage(archive: string, destination: string): Promise<{ root: string; entries: string[] }> {
+async function extractPackage(archive: string, destination: string, packageRoot: string): Promise<{ root: string; entries: string[] }> {
   const python = process.platform === "win32" ? "python" : "python3";
   const output = await command(python, [join(packageRoot, "scripts/package-archive.py"), "extract", archive, destination], packageRoot);
   let parsed: unknown;
@@ -1053,7 +1067,8 @@ export interface PackageVerificationResult {
   sbom: Sbom;
 }
 
-export async function verifyPackage(options: { keepTemporary?: boolean; archivePath?: string; expectedArchiveSha256?: string } = {}): Promise<PackageVerificationResult> {
+export async function verifyPackage(options: { root?: string; keepTemporary?: boolean; archivePath?: string; expectedArchiveSha256?: string } = {}): Promise<PackageVerificationResult> {
+  const packageRoot = resolve(options.root ?? defaultPackageRoot);
   const suppliedArchive = options.archivePath !== undefined;
   const suppliedDigest = options.expectedArchiveSha256 !== undefined;
   if (suppliedArchive !== suppliedDigest) throw new Error("archivePath and expectedArchiveSha256 must be provided together");
@@ -1061,7 +1076,7 @@ export async function verifyPackage(options: { keepTemporary?: boolean; archiveP
     throw new Error("expectedArchiveSha256 must be a lowercase SHA-256 digest");
   }
   const sourceManifest = JSON.parse(await readFile(join(packageRoot, "package.json"), "utf8")) as PackageManifest;
-  const lockfile = await readBunLock(sourceManifest);
+  const lockfile = await readBunLock(sourceManifest, packageRoot);
   const sbom = buildSbom(sourceManifest, lockfile);
   const temporaryRoot = await mkdtemp(join(tmpdir(), "cruxomni-package-"));
   const packRoot = join(temporaryRoot, "pack");
@@ -1094,10 +1109,10 @@ export async function verifyPackage(options: { keepTemporary?: boolean; archiveP
         throw new Error("copied package archive SHA-256 changed while staging verification");
       }
     } else {
-      archive = (await packPackage(packRoot)).archive;
+      archive = (await packPackage(packRoot, packageRoot)).archive;
     }
     const archiveBytes = new Uint8Array(await readFile(archive));
-    const extracted = await extractPackage(archive, extractRoot);
+    const extracted = await extractPackage(archive, extractRoot, packageRoot);
     const extractedRoot = extracted.root;
     const files = (await walk(extractedRoot)).sort();
     if (JSON.stringify(files) !== JSON.stringify(extracted.entries)) throw new Error("portable archive extraction inventory differs from files on disk");

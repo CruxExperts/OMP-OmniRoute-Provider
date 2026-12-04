@@ -56,6 +56,30 @@ async function reviewedFiles(root: string): Promise<{ paths: string[]; sourceRev
   return { paths, sourceRevision, gitRoot, packagePrefix };
 }
 
+// These ten keys and the complete receipt were checked against the pinned
+// upstream archive. A changed receipt receives no exception and is scanned raw.
+const reviewedSettingsReceipt = "55e1e92f1eb43fe263a9aca734345fedda4d9508a391fb2cee91c059e30e700e";
+const reviewedDashboardFiles = ["HomePageHeader.tsx", "HomeRecentRequests.tsx", "HomeSystemMetricsCards.tsx", "ProviderQuotaWidget.tsx", "ProviderTopology.tsx", "layout.tsx", "loadHomeSettings.ts", "page.tsx", "topologyLabel.ts", "topologyUtils.ts"];
+
+export function releaseContentRejected(path: string, bytes: Uint8Array): boolean {
+  let text = Buffer.from(bytes).toString("utf8");
+  const expectedPath = `provenance/qualification/settings-read-native-${reviewedSettingsReceipt}.json`;
+  if (path === expectedPath && createHash("sha256").update(bytes).digest("hex") === reviewedSettingsReceipt) {
+    const receipt: unknown = JSON.parse(text);
+    if (receipt && typeof receipt === "object" && "sourceIdentity" in receipt) {
+      const identity = receipt.sourceIdentity;
+      if (identity && typeof identity === "object" && "sourceFilesSha256" in identity && identity.sourceFilesSha256 && typeof identity.sourceFilesSha256 === "object") {
+        for (const name of reviewedDashboardFiles) {
+          const key = ["src", "app", "(dashboard)", "home", name].join("/");
+          if (Object.hasOwn(identity.sourceFilesSha256, key)) text = text.replaceAll(JSON.stringify(key), '"[reviewed-upstream-source]"');
+        }
+      }
+    }
+  }
+  // Only a complete public route placeholder is exempt; suffix paths remain private.
+  return /\/(?:Users\/[^\s"']+|home\/(?!(?::[A-Za-z_][A-Za-z0-9_]*[?*+]?|\*)(?=$|[\s"'`,;)\]}]))[^\s"']+)/.test(text) || /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/.test(text) || /\bsk-[A-Za-z0-9_-]{16,}\b/.test(text);
+}
+
 async function copyReviewed(root: string, paths: string[], destination: string, reviewed: { sourceRevision: string; gitRoot: string; packagePrefix: string }): Promise<void> {
   for (const path of paths) {
     const source = join(root, path);
@@ -66,9 +90,7 @@ async function copyReviewed(root: string, paths: string[], destination: string, 
     const headHash = await commandHash("git", ["show", `${reviewed.sourceRevision}:${gitPath}`], reviewed.gitRoot);
     if (headHash !== createHash("sha256").update(bytes).digest("hex")) throw new Error(`release input changed after clean-source review: ${path}`);
     if (!bytes.includes(0)) {
-      const text = bytes.toString("utf8");
-      // Only a complete public route placeholder is exempt; suffix paths remain private.
-      if (/\/(?:Users\/[^\s"']+|home\/(?!(?::[A-Za-z_][A-Za-z0-9_]*[?*+]?|\*)(?=$|[\s"'`,;)\]}]))[^\s"']+)/.test(text) || /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/.test(text) || /\bsk-[A-Za-z0-9_-]{16,}\b/.test(text)) throw new Error(`public-content scan rejected ${path}`);
+      if (releaseContentRejected(path, bytes)) throw new Error(`public-content scan rejected ${path}`);
     }
     await mkdir(dirname(join(destination, path)), { recursive: true });
     await cp(source, join(destination, path), { dereference: false });
@@ -164,7 +186,7 @@ export async function exportRelease(options: { root?: string; outputDirectory?: 
     const sourceName = `${REPOSITORY_SLUG}-v${packageManifest.version}-source.tar.gz`;
     await command("tar", ["--force-local", "--sort=name", "--mtime=1980-01-01 UTC", "--owner=0", "--group=0", "--numeric-owner", "-czf", join(stage, sourceName), basename(sourceStage)], temporary);
 
-    packageEvidence = await (options.packageVerifier ?? (() => verifyPackage({ keepTemporary: true })))(root);
+    packageEvidence = await (options.packageVerifier ?? (() => verifyPackage({ root, keepTemporary: true })))(root);
     const npmName = `cruxexperts-cruxomni-omp-client-${packageManifest.version}.tgz`;
     await cp(packageEvidence.archive, join(stage, npmName));
     const sbomName = `${REPOSITORY_SLUG}-v${packageManifest.version}.cdx.json`;

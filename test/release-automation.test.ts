@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { lstat, mkdtemp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
-import { exportRelease } from "../scripts/export-release.ts";
+import { exportRelease, releaseContentRejected } from "../scripts/export-release.ts";
 import { cleanupNativeQualification, createQualificationSourceSnapshot, DockerCommandError, fetchPinned, nativeSmokeTimeoutMs, prepareQualificationDependencyMount, runBoundedQualificationCommand, runOwnedMuslDockerTask, validateNativeSmokeOutput, validateRegressionSmokeEvidence, writeNativeQualificationEvidence, type OwnedMuslDockerResources } from "../scripts/qualify-release.ts";
 import { validateMuslRuntimeEvidence } from "../scripts/musl-runtime.ts";
 import { createReleaseApprovalReceipt, publishApprovedRelease, readAcpEvidenceArchive, recoverPublication, validateAcpNativeReceipt, validateAcpRunMetadata, validateAcpStage, verifyAcpArchiveDigest, verifyQualificationRunMetadata, verifyReleaseApproval, verifyReleaseEnvironmentMetadata, type AcpNativeInputs } from "../scripts/release-gate.ts";
@@ -1782,4 +1782,22 @@ describe("release automation", () => {
     const qualification = await qualificationFor(output, root, true);
     await expect(createReleaseApprovalReceipt({ root, releaseDirectory: output, qualificationPath: qualification.path })).rejects.toThrow("1 applicable operations remain unqualified");
   });
+});
+
+
+it("release scan exempts only the exact reviewed upstream dashboard receipt", async () => {
+  const digest = "55e1e92f1eb43fe263a9aca734345fedda4d9508a391fb2cee91c059e30e700e";
+  const path = `provenance/qualification/settings-read-native-${digest}.json`;
+  const bytes = await readFile(join(import.meta.dir, "..", path));
+  expect(releaseContentRejected(path, bytes)).toBe(false);
+  expect(releaseContentRejected("other.json", bytes)).toBe(true);
+  expect(releaseContentRejected(path, Buffer.concat([bytes, Buffer.from(" ")]))).toBe(true);
+  const privatePath = ["", "home", "private-user", "secret"].join("/");
+  const privateKeyHeader = ["-----BEGIN", "PRIVATE KEY-----"].join(" ");
+  const unreviewedSource = ["src", "app", "(dashboard)", "home", "private.tsx"].join("/");
+  for (const value of [
+    privatePath, `prefix${privatePath}`, `/tmp/prefix${privatePath}`,
+    ["", "Users", "private-user", "secret"].join("/"), privateKeyHeader, `sk-${"a".repeat(20)}`,
+    JSON.stringify({ sourceIdentity: { sourceFilesSha256: { [unreviewedSource]: "a".repeat(64) } } }),
+  ]) expect(releaseContentRejected(path, Buffer.from(value))).toBe(true);
 });
