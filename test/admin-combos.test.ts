@@ -259,7 +259,7 @@ test("metrics outcome hashes reject nonsemantic and drifted receipts", async () 
   try {
     await mkdir(join(fixtureRoot, "scripts"));
     await mkdir(join(fixtureRoot, "provenance", "qualification"), { recursive: true });
-    for (const name of ["generate-contracts.ts", "openapi-annotations.ts", "route-source-store.ts"]) {
+    for (const name of ["generate-contracts.ts", "healthz-response.ts", "ingress-cohort-evidence.ts", "openapi-annotations.ts", "route-source-store.ts"]) {
       await copyFile(join(packageRoot, "scripts", name), join(fixtureRoot, "scripts", name));
     }
     await symlink(join(packageRoot, "src"), join(fixtureRoot, "src"), "junction");
