@@ -6,7 +6,7 @@ import { fixtureRegistry } from "./admin-qualification.fixture.ts";
 import {
   createPinnedManagementAuthorization,
   loadExtractedPinnedDeclarations,
-  loadPinnedModule,
+  loadPinnedFeatureFlagDefinitions, loadPinnedLeaf, loadPinnedModule,
   readPinnedSource,
   type PinnedExports,
   type PinnedManagementAuthorization,
@@ -68,7 +68,7 @@ function managementAuth(
     specificationAlternatives: template.auth.specificationAlternatives,
     sourcePolicy: {
       status: "qualified",
-      source: "omniroute-v3.8.53",
+      source: "omniroute-v3.8.54",
       routeClass: "management",
       localOnly: false,
       handlerGuard: "requireManagementAuth",
@@ -154,7 +154,7 @@ function sourceContract(operationId: ProviderCcAliasOperationId): ProviderCcAlia
         read: aliasRelation.targetRead,
         readCompleteness: {
           kind: "single-response",
-          sourceReason: "The pinned v3.8.53 GET reads the provider override by exact key and every model override in one SQLite query, then returns the provider's complete override map in one response.",
+          sourceReason: "The pinned v3.8.54 GET reads the provider override by exact key and every model override in one SQLite query, then returns the provider's complete override map in one response.",
         },
       }],
     },
@@ -225,9 +225,7 @@ function createPinnedAliasRoute(
   onCatalogWrite: () => void,
 ): RouteModule {
   const nextResponse = { json: (body: unknown, init?: ResponseInit) => Response.json(body, init) };
-  const featureFlagDefinitions = loadPinnedModule("src/shared/constants/featureFlagDefinitions.ts", () => {
-    throw new Error("Pinned feature-flag definitions have no runtime imports");
-  });
+  const featureFlagDefinitions = loadPinnedFeatureFlagDefinitions();
   const modelCatalogSignals = { finishModelCatalogWriteWithoutBackup: onCatalogWrite };
   const featureFlags = loadPinnedModule("src/lib/db/featureFlags.ts", specifier => {
     if (specifier === "@/shared/constants/featureFlagDefinitions") return featureFlagDefinitions;
@@ -321,6 +319,7 @@ function createPinnedAliasRoute(
     if (specifier === "../config/errorConfig.ts") return errorConfig;
     if (specifier === "@/lib/logPayloads") return logPayloadFunctions;
     if (specifier === "./upstreamErrorPassthrough.ts") return passthrough;
+    if (specifier === "./responseBodyCap.ts") return loadPinnedLeaf("open-sse/utils/responseBodyCap.ts");
     if (specifier === "./retryAfterInstant.ts") return retryAfter;
     if (specifier === "./proseRetryDelay.ts") return proseRetry;
     if (specifier === "../services/retryAfterJson.ts") return retryAfterJson;

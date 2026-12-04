@@ -9,8 +9,14 @@ All notable changes to OMP OmniRoute Provider are recorded here.
   terminal and retain the OMP 18 input widget on hosts that provide it.
 - Add `/omniroute usage` for the active key's usage and limits on gateways
   that expose the self-service status route.
-- Add `/omniroute sessions` for a privacy-limited view of the current key's
-  recent session activity on gateways that expose the self-service route.
+- Add `/omniroute sessions [page]` to list the active key's gateway sessions
+  ten at a time. Use `/omniroute session <id> [page]` to inspect the most recent
+  50 requests in a session, including request outcome, latency and token counts.
+- Preserve unknown and partial cache-usage counters and the gateway's
+  settings-storage failure flag in the corresponding administration responses.
+- Pin the administration source inventory to OmniRoute 3.8.54 and package
+  its signed startup repair capsule. The inventory tracks which operations
+  have passed qualification for this source.
 
 ## 1.0.5 — 2026-11-10
 

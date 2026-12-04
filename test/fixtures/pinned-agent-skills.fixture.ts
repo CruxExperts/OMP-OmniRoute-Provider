@@ -42,6 +42,7 @@ function pinnedErrors(): PinnedExports {
     "./publicErrorIdentifiers.ts": identifiers,
     "./retryAfterInstant.ts": leaf("open-sse/utils/retryAfterInstant.ts"),
     "./proseRetryDelay.ts": leaf("open-sse/utils/proseRetryDelay.ts"),
+    "./responseBodyCap.ts": leaf("open-sse/utils/responseBodyCap.ts"),
     "../services/retryAfterJson.ts": leaf("open-sse/services/retryAfterJson.ts"),
   };
   return loadPinnedModule("open-sse/utils/error.ts", s => { if (modules[s]) return modules[s]; throw new Error(`Unexpected error import: ${s}`); });
@@ -115,7 +116,7 @@ export function agentSkillsContract(): OperationSourceContract {
   const category: JsonSchema = { type: "string", enum: ["api", "cli", "config"] };
   return { ...template,
     request: { ...template.request, querySchema: { type: "object", properties: { category, area: text }, additionalProperties: false } },
-    auth: { ...template.auth, domain: "management", sourcePolicy: { status: "qualified", source: "omniroute-v3.8.53", routeClass: "management", localOnly: false, handlerGuard: "none", bootstrap: "none", alternatives: [{ kind: "auth-disabled", when: "central-and-handler-auth-not-required" }, { kind: "management-api-key", anyOf: ["manage", "admin"] }, { kind: "dashboard-session" }, { kind: "oma-access-token", minimumScope: "read" }] } },
+    auth: { ...template.auth, domain: "management", sourcePolicy: { status: "qualified", source: "omniroute-v3.8.54", routeClass: "management", localOnly: false, handlerGuard: "none", bootstrap: "none", alternatives: [{ kind: "auth-disabled", when: "central-and-handler-auth-not-required" }, { kind: "management-api-key", anyOf: ["manage", "admin"] }, { kind: "dashboard-session" }, { kind: "oma-access-token", minimumScope: "read" }] } },
     response: { ...template.response, mediaType: "application/json", schema: { oneOf: [success, error] }, variants: template.response.variants.map(variant => ["200", "400", "500"].includes(variant.statusCode) ? { ...variant, content: variant.content.map(content => ({ ...content, schema: variant.statusCode === "200" ? success : error })) } : variant) },
     secrets: { inputFields: [], outputFields: [] }, sideEffect: "read", pagination: { mode: "none", parameters: [] }, streaming: { mode: "json", framing: "application/json" }, confirmation: { required: false, reason: "The handler reads a static catalog and checks skill files without writing." }, retry: { allowed: false, maxAttempts: 1, statusCodes: [] }, reconciliation: null, mutationSafety: null,
   };

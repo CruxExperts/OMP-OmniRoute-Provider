@@ -20,7 +20,7 @@ export function diversityContract(): OperationSourceContract {
   const template = operationContractTemplate(DIVERSITY_ID) as unknown as OperationSourceContract;
   return { ...template,
     request: { ...template.request, pathSchema: empty, pathParameters: [], querySchema: empty, parameters: [], body: null },
-    auth: { domain: "management", specificationAlternatives: template.auth.specificationAlternatives, sourcePolicy: { status: "qualified", source: "omniroute-v3.8.53", routeClass: "management", localOnly: false, handlerGuard: "none", bootstrap: "none", alternatives: [
+    auth: { domain: "management", specificationAlternatives: template.auth.specificationAlternatives, sourcePolicy: { status: "qualified", source: "omniroute-v3.8.54", routeClass: "management", localOnly: false, handlerGuard: "none", bootstrap: "none", alternatives: [
       { kind: "management-api-key", anyOf: ["manage", "admin"] }, { kind: "dashboard-session" },
       { kind: "auth-disabled", when: "central-and-handler-auth-not-required" },
       { kind: "oma-access-token", minimumScope: requiredOmaScope("GET", "/api/analytics/diversity") }, { kind: "trusted-local", loopbackOnly: true },
@@ -47,7 +47,7 @@ const metrics = "open-sse/services/comboMetrics.ts";
 const identities: Readonly<Record<string, string>> = {
   [route]: "5309a9f0b87006e3c613aa494c0364cf93f9c81d5c14bdde23865a858d1ba934",
   [diversity]: "cd9ea0e52b1c86c382129d64ee1c309d3b2723dce3b5037388bfb5d4f642ea9b",
-  [metrics]: "9646c1c8138c2ce8ca8440d251cc9e7753ee7ab793fc033b91607fdb922c5b41",
+  [metrics]: "b7a32cffb84acb3708a612ca3475e3f70768c25e8ccaf1fc968e4066ee183a33",
 };
 
 interface Report {

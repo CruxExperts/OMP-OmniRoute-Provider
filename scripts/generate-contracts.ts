@@ -1,4 +1,5 @@
 import { reviewedOpenApiAnnotation } from "./openapi-annotations.ts";
+import { validateOptionsAnomaliesObservation } from "../src/admin/options-ingress.ts";
 import { readRouteSources, verifyQualificationSource } from "./route-source-store.ts";
 import { createHash } from "node:crypto";
 import { existsSync, lstatSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -255,6 +256,10 @@ export function testOutcomeHash(
     throw new Error(`observed outcome result must contain an HTTP status and body: ${operationId}`);
   }
   const body = toJson(result.body, `${operationId}.observation.result.body`, 0, MAX_DEPTH);
+  if (operationId === "OPTIONS /api/gamification/anomalies"
+    && (result.status !== 204 || body !== null || before !== null || after !== null)) {
+    throw new Error("OPTIONS anomaly observed outcome must be the empty 204 preflight");
+  }
   const stateSecretPaths = outputSecretFields.filter(field => field.includes("."));
   assertNoSecretFields(before, `${operationId}.observation.before`, [], stateSecretPaths);
   assertNoSecretFields(after, `${operationId}.observation.after`, [], stateSecretPaths);
@@ -481,6 +486,12 @@ export function validateHealthIngressEvidence(value: unknown, binding: Operation
   const manifest = requireRecord(JSON.parse(readFileSync(resolve(packageRoot, "test/fixtures/pinned-ingress/source-manifest.json"), "utf8")) as unknown, `${label}.manifest`);
   const release = requireRecord(requireRecord(readRouteSources(manifestPath), "route source manifest").release, "manifest.release");
   const added = requireRecord(source.addedSourceSha256, `${label}.source.addedSourceSha256`);
+  if (operationId === "OPTIONS /api/gamification/anomalies") {
+    if (binding.handlerSha256 !== "58f5c529d88926c443eb2f4ba854d2c0765ffc15d1db95598bb21a1a733f653d"
+      || binding.handlerGitBlobSha !== "79c2144be34670f5d6ea5c57a1af6638d791aa8a"
+      || added["src/app/api/gamification/anomalies/route.ts"] !== binding.handlerSha256) throw new Error(`${label} OPTIONS source mismatch`);
+    validateOptionsAnomaliesObservation(artifact.optionsAnomalies);
+  }
   const degradationSource = requireRecord(added["src/app/api/health/degradation/route.ts"], `${label}.degradation source`);
   const livenessSource = (operationId === "GET /livez" || operationId === "HEAD /livez") ? requireRecord(added["src/app/livez/route.ts"], `${label}.liveness source`) : undefined;
   const deprecatedSource = operationId === "GET /api/providers/deprecated" ? requireRecord(added["src/app/api/providers/deprecated/route.ts"], `${label}.deprecated source`) : undefined;
@@ -510,7 +521,7 @@ export function validateHealthIngressEvidence(value: unknown, binding: Operation
   const compressionSource = operationId === "GET /api/analytics/compression" ? added["src/app/api/analytics/compression/route.ts"] : undefined;
   if (operationId === "GET /api/analytics/compression" && (compressionSource !== "4159741eb6a3a6f0529bf290d0ec2287c56ff604af7ffb7a1689f36353c40fd5" || binding.handlerSha256 !== compressionSource || binding.handlerGitBlobSha !== "7006cac6eba75683d773afe1b1a1967607063e0f" || added["src/lib/db/compressionAnalytics.ts"] !== "2989f4d16a331bd20624748a8624dba0065e0e70dee96e6cf3227449e9b28f66" || added["src/lib/db/migrations/038_compression_analytics.sql"] !== "71b7d06e954d2c3733919a395a662adcd1b8bb605a9adb35025c44dc6d71ac2e")) throw new Error(`${label} compression source mismatch`);
   const comboMetricsSource = operationId === "GET /api/combos/metrics" || operationId === "DELETE /api/combos/metrics" ? requireRecord(added["src/app/api/combos/metrics/route.ts"], `${label}.combo metrics source`) : undefined;
-  if (comboMetricsSource !== undefined && (comboMetricsSource.originalSha256 !== binding.handlerSha256 || binding.handlerSha256 !== "e4757286e25c18ad075c5b948bb27cf1e7e3fcb2d01d8053c7d893af9a190416" || binding.handlerGitBlobSha !== "9266bfc7ba5444f3b8685775d10ad72210050634" || added["open-sse/services/comboMetrics.ts"] !== "9646c1c8138c2ce8ca8440d251cc9e7753ee7ab793fc033b91607fdb922c5b41" || added["open-sse/services/autoCombo/providerDiversity.ts"] !== "cd9ea0e52b1c86c382129d64ee1c309d3b2723dce3b5037388bfb5d4f642ea9b")) throw new Error(`${label} combo metrics source mismatch`);
+  if (comboMetricsSource !== undefined && (comboMetricsSource.originalSha256 !== binding.handlerSha256 || binding.handlerSha256 !== "e4757286e25c18ad075c5b948bb27cf1e7e3fcb2d01d8053c7d893af9a190416" || binding.handlerGitBlobSha !== "9266bfc7ba5444f3b8685775d10ad72210050634" || added["open-sse/services/comboMetrics.ts"] !== "b7a32cffb84acb3708a612ca3475e3f70768c25e8ccaf1fc968e4066ee183a33" || added["open-sse/services/autoCombo/providerDiversity.ts"] !== "cd9ea0e52b1c86c382129d64ee1c309d3b2723dce3b5037388bfb5d4f642ea9b")) throw new Error(`${label} combo metrics source mismatch`);
   const concurrencySource = operationId === "GET /api/admin/concurrency" ? requireRecord(added["src/app/api/admin/concurrency/route.ts"], `${label}.concurrency source`) : undefined;
   if (concurrencySource !== undefined && (concurrencySource.originalSha256 !== binding.handlerSha256 || binding.handlerSha256 !== "d153dfc298841d3971c7ffab84f043386e4afd0902ccd64df874640c22f94a15" || binding.handlerGitBlobSha !== "7fd03e4742e0daecc8bb74f88abba0cd61cee9c9")) throw new Error(`${label} concurrency source mismatch`);
   const cardOperation = operationId === "GET /.well-known/agent-card.json" || operationId === "GET /.well-known/agent.json";
@@ -519,7 +530,7 @@ export function validateHealthIngressEvidence(value: unknown, binding: Operation
   if ((operationId === "GET /api/health/ping" || operationId === "GET /api/settings/cache-metrics" || operationId === "DELETE /api/settings/cache-metrics") && specialSource !== binding.handlerSha256) throw new Error(`${label} source mismatch`);
   if (cardOperation && specialSource !== binding.handlerSha256) throw new Error(`${label} card source mismatch`);
   if (source.commit !== release.commit || source.commit !== manifest.commit || `v${String(source.version)}` !== release.tag
-    || source.archiveSha256 !== manifest.archiveSha256 || (deprecatedSource !== undefined ? deprecatedSource.originalSha256 : reasoningSource !== undefined ? reasoningSource.originalSha256 : livenessSource !== undefined ? livenessSource.originalSha256 : specialSource !== undefined ? specialSource : operationId === "GET /api/health" ? added["src/app/api/health/route.ts"] : operationId === "GET /api/agent-skills" ? added["src/app/api/agent-skills/route.ts"] : operationId === "GET /api/agent-skills/{id}" ? added["src/app/api/agent-skills/[id]/route.ts"] : operationId === "GET /api/agent-skills/coverage" ? added["src/app/api/agent-skills/coverage/route.ts"] : operationId.includes("/api/model-combo-mappings") ? added[operationId.endsWith("{id}") ? "src/app/api/model-combo-mappings/[id]/route.ts" : "src/app/api/model-combo-mappings/route.ts"] : Object.hasOwn(FAMILY_POLICY_SOURCES, operationId) ? added[FAMILY_POLICY_SOURCES[operationId]!] : degradationSource.originalSha256) !== binding.handlerSha256
+    || source.archiveSha256 !== manifest.archiveSha256 || (deprecatedSource !== undefined ? deprecatedSource.originalSha256 : reasoningSource !== undefined ? reasoningSource.originalSha256 : livenessSource !== undefined ? livenessSource.originalSha256 : specialSource !== undefined ? specialSource : operationId === "OPTIONS /api/gamification/anomalies" ? added["src/app/api/gamification/anomalies/route.ts"] : operationId === "GET /api/health" ? added["src/app/api/health/route.ts"] : operationId === "GET /api/agent-skills" ? added["src/app/api/agent-skills/route.ts"] : operationId === "GET /api/agent-skills/{id}" ? added["src/app/api/agent-skills/[id]/route.ts"] : operationId === "GET /api/agent-skills/coverage" ? added["src/app/api/agent-skills/coverage/route.ts"] : operationId.includes("/api/model-combo-mappings") ? added[operationId.endsWith("{id}") ? "src/app/api/model-combo-mappings/[id]/route.ts" : "src/app/api/model-combo-mappings/route.ts"] : Object.hasOwn(FAMILY_POLICY_SOURCES, operationId) ? added[FAMILY_POLICY_SOURCES[operationId]!] : degradationSource.originalSha256) !== binding.handlerSha256
     || (livenessSource !== undefined && livenessSource.executedSha256 !== binding.handlerSha256)) {
     throw new Error(`${label} source mismatch`);
   }
@@ -593,7 +604,7 @@ export function validateHealthIngressEvidence(value: unknown, binding: Operation
     const rows = requireArray(artifact.cacheMetrics, `${label}.cacheMetrics`).filter(row => isRecord(row) && row.method === method && row.path === "/api/settings/cache-metrics");
     const expectedMetrics = { method, path: "/api/settings/cache-metrics", unauthenticatedStatus: 401, invalidTokenStatus: 401, sessionStatus: 200, selectedValues: { totalRequests: 3, requestsWithCacheControl: 2, totalInputTokens: 340, totalCachedTokens: 150, totalCacheCreationTokens: 10, alphaRequests: 2, directCachedTokens: 50 }, usageRowsAfter: 3 };
     if (rows.length !== 1 || canonicalJson(toJson(rows[0], label)) !== canonicalJson(toJson(expectedMetrics, label))) throw new Error(`${label} cache metrics observation mismatch`);
-    if (method === "GET" && canonicalJson(toJson(artifact.missingUsageHistory, label)) !== canonicalJson(toJson({ status: 200, totalRequests: 0, totalCachedTokens: 0, providerCount: 0 }, label))) throw new Error(`${label} missing usage history observation mismatch`);
+    if (method === "GET" && canonicalJson(toJson(artifact.missingUsageHistory, label)) !== canonicalJson(toJson({ status: 200, totalRequests: 0, totalCachedTokens: null, providerCount: 0 }, label))) throw new Error(`${label} missing usage history observation mismatch`);
   }
   if (operationId === "GET /livez") {
     const response = { status: 200, body: "ok\n", contentType: "text/plain; charset=utf-8", cacheControl: "no-store", contentLength: "3", routeClass: null };
@@ -689,7 +700,7 @@ export function validateHealthIngressEvidence(value: unknown, binding: Operation
     assertKeys(closure, label, ["sources", "managerExecutedSha256", "pauseOriginalSha256", "pauseExecutedSha256", "package"]);
     const owners = requireRecord(closure.sources, `${label}.concurrency owners`);
     assertKeys(owners, label, ["src/app/api/admin/concurrency/route.ts", "open-sse/services/rateLimitManager.ts", "open-sse/services/rateLimitSemaphore.ts", "open-sse/services/accountSemaphore.ts", "src/lib/api/requireManagementAuth.ts", "src/lib/db/core.ts", "package.json", "open-sse/package.json"]);
-    for (const [path, digest] of [["src/app/api/admin/concurrency/route.ts", "d153dfc298841d3971c7ffab84f043386e4afd0902ccd64df874640c22f94a15"], ["open-sse/services/rateLimitManager.ts", "aa0063219f37cdec0ebc7a76c62bfd3ae36fddae7f09424fbda825b2f1e68353"], ["open-sse/services/rateLimitSemaphore.ts", "201481f2939781920e98b4d0d009299f55502cf1b189b908539a8ed2ffc9330c"], ["open-sse/services/accountSemaphore.ts", "3b308d0995a4e1deb363e27c41d52a6f0e8d7aee593261618cd1303b1bd25eff"]] as const) if (owners[path] !== digest) throw new Error(`${label} concurrency owner mismatch: ${path}`);
+    for (const [path, digest] of [["src/app/api/admin/concurrency/route.ts", "d153dfc298841d3971c7ffab84f043386e4afd0902ccd64df874640c22f94a15"], ["open-sse/services/rateLimitManager.ts", "aa0063219f37cdec0ebc7a76c62bfd3ae36fddae7f09424fbda825b2f1e68353"], ["open-sse/services/rateLimitSemaphore.ts", "5a9ec64a646eb205f01e71b60b76af60cc14f3035c9c0d24fdb9b2ebd332bc55"], ["open-sse/services/accountSemaphore.ts", "3b308d0995a4e1deb363e27c41d52a6f0e8d7aee593261618cd1303b1bd25eff"]] as const) if (owners[path] !== digest) throw new Error(`${label} concurrency owner mismatch: ${path}`);
     const dependency = requireRecord(closure.package, `${label}.concurrency package`);
     if (dependency.name !== "bottleneck" || dependency.version !== "2.19.5" || dependency.location !== "node_modules/bottleneck") throw new Error(`${label} concurrency package mismatch`);
     const names = ["PINNED_INGRESS_ARCHIVE", "PINNED_INGRESS_NODE", "PINNED_INGRESS_DEPENDENCIES", "PINNED_INGRESS_BWRAP"] as const;
@@ -893,7 +904,7 @@ export function validateConcurrencyLifecycleObservation(value: unknown, independ
   assertKeys(artifact, label, ["status", "qualification", "boundary", "inputSha256", "identity", "cold", "warm"]);
   if (artifact.status !== "research-observed" || artifact.qualification !== false || artifact.boundary !== "Pinned route, manager and semaphores in isolated cold and warm native core processes; no HTTP ingress or provider dispatch.") throw new Error(`${label} classification mismatch`);
   const closure = requireRecord(requireRecord(artifact.identity, `${label}.identity`).concurrencyClosure, `${label}.closure`);
-  for (const [path, digest] of [["src/app/api/admin/concurrency/route.ts", "d153dfc298841d3971c7ffab84f043386e4afd0902ccd64df874640c22f94a15"], ["open-sse/services/rateLimitManager.ts", "aa0063219f37cdec0ebc7a76c62bfd3ae36fddae7f09424fbda825b2f1e68353"], ["open-sse/services/rateLimitSemaphore.ts", "201481f2939781920e98b4d0d009299f55502cf1b189b908539a8ed2ffc9330c"], ["open-sse/services/accountSemaphore.ts", "3b308d0995a4e1deb363e27c41d52a6f0e8d7aee593261618cd1303b1bd25eff"]] as const) if (closure[path] !== digest) throw new Error(`${label} owner mismatch: ${path}`);
+  for (const [path, digest] of [["src/app/api/admin/concurrency/route.ts", "d153dfc298841d3971c7ffab84f043386e4afd0902ccd64df874640c22f94a15"], ["open-sse/services/rateLimitManager.ts", "aa0063219f37cdec0ebc7a76c62bfd3ae36fddae7f09424fbda825b2f1e68353"], ["open-sse/services/rateLimitSemaphore.ts", "5a9ec64a646eb205f01e71b60b76af60cc14f3035c9c0d24fdb9b2ebd332bc55"], ["open-sse/services/accountSemaphore.ts", "3b308d0995a4e1deb363e27c41d52a6f0e8d7aee593261618cd1303b1bd25eff"]] as const) if (closure[path] !== digest) throw new Error(`${label} owner mismatch: ${path}`);
   for (const phase of ["cold", "warm"] as const) {
     const wanted = { databaseExistedBefore: phase === "warm", databaseAfterAuth: true, driver: "node:sqlite", empty: { rateLimits: 0, comboQueues: 0, semaphores: 0 }, populated: { rateLimits: 1, comboQueues: 1, semaphores: 1 }, unchanged: true };
     if (canonicalJson(toJson(artifact[phase], label)) !== canonicalJson(toJson(wanted, label))) throw new Error(`${label} ${phase} mismatch`);
@@ -1010,7 +1021,7 @@ print(json.dumps(ns[name](*(pathlib.Path(p) for p in sys.argv[3:]))))`;
     const independent = requireRecord(expected, `${label}.independent`);
     const identity = requireRecord(artifact.identity, `${label}.identity`);
     const closure = requireRecord(identity.diversityClosure, `${label}.diversityClosure`);
-    if (closure["src/app/api/analytics/diversity/route.ts"] !== "5309a9f0b87006e3c613aa494c0364cf93f9c81d5c14bdde23865a858d1ba934" || closure["open-sse/services/autoCombo/providerDiversity.ts"] !== "cd9ea0e52b1c86c382129d64ee1c309d3b2723dce3b5037388bfb5d4f642ea9b" || closure["open-sse/services/comboMetrics.ts"] !== "9646c1c8138c2ce8ca8440d251cc9e7753ee7ab793fc033b91607fdb922c5b41") throw new Error(`${label} diversity owner source mismatch`);
+    if (closure["src/app/api/analytics/diversity/route.ts"] !== "5309a9f0b87006e3c613aa494c0364cf93f9c81d5c14bdde23865a858d1ba934" || closure["open-sse/services/autoCombo/providerDiversity.ts"] !== "cd9ea0e52b1c86c382129d64ee1c309d3b2723dce3b5037388bfb5d4f642ea9b" || closure["open-sse/services/comboMetrics.ts"] !== "b7a32cffb84acb3708a612ca3475e3f70768c25e8ccaf1fc968e4066ee183a33") throw new Error(`${label} diversity owner source mismatch`);
     const actual = requireRecord(artifact.diversity, `${label}.diversity`);
     const wanted = Object.fromEntries(["cold", "warm"].map(phase => [phase, { databaseExistedBefore: phase === "warm", databaseAfterRoute: phase === "warm", databaseAfterSettings: true, first: 0, populated: 1, unchanged: true }]));
     if (canonicalJson(toJson(actual, label)) !== canonicalJson(toJson(wanted, label)) || canonicalJson(toJson(actual, label)) !== canonicalJson(toJson(independent.diversity, label))) throw new Error(`${label} diversity lifecycle mismatch`);
@@ -1093,7 +1104,7 @@ export function validateComboMetricsLifecycleObservation(value: unknown, indepen
   assertKeys(actual, label, ["status", "qualification", "boundary", "inputSha256", "identity", "cold", "warm"]);
   if (actual.status !== "research-observed" || actual.qualification !== false || canonicalJson(toJson(actual, label)) !== canonicalJson(toJson(independent, label))) throw new Error(`${label} independent producer mismatch`);
   const identity = requireRecord(actual.identity, `${label}.identity`), closure = requireRecord(identity.comboMetricsClosure, `${label}.closure`);
-  if (canonicalJson(toJson(closure, label)) !== canonicalJson({ "src/app/api/combos/metrics/route.ts": "e4757286e25c18ad075c5b948bb27cf1e7e3fcb2d01d8053c7d893af9a190416", "open-sse/services/comboMetrics.ts": "9646c1c8138c2ce8ca8440d251cc9e7753ee7ab793fc033b91607fdb922c5b41", "open-sse/services/autoCombo/providerDiversity.ts": "cd9ea0e52b1c86c382129d64ee1c309d3b2723dce3b5037388bfb5d4f642ea9b" })) throw new Error(`${label} source mismatch`);
+  if (canonicalJson(toJson(closure, label)) !== canonicalJson({ "src/app/api/combos/metrics/route.ts": "e4757286e25c18ad075c5b948bb27cf1e7e3fcb2d01d8053c7d893af9a190416", "open-sse/services/comboMetrics.ts": "b7a32cffb84acb3708a612ca3475e3f70768c25e8ccaf1fc968e4066ee183a33", "open-sse/services/autoCombo/providerDiversity.ts": "cd9ea0e52b1c86c382129d64ee1c309d3b2723dce3b5037388bfb5d4f642ea9b" })) throw new Error(`${label} source mismatch`);
   const cold = requireRecord(actual.cold, `${label}.cold`), warm = requireRecord(actual.warm, `${label}.warm`);
   assertKeys(cold, `${label}.cold`, ["phase", "driver", "observations", "grantAfterDelete", "deletedAbsent", "importedPersisted", "exportSecretAbsent", "metricsLifecycle"]);
   assertKeys(warm, `${label}.warm`, ["phase", "driver", "importedPersisted", "deletedAbsent", "metricsLifecycle"]);
@@ -2706,6 +2717,19 @@ export function validateResponseContract(value: unknown, baseValue: unknown, ope
 
   const base = requireRecord(baseValue, `${operationId}.base.response`);
   const baseVariants = requireArray(base.variants, `${operationId}.base.response.variants`);
+  if (operationId === "OPTIONS /api/gamification/anomalies") {
+    const expected = { statusCodes: ["204", "503"], mediaType: null, schema: null, variants: [
+      { statusCode: "204", content: [], headers: {}, body: "empty" },
+      { statusCode: "503", content: [], headers: {} },
+    ] };
+    if (!isRecord(source) || source.file !== "src/app/api/gamification/anomalies/route.ts"
+      || source.sha256 !== "58f5c529d88926c443eb2f4ba854d2c0765ffc15d1db95598bb21a1a733f653d"
+      || source.gitBlobSha !== "79c2144be34670f5d6ea5c57a1af6638d791aa8a"
+      || baseVariants.length !== 0 || canonicalJson(toJson(response, "OPTIONS response")) !== canonicalJson(toJson(expected, "expected OPTIONS response"))) {
+      throw new Error(`${operationId} requires the exact source-bound preflight response`);
+    }
+    return;
+  }
   const expectedStatuses = baseVariants.map(item => requireRecord(item, "base response variant").statusCode);
   const extra = variants.length === baseVariants.length + 1 ? variants[variants.length - 1] : undefined;
   const extraIsReasoningFailure = operationId === REASONING_OPERATION && isRecord(source)
@@ -2937,7 +2961,7 @@ function validateSourceAuthorizationPolicy(value: unknown, domain: string, opera
   const routeClass = requireString(policy.routeClass, `${operationId}.auth.sourcePolicy.routeClass`);
   const alternatives = requireArray(policy.alternatives, `${operationId}.auth.sourcePolicy.alternatives`);
   if (alternatives.length === 0) throw new Error(`${operationId}.auth.sourcePolicy.alternatives cannot be empty`);
-  const managementKinds = ["management-api-key", "dashboard-session", "auth-disabled", "oma-access-token", "oma-whoami-bootstrap", "mcp-connect", "runtime-api-key", "metadata-api-key", "trusted-local"];
+  const managementKinds = ["management-api-key", "dashboard-session", "auth-disabled", "oma-access-token", "oma-whoami-bootstrap", "mcp-connect", "runtime-api-key", "metadata-api-key", "trusted-local", "preflight-anonymous"];
   const clientKinds = ["runtime-api-key", "metadata-api-key", "anonymous"];
   const allowedKinds = routeClass === "management" ? managementKinds : routeClass === "client-api" ? clientKinds
     : routeClass === "public" ? ["anonymous"] : routeClass === "local" ? ["trusted-local"] : [];
@@ -2947,6 +2971,10 @@ function validateSourceAuthorizationPolicy(value: unknown, domain: string, opera
     const kind = requireString(alternative.kind, `${operationId}.auth.sourcePolicy.alternatives[${index}].kind`);
     if (!allowedKinds.includes(kind)) throw new Error(`${operationId}.auth.sourcePolicy alternative is invalid for ${routeClass}`);
     switch (kind) {
+      case "preflight-anonymous":
+        assertKeys(alternative, `${operationId}.sourcePolicy`, ["kind"]);
+        if (operationId !== "OPTIONS /api/gamification/anomalies" || alternatives.length !== 1 || policy.handlerGuard !== "none" || policy.bootstrap !== "none" || policy.localOnly !== false) throw new Error(`${operationId}.auth.sourcePolicy anonymous preflight is not the reviewed operation`);
+        break;
       case "management-api-key": {
         assertKeys(alternative, `${operationId}.sourcePolicy`, ["kind", "anyOf"]);
         const scopes = stringList(alternative.anyOf, `${operationId}.auth.sourcePolicy.management-api-key.anyOf`, true);
@@ -3020,7 +3048,7 @@ function validateSourceAuthorizationPolicy(value: unknown, domain: string, opera
   }
   const has = (kind: string): boolean => alternatives.some(item => isRecord(item) && item.kind === kind);
   const compatible = domain === "management"
-    ? routeClass === "management" && ["management-api-key", "dashboard-session", "oma-access-token", "oma-whoami-bootstrap", "mcp-connect", "trusted-local"].some(has)
+    ? routeClass === "management" && ["management-api-key", "dashboard-session", "oma-access-token", "oma-whoami-bootstrap", "mcp-connect", "trusted-local", "preflight-anonymous"].some(has)
     : domain === "runtime"
       ? ["client-api", "management"].includes(routeClass) && has("runtime-api-key")
       : domain === "metadata"
@@ -3488,7 +3516,7 @@ export function assertConcurrencySourceBinding(): void {
   const { manifest, route } = sourceOperationFor(operationId);
   const owners = [
     ["open-sse/services/rateLimitManager.ts", "aa0063219f37cdec0ebc7a76c62bfd3ae36fddae7f09424fbda825b2f1e68353", "4db0c3a4cc2fe61da287e4319b1b018c208bee00"],
-    ["open-sse/services/rateLimitSemaphore.ts", "201481f2939781920e98b4d0d009299f55502cf1b189b908539a8ed2ffc9330c", "accbcb3128e3f96d9b6586dd573eabbe132f31b6"],
+    ["open-sse/services/rateLimitSemaphore.ts", "5a9ec64a646eb205f01e71b60b76af60cc14f3035c9c0d24fdb9b2ebd332bc55", "299ed0d754542a0e4dc3001bb1df92c2cd2438be"],
     ["open-sse/services/accountSemaphore.ts", "3b308d0995a4e1deb363e27c41d52a6f0e8d7aee593261618cd1303b1bd25eff", "549f69123b079df85703212e7bca35c3d1ebc864"],
   ];
   const receipts = requireArray(requireRecord(manifest.sourceCorpus, "manifest.sourceCorpus").files, "manifest.sourceCorpus.files")

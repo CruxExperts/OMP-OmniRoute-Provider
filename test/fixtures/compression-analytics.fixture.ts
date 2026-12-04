@@ -24,7 +24,7 @@ export function compressionContract(): OperationSourceContract {
   const template = operationContractTemplate(COMPRESSION_ID) as unknown as OperationSourceContract;
   return { ...template,
     request: { ...template.request, pathSchema: empty, pathParameters: [], querySchema: { type: "object", properties: { since }, additionalProperties: false }, parameters: [{ name: "since", in: "query", required: false, style: "form", explode: true, allowReserved: false, schema: since, inputAllowed: true, sourceFile: route }], body: null },
-    auth: { domain: "management", specificationAlternatives: template.auth.specificationAlternatives, sourcePolicy: { status: "qualified", source: "omniroute-v3.8.53", routeClass: "management", localOnly: false, handlerGuard: "requireManagementAuth", bootstrap: "none", alternatives: [
+    auth: { domain: "management", specificationAlternatives: template.auth.specificationAlternatives, sourcePolicy: { status: "qualified", source: "omniroute-v3.8.54", routeClass: "management", localOnly: false, handlerGuard: "requireManagementAuth", bootstrap: "none", alternatives: [
       { kind: "management-api-key", anyOf: ["manage", "admin"] }, { kind: "dashboard-session" }, { kind: "auth-disabled", when: "central-and-handler-auth-not-required" }, { kind: "oma-access-token", minimumScope: requiredOmaScope("GET", "/api/analytics/compression") }, { kind: "trusted-local", loopbackOnly: true },
     ] } },
     response: { ...template.response, mediaType: "application/json", schema: view, variants: template.response.variants.map(v => v.statusCode === "200" ? { ...v, content: [{ mediaType: "application/json", schema: view, sourceFile: route }] } : v) },

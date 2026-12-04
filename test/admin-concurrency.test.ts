@@ -120,6 +120,22 @@ test("actual semaphore producers seed populated private snapshots without dispat
   } finally { await fixture.close(); }
 });
 
+test("releasing the last combo slot preserves an active upstream cooldown", async () => {
+  const fixture = new ConcurrencyFixture();
+  const key = "combo:private-combo";
+  try {
+    const release = await (fixture.combo.acquire as (key: string, options: { maxConcurrency: number }) => Promise<() => void>)(key, { maxConcurrency: 1 });
+    (fixture.combo.markRateLimited as (key: string, milliseconds: number) => void)(key, 60_000);
+    release();
+    const response = await fixture.handle("oma_fixture-read");
+    expect(response.status).toBe(200);
+    const snapshot = await response.json() as Snapshot;
+    expect(snapshot.comboQueues[key]?.running).toBe(0);
+    expect(typeof snapshot.comboQueues[key]?.rateLimitedUntil).toBe("string");
+    expect(adapter.project(snapshot)).toMatchObject({ comboQueues: {} });
+  } finally { await fixture.close(); }
+});
+
 test("account block is reported by the source without being consumed by reads", async () => {
   const fixture = new ConcurrencyFixture();
   try {

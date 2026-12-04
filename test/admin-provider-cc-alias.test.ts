@@ -200,7 +200,7 @@ afterAll(async () => {
   }
 });
 
-test("pinned v3.8.53 cc-alias GET and PUT preserve source auth, selected-state checks, SQLite, and confirmation semantics", async () => {
+test("pinned v3.8.54 cc-alias GET and PUT preserve source auth, selected-state checks, SQLite, and confirmation semantics", async () => {
   const fixture = new ProviderCcAliasFixture();
   fixtures.push(fixture);
   const harness = createHarness(fixture);
@@ -214,7 +214,7 @@ test("pinned v3.8.53 cc-alias GET and PUT preserve source auth, selected-state c
         read: { operationId: GET_CC_ALIAS },
         readCompleteness: {
           kind: "single-response",
-          sourceReason: "The pinned v3.8.53 GET reads the provider override by exact key and every model override in one SQLite query, then returns the provider's complete override map in one response.",
+          sourceReason: "The pinned v3.8.54 GET reads the provider override by exact key and every model override in one SQLite query, then returns the provider's complete override map in one response.",
         },
       }],
     },

@@ -3,7 +3,7 @@ import type { ExtensionAPI, ExtensionContext } from "@oh-my-pi/pi-coding-agent";
 import { allowsEnvironmentOptionalCredentials, loadConfig, resolveEnvironmentBinding, setAdminEnabledConfig, type PluginConfig } from "../config.ts";
 import type { OptionalCredentials } from "../credentials.ts";
 import type { DiscoveryBinding } from "../health.ts";
-import { adapterFor, invokeBinaryAdapter, invokeHeadAdapter, invokeJsonAdapter, invokeMultipartAdapter, invokeSseAdapter, invokeTextAdapter, invokeWebSocketAdapter, isLoopbackHostname, type AdapterInvocation, type AdapterResponse, type MultipartFile } from "./adapters.ts";
+import { adapterFor, invokeBinaryAdapter, invokeHeadAdapter, invokeOptionsAdapter, invokeJsonAdapter, invokeMultipartAdapter, invokeSseAdapter, invokeTextAdapter, invokeWebSocketAdapter, isLoopbackHostname, type AdapterInvocation, type AdapterResponse, type MultipartFile } from "./adapters.ts";
 import { createAdminExecutor, type AdminExecutor } from "./executor.ts";
 import { canonicalizeJson, getOperationRegistry, type OperationAdapter, type OperationDescriptor, type OperationReadCompleteness, type OperationReconciliationRelation, type ReconciliationFieldMapping, type ValidatedOperationInput } from "./registry.ts";
 import { assertSafetyReadRequest, assertSafetyReadResponse, mapRelationInput, projectRelationSnapshot, relationOutcomeMatches } from "./relations.ts";
@@ -152,7 +152,11 @@ export function createAdminRuntime(options: AdminRuntimeOptions): AdminRuntime {
             && policy.routeClass === "management"
             && policy.alternatives.some(alternative => alternative.kind === "trusted-local" && alternative.loopbackOnly)
             && isLoopbackHostname(new URL(context.auth.endpoint).hostname);
-          if (!trustedLocal || binding?.enabled) throw new Error("management authority changed");
+          const preflight = authority.boundary === "preflight" && adapter.descriptor.operationId === "OPTIONS /api/gamification/anomalies"
+            && adapter.descriptor.method === "OPTIONS" && adapter.descriptor.pathTemplate === "/api/gamification/anomalies"
+            && policy.status === "qualified" && policy.routeClass === "management" && policy.alternatives.length === 1
+            && policy.alternatives[0]?.kind === "preflight-anonymous" && context.auth.credential === undefined;
+          if (!preflight && (!trustedLocal || binding?.enabled)) throw new Error("management authority changed");
         } else {
           const omaAuthority = authority.kind === "oma-access-token" || authority.kind === "oma-whoami-bootstrap";
           const expectedCredentialKind = authority.kind === "server-enforced" ? authority.credentialKind : "apiKey";
@@ -184,6 +188,7 @@ export function createAdminRuntime(options: AdminRuntimeOptions): AdminRuntime {
       let result;
       if (kind === "binary") result = await invokeBinaryAdapter(invocation);
       else if (kind === "head") result = await invokeHeadAdapter(invocation);
+      else if (kind === "options") result = await invokeOptionsAdapter(invocation);
       else if (kind === "text") result = await invokeTextAdapter(invocation);
       else if (kind === "sse") result = await invokeSseAdapter(invocation);
       else if (kind === "websocket") result = await invokeWebSocketAdapter(invocation);

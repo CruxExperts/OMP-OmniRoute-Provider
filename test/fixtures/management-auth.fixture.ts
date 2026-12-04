@@ -49,7 +49,7 @@ export function whoamiSourceContract(): OperationSourceContract {
       specificationAlternatives: template.auth.specificationAlternatives,
       sourcePolicy: {
         status: "qualified",
-        source: "omniroute-v3.8.53",
+        source: "omniroute-v3.8.54",
         routeClass: "management",
         localOnly: false,
         handlerGuard: "requireManagementAuth",

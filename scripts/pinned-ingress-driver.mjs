@@ -20,8 +20,8 @@ const cookie = `auth_token=${payload}.${createHmac('sha256', secret).update(payl
 const secondPayload = `${encode({ alg: 'HS256' })}.${encode({ authenticated: true, iat: now, exp: now + 3600, jti: 'fixture-session-second' })}`;
 const secondCookie = `auth_token=${secondPayload}.${createHmac('sha256', secret).update(secondPayload).digest('base64url')}`;
 const db = new DatabaseSync(`${dir}/metrics.sqlite`);
-db.exec(`CREATE TABLE usage_history (provider TEXT, combo_strategy TEXT, tokens_input INTEGER, tokens_cache_read INTEGER, tokens_cache_creation INTEGER);
-  INSERT INTO usage_history VALUES ('alpha', NULL, 100, 50, 10), ('alpha', 'round-robin', 40, 0, 0), ('beta', 'round-robin', 200, 100, 0);`);
+db.exec(`CREATE TABLE usage_history (provider TEXT, combo_strategy TEXT, tokens_input INTEGER, tokens_cache_read INTEGER, tokens_cache_creation INTEGER, usage_provenance TEXT);
+  INSERT INTO usage_history (provider, combo_strategy, tokens_input, tokens_cache_read, tokens_cache_creation) VALUES ('alpha', NULL, 100, 50, 10), ('alpha', 'round-robin', 40, 0, 0), ('beta', 'round-robin', 200, 100, 0);`);
 db.exec("CREATE TABLE call_logs (requested_model TEXT, request_type TEXT, provider TEXT, error_summary TEXT); INSERT INTO call_logs VALUES ('auto', NULL, 'alpha', 'fixture-private'), ('auto', NULL, 'alpha', 'fixture-private'), ('auto/fast', NULL, 'beta', 'fixture-private'), ('auto/fast', NULL, ' ', 'fixture-private'), ('auto/smart', NULL, NULL, 'fixture-private'), ('auto/fast', 'upstream_http_attempt', 'alpha', 'fixture-private'), ('other', NULL, 'alpha', 'fixture-private')");
 db.exec(await readFile('/work/app/src/lib/db/migrations/038_compression_analytics.sql', 'utf8'));
 const compressionInsert = db.prepare('INSERT INTO compression_analytics (timestamp, provider, mode, original_tokens, compressed_tokens, tokens_saved, duration_ms) VALUES (?, ?, ?, 100, ?, ?, 20)');
@@ -98,7 +98,7 @@ await writeFile(`${dir}/sso-config-reads.jsonl`, '', { mode: 0o600 });
 await writeFile(`${dir}/login-settings-reads.jsonl`, '', { mode: 0o600 });
 await writeFile(`${dir}/a2a-status-reads.jsonl`, '', { mode: 0o600 });
 const child = spawn(process.execPath, ['--import', '/work/fixture/initialize.mjs', '/work/app/node_modules/next/dist/bin/next', 'start', '-H', '127.0.0.1', '-p', String(port)], {
-  cwd: '/work/app', env: { PATH: '/runtime', HOME: '/work/home', TMPDIR: '/work/tmp', NODE_ENV: 'production', DATA_DIR: dir, INGRESS_STATE_FILE: `${dir}/state.json`, INGRESS_EVENT_FILE: `${dir}/events.jsonl`, JWT_SECRET: secret, INITIAL_PASSWORD: 'fixture-only-initial-password' }, stdio: ['ignore', 'inherit', 'inherit'],
+  cwd: '/work/app', env: { PATH: '/runtime', HOME: '/work/home', TMPDIR: '/work/tmp', NODE_ENV: 'production', DATA_DIR: dir, INGRESS_STATE_FILE: `${dir}/state.json`, INGRESS_EVENT_FILE: `${dir}/events.jsonl`, JWT_SECRET: secret, INITIAL_PASSWORD: 'fixture-only-initial-password', CORS_ALLOWED_ORIGINS: 'https://allowed.example' }, stdio: ['ignore', 'inherit', 'inherit'],
 });
 const oidcChild = spawn(process.execPath, ['--import', '/work/fixture/initialize.mjs', '/work/app/node_modules/next/dist/bin/next', 'start', '-H', '127.0.0.1', '-p', '43183'], {
   cwd: '/work/app', env: { PATH: '/runtime', HOME: '/work/home', TMPDIR: '/work/tmp', NODE_ENV: 'production', DATA_DIR: dir, INGRESS_STATE_FILE: `${dir}/state.json`, INGRESS_EVENT_FILE: `${dir}/events.jsonl`, JWT_SECRET: secret }, stdio: ['ignore', 'inherit', 'inherit'],
@@ -143,7 +143,7 @@ async function request(path, method = 'GET', headers = {}, targetPort = port) {
   const text = Buffer.concat(chunks).toString('utf8');
   let body;
   try { body = JSON.parse(text); } catch { body = null; }
-  return { status: response.status, routeClass: response.headers.get('x-omniroute-route-class'), requestId: response.headers.get('x-request-id'), cacheControl: response.headers.get('cache-control'), contentType: response.headers.get('content-type'), contentLength: response.headers.get('content-length'), ...(path === '/api/auth/csrf' ? { setCookie: response.headers.has('set-cookie') } : {}), text, body };
+  return { status: response.status, routeClass: response.headers.get('x-omniroute-route-class'), requestId: response.headers.get('x-request-id'), cacheControl: response.headers.get('cache-control'), contentType: response.headers.get('content-type'), contentLength: response.headers.get('content-length'), ...(path === '/api/auth/csrf' ? { setCookie: response.headers.has('set-cookie') } : {}), ...(path === '/api/gamification/anomalies' ? { allowOrigin: response.headers.get('access-control-allow-origin'), allowMethods: response.headers.get('access-control-allow-methods'), allowHeaders: response.headers.get('access-control-allow-headers'), retryAfter: response.headers.get('retry-after') } : {}), text, body };
 }
 async function transition(path, status) {
   const deadline = Date.now() + 10000;
@@ -166,6 +166,22 @@ async function stop(target = child) {
 const results = [];
 try {
   await ready();
+  const optionShape = response => ({ status: response.status, body: response.text, allowOrigin: response.allowOrigin, allowMethods: response.allowMethods, allowHeaders: response.allowHeaders, routeClass: response.routeClass });
+  const optionsPath = '/api/gamification/anomalies';
+  const preflightHeaders = { origin: 'https://blocked.example', 'access-control-request-method': 'GET', 'access-control-request-headers': 'authorization, x-test' };
+  const optionsAnomalies = {
+    anonymous: optionShape(await request(optionsPath, 'OPTIONS', preflightHeaders)),
+    invalidCredential: optionShape(await request(optionsPath, 'OPTIONS', { ...preflightHeaders, authorization: 'Bearer fixture-invalid' })),
+    allowedOrigin: optionShape(await request(optionsPath, 'OPTIONS', { ...preflightHeaders, origin: 'https://allowed.example' })),
+  };
+  await writeFile(`${dir}/options-anomalies-normal.json`, JSON.stringify(optionsAnomalies) + '\n', { mode: 0o600, flag: 'wx' });
+  child.kill('SIGUSR2');
+  await transition('/api/health', 503);
+  const optionsDrain = await request(optionsPath, 'OPTIONS', preflightHeaders);
+  optionsAnomalies.draining = { status: optionsDrain.status, body: optionsDrain.body && { error: { code: optionsDrain.body.error?.code, message: optionsDrain.body.error?.message, correlationMatchesRequestId: optionsDrain.body.error?.correlation_id === optionsDrain.requestId } }, routeClass: optionsDrain.routeClass, retryAfter: optionsDrain.retryAfter };
+  await writeFile(`${dir}/options-anomalies-complete.json`, JSON.stringify(optionsAnomalies) + '\n', { mode: 0o600, flag: 'wx' });
+  child.kill('SIGUSR2');
+  await transition('/api/health', 200);
   await ready(oidcChild, 43183);
   await ready(oidcNoSecretChild, 43184);
   const configCases = {};
@@ -509,7 +525,7 @@ try {
     assert(!matcherMatched && response.status === 200 && response.contentType === 'application/json' && response.cacheControl === 'public, max-age=3600' && response.routeClass === null && response.requestId === null, `well-known-ingress:${path}`);
     assert(response.body?.name === 'OmniRoute AI Gateway', `well-known-name:${path}`);
     assert(response.body?.url === `http://localhost:${port}/a2a`, `well-known-url:${path}`);
-    assert(response.body?.version === '3.8.53', `well-known-version:${path}:${response.body?.version}`);
+    assert(response.body?.version === '3.8.54', `well-known-version:${path}:${response.body?.version}`);
     assert(response.body?.skills?.length === 6, `well-known-skills:${path}:${response.body?.skills?.length}`);
     assert(Boolean(response.body?.[v1 ? 'supportedInterfaces' : 'authentication']) && !response.body?.[v1 ? 'authentication' : 'supportedInterfaces'], `well-known-envelope:${path}`);
     wellKnown.push({ path, matcherMatched, response });
@@ -565,14 +581,14 @@ try {
     assert(invalid.status === 401 || invalid.status === 403, `invalid:${method}`);
     assert(!JSON.stringify(invalid.body).includes(invalidCredential), `redaction:${method}`);
     const allowed = await request(path, method, { cookie });
-    assert(allowed.status === 200 && allowed.body?.totalRequests === 3 && allowed.body?.requestsWithCacheControl === 2 && allowed.body?.totalInputTokens === 300 && allowed.body?.totalCachedTokens === 150 && allowed.body?.totalCacheCreationTokens === 10 && allowed.body?.byProvider?.alpha?.totalRequests === 2 && allowed.body?.byStrategy?.direct?.cachedTokens === 50, `metrics:${method}`);
+    assert(allowed.status === 200 && allowed.body?.totalRequests === 3 && allowed.body?.requestsWithCacheControl === 2 && allowed.body?.totalInputTokens === 340 && allowed.body?.totalCachedTokens === 150 && allowed.body?.totalCacheCreationTokens === 10 && allowed.body?.byProvider?.alpha?.totalRequests === 2 && allowed.body?.byStrategy?.direct?.cachedTokens === 50, `metrics:${method}`);
     const count = db.prepare('SELECT count(*) AS count FROM usage_history').get().count;
     assert(count === 3, `history-preserved:${method}`);
     results.push({ case: `${method} ${path}`, denied, invalid, allowed, usageRowsAfter: count });
   }
   db.exec('DROP TABLE usage_history');
   const fallback = await request('/api/settings/cache-metrics', 'GET', { cookie });
-  assert(fallback.status === 200 && fallback.body?.totalRequests === 0 && fallback.body?.totalCachedTokens === 0 && Object.keys(fallback.body?.byProvider ?? {}).length === 0, 'metrics-query-fallback');
+  assert(fallback.status === 200 && fallback.body?.totalRequests === 0 && fallback.body?.totalCachedTokens === null && Object.keys(fallback.body?.byProvider ?? {}).length === 0, 'metrics-query-fallback');
   results.push({ case: 'GET cache-metrics missing usage_history', response: fallback, boundary: 'disposable SQLite query failure' });
   child.kill('SIGUSR2');
   const draining = await transition('/api/health', 503);
@@ -726,7 +742,7 @@ try {
   assert(!events.some(event => String(event.event).startsWith('unsupported:')), 'unsupported-boundary');
   assert(events.some(event => event.event === 'sqlite:read'), 'sqlite-not-observed');
   const identity = JSON.parse(await readFile(`${dir}/pinned-ingress-identity.json`, 'utf8'));
-  await writeFile(`${dir}/pinned-ingress-observations.json`, JSON.stringify({ identity, results, events, liveness, livenessHead, livenessMatcherMatched, reasoningHttp, deprecatedHttp, wellKnown, acpHttp, authStatusHttp, csrfHttp, mfaStatusHttp, ssoConfigHttp, requireLoginHttp, a2aHttp, a2aHistoryHttp, proxyVisibilityHttp, analyticsHttp, compressionHttp, diversityHttp, concurrencyHttp, oidcHttp, metricsHttp }, null, 2) + '\n', { mode: 0o600, flag: 'wx' });
+  await writeFile(`${dir}/pinned-ingress-observations.json`, JSON.stringify({ identity, results, events, optionsAnomalies, liveness, livenessHead, livenessMatcherMatched, reasoningHttp, deprecatedHttp, wellKnown, acpHttp, authStatusHttp, csrfHttp, mfaStatusHttp, ssoConfigHttp, requireLoginHttp, a2aHttp, a2aHistoryHttp, proxyVisibilityHttp, analyticsHttp, compressionHttp, diversityHttp, concurrencyHttp, oidcHttp, metricsHttp }, null, 2) + '\n', { mode: 0o600, flag: 'wx' });
 } finally {
   oidcDb.close();
   await new Promise(resolve => issuer.close(resolve));

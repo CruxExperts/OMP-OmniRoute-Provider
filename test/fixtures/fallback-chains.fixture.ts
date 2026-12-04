@@ -151,7 +151,7 @@ function operationAuth(base: OperationSourceContract["auth"], operationId: Fallb
     specificationAlternatives: base.specificationAlternatives,
     sourcePolicy: {
       status: "qualified",
-      source: "omniroute-v3.8.53",
+      source: "omniroute-v3.8.54",
       routeClass: "management",
       localOnly: false,
       handlerGuard: "none",

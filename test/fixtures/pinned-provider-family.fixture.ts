@@ -1,9 +1,11 @@
 import { Database, type SQLQueryBindings } from "bun:sqlite";
 import { dirname, extname, posix } from "node:path";
+import * as zod from "zod";
 import {
   createPinnedManagementAuthorization,
   createPinnedFixtureDate,
   loadExtractedPinnedDeclarations,
+  loadPinnedLeaf,
   loadPinnedModule,
   readPinnedSource,
   withPinnedSourceSnapshot,
@@ -105,6 +107,7 @@ function loadProviderConstants(): PinnedExports {
     return module;
   };
   const catalogs = loadPinnedModule("src/shared/constants/providers.ts", specifier => {
+    if (specifier === "./oauthDeviceCodeProviders") return leaf("src/shared/constants/oauthDeviceCodeProviders.ts");
     if (specifier === "./providers/noauth") return loadChildCatalog("noauth");
     if (specifier === "./providers/oauth") return loadChildCatalog("oauth");
     if (specifier === "./providers/web-cookie") return loadPinnedModule("src/shared/constants/providers/web-cookie.ts", childSpecifier => {
@@ -114,7 +117,7 @@ function loadProviderConstants(): PinnedExports {
     });
     if (specifier === "./providers/apikey") return loadPinnedModule("src/shared/constants/providers/apikey/index.ts", childSpecifier => {
       const child = childSpecifier.replace(/^\.\//, "");
-      if (["gateways", "beatapi", "frontier-labs", "inference-hosts", "enterprise-cloud", "regional", "specialty-media"].includes(child)) {
+      if (["gateways", "beatapi", "empiriolabs", "frontier-labs", "inference-hosts", "enterprise-cloud", "regional", "specialty-media"].includes(child)) {
         return loadChildCatalog(`apikey/${child}`);
       }
       throw new Error(`Unapproved API-key catalog dependency ${childSpecifier}`);
@@ -189,6 +192,17 @@ function loadProviderSchema(constants: PinnedExports): PinnedExports {
     if (specifier === "@/shared/utils/runtimeTimeouts") return { MAX_TIMER_TIMEOUT_MS: 86_400_000 };
     throw new Error(`Unapproved validation misc dependency: ${specifier}`);
   });
+  const customHeaders = loadPinnedModule("open-sse/executors/default/customHeaders.ts", specifier => {
+    if (specifier === "@/shared/constants/upstreamHeaders") return catalogLeaf("src/shared/constants/upstreamHeaders.ts");
+    throw new Error(`Unapproved custom-header dependency: ${specifier}`);
+  });
+  const customJson = loadPinnedModule("open-sse/utils/customJson.ts", specifier => {
+    if (specifier === "zod") return zod;
+    if (specifier === "../config/customJson.ts") return catalogLeaf("open-sse/config/customJson.ts");
+    if (specifier === "../executors/default/customHeaders.ts") return customHeaders;
+    if (specifier === "./urlHost.ts") return catalogLeaf("open-sse/utils/urlHost.ts");
+    throw new Error(`Unapproved custom-JSON dependency: ${specifier}`);
+  });
   const validation = loadPinnedModule("src/shared/validation/schemas/provider.ts", specifier => {
     if (specifier === "@/shared/constants/modelSupportedEndpoints") return catalogLeaf("src/shared/constants/modelSupportedEndpoints.ts");
     if (specifier === "@/shared/constants/providers") return constants;
@@ -198,6 +212,8 @@ function loadProviderSchema(constants: PinnedExports): PinnedExports {
     if (specifier === "./misc.ts") return misc;
     if (specifier === "@/shared/validation/iconUrl") return catalogLeaf("src/shared/validation/iconUrl.ts");
     if (specifier === "@/shared/constants/modelConcurrency") return catalogLeaf("src/shared/constants/modelConcurrency.ts");
+    if (specifier === "@omniroute/open-sse/utils/customJson.ts") return customJson;
+    if (specifier === "@/shared/constants/modelCompat") return catalogLeaf("src/shared/constants/modelCompat.ts");
     throw new Error(`Unapproved provider schema dependency: ${specifier}`);
   });
   return validation;
@@ -275,6 +291,7 @@ function loadProviderReferenceCleanup(db: Database, date: FixtureDate, effects: 
   }, { date });
   const combos = loadPinnedModule("src/lib/db/combos.ts", specifier => {
     if (specifier === "./backup") return backup;
+    if (specifier === "./comboConnectionRefs") return loadPinnedLeaf("src/lib/db/comboConnectionRefs.ts");
     if (specifier === "./contextHandoffs") return { clearSessionModelHistoryForCombo: () => 0 };
     if (specifier === "./core") return core;
     if (specifier === "./readCache") return readCache;
@@ -355,7 +372,12 @@ function loadProviderStore(
     if (specifier === "./core") return core;
     throw new Error(`Unapproved discovery-state import: ${specifier}`);
   }, { date });
+  const autospend = loadPinnedModule("src/lib/db/codexResetCreditAutospend.ts", specifier => {
+    if (specifier === "./core") return core;
+    throw new Error(`Unapproved auto-spend storage dependency: ${specifier}`);
+  });
   const deletion = loadPinnedModule("src/lib/db/providers/deletion.ts", specifier => {
+    if (specifier === "../codexResetCreditAutospend") return autospend;
     if (specifier === "../core") return core;
     if (specifier === "../backup") return { backupDbFile: (reason: string) => { effects.backups.push(reason); } };
     if (specifier === "../combos") return referenceCleanup.combos;
@@ -416,8 +438,49 @@ function loadProviderStore(
     throw new Error(`Unapproved provider usage reconciliation dependency: ${specifier}`);
   }, { date });
   const codexState = loadPinnedModule("src/lib/db/providers/codexAccountState.ts", () => ({}), { date });
+  const registeredStore = loadPinnedModule("open-sse/utils/registeredConnectionStore.ts", dependency => { throw new Error(`Unapproved connection-store dependency: ${dependency}`); });
+  const fenceTypes = loadPinnedModule("open-sse/services/codexAccount/fenceTypes.ts", dependency => { throw new Error(`Unapproved fence type dependency: ${dependency}`); });
+  const fences = loadPinnedModule("open-sse/services/codexAccount/fences.ts", dependency => {
+    if (dependency === "node:async_hooks") return require("node:async_hooks");
+    if (dependency === "../../utils/registeredConnectionStore.ts") return registeredStore;
+    if (dependency === "./fenceTypes.ts") return fenceTypes;
+    throw new Error(`Unapproved fence dependency: ${dependency}`);
+  });
+  const codexFences = loadPinnedModule("src/lib/db/codexConnectionFences.ts", dependency => {
+    if (dependency === "@omniroute/open-sse/services/codexAccount/fences.ts") return fences;
+    if (dependency === "@omniroute/open-sse/services/codexAccount/fenceTypes.ts") return fenceTypes;
+    if (dependency === "./core") return core;
+    if (dependency === "./encryption") return encryption;
+    throw new Error(`Unapproved Codex fence dependency: ${dependency}`);
+  }, { date });
+  const chatgpt = loadPinnedModule("src/lib/db/chatgpt.ts", dependency => {
+    if (dependency === "node:crypto") return require("node:crypto");
+    if (dependency === "./core") return core;
+    throw new Error(`Unapproved ChatGPT store dependency: ${dependency}`);
+  }, { date });
+  const connectionSanitize = loadPinnedModule("src/lib/db/providers/connectionUpdateSanitize.ts", dependency => {
+    if (dependency === "./columns") return columns;
+    throw new Error(`Unapproved connection sanitization dependency: ${dependency}`);
+  }, { date });
+  const proxyDefault = loadPinnedModule("src/shared/constants/newConnectionProxy.mjs", dependency => { throw new Error(`Unapproved proxy default dependency: ${dependency}`); });
+  const newConnectionProxy = loadPinnedModule("src/lib/db/newConnectionProxy.mjs", dependency => {
+    if (dependency === "../../shared/constants/newConnectionProxy.mjs") return proxyDefault;
+    throw new Error(`Unapproved connection proxy dependency: ${dependency}`);
+  });
+  const m365Credentials = loadPinnedModule("open-sse/utils/m365Credentials.ts", dependency => { throw new Error(`Unapproved M365 credential dependency: ${dependency}`); });
+  const m365Identity = loadPinnedModule("src/lib/providers/m365Identity.ts", dependency => {
+    if (dependency === "zod") return zod;
+    if (dependency === "@omniroute/open-sse/utils/m365Credentials.ts") return m365Credentials;
+    if (dependency === "@/lib/db/providers/providerSpecificDataSecrets") return secrets;
+    throw new Error(`Unapproved M365 identity dependency: ${dependency}`);
+  }, { date });
   store = loadPinnedModule("src/lib/db/providers.ts", specifier => {
-    if (specifier === "@omniroute/open-sse/utils/registeredConnectionStore.ts") return loadPinnedModule("open-sse/utils/registeredConnectionStore.ts", dependency => { throw new Error(`Unapproved connection-store dependency: ${dependency}`); });
+    if (specifier === "@omniroute/open-sse/utils/registeredConnectionStore.ts") return registeredStore;
+    if (specifier === "./codexConnectionFences") return codexFences;
+    if (specifier === "./chatgpt") return chatgpt;
+    if (specifier === "./providers/connectionUpdateSanitize") return connectionSanitize;
+    if (specifier === "./newConnectionProxy.mjs") return newConnectionProxy;
+    if (specifier === "@/lib/providers/m365Identity") return m365Identity;
     if (specifier === "uuid") return { v4: fixtureUuid };
     if (specifier === "@/shared/constants/chatgptWebRetirement") return retirement;
     if (specifier === "./core") return core;
@@ -485,9 +548,16 @@ function loadProviderModelCleanup(db: Database, store: ProviderStore, effects: P
     throw new Error(`Unapproved synced-model persistence dependency: ${specifier}`);
   }, { date });
   return loadPinnedModule("src/lib/db/models.ts", specifier => {
+    if (specifier === "./codexConnectionFences") return { ...loadPinnedModule("open-sse/services/codexAccount/fenceTypes.ts", () => ({})), withCodexConnectionWrite: () => { throw new Error("Codex model writes are outside this fixture"); } };
+    if (specifier === "./models/syncedCatalogFreshness") return loadPinnedModule("src/lib/db/models/syncedCatalogFreshness.ts", () => ({}), { date });
     if (specifier === "@omniroute/open-sse/config/providers/registry/github/retiredModels.ts") return { isRetiredGitHubCopilotModelId: () => false };
     if (specifier === "./core") return core;
-    if (specifier === "./models/syncedCatalogFreshness") return { isSyncedAtFresh: () => false };
+    if (specifier === "./models/freeOnlyAdmission") return loadPinnedModule("src/lib/db/models/freeOnlyAdmission.ts", dependency => {
+      if (dependency === "@/shared/utils/freeModels") return { isFreeModel: () => { throw new Error("Free model admission is outside this fixture"); } };
+      if (dependency === "../providers") return store;
+      if (dependency === "./syncedCatalogFreshness") return loadPinnedModule("src/lib/db/models/syncedCatalogFreshness.ts", () => ({}), { date });
+      throw new Error(`Unapproved free-only admission dependency: ${dependency}`);
+    }, { date });
     if (specifier === "./providers") return store;
     if (specifier === "./models/shared") return providerShared;
     if (specifier === "./models/synced") return synced;
@@ -605,6 +675,11 @@ function loadProviderRoute(
     if (specifier === "@/lib/providers/operatorDisable") return operatorDisable;
     if (specifier === "@/shared/utils/apiAuth") return { getRequestPeerLocality: () => "local" };
     if (specifier === "@/lib/providers/compatibleNodeCreation") return compatibleCreation;
+    if (specifier === "@/shared/utils/compatibleQuotaCheck") return loadPinnedModule("src/shared/utils/compatibleQuotaCheck.ts", dependency => {
+      if (dependency === "@/shared/constants/providers") return constants;
+      throw new Error(`Unapproved compatible quota dependency: ${dependency}`);
+    }, { date });
+    if (specifier === "@/lib/providers/connectionFollowUps") return loadPinnedModule("src/lib/providers/connectionFollowUps.ts", dependency => { throw new Error(`Unapproved provider follow-up dependency: ${dependency}`); }, { date });
     if (specifier === "@omniroute/open-sse/utils/error.ts") return { sanitizeErrorMessage: (message: string) => message };
     throw new Error(`Unapproved provider route import: ${specifier}`);
   }, { date }) as ProviderRoute;

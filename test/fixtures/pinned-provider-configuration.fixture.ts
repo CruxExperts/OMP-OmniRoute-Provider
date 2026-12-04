@@ -2,7 +2,7 @@ import { Database } from "bun:sqlite";
 import {
   createPinnedManagementAuthorization,
   loadExtractedPinnedDeclarations,
-  loadPinnedModule,
+  loadPinnedLeaf, loadPinnedModule,
   readPinnedSource,
   type PinnedExports,
   type PinnedManagementAuthorization,
@@ -134,6 +134,7 @@ export function createPinnedProviderConfigurationHandlers(
     if (specifier === "./upstreamErrorPassthrough.ts") return passthrough;
     if (specifier === "./registeredFeatureFlag.ts") return featureFlags;
     if (specifier === "./publicErrorIdentifiers.ts") return publicErrorIdentifiers;
+    if (specifier === "./responseBodyCap.ts") return loadPinnedLeaf("open-sse/utils/responseBodyCap.ts");
     if (specifier === "./retryAfterInstant.ts") return retryAfter;
     if (specifier === "./proseRetryDelay.ts") return proseRetry;
     if (specifier === "../services/retryAfterJson.ts") return retryAfterJson;

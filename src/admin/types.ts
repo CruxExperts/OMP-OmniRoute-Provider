@@ -35,7 +35,7 @@ export interface OMAAuthorityEvidence {
 /** The difference between server-enforced credentials and a scope actually observed from a qualified OMA token. */
 export type AdminAuthorizationAuthority =
   | { readonly kind: "server-enforced"; readonly credentialKind: "apiKey" | "cookie" }
-  | { readonly kind: "uncredentialed"; readonly boundary: "public" | "loopback" }
+  | { readonly kind: "uncredentialed"; readonly boundary: "public" | "loopback" | "preflight" }
   | { readonly kind: "oma-access-token"; readonly scope: "read" | "write" | "admin"; readonly evidence: OMAAuthorityEvidence }
   | { readonly kind: "oma-whoami-bootstrap"; readonly evidence: OMAAuthorityEvidence };
 

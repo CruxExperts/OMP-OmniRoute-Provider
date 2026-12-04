@@ -943,6 +943,12 @@ export class AdminExecutorImpl implements AdminExecutor {
       if (binding.profileId !== selection.profileId || binding.endpoint !== selection.endpoint) {
         throw this.#error("credential-mismatch", "management binding changed", descriptor.operationId);
       }
+      if (descriptor.operationId === "OPTIONS /api/gamification/anomalies" && descriptor.method === "OPTIONS"
+        && descriptor.pathTemplate === "/api/gamification/anomalies"
+        && policy.alternatives.length === 1 && policy.alternatives[0]?.kind === "preflight-anonymous") {
+        return { domain, profileId: selection.profileId, endpoint: selection.endpoint, epoch: this.#managementEpoch,
+          authority: { kind: "uncredentialed", boundary: "preflight" }, signal: this.#managementController.signal };
+      }
       if (!credential?.enabled) {
         if (loopback && policy.alternatives.some(alternative => alternative.kind === "trusted-local" && alternative.loopbackOnly)) {
           return {

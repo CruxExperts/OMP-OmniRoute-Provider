@@ -27,7 +27,7 @@ export function historyContract(): OperationSourceContract {
   return { ...template,
     request: { ...template.request, pathSchema: empty, pathParameters: [], querySchema: { type: "object", properties: fields, additionalProperties: false }, body: null,
       parameters: Object.entries(fields).map(([name, schema]) => ({ name, in: "query" as const, required: false, style: "form", explode: true, allowReserved: false, schema, inputAllowed: true, sourceFile: route })) },
-    auth: { domain: "management", specificationAlternatives: template.auth.specificationAlternatives, sourcePolicy: { status: "qualified", source: "omniroute-v3.8.53", routeClass: "management", localOnly: false, handlerGuard: "requireManagementAuth", bootstrap: "none", alternatives: [
+    auth: { domain: "management", specificationAlternatives: template.auth.specificationAlternatives, sourcePolicy: { status: "qualified", source: "omniroute-v3.8.54", routeClass: "management", localOnly: false, handlerGuard: "requireManagementAuth", bootstrap: "none", alternatives: [
       { kind: "management-api-key", anyOf: ["manage", "admin"] }, { kind: "dashboard-session" },
       { kind: "auth-disabled", when: "central-and-handler-auth-not-required" },
       { kind: "oma-access-token", minimumScope: requiredOmaScope("GET", "/api/a2a/tasks/history") }, { kind: "trusted-local", loopbackOnly: true },
@@ -59,6 +59,7 @@ function errors(): PinnedExports {
     "@/lib/logPayloads": loadExtractedPinnedDeclarations(["src/lib/logPayloads.ts"], ["normalizePayloadForLog"], s => { throw new Error(s); }),
     "./upstreamErrorPassthrough.ts": loadPinnedModule("open-sse/utils/upstreamErrorPassthrough.ts", s => { if (s === "./errorSanitization.ts") return sanitation; throw new Error(s); }),
     "./registeredFeatureFlag.ts": flags, "./publicErrorIdentifiers.ts": loadPinnedModule("open-sse/utils/publicErrorIdentifiers.ts", s => { if (s === "./providerSafety.ts") return safety; throw new Error(s); }),
+    "./responseBodyCap.ts": leaf("open-sse/utils/responseBodyCap.ts"),
     "./retryAfterInstant.ts": leaf("open-sse/utils/retryAfterInstant.ts"), "./proseRetryDelay.ts": leaf("open-sse/utils/proseRetryDelay.ts"), "../services/retryAfterJson.ts": leaf("open-sse/services/retryAfterJson.ts"),
   };
   return loadPinnedModule("open-sse/utils/error.ts", s => { if (modules[s]) return modules[s]; throw new Error(s); });

@@ -16,7 +16,7 @@ export function authCsrfContract(): OperationSourceContract {
   const template = operationContractTemplate(AUTH_CSRF_ID) as unknown as OperationSourceContract;
   return { ...template,
     request: { ...template.request, pathSchema: empty, pathParameters: [], querySchema: empty, parameters: [], body: null },
-    auth: { domain: "management", specificationAlternatives: template.auth.specificationAlternatives, sourcePolicy: { status: "qualified", source: "omniroute-v3.8.53", routeClass: "management", localOnly: false, handlerGuard: "requireManagementAuth", bootstrap: "none", alternatives: [
+    auth: { domain: "management", specificationAlternatives: template.auth.specificationAlternatives, sourcePolicy: { status: "qualified", source: "omniroute-v3.8.54", routeClass: "management", localOnly: false, handlerGuard: "requireManagementAuth", bootstrap: "none", alternatives: [
       { kind: "management-api-key", anyOf: ["manage", "admin"] }, { kind: "dashboard-session" },
       { kind: "auth-disabled", when: "central-and-handler-auth-not-required" },
       { kind: "oma-access-token", minimumScope: requiredOmaScope("GET", "/api/auth/csrf") }, { kind: "trusted-local", loopbackOnly: true },

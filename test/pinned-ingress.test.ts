@@ -72,7 +72,7 @@ s=importlib.util.spec_from_file_location('ingress',sys.argv[1]); m=importlib.uti
 with tempfile.TemporaryDirectory() as d:
  root=pathlib.Path(d)/'checkout'; (root/'scripts').mkdir(parents=True); (root/'provenance').mkdir()
  shutil.copy(m.ROOT/'scripts/prepare-upstream.py',root/'scripts/prepare-upstream.py')
- capsule='provenance/derivations/omniroute-3.8.53-startup/manifest.json'
+ capsule='provenance/derivations/omniroute-3.8.54-startup/manifest.json'
  (root/capsule).parent.mkdir(parents=True); (root/capsule).write_bytes(b'tampered')
  pin=json.loads((m.ROOT/'provenance/upstreams.json').read_text())
  upstream=next(x for x in pin['upstreams'] if x['id']=='omniroute')
@@ -93,7 +93,7 @@ test("read ingress rejects missing, contradictory, duplicate, and source-mismatc
   const root = resolve(import.meta.dir, "..");
   const manifest = JSON.parse(readFileSync(resolve(root, "test/fixtures/pinned-ingress/source-manifest.json"), "utf8")) as { commit: string; archiveSha256: string };
   const runtime = JSON.parse(readFileSync(resolve(root, "test/fixtures/pinned-ingress/runtime.json"), "utf8")) as { nodeVersion: string; nodeSha256: string };
-  const identities = expectedHealthIngressIdentities("3.8.53", manifest.commit);
+  const identities = expectedHealthIngressIdentities("3.8.54", manifest.commit);
   const declarationPath = "test/pinned-ingress.test.ts.inputs.json";
   const declaration = JSON.parse(readFileSync(resolve(root, declarationPath), "utf8")) as { files: string[] };
   const sha256 = Object.fromEntries(["test/pinned-ingress.test.ts", declarationPath, ...declaration.files].map(path => [path, createHash("sha256").update(readFileSync(resolve(root, path))).digest("hex")]));
@@ -103,7 +103,7 @@ test("read ingress rejects missing, contradictory, duplicate, and source-mismatc
   const deprecatedProviderHttp = { denied: { status: 401, routeClass: "MANAGEMENT" }, invalid: { status: 401, routeClass: "MANAGEMENT" }, failure: { status: 500, routeClass: "MANAGEMENT", privateMarkerPresent: false }, allowed: { status: 200, routeClass: "MANAGEMENT", body: { leftovers: [{ provider: "gemini-cli", migrateTo: "gemini", reason: "fixture", connectionIds: Array.from({ length: 105 }, (_, i) => `fixture-${i}`), names: Array.from({ length: 105 }, (_, i) => `name-${i}`) }] } } };
   const artifact = {
     schemaVersion: 1, classification: "research-only-not-qualification",
-    source: { version: "3.8.53", commit: manifest.commit, archiveSha256: manifest.archiveSha256, addedSourceSha256: identities.addedSourceSha256, pingDeclarationSha256: identities.pingDeclarationSha256, sourceDerivation: identities.sourceDerivation, effectiveTreeSha256: identities.effectiveTreeSha256 },
+    source: { version: "3.8.54", commit: manifest.commit, archiveSha256: manifest.archiveSha256, addedSourceSha256: identities.addedSourceSha256, pingDeclarationSha256: identities.pingDeclarationSha256, sourceDerivation: identities.sourceDerivation, effectiveTreeSha256: identities.effectiveTreeSha256 },
     inputs: { sha256, nodeSha256: runtime.nodeSha256, runtime: { node: runtime.nodeVersion, next: "16.4.2", react: "19.2.8", "react-dom": "19.2.8" }, sourceOverlaySha256: identities.sourceOverlaySha256, executedOverlaySha256: identities.executedOverlaySha256 },
     isolation: { namespacesDistinct: true, memoryLimitEnforced: true, cpuLimitEnforced: true, privateLoopbackOnly: true, environmentAllowlisted: true },
     health: [{ method: "GET", path: "/api/health", status: 200, bodyKeys: ["status", "timestamp"], timestamp: "2026-01-01T00:00:00.000Z", cacheControl: "no-store" }],
@@ -673,6 +673,9 @@ export async function getCachedSettings() { marker_settings(); }
 export async function getCachedBodySizeSettings() { marker_body(); }
 /**
  * Cached wrapper for getPricing.
+export async function getCachedPricing() { marker_pricing(); }
+/**
+ * Cached wrapper for getProviderConnections.
 const rawConnectionsCache = marker_raw;
 /**
  * Cached wrapper for getRawProviderConnections.
@@ -691,7 +694,7 @@ encryption = '''import { createCipheriv, marker_crypto };
 /** Connection object with potentially encrypted credential fields.
 import fs from "fs";
 import { mapProviderSpecificDataSecrets
-function ensureSecretLoaded() { marker_secret(); if (fs.existsSync(envPath)) fs.readFileSync(envPath, "utf8"); }
+function parseEnvValue() { marker_secret(); if (fs.existsSync(envPath)) fs.readFileSync(envPath, "utf8"); }
 /**
  * Loud production warning
 export function looksEncrypted( marker_encrypt();
@@ -702,6 +705,9 @@ compliance = '''function getDb() { marker_db(); }
 type AuditLogWriteEntry
 const AUDIT_LOG_REQUIRED_COLUMNS: marker_schema;
 type AuditLogQuery
+export function logAuditEvent(entry: unknown) { marker_audit_write(); }
+/**
+ * Per-DB-instance state
 type ApiKeyAuthTouchDbState = marker_audit;
 /**
  * Query audit log entries.
@@ -712,6 +718,7 @@ export function getDbBackupMaxFiles() { marker_retention(); }
 /** Persist the operator-chosen age-based
 export function getDbBackupRetentionDays() { marker_days(); }
 function sleep(
+type BackupPlan = marker_plan;
 export function backupDbFile( marker_backup();
 // ──────────────── List Backups
 '''
@@ -723,10 +730,10 @@ with tempfile.TemporaryDirectory() as tmp:
   m.READ_CLOSURES[name] = m.sha(text.encode()); manifest['selectedFiles'][name] = {'sha256': m.sha(text.encode())}
  result = m.read_closures(app, manifest)
  assert b'marker_reset' in result[next(iter(contents))]
- assert b'marker_settings' in result['src/lib/db/readCache.ts'] and b'marker_body' in result['src/lib/db/readCache.ts']
+ assert b'marker_settings' in result['src/lib/db/readCache.ts'] and b'marker_body' in result['src/lib/db/readCache.ts'] and b'marker_pricing' in result['src/lib/db/readCache.ts']
  assert b'marker_create' in result['src/lib/db/apiKeys.ts'] and b'marker_delete' in result['src/lib/db/apiKeys.ts']
  assert b'marker_secret' in result['src/lib/db/encryption.ts'] and b'marker_encrypt' in result['src/lib/db/encryption.ts']
- assert b'marker_schema' in result['src/lib/compliance/index.ts'] and b'marker_audit' in result['src/lib/compliance/index.ts']
+ assert b'marker_schema' in result['src/lib/compliance/index.ts'] and b'marker_audit' in result['src/lib/compliance/index.ts'] and b'marker_audit_write' in result['src/lib/compliance/index.ts']
  assert b'marker_retention' in result['src/lib/db/backup.ts'] and b'marker_backup' in result['src/lib/db/backup.ts']
  flag_fixture = (m.FIXTURE/'extracted/feature-flag-cache.ts').read_text()
  prefix, marker, suffix = flag_fixture.partition('export function getFeatureFlagOverride(key: string)')
@@ -913,7 +920,7 @@ with tempfile.TemporaryDirectory() as temp:
  archive_path = p/'source.tar.gz'
  with tarfile.open(archive_path, 'w:gz') as archive:
   for name, data in sources.items():
-   member = tarfile.TarInfo('OmniRoute-v3.8.53/'+name); member.size = len(data); archive.addfile(member, io.BytesIO(data))
+   member = tarfile.TarInfo('OmniRoute-v3.8.54/'+name); member.size = len(data); archive.addfile(member, io.BytesIO(data))
  m.SOURCE = archive_path; m.ARCHIVE_SHA = m.sha(archive_path.read_bytes()); m.FIXTURE = fixture
  m.effective_source_identities = lambda archive: {'effectiveTreeSha256':'a'*64}
  m.approved_source = lambda: sources
@@ -933,7 +940,7 @@ with tempfile.TemporaryDirectory() as temp:
  put('host-namespaces.json', {k:'host' for k in ('user','mnt','net','pid')})
  put('preflight.json', {'namespaces':{k:'sandbox' for k in ('user','mnt','net','pid')}, 'memoryMax':m.MEMORY, 'cpuAffinity':[0], 'network':'private-loopback-only', 'nodeSha256':m.NODE_SHA, 'environmentKeys':['PATH'], 'mountInfo':'private-canary'})
  identity_names = set(m.ROUTES) | set(m.POLICY_SOURCES) | set(m.COMBO_METRICS_CLOSURE) | {'src/lib/db/core.ts','src/lib/api/requireManagementAuth.ts','src/app/api/health/route.ts'}
- identity = {'sourceCommit':m.COMMIT,'sourceVersion':'3.8.53','archiveSha256':m.ARCHIVE_SHA,'nodeSha256':m.NODE_SHA,'runtime':{'node':'24.17.0','next':'16.4.2','react':'19.2.8','react-dom':'19.2.8'},'addedSourceSha256':{k:m.sha(sources[k]) for k in identity_names},'pingDeclarationSha256':m.sha(declaration),'runtimeInputSha256':{n:hashes['test/fixtures/pinned-ingress/'+n] for n in ('source-manifest.json','dependencies.json','runtime.json')}}
+ identity = {'sourceCommit':m.COMMIT,'sourceVersion':'3.8.54','archiveSha256':m.ARCHIVE_SHA,'nodeSha256':m.NODE_SHA,'runtime':{'node':'24.17.0','next':'16.4.2','react':'19.2.8','react-dom':'19.2.8'},'addedSourceSha256':{k:m.sha(sources[k]) for k in identity_names},'pingDeclarationSha256':m.sha(declaration),'runtimeInputSha256':{n:hashes['test/fixtures/pinned-ingress/'+n] for n in ('source-manifest.json','dependencies.json','runtime.json')}}
  identity['addedSourceSha256'].update({name:m.sha(sources[name]) for name in (m.ACP_ROUTE,m.ACP_MANIFEST,m.ACP_PEER_STAMP,*m.ACP_AUTH_SOURCES)})
  identity['addedSourceSha256'][m.ACP_REGISTRY] = {'originalSha256':m.sha(sources[m.ACP_REGISTRY]),'executedSha256':m.sha(m.acp_registry_bytes(sources[m.ACP_REGISTRY])),'processBoundarySha256':m.sha(m.acp_process_boundary()),'ownedProbeSha256':m.sha(m.ACP_PROBE)}
  identity['effectiveTreeSha256'] = 'a'*64
@@ -991,9 +998,9 @@ with tempfile.TemporaryDirectory() as temp:
  public['cors'] = {'allowed':public_response('https://allowed.example'),'unlisted':public_response()}
  public['forwardedIp'] = {'denied':{**public_response('https://allowed.example'),'status':403,'body':'{"error":"IP blacklisted"}'},'recovered':public_response('https://allowed.example')}
  health = lambda ping: {'status':200,'cacheControl':'no-store','body':{'status':'ok','timestamp':'2026-01-01T00:00:00.000Z',**({'latencyMs':1} if ping else {})}}
- totals = {'totalRequests':3,'requestsWithCacheControl':2,'totalInputTokens':300,'totalCachedTokens':150,'totalCacheCreationTokens':10,'byProvider':{'alpha':{'totalRequests':2}},'byStrategy':{'direct':{'cachedTokens':50}},'extra':'private-canary'}
+ totals = {'totalRequests':3,'requestsWithCacheControl':2,'totalInputTokens':340,'totalCachedTokens':150,'totalCacheCreationTokens':10,'byProvider':{'alpha':{'totalRequests':2}},'byStrategy':{'direct':{'cachedTokens':50}},'extra':'private-canary'}
  metrics = lambda method: {'case':method+' /api/settings/cache-metrics','denied':{'status':401},'invalid':{'status':403},'allowed':{'status':200,'body':totals},'usageRowsAfter':3}
- rows = [{'case':'public GET /api/health','response':health(False)},{'case':'public GET /api/health/ping','response':health(True)},metrics('GET'),metrics('DELETE'),{'case':'GET cache-metrics missing usage_history','response':{'status':200,'body':{'totalRequests':0,'totalCachedTokens':0,'byProvider':{}}}},{'case':'drain-transition GET /api/health','draining':{'status':503},'recovered':{'status':200}}]
+ rows = [{'case':'public GET /api/health','response':health(False)},{'case':'public GET /api/health/ping','response':health(True)},metrics('GET'),metrics('DELETE'),{'case':'GET cache-metrics missing usage_history','response':{'status':200,'body':{'totalRequests':0,'totalCachedTokens':None,'byProvider':{}}}},{'case':'drain-transition GET /api/health','draining':{'status':503},'recovered':{'status':200}}]
  timestamp = '2026-01-01T00:00:00.000Z'
  empty_summary = {'full':0,'reduced':0,'minimal':0,'default':0}
  populated_summary = {'full':1,'reduced':1,'minimal':0,'default':1}
@@ -1031,7 +1038,7 @@ with tempfile.TemporaryDirectory() as temp:
  ingress = {'identity':identity,'results':rows,'events':[{'event':'sqlite:read','extra':'private-canary'},{'event':'degradation:populate'},{'event':'degradation:recover'}], 'livenessMatcherMatched':False, 'liveness':{name:dict(live) for name in ('anonymous','invalidCredential','session')}, 'livenessHead':{name:{**live,'body':''} for name in ('anonymous','invalidCredential','session')}}
  a2a_statuses = {'anonymous':401,'invalid':403,'session':200,'key-read':403,'key-write':403,'key-admin':200,'key-manage':200,'oma-read':200,'oma-write':200,'oma-admin':200}
  ingress['a2aHttp'] = {'matcherMatched':True,'cases':{name:{'status':status,'routeClass':'MANAGEMENT','disabled':True if status == 200 else None} for name,status in a2a_statuses.items()},'enabled':{'status':200,'routeClass':'MANAGEMENT','enabled':True,'agentName':'OmniRoute AI Gateway','streaming':True,'skillCount':6},'failure':{'status':500,'routeClass':'MANAGEMENT','rawErrorPresent':True}}
- ingress['wellKnown'] = [{'path':'/.well-known/'+name,'matcherMatched':False,'response':{'status':200,'routeClass':None,'requestId':None,'contentType':'application/json','cacheControl':'public, max-age=3600','body':{'name':'OmniRoute AI Gateway','version':'3.8.53','url':'http://localhost:43179/a2a','skills':[{}]*6, **({'supportedInterfaces':[{}]} if name == 'agent-card.json' else {'authentication':{'schemes':['api-key']}})}}} for name in ('agent-card.json','agent.json')]
+ ingress['wellKnown'] = [{'path':'/.well-known/'+name,'matcherMatched':False,'response':{'status':200,'routeClass':None,'requestId':None,'contentType':'application/json','cacheControl':'public, max-age=3600','body':{'name':'OmniRoute AI Gateway','version':'3.8.54','url':'http://localhost:43179/a2a','skills':[{}]*6, **({'supportedInterfaces':[{}]} if name == 'agent-card.json' else {'authentication':{'schemes':['api-key']}})}}} for name in ('agent-card.json','agent.json')]
  ingress['reasoningHttp'] = {'denied':{'status':401,'routeClass':'MANAGEMENT'},'invalid':{'status':401,'routeClass':'MANAGEMENT'},'failure':{'status':503,'routeClass':None,'contentType':'text/plain','bodyCategory':'text','privateMarkerPresent':False},'allowed':response({'rules':[]}),'cached':response({'rules':[]})}
  ingress['deprecatedHttp']={'denied':{'status':401,'routeClass':'MANAGEMENT'},'invalid':{'status':401,'routeClass':'MANAGEMENT'},'failure':{'status':500,'routeClass':'MANAGEMENT','privateMarkerPresent':False},'allowed':{'status':200,'routeClass':'MANAGEMENT','body':{'leftovers':[{'provider':'gemini-cli','migrateTo':'gemini','reason':'fixture','connectionIds':[f'fixture-{i}' for i in range(105)],'names':[f'name-{i}' for i in range(105)]}]}}}
  acp_status = {'anonymous':401,'invalid':403,'session':200,'key-read':403,'key-write':403,'key-admin':200,'key-manage':200,'oma-read':401,'oma-write':401,'oma-admin':401}
@@ -1044,8 +1051,10 @@ with tempfile.TemporaryDirectory() as temp:
  sso_enabled={'enabled':True,'authorityHost':'https://login.example.test','tenantId':'tenant.example','clientId':'fixture-client','audience':'api://fixture-audience','issuer':'https://login.example.test/tenant.example/v2.0','scope':'api://fixture-audience/.default'}
  ingress['ssoConfigHttp']={'cases':{name:{'status':200,'routeClass':'PUBLIC','contentType':'application/json','body':sso_enabled if name=='enabled' else {'enabled':False},'privateMarkerPresent':False} for name in ('anonymous','invalid','cached','enabled','incomplete','failure')}}
  login_base={'authenticated':False,'requireLogin':True,'hasPassword':True,'setupComplete':True,'oidcEnabled':False,'oidcDisablePasswordLogin':False,'nodeVersion':'v24.17.0','nodeCompatible':True}
- login_bodies={'anonymous':login_base,'invalid':login_base,'valid':{**login_base,'authenticated':True},'configured':{**login_base,'oidcEnabled':True,'oidcDisablePasswordLogin':True},'failure':login_base}
+ login_bodies={'anonymous':login_base,'invalid':login_base,'valid':{**login_base,'authenticated':True},'configured':{**login_base,'oidcEnabled':True,'oidcDisablePasswordLogin':True},'failure':{**login_base,'settingsUnavailable':True}}
  ingress['requireLoginHttp']={'cases':{name:{'status':200,'routeClass':'PUBLIC','contentType':'application/json','body':body,'privateMarkerPresent':False} for name,body in login_bodies.items()},'onboardingBefore':[],'onboardingAfter':[{'key':'requireLogin','value':'true'},{'key':'setupComplete','value':'true'}]}
+ option_row={'status':204,'body':'','allowOrigin':None,'allowMethods':'GET, POST, PUT, DELETE, PATCH, OPTIONS','allowHeaders':'authorization, x-test','routeClass':'MANAGEMENT'}
+ ingress['optionsAnomalies']={'anonymous':option_row,'invalidCredential':option_row,'allowedOrigin':{**option_row,'allowOrigin':'https://allowed.example'},'draining':{'status':503,'body':{'error':{'code':'SERVICE_UNAVAILABLE','message':'Server is shutting down','correlationMatchesRequestId':True}},'routeClass':'MANAGEMENT','retryAfter':'5'}}
  history_auth={'anonymous':(401,None),'invalid':(403,None),'inference':(403,None),'session':(200,['five','four','three','two','one']),'oma':(200,['five','four','three','two','one']),'manage':(200,['five','four','two','one']),'admin':(200,['five','three','one'])}
  history_pages=[(['five','four'],5,2,0),(['three','two'],5,2,2),(['one'],5,2,4),([],5,2,8),(['five','four','three','two','one'],5,500,0),(['four'],1,100,0)]
  ingress['a2aHistoryHttp']={'auth':{name:{'status':status,'routeClass':'MANAGEMENT','ids':ids} for name,(status,ids) in history_auth.items()},'pages':[{'status':200,'ids':ids,'total':total,'limit':limit,'offset':offset} for ids,total,limit,offset in history_pages],'invalid':[400]*5,'failure':{'status':500,'routeClass':'MANAGEMENT','hasTasks':False}}
@@ -1147,6 +1156,7 @@ with tempfile.TemporaryDirectory() as temp:
  for name in ('omaRead','omaWrite'):
   ingress['csrfHttp']['cases'][name]['status']=200; put('data/pinned-ingress-observations.json',ingress); rejected(); ingress['csrfHttp']['cases'][name]['status']=403
  original=identity['addedSourceSha256']['src/app/api/auth/csrf/route.ts']; identity['addedSourceSha256']['src/app/api/auth/csrf/route.ts']='a'*64; put('data/pinned-ingress-observations.json',ingress); rejected(); identity['addedSourceSha256']['src/app/api/auth/csrf/route.ts']=original
+ ingress['optionsAnomalies']['allowedOrigin']['allowOrigin']='https://blocked.example'; put('data/pinned-ingress-observations.json',ingress); rejected(); ingress['optionsAnomalies']['allowedOrigin']['allowOrigin']='https://allowed.example'
  original=ingress['requireLoginHttp']['cases']['configured']['body']['oidcDisablePasswordLogin']; ingress['requireLoginHttp']['cases']['configured']['body']['oidcDisablePasswordLogin']=False; put('data/pinned-ingress-observations.json',ingress); rejected(); ingress['requireLoginHttp']['cases']['configured']['body']['oidcDisablePasswordLogin']=original
  original=identity['requireLoginClosure']['executed'][m.REQUIRE_LOGIN]; identity['requireLoginClosure']['executed'][m.REQUIRE_LOGIN]='a'*64; put('data/pinned-ingress-observations.json',ingress); rejected(); identity['requireLoginClosure']['executed'][m.REQUIRE_LOGIN]=original
  original = ingress['ssoConfigHttp']['cases']['enabled']['body']; ingress['ssoConfigHttp']['cases']['enabled']['body']={'enabled':False}; put('data/pinned-ingress-observations.json',ingress); rejected(); ingress['ssoConfigHttp']['cases']['enabled']['body']=original
@@ -1292,7 +1302,7 @@ with tempfile.TemporaryDirectory() as d:
  p=pathlib.Path(d); h='a'*64
  corpus=json.loads((m.ROOT/'provenance/route-sources.json').read_text())['root']['sourceCorpus']['files']
  source={entry['path']:entry['sha256'] for entry in corpus if entry['path'].startswith('src/lib/db/migrations/') and entry['path'].endswith('.sql')}
- assert len(source)==222
+ assert len(source)==240
  source.update({'src/lib/db/healthCheckWorker.ts':h,'scripts/build/colocate-standalone.mjs':h,'src/lib/db/core.ts':h})
  source.update({name:h for name in (m.MFA_STATUS,m.MFA_DASHBOARD,m.MFA_STORAGE,m.MFA_SUPPORT)})
  source.update({name:h for name in (m.SSO_CONFIG,m.SSO_ENTRA,m.AUTH_SETTINGS,m.AUTH_SHARED,'src/lib/db/readCache.ts')})
@@ -1454,7 +1464,7 @@ with tempfile.TemporaryDirectory() as d:
  assert set(concurrency)=={'status','qualification','boundary','inputSha256','identity','cold','warm'} and concurrency['status']=='research-observed' and concurrency['qualification'] is False and 'private-canary' not in json.dumps(concurrency)
  assert concurrency['identity']['concurrencyClosure']==identity['concurrencyClosure'] and all(concurrency[phase]==json.loads((p/('concurrency-'+phase+'.json')).read_text()) for phase in ('cold','warm'))
  assert result['ssoConfig']['cold']['onboardingBefore']=='absent' and result['ssoConfig']['warm']['onboardingBefore']=='persisted' and result['ssoConfig']['warm']['cached'] is True and result['ssoConfig']['warm']['refreshed'] is False
- assert result['identity']['migrationSqlCount']==222 and result['cold']['migrationCount']==1
+ assert result['identity']['migrationSqlCount']==240 and result['cold']['migrationCount']==1
  assert result['identity']['runnerArguments']==identity['runnerArguments'] and 'runnerOutputSha256' not in result['identity']
  assert result['cold']['runtimeSettingApplied'] is True and result['warm']['runtimeSettingApplied'] is False
  assert result['cold']['hotReloadFailure'] is False and result['warm']['hotReloadFailure'] is False

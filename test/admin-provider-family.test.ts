@@ -928,12 +928,13 @@ describe("pinned `/api/providers` family semantics", () => {
     ]);
   });
 
-  test("DELETE runs pinned combo and LKGP cleanup in the same SQLite database", async () => {
+  test("DELETE preserves dead combo pins while pruning scopes and LKGP entries", async () => {
     const fixture = new ProviderFamilyFixture(seededConnections(), { clock: () => FIXTURE_TIME });
     fixtures.push(fixture);
     fixture.seedCombo("combo-1", "fixture-combo", [
       { id: "target", kind: "model", model: "claude/model-a", connectionId: "c1", allowedConnectionIds: ["c1", "c2"] },
       { id: "other", kind: "model", model: "openai/model-b", connectionId: "o1", allowedConnectionIds: ["o1"] },
+      { id: "dead-scope", kind: "model", model: "claude/model-c", allowedConnectionIds: ["c1"] },
     ]);
     fixture.seedLKGP("fixture-combo:model-a", JSON.stringify({ provider: "claude", connectionId: "c1" }));
     fixture.seedLKGP("fixture-combo:model-b", JSON.stringify({ provider: "claude", connectionId: "c2" }));
@@ -949,10 +950,12 @@ describe("pinned `/api/providers` family semantics", () => {
     expect(await response.json()).toEqual({ message: "Deleted 1 connection(s)", deleted: 1 });
     expect(fixture.state.map(row => row.id)).toEqual(["c2", "c3", "o1"]);
     expect(fixture.comboModels("combo-1")).toEqual([
-      expect.objectContaining({ id: "target", allowedConnectionIds: ["c2"] }),
+      expect.objectContaining({ id: "target", connectionId: "c1", allowedConnectionIds: ["c2"] }),
       expect.objectContaining({ id: "other", connectionId: "o1", allowedConnectionIds: ["o1"] }),
+      expect.objectContaining({ id: "dead-scope", allowedConnectionIds: ["c1"] }),
     ]);
-    expect(fixture.comboModels("combo-1")[0]).not.toHaveProperty("connectionId");
+    // The deleted pin and an entirely deleted scope remain restrictive: removing
+    // either would silently widen routing to another live account.
     expect(fixture.lkgpRecords()).toEqual([
       { key: "fixture-combo:legacy", value: "legacy-value" },
       { key: "fixture-combo:model-b", value: JSON.stringify({ provider: "claude", connectionId: "c2" }) },

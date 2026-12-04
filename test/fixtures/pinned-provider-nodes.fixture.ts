@@ -2,7 +2,7 @@ import { Database } from "bun:sqlite";
 import { randomUUID } from "node:crypto";
 import {
   createPinnedManagementAuthorization,
-  loadPinnedModule,
+  loadPinnedFeatureFlagDefinitions, loadPinnedModule,
   readPinnedSource,
   type PinnedExports,
   type PinnedManagementAuthorization,
@@ -85,9 +85,7 @@ function loadProviderNodeStore(database: Database): NodeStore {
 }
 
 function loadFeatureFlagResolver(core: { readonly getDbInstance: () => Database }): PinnedExports {
-  const definitions = loadPinnedModule("src/shared/constants/featureFlagDefinitions.ts", specifier => {
-    throw new Error(`Unexpected feature-flag definition dependency: ${specifier}`);
-  });
+  const definitions = loadPinnedFeatureFlagDefinitions();
   const featureFlagStore = loadPinnedModule("src/lib/db/featureFlags.ts", specifier => {
     if (specifier === "@/shared/constants/featureFlagDefinitions") return definitions;
     if (specifier === "./core") return core;
@@ -165,6 +163,9 @@ function loadProviderNodeRoute(store: NodeStore, featureFlags: PinnedExports): N
     if (specifier === "@/shared/utils/featureFlags") return featureFlags;
     if (specifier === "@/shared/validation/schemas") return { paginationSchema };
     if (specifier === "@/shared/validation/helpers") return validation;
+    if (specifier === "./customJsonNode") return {
+      resolveCustomJsonNodeConfig() { throw new Error("Provider-node GET unexpectedly entered the node creation path"); },
+    };
     if (specifier === "./urlGuard") return {};
     throw new Error(`Unexpected provider-node route dependency: ${specifier}`);
   }) as NodeRoute;

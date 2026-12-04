@@ -129,7 +129,7 @@ test("candidate projects only status counts, not executable-controlled strings o
   expect(contract.sideEffect).toBe("lifecycle");
   expect(contract.confirmation.required).toBe(true);
   expect(contract.retry).toEqual({ allowed: false, maxAttempts: 1, statusCodes: [] });
-  expect(contract.auth.sourcePolicy).toEqual({ status: "qualified", source: "omniroute-v3.8.53", routeClass: "management", localOnly: true, handlerGuard: "isAuthenticated", bootstrap: "none", alternatives: [{ kind: "management-api-key", anyOf: ["manage", "admin"] }, { kind: "dashboard-session" }, { kind: "auth-disabled", when: "central-and-handler-auth-not-required" }] });
+  expect(contract.auth.sourcePolicy).toEqual({ status: "qualified", source: "omniroute-v3.8.54", routeClass: "management", localOnly: true, handlerGuard: "isAuthenticated", bootstrap: "none", alternatives: [{ kind: "management-api-key", anyOf: ["manage", "admin"] }, { kind: "dashboard-session" }, { kind: "auth-disabled", when: "central-and-handler-auth-not-required" }] });
   const executor = createAdminExecutor({ registry: fixtureRegistry([acpAgentsGetDescriptor()]), dispatch: async () => { throw new Error("unexpected dispatch"); } });
   try { await expect(executor.read(ACP_AGENTS_GET_ID, {})).rejects.toMatchObject({ code: "confirmation-required" }); }
   finally { executor.shutdown(); }

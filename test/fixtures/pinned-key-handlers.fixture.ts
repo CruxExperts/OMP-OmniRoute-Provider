@@ -1,3 +1,4 @@
+import * as zod from "zod";
 import * as crypto from "node:crypto";
 import { posix } from "node:path";
 import { Database } from "bun:sqlite";
@@ -45,6 +46,10 @@ export function createPinnedKeyHandlers(sharedDb?: Database, options: { uuid?: (
   const caseMapping = loadPinnedModule("src/lib/db/caseMapping.ts", deny);
   const noOp = () => undefined;
   const boundaries: Record<string, unknown> = {
+    "src/lib/db/settings.ts": { isCloudEnabled: async () => false },
+    "src/shared/utils/machineId.ts": { getConsistentMachineId: async () => "fixture-machine" },
+    "src/lib/cloudSync.ts": { syncToCloud: deny },
+    "src/sse/utils/logger.ts": { error: noOp },
     "src/lib/db/core.ts": { getDbInstance: () => sourceDb, rowToCamel: caseMapping.rowToCamel },
     "src/lib/db/backup.ts": { backupDbFile: noOp },
     "src/lib/db/stateReset.ts": { registerDbStateResetter: noOp },
@@ -85,6 +90,7 @@ export function createPinnedKeyHandlers(sharedDb?: Database, options: { uuid?: (
     try {
       const result = loadPinnedModule(path, specifier => {
         if (specifier === "crypto" || specifier === "node:crypto") return crypto;
+        if (specifier === "zod") return zod;
         if (specifier === "uuid") return { v4: options.uuid ?? crypto.randomUUID };
         if (specifier === "next/server") return { NextResponse: { json: (body: unknown, init?: ResponseInit) => Response.json(body, init) } };
         return load(sourcePath(path, specifier));
@@ -133,6 +139,9 @@ export function createPinnedKeyHandlers(sharedDb?: Database, options: { uuid?: (
       requireManagementAuth: (request: Request) => auth.requireManagementAuth(request),
       requireCredentialForManagementScopedKey: sourceGuard.requireCredentialForManagementScopedKey,
     };
+    if (["@/lib/db/keyTemplates", "@/shared/validation/schemas/keyTemplates", "@/lib/api/keyTemplateHttp", "@/lib/db/apiKeySelfServiceSettings", "@/lib/api/keyCloudSync"].includes(specifier)) {
+      return load(sourcePath(path, specifier));
+    }
     if (specifier === "@/shared/constants/selfServiceScopes") return load("src/shared/constants/selfServiceScopes.ts");
     if (specifier === "@/sse/utils/logger") return { error: noOp };
     if (specifier === "@omniroute/open-sse/utils/error.ts") return { buildErrorBody: (_status: number, message: string) => ({ error: { message } }) };

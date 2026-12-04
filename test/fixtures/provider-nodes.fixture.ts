@@ -50,7 +50,7 @@ function managementAuth(template: ProviderNodesContract["auth"]): ProviderNodesC
     specificationAlternatives: template.specificationAlternatives,
     sourcePolicy: {
       status: "qualified",
-      source: "omniroute-v3.8.53",
+      source: "omniroute-v3.8.54",
       routeClass: "management",
       localOnly: false,
       handlerGuard: "none",

@@ -40,6 +40,17 @@ test("OMA scope minima follow the pinned method/path rules and true segment boun
   expect(requiredOmaScope("delete", "/api/providers-archive")).toBe("write");
   expect(requiredOmaScope("POST", "/api/cli-tools/applyment")).toBe("write");
   expect(requiredOmaScope("POST", "/api/authz")).toBe("write");
+  for (const prefix of ["/api/resilience", "/api/key-templates"]) {
+    for (const method of ["GET", "HEAD", "OPTIONS"]) {
+      expect(requiredOmaScope(method, prefix)).toBe("read");
+      expect(requiredOmaScope(method, `${prefix}/item`)).toBe("read");
+    }
+    for (const method of ["POST", "PUT", "PATCH", "DELETE"]) {
+      expect(requiredOmaScope(method, prefix)).toBe("admin");
+      expect(requiredOmaScope(method, `${prefix}/item`)).toBe("admin");
+      expect(requiredOmaScope(method, `${prefix}-other`)).toBe("write");
+    }
+  }
 });
 
 interface FixtureDomains {
@@ -61,7 +72,7 @@ function fixtureAuthorizationPolicy(
 ): OperationDescriptor["auth"]["sourcePolicy"] {
   if (domain === "management") return {
     status: "qualified",
-    source: "omniroute-v3.8.53",
+    source: "omniroute-v3.8.54",
     routeClass: "management",
     localOnly: false,
     handlerGuard: "none",
@@ -73,27 +84,27 @@ function fixtureAuthorizationPolicy(
   };
   if (domain === "runtime") return {
     status: "qualified",
-    source: "omniroute-v3.8.53",
+    source: "omniroute-v3.8.54",
     routeClass: "client-api",
     localOnly: false,
     alternatives: [{ kind: "runtime-api-key", sourceScopes: ["fixture:runtime"] }],
   };
   if (domain === "metadata") return {
     status: "qualified",
-    source: "omniroute-v3.8.53",
+    source: "omniroute-v3.8.54",
     routeClass: "client-api",
     localOnly: false,
     alternatives: [{ kind: "metadata-api-key", sourceScopes: ["fixture:metadata"] }],
   };
   if (domain === "public") return {
     status: "qualified",
-    source: "omniroute-v3.8.53",
+    source: "omniroute-v3.8.54",
     routeClass: "public",
     alternatives: [{ kind: "anonymous" }],
   };
   return {
     status: "qualified",
-    source: "omniroute-v3.8.53",
+    source: "omniroute-v3.8.54",
     routeClass: "local",
     localOnly: true,
     alternatives: [{ kind: "trusted-local", loopbackOnly: true }],

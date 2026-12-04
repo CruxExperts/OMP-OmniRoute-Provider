@@ -27,14 +27,14 @@ NODE = None
 SOURCE = None
 DEPENDENCIES = None
 BWRAP = None
-COMMIT = '191dce8d534ceb56c28a08e71381284a9a87838f'
+COMMIT = '1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e'
 NODE_SHA = '62d66443847de1f527f74afe715900b12884ace52136dc9cd8e91e61acc2f527'
-ARCHIVE_SHA = '2fcdb68b59e67abefa207841605b7fbd4569df596b9c900aeb93905ae325fc3b'
+ARCHIVE_SHA = '263fc515823b2e99e7694e4ae5294ce4c284da774ce8471061744cff7fffbca0'
 MEMORY = 8 * 1024**3
 DISK = 12 * 1024**3
 NODE_ARCHIVE_SHA = 'ab343a1b747c7cbf3630dfd7dbf818c5423fab2eb4f5ad1afc896f6bd121a917'
 NODE_ARCHIVE_URL = 'https://nodejs.org/dist/v24.17.0/node-v24.17.0-linux-x64.tar.xz'
-SOURCE_URL = 'https://github.com/diegosouzapw/OmniRoute/releases/download/v3.8.53/OmniRoute-v3.8.53.source.tar.gz'
+SOURCE_URL = 'https://github.com/diegosouzapw/OmniRoute/releases/download/v3.8.54/OmniRoute-v3.8.54.source.tar.gz'
 BWRAP_SHA = '70aca4fa8daeacb677ec00e8063eb586f08ae3d94b1f11e684370b5524c43431'
 BWRAP_URL = 'https://ftp.debian.org/debian/pool/main/b/bubblewrap/bubblewrap_0.12.0-1~deb13u1_amd64.deb'
 BWRAP_LIMIT = 1024**2
@@ -285,7 +285,7 @@ def stage(root, approval):
     dependencies = root / 'dependencies'
     dependencies.mkdir(mode=0o700)
     manifest = json.loads((FIXTURE / 'dependencies.json').read_text())
-    require(manifest['schemaVersion'] == 1 and manifest['platform'] == 'linux-x64-glibc' and len(manifest['packages']) == 400, 'dependency manifest mismatch')
+    require(manifest['schemaVersion'] == 1 and manifest['platform'] == 'linux-x64-glibc' and len(manifest['packages']) == 404 and len({item['file'] for item in manifest['packages']}) == 403, 'dependency manifest mismatch')
     seen = {}
     total = 0
     for item in manifest['packages']:
@@ -388,6 +388,7 @@ def disk_usage(root):
 
 ROUTES = ('src/app/api/health/ping/route.ts', 'src/app/api/settings/cache-metrics/route.ts', 'src/lib/db/settings/cacheMetrics.ts', 'src/app/api/health/degradation/route.ts', 'src/domain/degradation.ts', 'src/app/api/agent-skills/route.ts', 'src/app/api/agent-skills/[id]/route.ts', 'src/app/api/agent-skills/coverage/route.ts', 'src/lib/agentSkills/catalog.ts', 'src/lib/agentSkills/schemas.ts', 'src/lib/agentSkills/types.ts', 'src/shared/constants/agentSkills.ts')
 ROUTES += ('src/app/.well-known/agent-card.json/route.ts', 'src/app/.well-known/agent.json/route.ts', 'src/lib/a2a/agentCardMetadata.ts', 'src/lib/conductor/fleetSkills.ts', 'src/lib/wellKnown.ts', 'src/shared/constants/appConfig.ts')
+ROUTES += ('src/app/api/gamification/anomalies/route.ts',)
 ROUTES += ('src/app/api/auth/status/route.ts',)
 ROUTES += ('src/app/api/auth/csrf/route.ts', 'src/server/authz/csrf.ts', 'src/shared/constants/dashboardCsrf.ts')
 ROUTES += ('src/app/api/auth/mfa/status/route.ts', 'src/server/auth/dashboardMfa.ts', 'src/lib/db/dashboardMfa.ts', 'src/server/auth/mfaRouteSupport.ts')
@@ -620,7 +621,7 @@ def effective_source(archive, root, output):
     pin = json.loads((root / 'provenance/upstreams.json').read_text())
     upstream = next(item for item in pin['upstreams'] if item['id'] == 'omniroute')
     release = upstream['release']
-    require(release['peeled_commit'] == COMMIT and release['version'] == '3.8.53' and upstream['artifact_integrity']['source_archive_sha256'] == ARCHIVE_SHA, 'base source pin mismatch')
+    require(release['peeled_commit'] == COMMIT and release['version'] == '3.8.54' and upstream['artifact_integrity']['source_archive_sha256'] == ARCHIVE_SHA, 'base source pin mismatch')
     derivation = owner.resolve_qualification_source(root)
     if derivation is None:
         require(file_sha(archive) == ARCHIVE_SHA, 'source archive mismatch')
@@ -662,7 +663,7 @@ def expected_core_lifecycle_input_key(archive, node, dependency_dir, bwrap, root
     require(dependency_dir.is_dir() and not dependency_dir.is_symlink(), 'dependency directory unavailable')
     validate_bwrap(bwrap)
     manifest = bounded_json(FIXTURE / 'dependencies.json')
-    require(manifest['schemaVersion'] == 1 and manifest['platform'] == 'linux-x64-glibc' and len(manifest['packages']) == 400, 'dependency manifest mismatch')
+    require(manifest['schemaVersion'] == 1 and manifest['platform'] == 'linux-x64-glibc' and len(manifest['packages']) == 404 and len({item['file'] for item in manifest['packages']}) == 403, 'dependency manifest mismatch')
     dependencies = {}
     for item in manifest['packages']:
         raw = verified_dependency(dependency_dir, item)
@@ -722,21 +723,27 @@ def materialize(real_core=False):
     additional = manifest['additionalFiles']
     require(len(selected) == 509, 'selected source coverage mismatch')
     wanted = {'next.config.mjs', 'source.config.ts', 'tsconfig.json', 'package.json', 'open-sse/package.json'}
+    large_i18n = {
+        'src/i18n/messages/my.json': (2206565, '98bee150acb139e5edb66679b2752c18de53babebe9516389cb4e979468620c8'),
+        'src/i18n/messages/ta.json': (2111102, '4992e04571ddf594515c566c3032c64c0d26f5e2c2f7f42582bf779acc20c39a'),
+    }
     support = {}
     seen = set()
     with tarfile.open(source, 'r:gz') as archive:
         for member in archive:
             parts = safe_parts(member.name)
-            if len(parts) < 2 or parts[0] != 'OmniRoute-v3.8.53' or member.isdir():
+            if len(parts) < 2 or parts[0] != 'OmniRoute-v3.8.54' or member.isdir():
                 continue
             name = '/'.join(parts[1:])
             lifecycle_source = real_core and name.startswith(('src/', 'open-sse/', 'packages/')) and name.endswith(('.ts', '.tsx', '.js', '.mjs', '.cjs', '.json', '.sql'))
             if name not in selected and name not in additional and name not in wanted and name not in POLICY_SOURCES and not (name.startswith('scripts/build/') and name.endswith(('.mjs', '.cjs'))) and not name.startswith('src/i18n/') and name != 'config/cli-tools-manifest.json' and not lifecycle_source:
                 continue
-            require(member.isfile() and member.size <= 2 * 1024 * 1024 and name not in seen, 'invalid source member: ' + name)
+            require(member.isfile() and (member.size <= 2 * 1024 * 1024 or (name in large_i18n and member.size == large_i18n[name][0])) and name not in seen, 'invalid source member: ' + name)
             seen.add(name)
             data = archive.extractfile(member).read()
             require(len(data) == member.size, 'short source member: ' + name)
+            if name in large_i18n:
+                require((len(data), sha(data)) == large_i18n[name], 'large locale identity mismatch: ' + name)
             blob = digest(b'blob ' + str(len(data)).encode() + b'\0' + data, 'sha1')
             for expected in (selected.get(name), additional.get(name), manifest['nextConfig'] if name == 'next.config.mjs' else None):
                 if expected:
@@ -759,7 +766,7 @@ def materialize(real_core=False):
             put(app, regression, data)
         support[regression] = sha(data)
     dependencies = json.loads((fixture / 'dependencies.json').read_text())
-    require(dependencies['schemaVersion'] == 1 and dependencies['platform'] == 'linux-x64-glibc', 'unsupported dependency manifest')
+    require(dependencies['schemaVersion'] == 1 and dependencies['platform'] == 'linux-x64-glibc' and len(dependencies['packages']) == 404 and len({item['file'] for item in dependencies['packages']}) == 403, 'unsupported dependency manifest')
     locations = set()
     for item in dependencies['packages']:
         location, name = item['location'], item['name']
@@ -927,7 +934,7 @@ def auth_status_closure(source, cache):
     """Keep source declarations intact; redirect only this route's private storage graph."""
     route = replace_once(source[AUTH_STATUS].decode(), '@/shared/utils/dashboardSessionToken', '@/shared/utils/fixtureDashboardSessionToken').encode()
     session = replace_once(source[AUTH_SESSION].decode(), '@/lib/db/readCache', '@/lib/db/fixtureAuthStatusCache').encode()
-    require(cache.decode().count('@/lib/db/settings') == 2, 'auth cache import boundary changed')
+    require(cache.decode().count('@/lib/db/settings') == 3, 'auth cache import boundary changed')
     private_cache = cache.decode().replace('@/lib/db/settings', '@/lib/db/fixtureAuthStatusSettings').encode()
     settings = source[AUTH_SETTINGS].decode()
     def span(start, end):
@@ -940,6 +947,8 @@ import { decrypt } from "./encryption";
 import { requestBodyLimitMbFromEnv } from "@/shared/constants/bodySize";
 import { DEFAULT_RESPONSES_PREVIOUS_RESPONSE_ID_MODE } from "@/shared/constants/responsesPreviousResponseId";
 import { PROXY_BULK_IMPORT_LIMIT_DEFAULT } from "@/shared/constants/proxyBulkImport";
+import { createBankedResetAutoApplyDefaults } from "@/shared/constants/bankedResetAutoApply";
+import { DEFAULT_NEW_CONNECTION_PROXY_ENABLED } from "@/shared/constants/newConnectionProxy.mjs";
 const db = new DatabaseSync("/work/data/auth-status.sqlite");
 function getDbInstance() { return db; }
 ''' + span('const ENCRYPTED_SETTING_KEYS:', 'type ProxyValue =')
@@ -959,7 +968,7 @@ def oidc_closure(source, cache):
         graph[name] = text.encode()
     session = replace_once(source[AUTH_SESSION].decode(), '@/lib/db/readCache', '@/lib/db/fixtureOidcCache')
     graph['src/shared/utils/fixtureOidcSession.ts'] = session.encode()
-    require(cache.decode().count('@/lib/db/settings') == 2, 'OIDC cache import boundary changed')
+    require(cache.decode().count('@/lib/db/settings') == 3, 'OIDC cache import boundary changed')
     graph['src/lib/db/fixtureOidcCache.ts'] = cache.decode().replace('@/lib/db/settings', '@/lib/db/fixtureOidcSettings').encode()
     original = source[AUTH_SETTINGS].decode()
     def span(start, end):
@@ -972,6 +981,8 @@ import { encrypt, decrypt } from "./encryption";
 import { requestBodyLimitMbFromEnv } from "@/shared/constants/bodySize";
 import { DEFAULT_RESPONSES_PREVIOUS_RESPONSE_ID_MODE } from "@/shared/constants/responsesPreviousResponseId";
 import { PROXY_BULK_IMPORT_LIMIT_DEFAULT } from "@/shared/constants/proxyBulkImport";
+import { createBankedResetAutoApplyDefaults } from "@/shared/constants/bankedResetAutoApply";
+import { DEFAULT_NEW_CONNECTION_PROXY_ENABLED } from "@/shared/constants/newConnectionProxy.mjs";
 import { invalidateDbCache } from "./fixtureOidcCache";
 const database = new DatabaseSync("/work/data/oidc-settings.sqlite");
 function getDbInstance() {
@@ -981,6 +992,7 @@ function getDbInstance() {
   } };
 }
 function backupDbFile(_reason: string) { const backup = `/work/data/oidc-settings-backup-${process.pid}.sqlite`; rmSync(backup, { force: true }); database.exec(`VACUUM INTO '${backup}'`); }
+async function backupDbFileAwaited(reason: string) { backupDbFile(reason); }
 let proxyConfigGeneration = 0;
 const proxyResolutionCache = new Map<string, unknown>();
 function bumpProxyConfigGeneration() { proxyConfigGeneration++; proxyResolutionCache.clear(); }
@@ -1010,12 +1022,12 @@ def a2a_status_closure(source, cache):
     return {'src/app/api/a2a/status/route.ts': route, 'src/lib/db/fixtureA2aCache.ts': private_cache, 'src/lib/db/fixtureA2aSettings.ts': settings}
 
 READ_CLOSURES = {
-    'src/lib/db/apiKeys.ts': '4e9bc2be404d6c74e1fbf9fc1d62b03853a84eead453ce70e2fc8cadd33673eb',
+    'src/lib/db/apiKeys.ts': 'cece152ae5b7d25227ae292aee1685c00daaddd149923a4f4e60f9a6671de8db',
     'src/lib/db/featureFlags.ts': '62adb42a37ad5e437e36e4e0df4bb702739932aa1b63e46fc1d00da7cc273bc1',
     'src/lib/db/readCache.ts': '97cb59fb5767005900c575e8f6db450c3b94abaa7a7058671dda1717da223448',
-    'src/lib/db/encryption.ts': '630c8e0e3061bc634fcbeb1b1eb6e1443a52b76c7404af5964c1de9c411aa2ed',
-    'src/lib/compliance/index.ts': 'd8a2607d81db1d717286868a8114571af8308a4d6e0700e93f223d320aec0c30',
-    'src/lib/db/backup.ts': '044878af22ecd3c8ef1bb43819c6a9dc7a5fa2025bc0c83309922949ab7ca574',
+    'src/lib/db/encryption.ts': 'a5ce6196da56b074a76888fe01f4f999fb9ca7069e57b813548990aaed108390',
+    'src/lib/compliance/index.ts': '6657baf5c2afa303ba8fe187cff2587ced934ba5e4c17a4826f746a5fec3696b',
+    'src/lib/db/backup.ts': 'c9563f77830b887e68330f611548860f19911fa8f1cc075ac4efb9611e9504b6',
 }
 
 def read_closures(app, manifest):
@@ -1052,6 +1064,9 @@ import { v4 as uuidv4 } from "uuid";
 import { backupDbFile } from "./backup";
 import { invalidateReasoningRoutingRuleCache } from "./reasoningRoutingRules";
 import { normalizeApiKeyPermissionsUpdate } from "./apiKeys/permissionsUpdate";
+import { invalidateModelCatalogCache } from "./readCache";
+import { KeyTemplateError } from "./keyTemplates/errors.ts";
+import type { KeyTemplatePolicy } from "@/shared/types/keyTemplates";
 import { getDbInstance } from "./core";
 import { registerDbStateResetter } from "./stateReset";
 import { ensureApiKeyFallbackColumns } from "./apiKeyColumnFallbacks";
@@ -1080,6 +1095,7 @@ import type { AccessSchedule, RateLimitRule } from "./apiKeys/types";
         + span(flags, 'export function getFeatureFlagOverrides()', '/**\n * Persists (or replaces) an override'))
     cache_text = (span(cache, 'type CacheEntry<T> =', '/**\n * Cached wrapper for getSettings.')
         + span(cache, 'export async function getCachedSettings()', '/**\n * Cached wrapper for getPricing.')
+        + span(cache, 'export async function getCachedPricing()', '/**\n * Cached wrapper for getProviderConnections.')
         + span(cache, 'const rawConnectionsCache =', '/**\n * Cached wrapper for getRawProviderConnections.')
         + span(cache, 'const connectionByIdCache =', '/**\n * Cached wrapper for getProviderConnectionById.')
         + span(cache, 'let combosCacheVersion =', '/**\n * Current combo-cache version.')
@@ -1087,7 +1103,7 @@ import type { AccessSchedule, RateLimitRule } from "./apiKeys/types";
         + suffix(cache, 'export function invalidateDbCache('))
     encryption_text = (span(encryption, 'import { createCipheriv,', '/** Connection object with potentially encrypted credential fields.')
         + span(encryption, 'import fs from "fs";', 'import { mapProviderSpecificDataSecrets')
-        + span(encryption, 'function ensureSecretLoaded()', '/**\n * Loud production warning')
+        + span(encryption, 'function parseEnvValue(', '/**\n * Loud production warning')
         + span(encryption, 'export function looksEncrypted(', '/**\n * #11500'))
     # The worker confines these source-derived lookup paths to its private data,
     # app and home mounts. Prevent the bundler from tracing the whole app for
@@ -1099,6 +1115,7 @@ import type { AccessSchedule, RateLimitRule } from "./apiKeys/types";
         + 'import { isNoLog } from "./noLog";\n'
         + span(compliance, 'function getDb()', 'type AuditLogWriteEntry')
         + span(compliance, 'const AUDIT_LOG_REQUIRED_COLUMNS:', 'type AuditLogQuery')
+        + span(compliance, 'export function logAuditEvent(entry:', '/**\n * Per-DB-instance state')
         + span(compliance, 'type ApiKeyAuthTouchDbState =', '/**\n * Query audit log entries.'))
     backup_text = ('''import path from "path";
 import fs from "fs";
@@ -1111,7 +1128,7 @@ import { isAutomatedTestProcess } from "@/shared/utils/testProcess";
         + span(backup, 'let _lastBackupAt =', 'function setStoredDbBackupInteger(')
         + span(backup, 'export function getDbBackupMaxFiles()', '/** Persist the operator-chosen age-based')
         + span(backup, 'export function getDbBackupRetentionDays()', 'function sleep(')
-        + span(backup, 'export function backupDbFile(', '// ──────────────── List Backups'))
+        + span(backup, 'type BackupPlan =', '// ──────────────── List Backups'))
     return {api: api_text.encode(), flags: flag_text.encode(), cache: cache_text.encode(),
             encryption: encryption_text.encode(), compliance: compliance_text.encode(), backup: backup_text.encode()}
 
@@ -1194,7 +1211,7 @@ def approved_source(with_identity=False):
     with tarfile.open(fileobj=io.BytesIO(raw), mode='r:gz') as archive:
         for member in archive:
             parts = safe_parts(member.name)
-            if len(parts) < 2 or parts[0] != 'OmniRoute-v3.8.53':
+            if len(parts) < 2 or parts[0] != 'OmniRoute-v3.8.54':
                 continue
             name = '/'.join(parts[1:])
             if name not in names:
@@ -1220,7 +1237,7 @@ def provision(material):
     identities = {}
     with tarfile.open(archive_path, 'r:gz') as archive:
         for name in ROUTES:
-            member = archive.getmember('OmniRoute-v3.8.53/' + name)
+            member = archive.getmember('OmniRoute-v3.8.54/' + name)
             require(member.isfile() and member.size <= 2 * 1024 * 1024, 'invalid source member: ' + name)
             data = archive.extractfile(member).read()
             require(len(data) == member.size, 'short source member: ' + name)
@@ -1267,7 +1284,7 @@ def provision(material):
     identities['src/app/api/health/degradation/route.ts'] = {'originalSha256': sha(original), 'executedSha256': sha(executed)}
     identities['src/domain/degradation.ts'] = {'originalSha256': identities['src/domain/degradation.ts'], 'executedSha256': sha((app / 'src/domain/degradation.ts').read_bytes())}
     package = json.loads((app / 'package.json').read_text())
-    require(package['version'] == '3.8.53', 'source version mismatch')
+    require(package['version'] == '3.8.54', 'source version mismatch')
     derivation = material.get('sourceDerivation')
     changes = json.loads((Path('/source-input') / derivation['record']).read_text())['changes'] if derivation else []
     aliases = overlay_plan(app, fixture, json.loads((fixture / 'source-manifest.json').read_text()), {item['path']: item for item in changes})
@@ -1278,7 +1295,7 @@ def provision(material):
     identities['src/lib/api/requireManagementAuth.ts'] = sha((app / 'src/lib/api/requireManagementAuth.ts').read_bytes())
     with tarfile.open(archive_path, 'r:gz') as archive:
         for name in POLICY_SOURCES:
-            member = archive.getmember('OmniRoute-v3.8.53/' + name)
+            member = archive.getmember('OmniRoute-v3.8.54/' + name)
             require(member.isfile() and member.size <= 2 * 1024 * 1024, 'invalid policy source member: ' + name)
             identities[name] = sha(archive.extractfile(member).read())
     reasoning_original = identities[REASONING_ROUTE]
@@ -1292,7 +1309,7 @@ def provision(material):
     with tarfile.open(archive_path, 'r:gz') as archive:
         originals = {}
         for name in (DEPRECATED_ROUTE, DEPRECATED_HELPER, DEPRECATED_REGISTRY):
-            member = archive.getmember('OmniRoute-v3.8.53/' + name)
+            member = archive.getmember('OmniRoute-v3.8.54/' + name)
             require(member.isfile() and member.size <= 2 * 1024 * 1024, 'invalid deprecated source member')
             originals[name] = archive.extractfile(member).read()
     executed = deprecated_ingress_source(originals[DEPRECATED_ROUTE], originals[DEPRECATED_HELPER], originals[DEPRECATED_REGISTRY])
@@ -1370,7 +1387,7 @@ def provision(material):
     require(versions == {'next': '16.4.2', 'react': '19.2.8', 'react-dom': '19.2.8'}, 'runtime package mismatch')
     inputs = ('source-manifest.json', 'dependencies.json', 'runtime.json')
     identity = {
-        'status': 'unreviewed-observation-not-qualification', 'sourceVersion': '3.8.53',
+        'status': 'unreviewed-observation-not-qualification', 'sourceVersion': '3.8.54',
         'sourceCommit': COMMIT, 'archiveSha256': ARCHIVE_SHA, 'addedSourceSha256': identities,
         **{key: material[key] for key in ('sourceDerivation', 'effectiveTreeSha256') if key in material},
         'proxyIdentity': {'originalSha256': proxy_expected, 'executedSha256': sha(proxy_bytes)},
@@ -1624,7 +1641,7 @@ def core_lifecycle(material, deadline):
     migrations = {name: value for name, value in source.items() if name.startswith('src/lib/db/migrations/') and name.endswith('.sql')}
     worker_source = 'src/lib/db/healthCheckWorker.ts'
     recipe = 'scripts/build/colocate-standalone.mjs'
-    require(len(migrations) == 222 and worker_source in source and recipe in source, 'pinned migration or worker source closure missing')
+    require(len(migrations) == 240 and worker_source in source and recipe in source, 'pinned migration or worker source closure missing')
     env = {'PATH': '/runtime', 'HOME': '/work/home', 'TMPDIR': '/work/tmp', 'LANG': 'C.UTF-8', 'LC_ALL': 'C.UTF-8', 'NODE_ENV': 'production', 'DATA_DIR': '/work/data', 'INGRESS_APPROVED_SANDBOX': '1', 'API_KEY_SECRET': 'research-only-native-key-secret-never-for-production'}
     esbuild = '/work/app/node_modules/@esbuild/linux-x64/bin/esbuild'
     common = ['--bundle', '--platform=node', '--packages=external', '--format=esm']
@@ -1868,7 +1885,7 @@ def export_core_lifecycle(output, hashes):
     require(all(identity.get(k) == v for k, v in expected_source.items()) and all(k in expected_source or k not in identity for k in ('sourceDerivation', 'effectiveTreeSha256')), 'lifecycle effective source mismatch')
     source, migrations = identity.get('sourceFilesSha256'), identity.get('migrationSqlSha256')
     require(isinstance(source, dict) and 0 < len(source) <= 50000 and all(isinstance(k, str) and 0 < len(k) <= 512 and not any(ord(c) < 32 for c in k) and isinstance(v, str) and re.fullmatch(r'[0-9a-f]{64}', v) for k, v in source.items()), 'invalid source identities')
-    require(isinstance(migrations, dict) and migrations == {k: v for k, v in source.items() if k.startswith('src/lib/db/migrations/') and k.endswith('.sql')} and len(migrations) == 222, 'invalid migration identities')
+    require(isinstance(migrations, dict) and migrations == {k: v for k, v in source.items() if k.startswith('src/lib/db/migrations/') and k.endswith('.sql')} and len(migrations) == 240, 'invalid migration identities')
     worker_source, recipe = 'src/lib/db/healthCheckWorker.ts', 'scripts/build/colocate-standalone.mjs'
     require(identity.get('workerSourceSha256') == source.get(worker_source) and worker_source in source and identity.get('productionRecipeSha256') == source.get(recipe) and recipe in source, 'worker identity mismatch')
     arguments = ['--bundle', '--platform=node', '--packages=external', '--format=esm']
@@ -2199,7 +2216,7 @@ def export_observations(output, hashes):
     identity = ingress['identity']
     require(result['status'] == 'research-observed' and result['qualification'] is False and result['materialization'] == material, 'incomplete run')
     require(material['archiveSha256'] == ARCHIVE_SHA and material['webpackDeviation'] is False and material['bundler'] == 'next-default' and material['selectedSourceFiles'] == 509, 'materialization mismatch')
-    require(identity['sourceCommit'] == COMMIT and identity['sourceVersion'] == '3.8.53' and identity['archiveSha256'] == ARCHIVE_SHA and identity['nodeSha256'] == NODE_SHA, 'source identity mismatch')
+    require(identity['sourceCommit'] == COMMIT and identity['sourceVersion'] == '3.8.54' and identity['archiveSha256'] == ARCHIVE_SHA and identity['nodeSha256'] == NODE_SHA, 'source identity mismatch')
     require(identity['runtime'] == {'node': '24.17.0', 'next': '16.4.2', 'react': '19.2.8', 'react-dom': '19.2.8'}, 'runtime mismatch')
     source_identity = effective_source_identities(SOURCE)
     require(all(material.get(key) == value and identity.get(key) == value for key, value in source_identity.items()) and all(key in source_identity or (key not in material and key not in identity) for key in ('sourceDerivation', 'effectiveTreeSha256')), 'effective source identity mismatch')
@@ -2271,9 +2288,12 @@ def export_observations(output, hashes):
     sso_expected = {name: {'status': 200, 'routeClass': 'PUBLIC', 'contentType': 'application/json', 'body': sso_enabled if name == 'enabled' else {'enabled': False}, 'privateMarkerPresent': False} for name in ('anonymous', 'invalid', 'cached', 'enabled', 'incomplete', 'failure')}
     require(sso_observation == {'cases': sso_expected}, 'SSO HTTP observation mismatch')
     login_base = {'authenticated': False, 'requireLogin': True, 'hasPassword': True, 'setupComplete': True, 'oidcEnabled': False, 'oidcDisablePasswordLogin': False, 'nodeVersion': 'v24.17.0', 'nodeCompatible': True}
-    login_bodies = {'anonymous': login_base, 'invalid': login_base, 'valid': {**login_base, 'authenticated': True}, 'configured': {**login_base, 'oidcEnabled': True, 'oidcDisablePasswordLogin': True}, 'failure': login_base}
+    login_bodies = {'anonymous': login_base, 'invalid': login_base, 'valid': {**login_base, 'authenticated': True}, 'configured': {**login_base, 'oidcEnabled': True, 'oidcDisablePasswordLogin': True}, 'failure': {**login_base, 'settingsUnavailable': True}}
     login_expected = {'cases': {name: {'status': 200, 'routeClass': 'PUBLIC', 'contentType': 'application/json', 'body': body, 'privateMarkerPresent': False} for name, body in login_bodies.items()}, 'onboardingBefore': [], 'onboardingAfter': [{'key': 'requireLogin', 'value': 'true'}, {'key': 'setupComplete', 'value': 'true'}]}
     require(ingress['requireLoginHttp'] == login_expected, 'login HTTP outcome mismatch')
+    option_row = {'status': 204, 'body': '', 'allowOrigin': None, 'allowMethods': 'GET, POST, PUT, DELETE, PATCH, OPTIONS', 'allowHeaders': 'authorization, x-test', 'routeClass': 'MANAGEMENT'}
+    options_expected = {'anonymous': option_row, 'invalidCredential': option_row, 'allowedOrigin': {**option_row, 'allowOrigin': 'https://allowed.example'}, 'draining': {'status': 503, 'body': {'error': {'code': 'SERVICE_UNAVAILABLE', 'message': 'Server is shutting down', 'correlationMatchesRequestId': True}}, 'routeClass': 'MANAGEMENT', 'retryAfter': '5'}}
+    require(ingress['optionsAnomalies'] == options_expected, 'anomaly OPTIONS observation mismatch')
     a2a_statuses = {'anonymous': 401, 'invalid': 403, 'session': 200, 'key-read': 403, 'key-write': 403, 'key-admin': 200, 'key-manage': 200, 'oma-read': 200, 'oma-write': 200, 'oma-admin': 200}
     a2a_expected = {'matcherMatched': True, 'cases': {name: {'status': status, 'routeClass': 'MANAGEMENT', 'disabled': True if status == 200 else None} for name, status in a2a_statuses.items()}, 'enabled': {'status': 200, 'routeClass': 'MANAGEMENT', 'enabled': True, 'agentName': 'OmniRoute AI Gateway', 'streaming': True, 'skillCount': 6}, 'failure': {'status': 500, 'routeClass': 'MANAGEMENT', 'rawErrorPresent': True}}
     require(ingress['a2aHttp'] == a2a_expected, 'A2A HTTP outcome mismatch')
@@ -2394,7 +2414,7 @@ def export_observations(output, hashes):
         require(observed['path'] == path and observed['matcherMatched'] is False and response['status'] == 200
                 and response['routeClass'] is None and response['requestId'] is None
                 and response['contentType'] == 'application/json' and response['cacheControl'] == 'public, max-age=3600', 'well-known ingress mismatch')
-        require(isinstance(body, dict) and body.get('name') == 'OmniRoute AI Gateway' and body.get('version') == '3.8.53'
+        require(isinstance(body, dict) and body.get('name') == 'OmniRoute AI Gateway' and body.get('version') == '3.8.54'
                 and body.get('url') == 'http://localhost:43179/a2a' and isinstance(body.get('skills'), list) and len(body['skills']) == 6
                 and bool(body.get('supportedInterfaces' if v1 else 'authentication')) and ('authentication' if v1 else 'supportedInterfaces') not in body, 'well-known handler mismatch')
         public_cards.append({'method': 'GET', 'path': path, 'matcher': 'not-matched', 'anonymous': True, 'status': 200,
@@ -2438,11 +2458,11 @@ def export_observations(output, hashes):
     for row, method in zip(rows[2:4], ('GET', 'DELETE')):
         denied, invalid, allowed = row['denied'], row['invalid'], row['allowed']
         body = allowed['body']
-        expected = {'totalRequests': 3, 'requestsWithCacheControl': 2, 'totalInputTokens': 300, 'totalCachedTokens': 150, 'totalCacheCreationTokens': 10}
+        expected = {'totalRequests': 3, 'requestsWithCacheControl': 2, 'totalInputTokens': 340, 'totalCachedTokens': 150, 'totalCacheCreationTokens': 10}
         require(denied['status'] in (401, 403) and invalid['status'] in (401, 403) and allowed['status'] == 200 and all(body.get(k) == v for k, v in expected.items()) and body['byProvider']['alpha']['totalRequests'] == 2 and body['byStrategy']['direct']['cachedTokens'] == 50 and row['usageRowsAfter'] == 3, 'metrics outcome mismatch')
         cache_metrics.append({'method': method, 'path': '/api/settings/cache-metrics', 'unauthenticatedStatus': denied['status'], 'invalidTokenStatus': invalid['status'], 'sessionStatus': allowed['status'], 'selectedValues': {**expected, 'alphaRequests': 2, 'directCachedTokens': 50}, 'usageRowsAfter': 3})
     fallback = rows[4]['response']
-    require(fallback['status'] == 200 and fallback['body']['totalRequests'] == 0 and fallback['body']['totalCachedTokens'] == 0 and fallback['body']['byProvider'] == {}, 'fallback mismatch')
+    require(fallback['status'] == 200 and fallback['body']['totalRequests'] == 0 and fallback['body']['totalCachedTokens'] is None and fallback['body']['byProvider'] == {}, 'fallback mismatch')
     drain = rows[5]
     require(drain['draining']['status'] == 503 and drain['recovered']['status'] == 200, 'drain transition mismatch')
     degradation = validate_degradation(rows[6], ingress['events'])
@@ -2520,13 +2540,14 @@ def export_observations(output, hashes):
         require((original == alias['sourceSha256'] if change is None else change['input_sha256'] == alias['sourceSha256'] and original == change['output_sha256']) and fixture_hashes[replacement] == alias['replacementSha256'], 'overlay input mismatch: ' + name)
         expected_overlays[name] = {'originalSha256': original, 'replacement': replacement, 'executedSha256': overlays.get(replacement, fixture_hashes[replacement])}
     require(identity['sourceOverlaySha256'] == expected_overlays, 'executed source overlay mismatch')
-    artifact = {'schemaVersion': 1, 'classification': 'research-only-not-qualification', 'source': {'version': '3.8.53', 'commit': COMMIT, 'archiveSha256': ARCHIVE_SHA, 'addedSourceSha256': source_hashes, 'pingDeclarationSha256': identity['pingDeclarationSha256']}, 'inputs': {'sha256': hashes, 'nodeSha256': NODE_SHA, 'runtime': identity['runtime']}, 'isolation': {'namespacesDistinct': True, 'memoryLimitEnforced': True, 'cpuLimitEnforced': True, 'privateLoopbackOnly': True, 'environmentAllowlisted': True}, 'sharedAuthentication': cases, 'health': health, 'cacheMetrics': cache_metrics, 'missingUsageHistory': {'status': fallback['status'], 'totalRequests': 0, 'totalCachedTokens': 0, 'providerCount': 0}, 'drain': {'path': '/api/health', 'statuses': [503, 200]}, 'limitations': ['Research observation only; not operation qualification.', 'Default Next bundler uses disposable source overlays; runtime observation is not production database qualification.', 'Selected SQLite reads use a disposable database; authentication and settings use fixture storage, not production persistence or the native database adapter.']}
+    artifact = {'schemaVersion': 1, 'classification': 'research-only-not-qualification', 'source': {'version': '3.8.54', 'commit': COMMIT, 'archiveSha256': ARCHIVE_SHA, 'addedSourceSha256': source_hashes, 'pingDeclarationSha256': identity['pingDeclarationSha256']}, 'inputs': {'sha256': hashes, 'nodeSha256': NODE_SHA, 'runtime': identity['runtime']}, 'isolation': {'namespacesDistinct': True, 'memoryLimitEnforced': True, 'cpuLimitEnforced': True, 'privateLoopbackOnly': True, 'environmentAllowlisted': True}, 'sharedAuthentication': cases, 'health': health, 'cacheMetrics': cache_metrics, 'missingUsageHistory': {'status': fallback['status'], 'totalRequests': 0, 'totalCachedTokens': None, 'providerCount': 0}, 'drain': {'path': '/api/health', 'statuses': [503, 200]}, 'limitations': ['Research observation only; not operation qualification.', 'Default Next bundler uses disposable source overlays; runtime observation is not production database qualification.', 'Selected SQLite reads use a disposable database; authentication and settings use fixture storage, not production persistence or the native database adapter.']}
     artifact['source'].update(source_identity)
     artifact['inputs']['sourceOverlaySha256'] = expected_overlays
     artifact['publicHealthHttp'] = public_health
     artifact['publicHealthIpFilter'] = {'enabled': True, 'mode': 'blacklist', 'configReadObserved': True, 'forwardedAddressFallback': {'deniedStatus': 403, 'error': 'IP blacklisted', 'recoveryStatus': 200, 'routeClass': 'PUBLIC', 'requestIdUuid': True, 'allowedOriginEchoed': True}}
     artifact['publicLivenessHttp'] = {'method': 'GET', 'path': '/livez', 'matcher': 'not-matched', 'proxyIdentity': {'originalSha256': proxy_sha, 'executedSha256': proxy_sha}, 'cases': {name: dict(expected_live) for name in ('anonymous', 'invalidCredential', 'session')}}
     artifact['publicLivenessHeadHttp'] = {'method': 'HEAD', 'path': '/livez', 'matcher': 'not-matched', 'proxyIdentity': {'originalSha256': proxy_sha, 'executedSha256': proxy_sha}, 'cases': {name: dict(expected_live_head) for name in ('anonymous', 'invalidCredential', 'session')}}
+    artifact['optionsAnomalies'] = ingress['optionsAnomalies']
     artifact['authStatusHttp'] = auth_status_observation
     artifact['csrfHttp'] = csrf_http
     artifact['authStatusClosure'] = identity['authStatusClosure']

@@ -2,6 +2,22 @@
 
 The release candidate is 1.1.0. Publish to GitHub when every applicable backend operation and all eight native targets pass for the exact archive. The [contract procedure](contracts.md) defines the evidence for individual operations. The [release procedure](release.md) defines archive and publication checks.
 
+## Current source and verified behavior
+
+The signed 3.8.54 source yields 1,326 operations across 819 route files.
+The [operation inventory](generated.md#operation-inventory) reports current
+coverage. The first verified group covered both methods on `/livez`, health,
+degradation and both well-known agent discovery cards. Only the cards' reported
+gateway version changed from the previous handler observations in that group.
+
+The [isolated ingress export](../../provenance/qualification/ingress-f6fa37dc4358caca22bdaa598200a249f851697a4874254f9573b572fdcdc3b1.json)
+records anonymous and credentialed requests and normal and draining OPTIONS
+preflights. The [database lifecycle export](../../provenance/qualification/core-lifecycle-e97761b73d20756a84338a05543fa5111050a60c618be7f2fa77a3a5fdcb7c3d.json)
+records cold and warm SQLite behavior. Each enabled database-backed operation
+must also match its handler and any additional effect evidence. Windows ACP
+requires its own native receipt. Package acceptance requires the final archive
+on all eight targets.
+
 ## Reproduce the release inputs
 
 1. Verify the official OmniRoute 3.8.54 source archive against the release digest and tag commit. Compare its startup behavior to the signed 3.8.53 derivation. If the database probe still touches the production database path, port the existing test-only repair to the new source, test fresh database startup, and verify both the repair commit and detached manifest signatures.

@@ -21,7 +21,7 @@ export function wellKnownCardContract(id: WellKnownCardId): OperationSourceContr
   const template = operationContractTemplate(id) as unknown as OperationSourceContract;
   return { ...template,
     request: { ...template.request, pathSchema: empty, querySchema: empty, pathParameters: [], parameters: [], body: null },
-    auth: { ...template.auth, domain: "public", sourcePolicy: { status: "qualified", source: "omniroute-v3.8.53", routeClass: "public", alternatives: [{ kind: "anonymous" }] } },
+    auth: { ...template.auth, domain: "public", sourcePolicy: { status: "qualified", source: "omniroute-v3.8.54", routeClass: "public", alternatives: [{ kind: "anonymous" }] } },
     response: { ...template.response, mediaType: "application/json", schema: view,
       variants: template.response.variants.map(variant => ({ ...variant, content: variant.content.map(content => ({ ...content, schema: variant.statusCode === "200" ? view : content.schema })) })) },
     secrets: { inputFields: [], outputFields: [] }, sideEffect: "read",

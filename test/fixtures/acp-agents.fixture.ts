@@ -25,7 +25,7 @@ export function acpAgentsGetContract(): OperationSourceContract {
   return { ...template,
     request: { ...template.request, pathSchema: empty, querySchema: empty, pathParameters: [], parameters: [], body: null },
     // Source local-network admission is broader than the client's loopback-only policy.
-    auth: { ...template.auth, domain: "management", sourcePolicy: { status: "qualified", source: "omniroute-v3.8.53", routeClass: "management", localOnly: true, handlerGuard: "isAuthenticated", bootstrap: "none", alternatives: [{ kind: "management-api-key", anyOf: ["manage", "admin"] }, { kind: "dashboard-session" }, { kind: "auth-disabled", when: "central-and-handler-auth-not-required" }] } },
+    auth: { ...template.auth, domain: "management", sourcePolicy: { status: "qualified", source: "omniroute-v3.8.54", routeClass: "management", localOnly: true, handlerGuard: "isAuthenticated", bootstrap: "none", alternatives: [{ kind: "management-api-key", anyOf: ["manage", "admin"] }, { kind: "dashboard-session" }, { kind: "auth-disabled", when: "central-and-handler-auth-not-required" }] } },
     response: { ...template.response, schema: responseView },
     secrets: { inputFields: [], outputFields: [] }, sideEffect: "lifecycle",
     pagination: { mode: "none", parameters: [] }, streaming: { mode: "json", framing: "application/json" },

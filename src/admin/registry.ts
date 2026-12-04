@@ -10,6 +10,7 @@ import { createEligibilityIndex, eligibilityFor, isVerifiedEligibility, type Eli
 
 export type OMAAccessTokenScope = "read" | "write" | "admin";
 export type ManagementAuthorizationAlternative =
+  | { readonly kind: "preflight-anonymous" }
   | { readonly kind: "management-api-key"; readonly anyOf: readonly ("manage" | "admin")[] }
   | { readonly kind: "dashboard-session" }
   | { readonly kind: "auth-disabled"; readonly when: "central-and-handler-auth-not-required" }
@@ -350,7 +351,7 @@ function assertAuthorizationAlternative(value: unknown, routeClass: string, desc
   const alternative = assertRecord(value, `${operationId}.auth.sourcePolicy alternative`);
   const kind = alternative.kind;
   const allowed = routeClass === "management"
-    ? ["management-api-key", "dashboard-session", "auth-disabled", "oma-access-token", "oma-whoami-bootstrap", "mcp-connect", "runtime-api-key", "metadata-api-key", "trusted-local"]
+    ? ["management-api-key", "dashboard-session", "auth-disabled", "oma-access-token", "oma-whoami-bootstrap", "mcp-connect", "runtime-api-key", "metadata-api-key", "trusted-local", "preflight-anonymous"]
     : routeClass === "client-api"
       ? ["runtime-api-key", "metadata-api-key", "anonymous"]
       : routeClass === "public" ? ["anonymous"] : ["trusted-local"];
@@ -358,6 +359,10 @@ function assertAuthorizationAlternative(value: unknown, routeClass: string, desc
     throw new RegistryError("invalid-inventory", "authorization alternative is not valid for its source route class", operationId);
   }
   switch (kind) {
+    case "preflight-anonymous":
+      exactKeys(alternative, ["kind"], operationId);
+      if (operationId !== "OPTIONS /api/gamification/anomalies" || descriptor.method !== "OPTIONS" || descriptor.pathTemplate !== "/api/gamification/anomalies") throw new RegistryError("invalid-inventory", "anonymous preflight is not bound to its reviewed operation", operationId);
+      return;
     case "management-api-key":
       exactKeys(alternative, ["kind", "anyOf"], operationId);
       if (!Array.isArray(alternative.anyOf) || alternative.anyOf.length === 0
@@ -445,6 +450,13 @@ function assertSourceAuthorizationPolicy(descriptor: OperationDescriptor): void 
     throw new RegistryError("invalid-inventory", "authorization route class is unsupported", operationId);
   }
   for (const alternative of policy.alternatives) assertAuthorizationAlternative(alternative, routeClass, descriptor);
+  if (policy.alternatives.some(item => isRecord(item) && item.kind === "preflight-anonymous")
+    && (policy.alternatives.length !== 1 || policy.handlerGuard !== "none" || policy.bootstrap !== "none" || policy.localOnly !== false
+      || descriptor.source.file !== "src/app/api/gamification/anomalies/route.ts"
+      || descriptor.source.sha256 !== "58f5c529d88926c443eb2f4ba854d2c0765ffc15d1db95598bb21a1a733f653d"
+      || descriptor.source.gitBlobSha !== "79c2144be34670f5d6ea5c57a1af6638d791aa8a")) {
+    throw new RegistryError("invalid-inventory", "anonymous preflight policy differs from the reviewed source", operationId);
+  }
   if (routeClass === "management" && policy.handlerGuard === "isAuthenticated"
     && (policy.bootstrap !== "none" || policy.alternatives.some(item => !isRecord(item)
       || !["management-api-key", "dashboard-session", "auth-disabled"].includes(String(item.kind))))) {
@@ -472,7 +484,7 @@ function assertSourceAuthorizationPolicy(descriptor: OperationDescriptor): void 
   const alternatives = policy.alternatives.filter(isRecord);
   const has = (kind: string): boolean => alternatives.some(item => item.kind === kind);
   const compatible = domain === "management"
-    ? routeClass === "management" && ["management-api-key", "dashboard-session", "oma-access-token", "oma-whoami-bootstrap", "mcp-connect", "trusted-local"].some(has)
+    ? routeClass === "management" && ["management-api-key", "dashboard-session", "oma-access-token", "oma-whoami-bootstrap", "mcp-connect", "trusted-local", "preflight-anonymous"].some(has)
     : domain === "runtime"
       ? ["client-api", "management"].includes(routeClass) && has("runtime-api-key")
       : domain === "metadata"

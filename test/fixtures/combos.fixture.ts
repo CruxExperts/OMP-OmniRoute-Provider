@@ -277,7 +277,7 @@ function operationAuth(base: OperationSourceContract["auth"], operationId: strin
   const handlerGuard = HANDLER_GUARDS[operationId as keyof typeof HANDLER_GUARDS];
   if (!handlerGuard) throw new Error(`combo handler guard is not source-bound: ${operationId}`);
   return { domain: "management", specificationAlternatives: base.specificationAlternatives, sourcePolicy: {
-    status: "qualified", source: "omniroute-v3.8.53", routeClass: "management", localOnly: false, handlerGuard, bootstrap: "none",
+    status: "qualified", source: "omniroute-v3.8.54", routeClass: "management", localOnly: false, handlerGuard, bootstrap: "none",
     alternatives: [{ kind: "auth-disabled", when: "central-and-handler-auth-not-required" }, { kind: "management-api-key", anyOf: ["manage", "admin"] },
       { kind: "dashboard-session" }, { kind: "oma-access-token", minimumScope: requiredOmaScope(method as "GET" | "POST" | "PUT" | "PATCH" | "DELETE", routePath(operationId)) }, { kind: "trusted-local", loopbackOnly: true }],
   } };

@@ -21,7 +21,7 @@ export function ccDiscoveryMetricsContract(): OperationSourceContract {
   return {
     ...template,
     auth: { domain: "management", specificationAlternatives: template.auth.specificationAlternatives, sourcePolicy: {
-      status: "qualified", source: "omniroute-v3.8.53", routeClass: "management", localOnly: false,
+      status: "qualified", source: "omniroute-v3.8.54", routeClass: "management", localOnly: false,
       handlerGuard: "requireManagementAuth", bootstrap: "none", alternatives: [
         { kind: "management-api-key", anyOf: ["manage", "admin"] }, { kind: "dashboard-session" },
         { kind: "auth-disabled", when: "central-and-handler-auth-not-required" },

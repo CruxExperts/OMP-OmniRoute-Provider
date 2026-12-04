@@ -59,7 +59,7 @@ test("both receipt-verified GET cards share metadata but advertise distinct prot
     observations.set(id, { before: null, after: null, result: { status: response.status, body: projectResponse(wellKnownCardDescriptor(id), card) } });
     expect(card.name).toBe("OmniRoute AI Gateway");
     expect(card.url).toBe("https://gateway.example/a2a");
-    expect(card.version).toBe("3.8.53");
+    expect(card.version).toBe("3.8.54");
     expect(card.capabilities).toEqual({ streaming: true, pushNotifications: false });
     expect(card.skills.map(skill => skill.id)).toEqual(["smart-routing", "quota-management", "provider-discovery", "cost-analysis", "health-report", "list-capabilities"]);
     const advertisement = { schemes: ["api-key"], apiKeyHeader: "Authorization" };
@@ -160,7 +160,7 @@ test("declared projection excludes untrusted skills, addresses and injected pric
   for (const id of WELL_KNOWN_CARD_IDS) {
     const card = await body(await fixture.get(id, "https://private-host.example"));
     const projection = projectResponse(wellKnownCardDescriptor(id), { ...card, pricing: { "private-model": 0 }, privateField: token });
-    expect(projection).toEqual({ name: "OmniRoute AI Gateway", version: "3.8.53", capabilities: { streaming: true, pushNotifications: false } });
+    expect(projection).toEqual({ name: "OmniRoute AI Gateway", version: "3.8.54", capabilities: { streaming: true, pushNotifications: false } });
     const encoded = JSON.stringify(projection);
     for (const secret of [token, "private-host", "private-profile", "private-model", "pricing"]) expect(encoded).not.toContain(secret);
   }

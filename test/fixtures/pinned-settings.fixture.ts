@@ -22,6 +22,8 @@ export function createPinnedSettingsFixture(sharedDb?: Database) {
   const storage = loadPinnedModule("src/lib/db/settings.ts", specifier => {
     switch (specifier) {
       case "./core": return { getDbInstance: () => { if (failOpen) throw new Error("private backend failure"); return db; } };
+      case "@/shared/constants/newConnectionProxy.mjs": return loadPinnedModule("src/shared/constants/newConnectionProxy.mjs", deny);
+      case "@/shared/constants/bankedResetAutoApply": return loadPinnedModule("src/shared/constants/bankedResetAutoApply.ts", deny);
       case "./settings/shared": return shared;
       case "@omniroute/open-sse/config/providerModels.ts": return { PROVIDER_ID_TO_ALIAS: {} };
       case "./encryption": return { decrypt: (value: string) => value, encrypt: deny };

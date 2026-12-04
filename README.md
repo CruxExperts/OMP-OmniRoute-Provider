@@ -192,6 +192,14 @@ Configure the separate credential through setup before enabling administration. 
 
 </details>
 
+## Check usage and recent sessions
+
+On OmniRoute 3.8.54, use `/omniroute usage` to check the active key's usage,
+budget and limits. Use `/omniroute sessions` to list its ten most recent
+sessions, or `/omniroute sessions 2` for the next ten. If you have a session ID
+from the gateway, `/omniroute session <id>` shows recent request outcomes,
+token counts and latency. These commands require the key's `self:usage` scope.
+
 ## Your connection, explained plainly
 
 Your runtime API key is handled through OMP's native credential storage after successful connection checks. Optional metadata and administration credentials can be kept for the current session or remembered in OMP's credential store, according to the option you choose.

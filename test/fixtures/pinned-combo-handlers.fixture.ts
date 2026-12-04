@@ -5,11 +5,30 @@ import {
   createPinnedManagementAuthorization,
   createPinnedFixtureDate,
   loadExtractedPinnedDeclarations,
+  loadPinnedLeaf,
   loadPinnedModule,
   readPinnedSource,
   type PinnedExports,
   type PinnedManagementAuthorization,
 } from "./pinned-handler.fixture.ts";
+
+function loadFixtureChatProbePolicy(): PinnedExports {
+  const outside = () => { throw new Error("Non-fixture chat probes are outside this fixture"); };
+  return loadPinnedModule("src/lib/providers/chatProbePolicy.ts", specifier => {
+    if (specifier === "@/shared/providers/webSessionCredentials") return { requiresWebSessionCredential: (provider: string) => { if (provider !== "fixture") return outside(); return false; } };
+    if (specifier === "@omniroute/open-sse/executors/index.ts") return { getExecutor: outside };
+    if (specifier === "@omniroute/open-sse/executors/chatProbeIsolation.ts") return { chatProbeIsolationOf: outside };
+    if (specifier === "@omniroute/open-sse/utils/error.ts") return { errorResponse: outside };
+    throw new Error(`Unapproved chat-probe dependency: ${specifier}`);
+  });
+}
+
+function loadFixtureSelfHop(): PinnedExports {
+  return loadPinnedModule("open-sse/utils/selfHop.ts", specifier => {
+    if (specifier === "node:crypto") return require("node:crypto");
+    throw new Error(`Unapproved self-hop dependency: ${specifier}`);
+  });
+}
 
 export interface MappingRow {
   id: string;
@@ -198,7 +217,8 @@ export function createPinnedSqliteComboStore(
     importComboBatch: repository.importComboBatch,
   };
   const facade = loadPinnedModule("src/lib/db/combos.ts", specifier => {
-    if (specifier === "./backup") return { backupDbFile: (reason: string) => { effects.backupReasons.push(reason); } };
+    if (specifier === "./backup") return { backupDbFile: (reason: string) => { effects.backupReasons.push(reason); }, backupDbFileAwaited: async (reason: string) => { effects.backupReasons.push(reason); } };
+    if (specifier === "./comboConnectionRefs") return loadPinnedLeaf("src/lib/db/comboConnectionRefs.ts");
     if (specifier === "./contextHandoffs") return {
       clearSessionModelHistoryForCombo: (name: string) => { effects.sessionHistoryClears.push(name); return 1; },
     };
@@ -293,6 +313,7 @@ function loadComboSchemas(): PinnedExports {
       // The in-memory provider catalog is empty. No optional-key providers exist in this fixture.
       return { providerAllowsOptionalApiKey: () => false };
     }
+    if (specifier === "@omniroute/open-sse/config/comboEndpoints.ts") return loadPinnedLeaf("open-sse/config/comboEndpoints.ts");
     const value = simpleConstants[specifier];
     if (value) return value;
     throw new Error(`Unapproved pinned combo-schema import: ${specifier}`);
@@ -339,6 +360,7 @@ function loadPinnedComboStructure(): PinnedExports {
   const prefillError = loadPinnedModule("open-sse/services/assistantPrefillError.ts", specifier => { throw new Error(`Unapproved prefill error import: ${specifier}`); });
   const bridgeFailure = loadPinnedModule("open-sse/utils/chatgptWebBridgeFailure.ts", specifier => { throw new Error(`Unapproved bridge-failure import: ${specifier}`); });
   const drainStatus = loadPinnedModule("open-sse/utils/drainStatus.ts", specifier => { throw new Error(`Unapproved drain-status import: ${specifier}`); });
+  const localPressure = loadPinnedModule("open-sse/utils/localPressureResponse.ts", specifier => { throw new Error(`Unapproved local-pressure import: ${specifier}`); });
   const modelAccessDenied = loadPinnedModule("open-sse/services/modelAccessDenied.ts", specifier => {
     if (specifier === "./assistantPrefillError.ts") return prefillError;
     throw new Error(`Unapproved pinned model-access import: ${specifier}`);
@@ -385,6 +407,7 @@ function loadPinnedComboStructure(): PinnedExports {
     if (specifier === "../assistantPrefillError.ts") return prefillError;
     if (specifier === "../../utils/chatgptWebBridgeFailure.ts") return bridgeFailure;
     if (specifier === "../../utils/drainStatus.ts") return drainStatus;
+    if (specifier === "../../utils/localPressureResponse.ts") return localPressure;
     if (specifier === "../modelAccessDenied.ts") return modelAccessDenied;
     if (specifier === "./types.ts" || specifier === "./validateQuality.ts") return {};
     throw new Error(`Unapproved pinned combo-predicate import: ${specifier}`);
@@ -405,6 +428,7 @@ function loadPinnedComboStructure(): PinnedExports {
       getProviderByAlias: () => null,
       getProviderById: () => null,
     };
+    if (specifier === "../../config/searchRegistry.ts") return { resolveSearchProvider: () => { throw new Error("Search routing is outside this fixture"); } };
     if (specifier === "../contextManager.ts") return { estimateTokens: () => { throw new Error("Token estimation is outside this fixture"); } };
     if (specifier === "../../utils/mediaParts.ts") return { containsMediaKind: () => { throw new Error("Media compatibility is outside this fixture"); } };
     if (specifier === "../modelCapabilities.ts") return { getResolvedModelCapabilities: () => null };
@@ -470,6 +494,12 @@ function loadPinnedVirtualFactory(suffixComposition: PinnedExports, modelFamily:
   const fixtureModelIds = new Set(models.map(model => model.id));
   const candidatesWithoutRestrictions = (candidates: unknown[]) => candidates;
   const diagnosticPoolWithoutRestrictions = (candidates: unknown[]) => ({ pool: candidates });
+  const admission = loadPinnedModule("src/lib/db/models/freeOnlyAdmission.ts", specifier => {
+    if (specifier === "@/shared/utils/freeModels") return { isFreeModel: () => { throw new Error("Free-only models are outside this fixture"); } };
+    if (specifier === "../providers") return { getRawProviderConnections: async () => [fixtureProviderConnection] };
+    if (specifier === "./syncedCatalogFreshness") return loadPinnedModule("src/lib/db/models/syncedCatalogFreshness.ts", dependency => { throw new Error(`Unapproved freshness import: ${dependency}`); });
+    throw new Error(`Unapproved model admission import: ${specifier}`);
+  });
   const virtualFactoryDependencies: Record<string, unknown> = {
     "./emulatedNoAuthAllowlist": { getAutoRoutableEmulatedNoAuthProviders: () => new Set<string>() },
     "./engine": {},
@@ -499,6 +529,7 @@ function loadPinnedVirtualFactory(suffixComposition: PinnedExports, modelFamily:
     "./modelFamily": modelFamily,
     "@/models": { getHiddenModelsByProvider: () => new Map<string, Set<string>>() },
     "@/lib/db/models": {
+      ...admission,
       getSyncedAvailableModelsByConnection: async () => ({ [fixtureProviderConnection.id]: models }),
       getCustomModels: async () => [],
     },
@@ -551,6 +582,7 @@ function loadPinnedMediaCatalogs(): Record<string, PinnedExports> {
   const allowed: Record<string, true> = {
     "open-sse/config/imageRegistry.ts": true, "open-sse/config/imageRegistryData.ts": true,
     "open-sse/config/audioRegistry.ts": true, "open-sse/config/videoRegistry.ts": true,
+    "open-sse/config/musicRegistry.ts": true, "open-sse/config/ocrRegistry.ts": true,
     "open-sse/config/dynamicImageModelSources.ts": true, "open-sse/config/grokBuildEndpoints.ts": true,
     "open-sse/config/runway.ts": true, "open-sse/config/museCode.ts": true, "open-sse/utils/urlSanitize.ts": true,
     "open-sse/config/providers/registry/lmarena/directModels.ts": true, "open-sse/config/providers/registry/segmind/imageModels.ts": true,
@@ -559,6 +591,8 @@ function loadPinnedMediaCatalogs(): Record<string, PinnedExports> {
     "open-sse/config/providers/registry/cheaperinference/imageModels.ts": true, "open-sse/config/providers/registry/aihorde/imageModels.ts": true,
     "open-sse/config/providers/registry/zenmux/imageModels.ts": true, "open-sse/config/providers/registry/muse-code/imageModels.ts": true,
     "open-sse/config/providers/registry/codex/imageModels.ts": true, "open-sse/services/adobeFireflyModels.ts": true,
+    "open-sse/config/providers/registry/renderhour/mediaModels.ts": true,
+    "open-sse/config/providers/registry/copilot-m365-web/imageModels.ts": true,
     "open-sse/services/adobeFireflyModelSnapshot.ts": true, "open-sse/services/syntxMediaCatalog.ts": true, "open-sse/services/syntxAuth.ts": true,
   };
   const cache = new Map<string, PinnedExports>();
@@ -572,6 +606,7 @@ function loadPinnedMediaCatalogs(): Record<string, PinnedExports> {
       if (path.endsWith("/imageRegistry.ts") && specifier === "./providerModels.ts") return { getModelsByProviderId: outsideFixture };
       if (path.endsWith("/videoRegistry.ts") && specifier === "./grokBuild.ts") return load("open-sse/config/grokBuildEndpoints.ts");
       if (path.endsWith("/videoRegistry.ts") && specifier === "./registryUtils.ts") return { parseModelFromRegistry: outsideFixture };
+      if (path.endsWith("/musicRegistry.ts") && specifier === "./registryUtils.ts") return { parseModelFromRegistry: outsideFixture, getAllModelsFromRegistry: outsideFixture };
       if (path.endsWith("/audioRegistry.ts") && specifier === "@/shared/constants/providers") return { getProviderAlias: outsideFixture };
       if (path.endsWith("/audioRegistry.ts") && specifier === "@/shared/network/loopbackNodeHost") return { isLoopbackNodeHost: outsideFixture };
       if (specifier === "../utils/modelIdSafety.ts") return { hasUnsafeModelIdSyntax: outsideFixture };
@@ -585,6 +620,8 @@ function loadPinnedMediaCatalogs(): Record<string, PinnedExports> {
     "@omniroute/open-sse/config/imageRegistry.ts": load("open-sse/config/imageRegistry.ts"),
     "@omniroute/open-sse/config/audioRegistry.ts": load("open-sse/config/audioRegistry.ts"),
     "@omniroute/open-sse/config/videoRegistry.ts": load("open-sse/config/videoRegistry.ts"),
+    "@omniroute/open-sse/config/musicRegistry.ts": load("open-sse/config/musicRegistry.ts"),
+    "@omniroute/open-sse/config/ocrRegistry.ts": load("open-sse/config/ocrRegistry.ts"),
   };
 }
 
@@ -692,6 +729,12 @@ function loadComboRoutes(options: {
     "@/lib/combos/modelNameCollision": modelNameCollision,
     "@/lib/combos/deadConfigKeys": deadKeys,
     "@/lib/combos/controlCenterAccountLabels": accountLabels,
+    "@/lib/combos/capabilityRoutes": loadPinnedModule("src/lib/combos/capabilityRoutes.ts", specifier => {
+      if (specifier === "@omniroute/open-sse/config/comboEndpoints.ts") return loadPinnedModule("open-sse/config/comboEndpoints.ts", dependency => { throw new Error(`Unapproved combo endpoint import: ${dependency}`); });
+      if (specifier === "./steps") return steps;
+      if (specifier === "./deadConfigKeys") return deadKeys;
+      throw new Error(`Unapproved combo capability import: ${specifier}`);
+    }),
   };
   const loadRoute = (path: string, extra: Record<string, unknown> = {}) => loadPinnedModule(path, specifier => {
     if (Object.hasOwn(extra, specifier)) return extra[specifier];
@@ -748,6 +791,11 @@ function loadComboRoutes(options: {
     resetAllComboMetrics: () => { if (options.metricsFailure() === "DELETE") throw new Error("fixture-private-metrics-failure"); metrics.resetAllComboMetrics(); },
   };
   const mediaCatalogs = loadPinnedMediaCatalogs();
+  const webComboTargets = loadPinnedModule("src/shared/utils/webComboTargets.ts", specifier => {
+    if (specifier === "@omniroute/open-sse/config/searchRegistry.ts") return { SEARCH_PROVIDERS: {} };
+    if (specifier === "@omniroute/open-sse/config/webFetchProviders.ts") return { WEB_FETCH_PROVIDERS: [] };
+    throw new Error(`Unapproved web combo target import: ${specifier}`);
+  });
   const builderOptions = loadPinnedModule("src/lib/combos/builderOptions.ts", specifier => {
     if (Object.hasOwn(mediaCatalogs, specifier)) return mediaCatalogs[specifier];
     if (specifier === "@/lib/db/models") return {
@@ -769,6 +817,7 @@ function loadComboRoutes(options: {
     if (specifier === "@/shared/constants/providers") return { AI_PROVIDERS: {}, NOAUTH_PROVIDERS: {}, isAnthropicCompatibleProvider: () => false, isClaudeCodeCompatibleProvider: () => false, isOpenAICompatibleProvider: () => false };
     if (specifier === "@omniroute/open-sse/utils/syncedEffortVariants") return { appendSyncedEffortVariants: (models: unknown[]) => models };
     if (specifier === "@omniroute/open-sse/config/providerRegistry.ts") return {};
+    if (specifier === "@/shared/utils/webComboTargets") return webComboTargets;
     throw new Error(`Unapproved pinned combo-builder import: ${specifier}`);
   }, { date: options.date });
   const staleModelRefs = loadPinnedModule("src/lib/combos/staleModelRefs.ts", specifier => {
@@ -840,6 +889,13 @@ function loadComboRoutes(options: {
       "@omniroute/open-sse/utils/error": { sanitizeErrorMessage: (message: string) => message },
       "@/lib/combos/autoVirtual": autoVirtual,
       "@omniroute/open-sse/services/combo.ts": structure,
+      "@/lib/providers/chatProbePolicy": loadFixtureChatProbePolicy(),
+      "@omniroute/open-sse/services/combo/jevTestSummary.ts": { buildJevComboTestSummary: () => { throw new Error("Jev probe is outside this fixture"); } },
+      "@omniroute/open-sse/services/typesafe/systemOne.ts": loadExtractedPinnedDeclarations(["open-sse/services/typesafe/systemOne.ts"], ["TYPESAFE_PROVIDER_ID"], () => { throw new Error("Provider identifier has no runtime imports"); }),
+      "@/sse/services/auth": { getProviderCredentials: () => { throw new Error("Live credentials are outside this fixture"); } },
+      "@/lib/db/readCache": { getCachedSettings: () => { throw new Error("Probe settings are outside this fixture"); } },
+      "@/lib/resilience/settings": { resolveResilienceSettings: () => { throw new Error("Probe resilience is outside this fixture"); } },
+      "@omniroute/open-sse/utils/selfHop": loadFixtureSelfHop(),
     }),
   };
   return { routes: sourceModuleMap, metrics };
@@ -874,6 +930,8 @@ function loadPinnedModelTestRunner(options: { readonly uuid: () => string; reado
     if (specifier === "@/shared/utils/probeOrigin") return { runAsProbe: unusedRuntime };
     if (specifier === "@/lib/exclusiveLeaseIsolation") return { isConnectionUnavailableToAuxiliaryActivity: unusedRuntime };
     if (specifier === "@/shared/middleware/chatAdmissionIdentity") return { resolveSelfLoopBearer: unusedRuntime };
+    if (specifier === "@/lib/providers/chatProbePolicy") return loadFixtureChatProbePolicy();
+    if (specifier === "@omniroute/open-sse/utils/selfHop") return loadFixtureSelfHop();
     throw new Error("Unapproved pinned model-test import: " + specifier);
   }, { date: options.date });
 }

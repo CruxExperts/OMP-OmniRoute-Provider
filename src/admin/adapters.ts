@@ -289,6 +289,7 @@ async function fetchTyped(invocation: AdapterInvocation, requestBody?: BodyInit,
     await invocation.authorize?.();
     if (lifetime.signal.aborted) throw new AdminAdapterError("cancelled", "administration request cancelled");
     const init: RequestInit = { method: invocation.descriptor.method, headers, redirect: "error", signal: lifetime.signal };
+    if (invocation.descriptor.method === "OPTIONS") init.credentials = "omit";
     if (requestBody !== undefined) init.body = requestBody;
     const response = await fetch(url, init);
     if (response.type === "opaqueredirect") throw new AdminAdapterError("redirect_not_allowed", "redirects are not allowed for administration requests", response.status);
@@ -411,6 +412,28 @@ export async function invokeHeadAdapter(invocation: AdapterInvocation): Promise<
   } finally {
     lifetime.dispose();
   }
+}
+
+/** OPTIONS success must match an explicitly qualified empty response. */
+export async function invokeOptionsAdapter(invocation: AdapterInvocation): Promise<AdapterResponse> {
+  if (adapterFor(invocation.descriptor) !== "options" || invocation.body !== undefined) {
+    throw new AdminAdapterError("adapter_unavailable", "operation has no qualified OPTIONS adapter");
+  }
+  const lifetime = await fetchTyped(invocation, undefined, new Headers());
+  try {
+    const response = lifetime.response;
+    const variants = invocation.descriptor.response!.variants;
+    const variant = variants.find(item => item.statusCode === String(response.status))
+      ?? variants.find(item => item.statusCode.toUpperCase() === `${Math.floor(response.status / 100)}XX`)
+      ?? variants.find(item => item.statusCode === "default");
+    if (response.ok) {
+      if (variant?.body !== "empty") throw new AdminAdapterError("invalid_payload", "OPTIONS response status has no explicit empty-body contract", response.status);
+      const bytes = await readBounded(response, ADMIN_ADAPTER_LIMITS.maxResponseBytes, invocation.onProgress, lifetime.signal, invocation.signal);
+      if (bytes.byteLength !== 0) throw new AdminAdapterError("invalid_payload", "OPTIONS response was not empty", response.status);
+    } else if (response.body) void response.body.cancel().catch(() => undefined);
+    if (lifetime.signal.aborted) throw new AdminAdapterError(invocation.signal?.aborted ? "cancelled" : "timeout", "administration request cancelled or timed out");
+    return { status: response.status, headers: Object.fromEntries(response.headers.entries()) };
+  } finally { lifetime.dispose(); }
 }
 
 /** Text is accepted only for a closed, qualified bodyless read; projection happens in the registry. */
@@ -607,13 +630,16 @@ export async function writeProtectedFile(input: string, bytes: Uint8Array): Prom
 }
 
 /** Select only an explicitly qualified protocol adapter; unknown metadata is never guessed. */
-export function adapterFor(descriptor: RegisteredOperation): "json" | "text" | "head" | "multipart" | "binary" | "sse" | "websocket" | "operator-required" | "unavailable" {
+export function adapterFor(descriptor: RegisteredOperation): "json" | "text" | "head" | "options" | "multipart" | "binary" | "sse" | "websocket" | "operator-required" | "unavailable" {
   ensureDescriptor(descriptor);
   if (descriptor.coverage?.status === "operator-required") return "operator-required";
   if (typeof descriptor.adapterId !== "string") return "unavailable";
   if (descriptor.method === "HEAD") return descriptor.coverage?.status === "invokable"
     && descriptor.request?.body === null && (descriptor.mediaType?.request ?? null) === null
     && descriptor.response?.variants.some(variant => /^2(?:\d\d|XX)$/i.test(variant.statusCode) && variant.body === "empty") ? "head" : "unavailable";
+  if (descriptor.method === "OPTIONS") return descriptor.coverage?.status === "invokable"
+    && descriptor.request?.body === null && (descriptor.mediaType?.request ?? null) === null
+    && descriptor.response?.variants.some(variant => /^2(?:\d\d|XX)$/i.test(variant.statusCode) && variant.body === "empty") ? "options" : "unavailable";
   const request = descriptor.request?.body?.mediaType ?? descriptor.mediaType?.request ?? null;
   const response = descriptor.mediaType?.response?.split(";", 1)[0]?.trim().toLowerCase();
   const mode = descriptor.streaming?.mode ?? "unknown";

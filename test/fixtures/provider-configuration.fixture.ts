@@ -7,6 +7,7 @@ import { sourceNormalizationBinding, sourceStateViewBinding, type SourceStateVie
 import {
   createPinnedManagementAuthorization,
   type PinnedManagementAuthorization,
+  loadPinnedLeaf,
   loadPinnedModule,
   loadExtractedPinnedDeclarations,
 } from "./pinned-handler.fixture.ts";
@@ -111,7 +112,7 @@ function managementAuth(template: ProviderConfigurationContract, minimumScope: "
     specificationAlternatives: template.auth.specificationAlternatives,
     sourcePolicy: {
       status: "qualified",
-      source: "omniroute-v3.8.53",
+      source: "omniroute-v3.8.54",
       routeClass: "management",
       localOnly: false,
       handlerGuard: "requireManagementAuth",
@@ -425,6 +426,7 @@ export class ProviderConfigurationFixture {
       if (specifier === "@/lib/db/paramFilters") return persistence;
       if (specifier === "../../config/constants.ts") return constants;
       if (specifier === "../../utils/kimiK31.ts") return kimi;
+      if (specifier === "../../utils/responseBodyCap.ts") return loadPinnedLeaf("open-sse/utils/responseBodyCap.ts");
       if (specifier === "../../config/providerFieldStrips.ts") return strips;
       throw new Error(`Unapproved recovery import: ${specifier}`);
     });
