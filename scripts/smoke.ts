@@ -2213,7 +2213,7 @@ export interface SmokeResult {
 /** Research-only mutation of an already verified disposable installation. */
 export async function applyWindowsResearchOverlay(installedRoot: string, patchPath: string): Promise<JsonObject> {
   const files = [
-    { file: "src/index.ts", originalSha256: "473a3a14911140808fb9e532924a39de6b128af8e1d407642d370a3da9f23fb1" },
+    { file: "src/index.ts", originalSha256: "e9dfa25dbd5a4ddf6c27118063e8e6da06834ca5e45d71b46ee2d675da26e89f" },
     { file: "src/config.ts", originalSha256: "a7655f0f85e7d7b5241c307a0fbe7800ac40dca0ba6d0a2752bdb7670f190564" },
     { file: "src/private-path.ts", originalSha256: "9de094fc1cf0011909b6b7c2d126bbdd514642419a3a2193ea3f88fa78a0ae0e" },
   ];

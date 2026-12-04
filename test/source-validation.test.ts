@@ -58,7 +58,7 @@ function loadPinnedManualCreateOracle() {
     });
     if (specifier === "./providers/apikey") return loadPinnedModule("src/shared/constants/providers/apikey/index.ts", child => {
       const name = child.replace(/^\.\//, "");
-      if (["gateways", "beatapi", "frontier-labs", "inference-hosts", "enterprise-cloud", "regional", "specialty-media"].includes(name)) {
+      if (["gateways", "beatapi", "frontier-labs", "inference-hosts", "enterprise-cloud", "regional", "specialty-media", "empiriolabs"].includes(name)) {
         return loadChild(`apikey/${name}`);
       }
       throw new Error(`Unexpected API-key catalog dependency ${child}`);
@@ -73,6 +73,7 @@ function loadPinnedManualCreateOracle() {
     };
     const childName = childNameBySpecifier[specifier];
     if (childName !== undefined) return loadChild(childName);
+    if (specifier === "./oauthDeviceCodeProviders") return leaf("src/shared/constants/oauthDeviceCodeProviders.ts");
     if (specifier === "../validation/providerSchema") return { validateProviders: () => undefined };
     if (specifier === "@omniroute/open-sse/services/usage/supportedProviders.ts") return {};
     throw new Error(`Unexpected provider aggregator dependency ${specifier}`);
@@ -100,13 +101,15 @@ function loadPinnedManualCreateOracle() {
       (constants.isAnthropicCompatibleProvider as (id: string) => boolean)(canonical) ||
       Object.hasOwn(constants.NOAUTH_PROVIDERS as object, canonical);
   };
-  return { candidates, canonicalize, manual };
+  const optional = (provider: string): boolean => (constants.providerAllowsOptionalApiKey as (id: string) => boolean)(canonicalize(provider));
+  return { candidates, canonicalize, manual, optional };
 }
 
 describe("pinned provider-create source validation", () => {
   test("matches the executed route manual-create allowlist across pinned catalog IDs and aliases", () => {
     const source = loadPinnedManualCreateOracle();
     expect(source.candidates.size).toBeGreaterThan(500);
+    const mismatches: string[] = [];
     for (const provider of source.candidates) {
       const canonical = source.canonicalize(provider);
       const body = {
@@ -116,10 +119,14 @@ describe("pinned provider-create source validation", () => {
         ...(canonical === "google-pse-search" ? { providerSpecificData: { cx: "fixture-engine" } } : {}),
       };
       const issue = sourceRequestIssue(VALIDATOR_ID, body);
-      expect({ provider, rejected: issue?.field === "provider" }).toEqual({ provider, rejected: !source.manual(provider) });
-      if (source.manual(provider)) expect(issue).toBeUndefined();
+      if ((issue?.field === "provider") !== !source.manual(provider) || (source.manual(provider) && issue !== undefined)) mismatches.push(`${provider}: ${issue?.field ?? "accepted"}`);
+      if (source.manual(provider) && canonical !== "google-pse-search") {
+        const noKeyIssue = sourceRequestIssue(VALIDATOR_ID, { provider, name: "fixture", allowNoCredential: true });
+        if ((noKeyIssue === undefined) !== source.optional(provider)) mismatches.push(`${provider} -> ${canonical}: optional key mismatch`);
+      }
     }
-    for (const provider of ["ainetcafe", "kimi-search", "tokenharbor", "gisoo", "runcrate"]) {
+    expect(mismatches).toEqual([]);
+    for (const provider of ["ainetcafe", "kimi-search", "tokenharbor", "gisoo", "runcrate", "minimax-code", "mmcode", "empiriolabs", "renderhour", "megabrain", "mb", "opencode-server", "ocs", "codex-search", "codex_search", "keenable-search", "keenable", "paraloncloud", "paralon", "replicate", "cerebrium", "hetzner", "grokified", "deapi"]) {
       expect(source.manual(provider)).toBe(true);
       expect(sourceRequestIssue(VALIDATOR_ID, { provider, name: "fixture", apiKey: SECRET })).toBeUndefined();
     }
@@ -147,18 +154,23 @@ describe("pinned provider-create source validation", () => {
 
   test("matches each pinned optional-key provider family without narrowing it", () => {
     const optionalProviders = [
-      "devin-cli-agentic", "duckduckgo-web", "cloudflare-playground", "veoaifree-web",
+      "minimax-code", "devin-cli-agentic", "duckduckgo-web", "cloudflare-playground", "veoaifree-web",
       "auggie", "zcode", "codex-app-server", "uncloseai", "aihorde",
       "searxng-search", "firecrawl", "copilot-web", "g4f-groq", "g4f-gemini",
       "g4f-pollinations", "g4f-ollama", "g4f-nvidia", "huggingchat", "gitlawb",
       "gitlawb-gmi", "naga-ac", "uc",
-      "mlx-gemma", "mlx-qwen", "ollama-local", "lm-studio", "vllm", "lemonade",
+      "mlx-gemma", "mlx-qwen", "ollama-local", "lm-studio", "opencode-server", "vllm", "lemonade",
       "llamafile", "llama-cpp", "triton", "docker-model-runner", "xinference",
       "oobabooga", "sdwebui", "comfyui",
     ];
     for (const provider of optionalProviders) {
       expect(sourceProviderAllowsOptionalApiKey(provider)).toBe(true);
     }
+    for (const provider of ["minimax-code", "mmcode", "dva", "ddgw", "ollama"]) {
+      expect(sourceRequestIssue(VALIDATOR_ID, { provider, name: "fixture", allowNoCredential: true })).toBeUndefined();
+    }
+    expectIssue({ provider: "google-pse", name: "fixture", apiKey: SECRET }, "providerSpecificData.cx");
+    expect(sourceRequestIssue(VALIDATOR_ID, { provider: "google-pse", name: "fixture", apiKey: SECRET, providerSpecificData: { cx: "engine" } })).toBeUndefined();
     expect(sourceProviderAllowsOptionalApiKey("constructor")).toBe(true);
     expect(sourceProviderAllowsOptionalApiKey("toString")).toBe(true);
     expect(sourceProviderAllowsOptionalApiKey("__proto__")).toBe(true);

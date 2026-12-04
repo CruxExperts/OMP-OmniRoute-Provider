@@ -460,8 +460,12 @@ test("health ingress evidence separately rejects missing, stale and contradictor
   const hashes = Object.fromEntries(await Promise.all(paths.map(async input => [input, createHash("sha256").update(await readFile(resolve(root, input))).digest("hex")] as const)));
   const source = JSON.parse(await readFile(resolve(root, "test/fixtures/pinned-ingress/source-manifest.json"), "utf8")) as { commit: string; archiveSha256: string };
   const runtime = JSON.parse(await readFile(resolve(root, "test/fixtures/pinned-ingress/runtime.json"), "utf8")) as { nodeSha256: string; nodeVersion: string };
+  const provenance = record(decodeRouteSources(JSON.parse(await readFile(resolve(root, "provenance/route-sources.json"), "utf8"))));
+  const tag = record(provenance.release).tag;
+  if (typeof tag !== "string" || !/^v\d+\.\d+\.\d+$/.test(tag)) throw new Error("Invalid pinned source version");
+  const version = tag.slice(1);
   const binding = operationEvidenceBinding("GET /api/health", jsonHealthContract("GET /api/health"));
-  const identities = expectedHealthIngressIdentities("3.8.53", source.commit);
+  const identities = expectedHealthIngressIdentities(version, source.commit);
   const added = record(identities.addedSourceSha256);
   const routeIdentity = record(added["src/app/api/health/degradation/route.ts"]);
   const domainIdentity = record(added["src/domain/degradation.ts"]);
@@ -469,7 +473,7 @@ test("health ingress evidence separately rejects missing, stale and contradictor
   expect(domainIdentity.originalSha256).toBe(domainIdentity.executedSha256);
   const artifact = {
     schemaVersion: 1, classification: "research-only-not-qualification",
-    source: { version: "3.8.53", commit: source.commit, archiveSha256: source.archiveSha256, addedSourceSha256: identities.addedSourceSha256, pingDeclarationSha256: identities.pingDeclarationSha256, ...(identities.sourceDerivation === undefined ? {} : { sourceDerivation: identities.sourceDerivation, effectiveTreeSha256: identities.effectiveTreeSha256 }) },
+    source: { version: version, commit: source.commit, archiveSha256: source.archiveSha256, addedSourceSha256: identities.addedSourceSha256, pingDeclarationSha256: identities.pingDeclarationSha256, ...(identities.sourceDerivation === undefined ? {} : { sourceDerivation: identities.sourceDerivation, effectiveTreeSha256: identities.effectiveTreeSha256 }) },
     inputs: { sha256: hashes, nodeSha256: runtime.nodeSha256, runtime: { node: runtime.nodeVersion, next: "16.4.2", react: "19.2.8", "react-dom": "19.2.8" }, sourceOverlaySha256: identities.sourceOverlaySha256, executedOverlaySha256: identities.executedOverlaySha256 },
     isolation: { namespacesDistinct: true, memoryLimitEnforced: true, cpuLimitEnforced: true, privateLoopbackOnly: true, environmentAllowlisted: true },
     health: [{ method: "GET", path: "/api/health", status: 200, bodyKeys: ["status", "timestamp"], timestamp: "2026-01-01T00:00:00.000Z", cacheControl: "no-store" }],
@@ -511,7 +515,7 @@ test("health ingress evidence separately rejects missing, stale and contradictor
     await save(artifact);
     const degradationBinding = operationEvidenceBinding("GET /api/health/degradation", degradationContract());
     const staleIngressSha256 = "a890aefa50060b86b08ebf10af8ab685140c7dcd6737925c99a4a265d9040109";
-    expect(() => validateHealthIngressEvidence({ artifact: `provenance/qualification/ingress-${staleIngressSha256}.json`, sha256: staleIngressSha256 }, degradationBinding, "GET /api/health/degradation")).toThrow(/input drift|source identity mismatch|declared inputs mismatch/);
+    expect(() => validateHealthIngressEvidence({ artifact: `provenance/qualification/ingress-${staleIngressSha256}.json`, sha256: staleIngressSha256 }, degradationBinding, "GET /api/health/degradation")).toThrow(/input drift|source mismatch|source identity mismatch|declared inputs mismatch/);
     // Synthetic observations exercise validation only; they are not retained evidence.
     const pingRow = { method: "GET", path: "/api/health/ping", status: 200, bodyKeys: ["latencyMs", "status", "timestamp"], timestamp: "2026-01-01T00:00:00.000Z", cacheControl: "no-store", latencyMs: 1 };
     const pingBinding = { ...binding, handlerSha256: String(added["src/app/api/health/ping/route.ts"]) };
@@ -524,9 +528,9 @@ test("health ingress evidence separately rejects missing, stale and contradictor
       const evidence = await save({ ...artifact, health: [...artifact.health, ...rows] });
       expect(() => validateHealthIngressEvidence(evidence, pingBinding, "GET /api/health/ping")).toThrow(/ping observation/);
     }
-    const values = { totalRequests: 3, requestsWithCacheControl: 2, totalInputTokens: 300, totalCachedTokens: 150, totalCacheCreationTokens: 10, alphaRequests: 2, directCachedTokens: 50 };
+    const values = { totalRequests: 3, requestsWithCacheControl: 2, totalInputTokens: 340, totalCachedTokens: 150, totalCacheCreationTokens: 10, alphaRequests: 2, directCachedTokens: 50 };
     const cacheRow = (method: string) => ({ method, path: "/api/settings/cache-metrics", unauthenticatedStatus: 401, invalidTokenStatus: 401, sessionStatus: 200, selectedValues: values, usageRowsAfter: 3 });
-    const missingUsageHistory = { status: 200, totalRequests: 0, totalCachedTokens: 0, providerCount: 0 };
+    const missingUsageHistory = { status: 200, totalRequests: 0, totalCachedTokens: null, providerCount: 0 };
     const cacheBinding = { ...binding, handlerSha256: String(added["src/app/api/settings/cache-metrics/route.ts"]) };
     for (const method of ["GET", "DELETE"]) {
       const id = `${method} /api/settings/cache-metrics`;
@@ -769,7 +773,7 @@ test("health ingress evidence separately rejects missing, stale and contradictor
     await save(artifact);
     // Cached expectations must not be mutable by callers, and changed transformation
     // bytes must force a new verification rather than reuse the prior derivation.
-    const exposed = expectedHealthIngressIdentities("3.8.53", source.commit);
+    const exposed = expectedHealthIngressIdentities(version, source.commit);
     record(exposed.addedSourceSha256)["src/proxy.ts"] = "0".repeat(64);
     expect(() => validateHealthIngressEvidence(valid, binding)).not.toThrow();
     const isolatedRoot = await mkdtemp(join(tmpdir(), "ingress-derivation-"));
@@ -778,7 +782,7 @@ test("health ingress evidence separately rejects missing, stale and contradictor
         await cp(resolve(root, directory), join(isolatedRoot, directory), { recursive: true });
       }
       await symlink(resolve(root, "node_modules"), join(isolatedRoot, "node_modules"), "junction");
-      const archive = `.agents/state/omp-provider-release/upstream/omniroute-v3.8.53-${source.commit}.tar.gz`;
+      const archive = `.agents/state/omp-provider-release/upstream/omniroute-v${version}-${source.commit}.tar.gz`;
       await mkdir(resolve(isolatedRoot, archive, ".."), { recursive: true });
       await copyFile(resolve(root, archive), resolve(isolatedRoot, archive));
       // A separate process resolves the static import from the disposable root;
@@ -790,11 +794,12 @@ test("health ingress evidence separately rejects missing, stale and contradictor
         import { resolve } from "node:path";
         import { expectedHealthIngressIdentities } from "./scripts/generate-contracts.ts";
         const commit = process.argv[1];
-        const original = expectedHealthIngressIdentities("3.8.53", commit);
+        const version = process.argv[2];
+        const original = expectedHealthIngressIdentities(version, commit);
         const overlay = resolve("test/fixtures/pinned-ingress/backend/core.ts");
         const originalOverlay = await readFile(overlay);
         await writeFile(overlay, Buffer.concat([originalOverlay, Buffer.from("\\n")]));
-        assert.throws(() => expectedHealthIngressIdentities("3.8.53", commit));
+        assert.throws(() => expectedHealthIngressIdentities(version, commit));
         await writeFile(overlay, originalOverlay);
         const runner = resolve("scripts/pinned-ingress.py");
         const bytes = await readFile(runner);
@@ -807,10 +812,10 @@ test("health ingress evidence separately rejects missing, stale and contradictor
         assert.equal(changed.length, bytes.length);
         await writeFile(runner, changed);
         await utimes(runner, info.atime, info.mtime);
-        const after = expectedHealthIngressIdentities("3.8.53", commit);
+        const after = expectedHealthIngressIdentities(version, commit);
         assert.notEqual(after.executedOverlaySha256["backend/core.ts"], original.executedOverlaySha256["backend/core.ts"]);
       `;
-      execFileSync(process.execPath, ["-e", program, source.commit], { cwd: isolatedRoot, timeout: 120_000 });
+      execFileSync(process.execPath, ["-e", program, source.commit, version], { cwd: isolatedRoot, timeout: 120_000 });
     } finally {
       await rm(isolatedRoot, { recursive: true, force: true });
     }

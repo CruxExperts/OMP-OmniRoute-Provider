@@ -97,6 +97,8 @@ const MANUAL_PROVIDER_CREATE_IDS: ReadonlySet<string> = new Set<string>([
   "agnescn", "ai21", "aihorde", "aiml", "aimlapi",
   "ainative", "ainetcafe", "aion", "ali", "ali-cn", "alibaba",
   "alibaba-cn", "ant-ling", "anthropic", "anyapi", "anysearch",
+  "renderhour", "megabrain", "mb", "opencode-server", "ocs", "codex-search", "codex_search",
+  "keenable-search", "keenable", "paraloncloud", "paralon", "replicate", "cerebrium", "hetzner", "grokified", "deapi",
   "anysearch-search", "api-airforce", "apmix", "arcee", "arcee-ai",
   "assemblyai", "aug", "auggie", "auriko", "aws-polly",
   "azure", "azure-ai", "azure-openai", "bai", "baichuan",
@@ -120,7 +122,7 @@ const MANUAL_PROVIDER_CREATE_IDS: ReadonlySet<string> = new Set<string>([
   "devin-cli-agentic", "dg", "dgrid", "dify", "digitalocean",
   "dit", "dmr", "docker-model-runner", "doubao", "doubao-web",
   "ds", "ds-web", "duckduckgo-web", "dva", "dxnt",
-  "el", "electronhub", "elevenlabs", "empower", "eurouter",
+  "el", "electronhub", "elevenlabs", "empiriolabs", "empower", "eurouter",
   "exa-search", "factory", "faik", "fal", "fal-ai",
   "fastrouter", "fc", "featherless", "featherless-ai", "fenayai",
   "firecrawl", "firefly", "fireworks", "fishaudio", "fmd",
@@ -148,8 +150,8 @@ const MANUAL_PROVIDER_CREATE_IDS: ReadonlySet<string> = new Set<string>([
   "lmarena", "lmstudio", "logfare", "longcat", "lyceum",
   "lz", "m365copilot", "magnific", "maritalk", "maxai",
   "mc", "mdl", "meganova-ai", "meta", "meta-llama",
-  "mimo", "mimotp", "minimax", "minimax-cn", "mistral",
-  "mixedbread", "mixlayer", "mlx-gemma", "mlx-qwen", "mnn-ai",
+  "mimo", "mimotp", "minimax", "minimax-cn", "minimax-code", "mistral",
+  "mixedbread", "mixlayer", "mlx-gemma", "mlx-qwen", "mmcode", "mnn-ai",
   "modal", "modelscope", "monster", "monsterapi", "moonshot",
   "morph", "ms", "ms-web", "muse-code", "muse-spark-web",
   "mx", "mxbai", "naga", "naga-ac", "naga-ai",
@@ -201,6 +203,7 @@ const MANUAL_PROVIDER_CREATE_IDS: ReadonlySet<string> = new Set<string>([
 // Deliberately keep an ordinary-object prototype because upstream uses `in`
 // against NOAUTH_PROVIDERS when classifying optional API keys.
 const NOAUTH_PROVIDER_IDS: Readonly<Record<string, true>> = Object.freeze({
+  "minimax-code": true,
   "devin-cli-agentic": true,
   "duckduckgo-web": true,
   "cloudflare-playground": true,
@@ -235,6 +238,7 @@ const LOCAL_PROVIDER_IDS: Readonly<Record<string, true>> = Object.freeze({
   "mlx-qwen": true,
   "ollama-local": true,
   "lm-studio": true,
+  "opencode-server": true,
   vllm: true,
   lemonade: true,
   llamafile: true,
@@ -718,10 +722,18 @@ export function sourceRequestIssue(
   if (id !== VALIDATOR_ID) return fail("validatorId", "is not a supported source validator");
   if (!isRecord(body)) return fail("body", "must be an object");
 
-  const provider = body.provider;
-  if (typeof provider !== "string" || provider.length < 1 || provider.length > 100) {
+  const requestedProvider = body.provider;
+  if (typeof requestedProvider !== "string" || requestedProvider.length < 1 || requestedProvider.length > 100) {
     return fail("provider", "must be a string from 1 through 100 characters");
   }
+  const aliases: Readonly<Record<string, string>> = {
+    mmcode: "minimax-code", dva: "devin-cli-agentic", ddgw: "duckduckgo-web", ollama: "ollama-local", "google-pse": "google-pse-search",
+    cfp: "cloudflare-playground", "veo-free": "veoaifree-web", aug: "auggie", zc: "zcode", cxa: "codex-app-server", unc: "uncloseai", horde: "aihorde",
+    copilot: "copilot-web", ucn: "uc", lmstudio: "lm-studio", ocs: "opencode-server", llamacpp: "llama-cpp", dmr: "docker-model-runner", ooba: "oobabooga",
+    fc: "firecrawl", searxng: "searxng-search", g4fgroq: "g4f-groq", g4fgem: "g4f-gemini", g4fpol: "g4f-pollinations", g4foll: "g4f-ollama", g4fnv: "g4f-nvidia",
+    glb: "gitlawb", "glb-gmi": "gitlawb-gmi", naga: "naga-ac",
+  };
+  const provider = Object.hasOwn(aliases, requestedProvider) ? aliases[requestedProvider]! : requestedProvider;
   const name = body.name;
   if (typeof name !== "string" || name.length < 1 || name.length > 200) {
     return fail("name", "must be a string from 1 through 200 characters");

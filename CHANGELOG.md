@@ -14,6 +14,9 @@ All notable changes to OMP OmniRoute Provider are recorded here.
   50 requests in a session, including request outcome, latency and token counts.
 - Preserve unknown and partial cache-usage counters and the gateway's
   settings-storage failure flag in the corresponding administration responses.
+- Recognize new OmniRoute 3.8.54 provider IDs, including `empiriolabs` and
+  `minimax-code`. Provider aliases use the same credential and search-engine
+  requirements as their canonical provider when creating a connection.
 - Pin the administration source inventory to OmniRoute 3.8.54 and package
   its signed startup repair capsule. The inventory tracks which operations
   have passed qualification for this source.

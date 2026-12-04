@@ -353,11 +353,12 @@ test("staging observation finishes before termination and cannot block cleanup",
 
 test("Python research driver applies the same staging reproduction gate", () => {
   const script = `
-import importlib.util, pathlib
+import hashlib, importlib.util, pathlib
 p = pathlib.Path("scripts/build-windows-research.py")
 s = importlib.util.spec_from_file_location("research_driver", p)
 m = importlib.util.module_from_spec(s)
 s.loader.exec_module(m)
+assert m.PROVIDER_SHA == hashlib.sha256(pathlib.Path("src/index.ts").read_bytes()).hexdigest()
 event = {"kind": "staging", "elapsedMs": 2, "outcome": "error", "error": "config-conflict"}
 effects = [{"route": "key-verification", "finished": True, "closed": True, "status": 200}, {"route": "models", "finished": True, "closed": True, "status": 200}]
 setup = {"completed": False, "timedOut": False, "dialogueCompleted": 7, "stagingFailure": event, "setupEffects": effects}
