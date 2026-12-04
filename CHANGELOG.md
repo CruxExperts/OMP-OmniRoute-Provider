@@ -2,13 +2,15 @@
 
 All notable changes to OMP OmniRoute Provider are recorded here.
 
-## Unreleased
+## 1.1.0 (unreleased)
 
 - Restore extension loading on OMP 19.4.3 and use its native dialogs for
   guided setup and administration. Keep credential entry in the interactive
   terminal and retain the OMP 18 input widget on hosts that provide it.
 - Add `/omniroute usage` for the active key's usage and limits on gateways
   that expose the self-service status route.
+- Add `/omniroute sessions` for a privacy-limited view of the current key's
+  recent session activity on gateways that expose the self-service route.
 
 ## 1.0.5 — 2026-11-10
 

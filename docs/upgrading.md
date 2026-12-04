@@ -5,8 +5,10 @@ Use an exact released GitHub tag when upgrading. Check the release notes and the
 OMP profile using your normal private backup procedure before a migration.
 
 ```text
-omp plugin install https://github.com/CruxExperts/OMP-OmniRoute-Provider#v1.0.5
+omp plugin install https://github.com/CruxExperts/OMP-OmniRoute-Provider#v1.0.4
 ```
+
+Version 1.0.4 requires a supported OMP 18 host. The OMP 19.4.3 fix is in the 1.1.0 candidate pending release qualification.
 
 Restart OMP, run `/omniroute`, and refresh discovery. The GitHub release does not imply npm publication. The package identity and
 `omniroute` provider identity remain stable. A client update does not update your

@@ -17,7 +17,7 @@ import type { AdminRuntime } from "./admin/runtime.ts";
 import { createBoundInferenceStream, OMNIROUTE_GUARDED_API, parseReconnectSettings } from "./inference.ts";
 import { formatReadiness, type CredentialPresence, type ReadinessIssue } from "./readiness.ts";
 import { diagnosticElapsed, windowsDiagnostic } from "./private-path.ts";
-import { readUsage } from "./usage.ts";
+import { readSessions, readUsage } from "./usage.ts";
 
 const PROVIDER_ID = "omniroute";
 const RUNTIME_ENV = "OMP_OMNIROUTE_API_KEY";
@@ -847,13 +847,13 @@ export default async function registerOmniRouteProvider(pi: ExtensionAPI): Promi
 						: `omniroute: activation saved, but current discovery is ${state}; use /omniroute refresh to retry.`, state === "ready" || state === "no-models" ? "info" : "warning");
 				}
 			}
-			else if (command === "usage") {
+			else if (command === "usage" || command === "sessions") {
 				const binding = manager.currentBinding;
 				if (stopped || recoveryBlocked || bindingSyncFlight || (!runtimeEnvironment && config.pending) || !binding) {
-					notify(ctx, "omniroute usage unavailable: no confirmed runtime connection.", "warning");
+					notify(ctx, `omniroute ${command} unavailable: no confirmed runtime connection.`, "warning");
 					return;
 				}
-				const result = await readUsage(binding, manager.bindingSignal);
+				const result = await (command === "usage" ? readUsage : readSessions)(binding, manager.bindingSignal);
 				if (!stopped && !recoveryBlocked && !bindingSyncFlight && manager.currentBinding === binding && (runtimeEnvironment || !config.pending)) notify(ctx, result);
 			}
 			else if (command === "pricing") {

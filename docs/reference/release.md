@@ -82,6 +82,15 @@ rerun that workflow against the already published `v1.0.0` tag or replace its
 immutable version with different bytes. Later publications use a new version
 and the applicable qualification requirements.
 
+## 1.1.0 release candidate
+
+The version planner selects 1.1.0 for the OMP 19.4.3 host repair and current-key
+usage and session commands. Use the GitHub-only qualification and publication
+workflow below. The existing v1.0.4 release remains the published installation
+target until the candidate passes the operation inventory and eight-platform
+requirements. The bounded Linux host checks are recorded in
+[maintenance](maintenance.md#omp-1943-compatibility-review).
+
 ## 1.0.5 release candidate
 
 Version `1.0.5` adds buffered inference recovery with five total attempts and a

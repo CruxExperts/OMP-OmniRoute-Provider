@@ -16,11 +16,13 @@ preserving model names and native credential identity.
 
 ## Install the GitHub release
 
-Install the pinned `1.0.5` GitHub source tag through OMP's native plugin installer:
+Install the published `1.0.4` GitHub source tag through OMP's native plugin installer:
 
 ```text
-omp plugin install https://github.com/CruxExperts/OMP-OmniRoute-Provider#v1.0.5
+omp plugin install https://github.com/CruxExperts/OMP-OmniRoute-Provider#v1.0.4
 ```
+
+Version 1.0.4 requires a supported OMP 18 host. The OMP 19.4.3 fix is in the 1.1.0 candidate pending release qualification.
 
 Restart OMP and run `/omniroute setup`. This command installs from GitHub; it does
 not use the npm registry. The release includes a `.tgz` package artifact for

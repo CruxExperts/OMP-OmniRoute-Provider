@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { formatUsage, readUsage } from "../src/usage.ts";
+import { formatSessions, formatUsage, readSessions, readUsage } from "../src/usage.ts";
 
 const servers: Array<{ stop(): void }> = [];
 afterEach(() => { for (const server of servers.splice(0)) server.stop(); });
@@ -49,4 +49,39 @@ test("does not echo untrusted text or invalid numeric values", () => {
 	const output = formatUsage({ ...payload, limits: [{ ...payload.limits[0], source: "secret", used: "secret" }] });
 	expect(output).toContain("other/monthly/usd/global: used=unavailable");
 	expect(output).not.toContain("secret");
+});
+
+test("reads a bounded session list using the active key and preserves the endpoint prefix", async () => {
+	let seen = "";
+	const row = { id: "secret-id", apiKeyName: "secret-key-name", projectPath: "/private/path", lastProvider: "secret-provider", lastModel: "secret-model", lastSeenAt: "2026-11-17T12:30:00Z", requestCount: 4, errorCount: 1, tokens: { total: 300 }, costUsd: 0.25, unpricedCount: 2 };
+	const server = Bun.serve({ port: 0, fetch(request) {
+		const url = new URL(request.url);
+		seen = `${request.method} ${url.pathname}${url.search} ${request.headers.get("authorization")}`;
+		return Response.json({ total: 20, sessions: Array(11).fill(row), limit: 10, offset: 0 });
+	} });
+	servers.push(server);
+	const output = await readSessions({ endpoint: `http://127.0.0.1:${server.port}/prefix/v1`, credential: "secret-key", generation: 1 }, undefined);
+	expect(seen).toBe("GET /prefix/v1/me/sessions?limit=10 Bearer secret-key");
+	expect(output).toContain("total=20, showing=10");
+	expect(output).toContain("last seen=2026-11-17T12:30:00.000Z, requests=4, errors=1, tokens=300, cost=$0.25, unpriced=2");
+	expect(output).toContain("additional sessions omitted");
+	expect(output).not.toContain("#11");
+	expect(output).not.toContain("secret");
+	expect(output).not.toContain("/private/path");
+});
+
+test("session responses handle empty, malformed, unauthorized, missing and cancelled reads", async () => {
+	let status = 404;
+	const server = Bun.serve({ port: 0, fetch() { return status === 200 ? Response.json({ sessions: "secret" }) : new Response("secret", { status }); } });
+	servers.push(server);
+	const binding = { endpoint: `http://127.0.0.1:${server.port}`, credential: "secret", generation: 1 };
+	expect(formatSessions({ total: 0, sessions: [] })).toContain("total=0, showing=0; none reported");
+	expect(formatSessions({ total: 1, sessions: [{ lastSeenAt: "secret", requestCount: "secret" }] })).toContain("last seen=unavailable, requests=unavailable");
+	expect(await readSessions(binding, undefined)).toContain("does not expose");
+	status = 403;
+	expect(await readSessions(binding, undefined)).toContain("not authorized");
+	status = 200;
+	expect(await readSessions(binding, undefined)).toContain("request or response failed");
+	const controller = new AbortController(); controller.abort();
+	expect(await readSessions(binding, controller.signal)).not.toContain("secret");
 });

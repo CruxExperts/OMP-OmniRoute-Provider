@@ -46,8 +46,8 @@ does not install, build, or pin OmniRoute's application dependency graph.
 The extension handles three intentionally separate credential domains:
 
 1. **Runtime inference** — the native OMP key or the atomic pair
-   `OMP_OMNIROUTE_API_KEY` plus `OMP_OMNIROUTE_BASE_URL`, used for model discovery, inference, and an explicit current-key usage request
-   at `/v1/me/status` on the same gateway.
+   `OMP_OMNIROUTE_API_KEY` plus `OMP_OMNIROUTE_BASE_URL`, used for model discovery, inference, and explicit current-key usage or session reads
+   from `/v1/me/status` and `/v1/me/sessions` on the same gateway.
 2. **Metadata** — `OMP_OMNIROUTE_METADATA_API_KEY`, used only for optional
    same-deployment catalog enrichment.
 3. **Administration** — a separate API key or cookie kept in memory for the

@@ -1,5 +1,6 @@
 import { requestJson, TransportError } from "./transport.ts";
 import type { DiscoveryBinding } from "./health.ts";
+import { endpointUrl } from "./config.ts";
 
 const record = (value: unknown): Record<string, unknown> | undefined =>
 	value !== null && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : undefined;
@@ -28,16 +29,39 @@ export function formatUsage(value: unknown): string {
 	return `omniroute usage: ${window("today UTC", daily)}; ${window("week UTC", weekly)}; budget: used=$${number(cost.usedUsd)}, limit=${cost.limitUsd === null ? "none" : `$${number(cost.limitUsd)}`}, remaining=${cost.remainingUsd === null ? "none" : `$${number(cost.remainingUsd)}`}; limits: ${limits.length ? limits.join("; ") : "none reported"}${root.limits.length > 20 ? "; additional limits omitted" : ""}`;
 }
 
-export async function readUsage(binding: DiscoveryBinding, signal: AbortSignal | undefined): Promise<string> {
+const timestamp = (value: unknown): string => {
+	if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(value)) return "unavailable";
+	const parsed = Date.parse(value);
+	return Number.isFinite(parsed) ? new Date(parsed).toISOString() : "unavailable";
+};
+
+/** Do not expose session IDs, project paths, account names, models or providers. */
+export function formatSessions(value: unknown): string {
+	const root = record(value);
+	if (!root || !Array.isArray(root.sessions)) throw new Error("invalid_sessions");
+	const sessions = root.sessions.slice(0, 10).map((entry: unknown, index: number) => {
+		const item = record(entry);
+		if (!item) return `#${index + 1}: unavailable`;
+		return `#${index + 1}: last seen=${timestamp(item.lastSeenAt)}, requests=${number(item.requestCount)}, errors=${number(item.errorCount)}, tokens=${number(record(item.tokens)?.total)}, cost=$${number(item.costUsd)}, unpriced=${number(item.unpricedCount)}`;
+	});
+	return `omniroute sessions: total=${number(root.total)}, showing=${sessions.length}; ${sessions.length ? sessions.join("; ") : "none reported"}${root.sessions.length > 10 ? "; additional sessions omitted" : ""}`;
+}
+
+async function readSelfService(binding: DiscoveryBinding, signal: AbortSignal | undefined, kind: "usage" | "sessions"): Promise<string> {
 	try {
-		const root = binding.endpoint.replace(/\/+$/, "").replace(/\/v1$/, "");
-		const value = await requestJson(`${root}/v1/me/status`, binding.credential, { totalBudgetMs: 10_000, maxBytes: 256 * 1024, maxDepth: 24 }, signal);
-		return formatUsage(value);
+		const path = kind === "usage" ? "/v1/me/status" : "/v1/me/sessions";
+		const endpoint = endpointUrl(binding.endpoint, path);
+		const target = kind === "sessions" ? { endpoint, query: "limit=10" } : endpoint;
+		const value = await requestJson(target, binding.credential, { totalBudgetMs: 10_000, maxBytes: 256 * 1024, maxDepth: 24 }, signal);
+		return kind === "usage" ? formatUsage(value) : formatSessions(value);
 	} catch (error) {
 		if (error instanceof TransportError && error.code === "http") {
-			if (error.status === 404 || error.status === 405) return "omniroute usage unavailable: this gateway does not expose current-key usage.";
-			if (error.status === 401 || error.status === 403) return "omniroute usage unavailable: the current key is not authorized for self-usage.";
+			if (error.status === 404 || error.status === 405) return `omniroute ${kind} unavailable: this gateway does not expose current-key ${kind}.`;
+			if (error.status === 401 || error.status === 403) return `omniroute ${kind} unavailable: the current key is not authorized for self-usage.`;
 		}
-		return "omniroute usage unavailable: the gateway request or response failed.";
+		return `omniroute ${kind} unavailable: the gateway request or response failed.`;
 	}
 }
+
+export const readUsage = (binding: DiscoveryBinding, signal: AbortSignal | undefined): Promise<string> => readSelfService(binding, signal, "usage");
+export const readSessions = (binding: DiscoveryBinding, signal: AbortSignal | undefined): Promise<string> => readSelfService(binding, signal, "sessions");
