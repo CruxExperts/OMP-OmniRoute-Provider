@@ -78,6 +78,7 @@ interface IntegrationGate {
 }
 
 type IntegrationFixtureOptions = {
+  sessionDetail?: unknown;
   authStatus?: number;
   rejectedKeys?: readonly string[];
   modelCatalog?: unknown;
@@ -108,6 +109,7 @@ function integrationFixture(options: IntegrationFixtureOptions | boolean = {}): 
       const url = new URL(request.url);
       const observed = { path: url.pathname, authorization: request.headers.get("authorization") };
       requests.push(observed);
+      if (settings.sessionDetail && url.pathname.startsWith("/v1/me/sessions/")) return Response.json(settings.sessionDetail);
       if (url.pathname === "/api/cloud/auth") {
         const authRequestCount = requests.filter(item => item.path === "/api/cloud/auth").length;
         if (settings.authGate && authRequestCount > (settings.authGateAfterRequests ?? 0)) {
@@ -1076,6 +1078,27 @@ test("startup revalidates a persisted native credential for a validated pending 
   } finally {
     await cleanupIntegration?.();
   }
+});
+
+test("session command presents the last ten requests without truncating a full gateway history", async () => {
+  const id = "as_" + "b".repeat(32);
+  const rows = Array.from({ length: 50 }, (_, index) => ({
+    timestamp: "2026-11-17T12:30:00Z", success: true, tokens: { input: 500, output: index }, latencyMs: index,
+  }));
+  const fixture = integrationFixture({ sessionDetail: { session: { requestCount: 50, errorCount: 0 }, recentRequests: rows } });
+  try {
+    const { host } = await startPendingNativeRestart(fixture, { runtimeKey: RUNTIME_KEY });
+    const messages: string[] = [];
+    const ctx = host.context({ notify: (message: string) => messages.push(message) });
+    await host.events.get("session_start")!(undefined as never, ctx);
+    await host.commands.get("omniroute")!.handler(`session ${id} 5`, ctx);
+    const result = messages.at(-1)!;
+    expect(result).toContain("recent=50, page=5, showing=10");
+    expect(result).toContain("output=40, latency=40 ms");
+    expect(result).toEndWith("output=49, latency=49 ms");
+    expect(result).not.toContain(id);
+    expect(result.length).toBeLessThan(2000);
+  } finally { await cleanupIntegration?.(); }
 });
 
 test("native sign-in persisted by OMP recovers after the extension restarts", async () => {

@@ -37,7 +37,9 @@ compatible gateways, showing last-seen times, request and error counts, token
 totals, costs, and counts of unpriced requests. Use `/omniroute sessions 2` for
 the next ten sessions. Session identifiers, project paths, and provider details are
 not displayed. With a session ID from OmniRoute, use `/omniroute session <id>`
-to see its recent request times, outcomes, token counts and latency. These commands
+to see its recent request times, outcomes, token counts and latency. Each page
+shows up to ten requests. Use `/omniroute session <id> 2` for the next ten.
+OmniRoute returns at most 50 recent requests per session. These commands
 require the key's self-usage permission.
 
 Use `/omniroute` to check the connection and `/omniroute refresh` after server-side

@@ -47,17 +47,19 @@ export function formatSessions(value: unknown, offset = 0): string {
 	return `omniroute sessions: total=${number(root.total)}, showing=${sessions.length}; ${sessions.length ? sessions.join("; ") : "none reported"}${root.sessions.length > 10 ? "; additional sessions omitted" : ""}`;
 }
 
-function formatSessionDetail(value: unknown): string {
+function formatSessionDetail(value: unknown, page: number): string {
 	const root = record(value);
 	const session = record(root?.session);
 	if (!session || !Array.isArray(root?.recentRequests)) throw new Error("invalid_session");
-	const recent = root.recentRequests.slice(0, 50).map((entry: unknown) => {
+	const total = Math.min(50, root.recentRequests.length);
+	const start = (page - 1) * 10;
+	const recent = root.recentRequests.slice(start, start + 10).map((entry: unknown) => {
 		const row = record(entry);
 		if (!row) throw new Error("invalid_session_request");
 		const outcome = row.success === true ? "success" : row.success === false ? "failure" : "unknown";
 		return `${timestamp(row.timestamp)} ${outcome}, input=${number(record(row.tokens)?.input)}, output=${number(record(row.tokens)?.output)}, latency=${number(row.latencyMs)} ms`;
 	});
-	return `omniroute session: requests=${number(session.requestCount)}, errors=${number(session.errorCount)}, recent=${recent.length}\n${recent.join("\n") || "none reported"}`;
+	return `omniroute session: requests=${number(session.requestCount)}, errors=${number(session.errorCount)}, recent=${total}, page=${page}, showing=${recent.length}; ${recent.join("; ") || "none reported"}`;
 }
 
 async function readSelfService(
@@ -89,9 +91,9 @@ export function readSessions(binding: DiscoveryBinding, signal: AbortSignal | un
 }
 
 export function readSessionDetail(binding: DiscoveryBinding, signal: AbortSignal | undefined, args: readonly string[]): Promise<string> {
-	const [id] = args;
-	if (args.length !== 1 || !id || !/^as_[0-9a-f]{32}$/.test(id)) {
-		return Promise.resolve("Use /omniroute session <OmniRoute session ID>.");
+	const [id, page = "1"] = args;
+	if (args.length > 2 || !id || !/^as_[0-9a-f]{32}$/.test(id) || !/^[1-5]$/.test(page)) {
+		return Promise.resolve("Use /omniroute session <OmniRoute session ID> [page 1–5].");
 	}
-	return readSelfService(binding, signal, "session", `/v1/me/sessions/${id}`, formatSessionDetail);
+	return readSelfService(binding, signal, "session", `/v1/me/sessions/${id}`, value => formatSessionDetail(value, Number(page)));
 }
