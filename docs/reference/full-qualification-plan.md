@@ -43,12 +43,12 @@ requests when a gateway rejects reasoning fields. Check both paths on the
 native host before extending the declared compatibility range. Retain
 19.4.3 in the regression matrix. [Upstream release notes](https://github.com/can1357/oh-my-pi/releases/tag/v19.4.4)
 
-The Windows login run reached the OMP 19.4.3 prompt on x64 and ARM64.
-Both completed login cancellation, then stopped during the second setup.
-Cleanup reported a Windows file-access error and obscured the first failure.
-The next native run records the last and next setup stages and timeout state
-without capturing input or terminal text. It preserves the first failure
-through cleanup. [Windows login run](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47327068213)
+On both Windows architectures, the second native login sequence typed
+`/login` and then waited for the autocomplete display until timeout. The
+gateway received zero setup requests. The candidate now submits the command
+with Enter and checks that OMP opens the provider selector. The separate
+login cancellation check still exercises autocomplete.
+[Windows setup stage observations](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47411314711)
 
 ## Qualify the operation inventory
 

@@ -36,6 +36,7 @@ import {
   nativeLoginCommandCompletedPattern,
   nativePtyDialogueText,
   nativeSetupActivatedPattern,
+  nativeSetupLoginStep,
   nativeSetupProgress,
   normalizeTerminalOutput,
   parseWindowsDiagnostic,
@@ -298,10 +299,34 @@ test("smoke cleanup attempts every resource and preserves the operation failure"
 });
 
 test("native setup progress records fixed stage labels without terminal data", () => {
-  expect(nativeSetupProgress(0, true, false)).toEqual({ completed: 0, total: 9, lastCompletedStage: "none", nextStage: "login-command-typed", timedOut: true });
-  expect(nativeSetupProgress(3, true, false)).toEqual({ completed: 3, total: 9, lastCompletedStage: "login-submitted", nextStage: "provider-selected", timedOut: true });
+  expect(nativeSetupProgress(0, true, false)).toEqual({ completed: 0, total: 7, lastCompletedStage: "none", nextStage: "login-submitted", timedOut: true });
+  expect(nativeSetupProgress(1, true, false)).toEqual({ completed: 1, total: 7, lastCompletedStage: "login-submitted", nextStage: "provider-selected", timedOut: true });
   expect(nativeSetupProgress(7, false, true)).toEqual({ completed: 7, total: 7, lastCompletedStage: "activation-observed", nextStage: "complete", timedOut: false });
-  expect(() => nativeSetupProgress(10, false, false)).toThrow("invalid native setup progress");
+  expect(() => nativeSetupProgress(8, false, false)).toThrow("invalid native setup progress");
+});
+
+test("native setup submits login once without autocomplete and retains the provider prompt during dispatch", async () => {
+  const written: string[] = [];
+  const started = Promise.withResolvers<void>();
+  const finish = Promise.withResolvers<void>();
+  const selected = Promise.withResolvers<void>();
+  const scheduler = createDialogueScheduler([
+    { ...nativeSetupLoginStep(false), afterMs: 0 },
+    { when: /Select provider to login[\s\S]*?Type to search/i, text: "omniroute\n", afterMs: 0 },
+  ], async (_step, index, text) => {
+    written.push(text);
+    if (index === 0) { started.resolve(); await finish.promise; }
+    else selected.resolve();
+  });
+  scheduler.observe("π-omniroute-smoke > ⬢ fixture > 📁 workspace >");
+  await started.promise;
+  scheduler.observe("π-omniroute-smoke > ⬢ fixture > 📁 workspace >\nSelect provider to login\nType to search");
+  finish.resolve();
+  await selected.promise;
+  expect(written).toEqual(["/login\n", "omniroute\n"]);
+  expect(nativeSetupLoginStep(true).text).toBe("__OBSERVE_ONLY__");
+  expect(JSON.stringify(nativeSetupProgress(1, true, false))).not.toContain("/login");
+  scheduler.cancel();
 });
 
 test("Windows smoke diagnostics accept only bounded fixed fields", () => {

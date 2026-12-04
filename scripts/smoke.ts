@@ -1546,9 +1546,13 @@ async function nativeWizardCancel(binary: string, cwd: string, environment: Node
 export function nativeSetupProgress(completed: number, timedOut: boolean, scripted: boolean): JsonObject {
   const stages = scripted
     ? ["prompt-observed", "provider-selected", "native-switch-confirmed", "endpoint-submitted", "credential-submitted", "refresh-submitted", "activation-observed"]
-    : ["login-command-typed", "login-completed", "login-submitted", "provider-selected", "native-switch-confirmed", "endpoint-submitted", "credential-submitted", "refresh-submitted", "activation-observed"];
+    : ["login-submitted", "provider-selected", "native-switch-confirmed", "endpoint-submitted", "credential-submitted", "refresh-submitted", "activation-observed"];
   if (!Number.isSafeInteger(completed) || completed < 0 || completed > stages.length) throw new Error("invalid native setup progress");
   return { completed, total: stages.length, lastCompletedStage: completed === 0 ? "none" : stages[completed - 1]!, nextStage: stages[completed] ?? "complete", timedOut };
+}
+
+export function nativeSetupLoginStep(scripted: boolean): DialogueStep {
+  return { when: nativePromptPattern, text: scripted ? "__OBSERVE_ONLY__" : "/login\n", afterMs: scripted ? 0 : 4_000, captureDuringDispatch: !scripted };
 }
 
 async function nativePromptSetup(
@@ -1567,11 +1571,7 @@ async function nativePromptSetup(
   let stagingFailed = false;
   let postSwitchEnvironmentRequestIndex: number | undefined;
   const dialogue: DialogueStep[] = [
-    { when: nativePromptPattern, text: scripted ? "__OBSERVE_ONLY__" : "/login", afterMs: scripted ? 0 : 4_000, captureDuringDispatch: !scripted },
-    ...(!scripted ? [
-      { when: nativeLoginCommandRenderedPattern, text: "\t", afterMs: 0, captureDuringDispatch: true },
-      { when: nativeLoginCommandCompletedPattern, text: "\r", afterMs: 0, captureDuringDispatch: true },
-    ] : []),
+    nativeSetupLoginStep(scripted),
     { when: /Select provider to login[\s\S]*?Type to search/i, text: scripted ? "__OBSERVE_ONLY__" : "omniroute\n", afterMs: scripted ? 0 : 250 },
     { when: nativeEnvironmentSwitchConfirmationPattern, text: scripted ? "__OBSERVE_ONLY__" : "yes\n", afterMs: scripted ? 0 : 250 },
     { when: /OmniRoute base URL/i, text: scripted ? "__OBSERVE_ONLY__" : `${fixtureUrl}\n`, afterMs: scripted ? 0 : 250 },
