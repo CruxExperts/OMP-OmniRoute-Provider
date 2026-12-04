@@ -49,12 +49,12 @@ Responses inference passed. Stock discovery did not trigger the special
 Responses reasoning-probe path in these tests.
 [OMP 19.4.4 release notes](https://github.com/can1357/oh-my-pi/releases/tag/v19.4.4)
 
-On both Windows architectures, the second native login sequence typed
-`/login` and then waited for the autocomplete display until timeout. The
-gateway received zero setup requests. The candidate now submits the command
-with Enter and checks that OMP opens the provider selector. The separate
-login cancellation check still exercises autocomplete.
-[Windows setup stage observations](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47411314711)
+On Windows x64 and ARM64, submitting `/login` with Enter opened the
+provider selector. Both runners displayed a selected provider row without
+the optional search hint. The setup test now recognizes that row and still
+checks the selected provider and the subsequent credential prompts. The
+separate cancellation test covers command autocomplete.
+[Windows x64 and ARM64 selector output](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47415212474)
 
 ## Qualify the operation inventory
 

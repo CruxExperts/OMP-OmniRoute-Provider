@@ -901,6 +901,8 @@ export function nativePtyDialogueText(text: string): string {
 }
 
 export const nativeLoginCommandRenderedPattern = /\/login[^\n]*\n[^\n]*\blogin\s+Login: choose provider/i;
+// ConPTY can render a selected provider row without repainting the footer hint.
+export const nativeLoginSelectorReadyPattern = /Select provider to login[\s\S]{0,2400}?(?:Type to search|│[ \t]*❯[ \t]*[\p{L}\p{N}])/iu;
 export const nativeLoginCommandCompletedPattern = /\/login[ \t]+\[provider\|redirect URL\]/i;
 
 // Native readiness requires the committed binding and a live chat catalog.
@@ -1454,7 +1456,7 @@ async function nativePromptCancel(binary: string, cwd: string, environment: Node
     // Complete the visible command with Tab before submitting it with Enter.
     { when: nativeLoginCommandRenderedPattern, text: "\t", afterMs: 0, captureDuringDispatch: true },
     { when: nativeLoginCommandCompletedPattern, text: "\r", afterMs: 0, captureDuringDispatch: true },
-    { when: /Select provider to login[\s\S]*?Type to search/i, text: "omniroute\n", afterMs: 250 },
+    { when: nativeLoginSelectorReadyPattern, text: "omniroute\n", afterMs: 250 },
     { when: /OmniRoute base URL/i, text: "\u001b", afterMs: 250 },
     { when: nativePromptPattern, text: "__SIGTERM__", afterMs: 250 },
   ];
@@ -1507,7 +1509,7 @@ async function nativePromptCancel(binary: string, cwd: string, environment: Node
     Object.assign(research.observations, observations, {
       dialogueCompleted: result.dialogueCompleted,
       timedOut: result.stderr === "command timeout",
-      selectorVisible: /Select provider to login[\s\S]*?Type to search/i.test(output),
+      selectorVisible: nativeLoginSelectorReadyPattern.test(output),
       prompted: /OmniRoute base URL/i.test(output),
     });
     return { prompted: /OmniRoute base URL/i.test(output), cancelled: result.dialogueCompleted === dialogue.length };
@@ -1572,7 +1574,7 @@ async function nativePromptSetup(
   let postSwitchEnvironmentRequestIndex: number | undefined;
   const dialogue: DialogueStep[] = [
     nativeSetupLoginStep(scripted),
-    { when: /Select provider to login[\s\S]*?Type to search/i, text: scripted ? "__OBSERVE_ONLY__" : "omniroute\n", afterMs: scripted ? 0 : 250 },
+    { when: nativeLoginSelectorReadyPattern, text: scripted ? "__OBSERVE_ONLY__" : "omniroute\n", afterMs: scripted ? 0 : 250 },
     { when: nativeEnvironmentSwitchConfirmationPattern, text: scripted ? "__OBSERVE_ONLY__" : "yes\n", afterMs: scripted ? 0 : 250 },
     { when: /OmniRoute base URL/i, text: scripted ? "__OBSERVE_ONLY__" : `${fixtureUrl}\n`, afterMs: scripted ? 0 : 250 },
     { when: /OmniRoute API key/i, text: scripted ? "__OBSERVE_ONLY__" : `${runtimeKey}\n`, afterMs: scripted ? 0 : 250 },
@@ -1627,7 +1629,17 @@ async function nativePromptSetup(
     if (endpoint && process.platform !== "win32") await rm(endpoint, { force: true }).catch(() => undefined);
   }
   if (research) Object.assign(research.observations, { dialogueCompleted: result.dialogueCompleted, timedOut: result.stderr === "command timeout", exitCode: result.code, signal: result.signal });
-  observeProgress?.(nativeSetupProgress(result.dialogueCompleted, result.stderr === "command timeout", scripted));
+  if (observeProgress) {
+    const screen = normalizeTerminalOutput(result.stdout);
+    observeProgress({
+      ...nativeSetupProgress(result.dialogueCompleted, result.stderr === "command timeout", scripted),
+      promptRendered: nativePromptPattern.test(screen),
+      selectorHeadingRendered: /Select provider to login/i.test(screen),
+      searchHintRendered: /Type to search/i.test(screen),
+      switchConfirmationRendered: nativeEnvironmentSwitchConfirmationPattern.test(screen),
+      endpointPromptRendered: /OmniRoute base URL/i.test(screen),
+    });
+  }
   if (stagingFailed) throw new Error("native provider setup failed while staging configuration");
   const output = normalizeTerminalOutput(`${result.stdout}\n${result.stderr}`);
   if ([runtimeKey, oldEnvKey].some(secret => result.stdout.includes(secret) || result.stderr.includes(secret))) throw new Error("native provider setup leaked fixture credentials");

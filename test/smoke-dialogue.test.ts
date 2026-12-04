@@ -31,6 +31,7 @@ import {
   nativeAdminUnknownOutcomePattern,
   nativeEnvironmentSwitchConfirmationPattern,
   nativeInferenceTimeoutMs,
+  nativeLoginSelectorReadyPattern,
   nativeLoginSelectorShowsProvider,
   nativeLoginCommandRenderedPattern,
   nativeLoginCommandCompletedPattern,
@@ -305,6 +306,14 @@ test("native setup progress records fixed stage labels without terminal data", (
   expect(nativeSetupProgress(1, true, false)).toEqual({ completed: 1, total: 7, lastCompletedStage: "login-submitted", nextStage: "provider-selected", timedOut: true });
   expect(nativeSetupProgress(7, false, true)).toEqual({ completed: 7, total: 7, lastCompletedStage: "activation-observed", nextStage: "complete", timedOut: false });
   expect(() => nativeSetupProgress(8, false, false)).toThrow("invalid native setup progress");
+});
+
+test("native login accepts the Windows selector redraw without its footer hint", () => {
+  const heading = "╭─ Select provider to login ─────╮";
+  expect(nativeLoginSelectorReadyPattern.test(heading)).toBe(false);
+  expect(nativeLoginSelectorReadyPattern.test("│ ❯ OpenAI")).toBe(false);
+  expect(nativeLoginSelectorReadyPattern.test(heading + "\n│ ❯ OpenAI (ChatGPT Plus/Pro subscription)")).toBe(true);
+  expect(nativeLoginSelectorReadyPattern.test(heading + "\nType to search")).toBe(true);
 });
 
 test("native setup submits login once without autocomplete and retains the provider prompt during dispatch", async () => {
