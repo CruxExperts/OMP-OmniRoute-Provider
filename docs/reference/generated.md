@@ -142,6 +142,6 @@ Qualified means the inventory marks an operation invokable. It does not establis
 | authorize | 0 | 1 | 0 |
 | dashboard/providers | 0 | 7 | 0 |
 | docs/api | 0 | 0 | 1 |
-| healthz | 0 | 2 | 0 |
+| healthz | 2 | 0 | 0 |
 | livez | 2 | 0 | 0 |
 | readyz | 0 | 2 | 0 |

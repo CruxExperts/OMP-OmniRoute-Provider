@@ -10,9 +10,9 @@ coverage. The first verified group covered both methods on `/livez`, health,
 degradation and both well-known agent discovery cards. Only the cards' reported
 gateway version changed from the previous handler observations in that group.
 
-The [isolated ingress export](../../provenance/qualification/ingress-f6fa37dc4358caca22bdaa598200a249f851697a4874254f9573b572fdcdc3b1.json)
+The [isolated ingress export](../../provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json)
 records anonymous and credentialed requests and normal and draining OPTIONS
-preflights. The [database lifecycle export](../../provenance/qualification/core-lifecycle-e97761b73d20756a84338a05543fa5111050a60c618be7f2fa77a3a5fdcb7c3d.json)
+preflights. The [database lifecycle export](../../provenance/qualification/core-lifecycle-8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976.json)
 records cold and warm SQLite behavior. Each enabled database-backed operation
 must also match its handler and any additional effect evidence. Windows ACP
 requires its own native receipt. Package acceptance requires the final archive
@@ -25,6 +25,8 @@ on all eight targets.
 | `384157e` | Native Windows x64 and ARM64 passed the owned ACP fixture in [run 47315672853](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47315672853). |
 | `78f14ec` | The production contract and freshness checks accepted 56 operations against OmniRoute 3.8.54, including ACP discovery. |
 | `64a57ae` | The client suite passed 736 tests with five platform skips. OMP 19.4.3 on Linux x64 glibc installed and exercised the archive with SHA-256 `f74d0a4294d9ffc180352deee4cefd27a7cbdc4407c86822f8f016224f93a3a2`. |
+| `922c286` | [Native Windows ACP](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47411319682) passed on x64 and ARM64. |
+| `8eda86a` | The existing 56 operation outcomes matched fresh observations. GET and HEAD on `/healthz` passed direct handler and independent isolated HTTP checks for all three controlled lifecycle states. |
 
 The provider-validation change in `64a57ae` changed the test inputs for
 all 56 operations through a shared import. The fresh observations matched
