@@ -144,4 +144,4 @@ Qualified means the inventory marks an operation invokable. It does not establis
 | docs/api | 0 | 0 | 1 |
 | healthz | 2 | 0 | 0 |
 | livez | 2 | 0 | 0 |
-| readyz | 0 | 2 | 0 |
+| readyz | 2 | 0 | 0 |

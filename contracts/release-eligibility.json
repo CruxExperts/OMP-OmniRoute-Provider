@@ -151,9 +151,9 @@
       },
       "test": {
         "id": "test/admin-health-source.test.ts",
-        "caseSha256": "978db94f938fba0d037c00d30ad4f521eb7b1b1fdc19e9e5868d2f1e8e1cde89",
+        "caseSha256": "54de9ec27e4a41cb4619f6ffe0f9df4d536cb8cac59d4b7d99749c39416658db",
         "outcomeSha256": "1844a34f4ed08002e481ae0a9758ebed6f9edd2d4cf1e39eeeb8942a67742f28",
-        "observedOutcome": "provenance/qualification/70c4b5ce695ab71f1b2407845ed816fb839ee9f5bc69b3283f91f07c829217c8.json"
+        "observedOutcome": "provenance/qualification/918367734bbd33a5383794ed140fc76d8330a82f42d581803a5a1d61de9fc0df.json"
       },
       "evidence": [
         {
@@ -170,8 +170,8 @@
         }
       ],
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       }
     },
     {
@@ -308,9 +308,9 @@
       },
       "test": {
         "id": "test/admin-health-source.test.ts",
-        "caseSha256": "978db94f938fba0d037c00d30ad4f521eb7b1b1fdc19e9e5868d2f1e8e1cde89",
+        "caseSha256": "54de9ec27e4a41cb4619f6ffe0f9df4d536cb8cac59d4b7d99749c39416658db",
         "outcomeSha256": "f4c247fd87795d3895c298eed058e66bb065eb97f4f6703059ac06a5d6f93c40",
-        "observedOutcome": "provenance/qualification/34ffee2fb05c0ef5b18eeae9919c3f899d452640e422091b61bbf7d6fc242aa4.json"
+        "observedOutcome": "provenance/qualification/7e1a56d495090a876a14b0773b74a69c365b3d50302d017d83d9ed1b7e6d9cea.json"
       },
       "evidence": [
         {
@@ -327,8 +327,8 @@
         }
       ],
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       }
     },
     {
@@ -515,9 +515,9 @@
       },
       "test": {
         "id": "test/admin-json-health-source.test.ts",
-        "caseSha256": "66a3fbd34c089f142ede82bbdef0f64d7697310ce62c89c6608d80d21d8cd8c8",
+        "caseSha256": "3e6cc5d84b36b72bc45c5fbff5338ba7cea1fd98a3b6324a452e80e3cf6a419c",
         "outcomeSha256": "1dfceb75c5a4f6ed3a635d029fedf913b7526771c37d8bcdf071f920a14f68e4",
-        "observedOutcome": "provenance/qualification/8cc68710d56588f74173d2c5ea7d240a6aaf0775266eaafaf3f9c9414d069126.json"
+        "observedOutcome": "provenance/qualification/e445a73d8faa3ef7f95f4120280b45f406b98a44cbbcca71d422310280a89cab.json"
       },
       "evidence": [
         {
@@ -534,8 +534,8 @@
         }
       ],
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       }
     },
     {
@@ -1032,9 +1032,9 @@
       },
       "test": {
         "id": "test/admin-degradation.test.ts",
-        "caseSha256": "57c7d531fbc7fbc04ded8099e312c85b52a606892996d2b474437fd48cb1fc85",
+        "caseSha256": "14089b818a1f4a3eff381b4f85dee4ab860b3baef4a3e9b55bdd47cdaa1e713d",
         "outcomeSha256": "f0a24acf1431365d1a3f1bbe92824967e43ad367bea49a694621ac1b9cb31d14",
-        "observedOutcome": "provenance/qualification/c928e6ba868e03113efece4204177a34f045444691c3815a97ce181bd73586d5.json"
+        "observedOutcome": "provenance/qualification/7dea4a5aec76eca8ac35ec9c52daf58e3685dada904d717fbb65642ab506da29.json"
       },
       "evidence": [
         {
@@ -1051,8 +1051,8 @@
         }
       ],
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       }
     },
     {
@@ -1232,9 +1232,9 @@
       },
       "test": {
         "id": "test/admin-well-known-agent-cards.test.ts",
-        "caseSha256": "66546ead74b221c27a0b1562b71301a6de98d4753a79407387c702bf9eb708a4",
+        "caseSha256": "95291e3a306cfc9339f5508562d14f2b495bdd1dd58a28bd2b6153e01b2c3da3",
         "outcomeSha256": "7ebb09b93e0b0c3a65fd247bd6632756c755d037e3b62f1807e5bf1da0cd40e3",
-        "observedOutcome": "provenance/qualification/8cbfc6454795de6ca7e9d5993f8a8939583b091e76cee34b97f4e01faefbaa15.json"
+        "observedOutcome": "provenance/qualification/17292cefa1f164cc181fc047a2da586c15f2c7b4c64566cb36e9f9264ae66228.json"
       },
       "evidence": [
         {
@@ -1251,8 +1251,8 @@
         }
       ],
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       }
     },
     {
@@ -1432,9 +1432,9 @@
       },
       "test": {
         "id": "test/admin-well-known-agent-cards.test.ts",
-        "caseSha256": "66546ead74b221c27a0b1562b71301a6de98d4753a79407387c702bf9eb708a4",
+        "caseSha256": "95291e3a306cfc9339f5508562d14f2b495bdd1dd58a28bd2b6153e01b2c3da3",
         "outcomeSha256": "7ebb09b93e0b0c3a65fd247bd6632756c755d037e3b62f1807e5bf1da0cd40e3",
-        "observedOutcome": "provenance/qualification/aec635def6b274049ae422c11ccf9f8917d29b1d1395ca93491e27cd7c108a12.json"
+        "observedOutcome": "provenance/qualification/612ecb161ac9f7d5d0103614aa58e4e515fed64263e8766e0b25357898ea86e9.json"
       },
       "evidence": [
         {
@@ -1451,8 +1451,8 @@
         }
       ],
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       }
     },
     {
@@ -2109,9 +2109,9 @@
       },
       "test": {
         "id": "test/admin-agent-skills-source.test.ts",
-        "caseSha256": "34684c9fbf5c548f984b50d5a6958f1eee1c679ab96ae2cc31d2a53e31679304",
+        "caseSha256": "c0c65048e56773f6cd6b5d36fe0f6b004f7d85a8de004c8cd38c1955d2764f37",
         "outcomeSha256": "aebb7eafb1a7d13091eac8503c08f30ec4958656c7001cf279a0cf71f2e71165",
-        "observedOutcome": "provenance/qualification/9a8897d87c044cff6eb0bb49a2be4b3dba1fa6fe2927eaf8b443b8a276293da6.json"
+        "observedOutcome": "provenance/qualification/18567b343bb5427d6a7af806331492a049b1d0e581f2204d40bdb4f002c90775.json"
       },
       "evidence": [
         {
@@ -2128,12 +2128,12 @@
         }
       ],
       "lifecycleEvidence": {
-        "artifact": "provenance/qualification/core-lifecycle-8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976.json",
-        "sha256": "8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976"
+        "artifact": "provenance/qualification/core-lifecycle-d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76.json",
+        "sha256": "d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76"
       },
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       }
     },
     {
@@ -2776,9 +2776,9 @@
       },
       "test": {
         "id": "test/admin-model-combo-mappings.test.ts",
-        "caseSha256": "38a6b740f75772d8588545aacdd8bbf45ae39aa70c38bc2b1ba03adb5a1ac94b",
+        "caseSha256": "2a5dc4d65d50b28ffcb7a7b18ecff1686cb04ae9c3a72146c0b28370ae5e2b36",
         "outcomeSha256": "cfe55b7c58b69885445b188ac2e2c087340302eb46ce6934fbb04dc92a8a176f",
-        "observedOutcome": "provenance/qualification/b3dc5283c04483b6477ab748b1e11ffbaea2a00dc1dabe83caa0be5804e243f4.json"
+        "observedOutcome": "provenance/qualification/54fa893ebe2f36e135db25fe9a36b1e6f138e5580f6fb2e2e8dd6c7c472b9886.json"
       },
       "evidence": [
         {
@@ -2795,12 +2795,12 @@
         }
       ],
       "lifecycleEvidence": {
-        "artifact": "provenance/qualification/core-lifecycle-8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976.json",
-        "sha256": "8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976"
+        "artifact": "provenance/qualification/core-lifecycle-d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76.json",
+        "sha256": "d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76"
       },
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       }
     },
     {
@@ -3686,9 +3686,9 @@
       },
       "test": {
         "id": "test/admin-model-combo-mappings.test.ts",
-        "caseSha256": "38a6b740f75772d8588545aacdd8bbf45ae39aa70c38bc2b1ba03adb5a1ac94b",
+        "caseSha256": "2a5dc4d65d50b28ffcb7a7b18ecff1686cb04ae9c3a72146c0b28370ae5e2b36",
         "outcomeSha256": "459acd820fd4ebfbe3caa4c5bbe61b02ff0dea72c36da2057eab87a88c1d0b1b",
-        "observedOutcome": "provenance/qualification/11aaa5f26af7a06573a2efa83a3a8dd8c5829d12f6330cd9025cd6f3e9e66e06.json"
+        "observedOutcome": "provenance/qualification/5d7e884c3b89813c0e78bd33b8794de09d223af23a789b2568058978669f9bb2.json"
       },
       "evidence": [
         {
@@ -3705,12 +3705,12 @@
         }
       ],
       "lifecycleEvidence": {
-        "artifact": "provenance/qualification/core-lifecycle-8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976.json",
-        "sha256": "8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976"
+        "artifact": "provenance/qualification/core-lifecycle-d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76.json",
+        "sha256": "d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76"
       },
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       }
     },
     {
@@ -4255,9 +4255,9 @@
       },
       "test": {
         "id": "test/admin-model-combo-mappings.test.ts",
-        "caseSha256": "38a6b740f75772d8588545aacdd8bbf45ae39aa70c38bc2b1ba03adb5a1ac94b",
+        "caseSha256": "2a5dc4d65d50b28ffcb7a7b18ecff1686cb04ae9c3a72146c0b28370ae5e2b36",
         "outcomeSha256": "5511450fe273fec0da4ba2788d092fe675c9421377ccc1b0b7095ecce01bbeca",
-        "observedOutcome": "provenance/qualification/cf5af6648984b19bb915bb4cdea7eaf9123f0f1625092c9085af1e0610e6da90.json"
+        "observedOutcome": "provenance/qualification/0154893016056316f56875f01d727daab32282d906c53c1cc7444ac8538d3ade.json"
       },
       "evidence": [
         {
@@ -4274,12 +4274,12 @@
         }
       ],
       "lifecycleEvidence": {
-        "artifact": "provenance/qualification/core-lifecycle-8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976.json",
-        "sha256": "8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976"
+        "artifact": "provenance/qualification/core-lifecycle-d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76.json",
+        "sha256": "d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76"
       },
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       }
     },
     {
@@ -5231,9 +5231,9 @@
       },
       "test": {
         "id": "test/admin-model-combo-mappings.test.ts",
-        "caseSha256": "38a6b740f75772d8588545aacdd8bbf45ae39aa70c38bc2b1ba03adb5a1ac94b",
+        "caseSha256": "2a5dc4d65d50b28ffcb7a7b18ecff1686cb04ae9c3a72146c0b28370ae5e2b36",
         "outcomeSha256": "2413727fc49a4fb3d87f89eb44ad95ebe096196feef07832cfb1ef9ffcf56fb6",
-        "observedOutcome": "provenance/qualification/a510e1ed927fc018f4e05288c6e5a7a4ecdcdfe32137568b08853982355d2805.json"
+        "observedOutcome": "provenance/qualification/69107dd7aa711b29f7874292148c9f505deb418d022f302ce506255bdc9212ec.json"
       },
       "evidence": [
         {
@@ -5250,12 +5250,12 @@
         }
       ],
       "lifecycleEvidence": {
-        "artifact": "provenance/qualification/core-lifecycle-8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976.json",
-        "sha256": "8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976"
+        "artifact": "provenance/qualification/core-lifecycle-d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76.json",
+        "sha256": "d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76"
       },
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       }
     },
     {
@@ -5874,9 +5874,9 @@
       },
       "test": {
         "id": "test/admin-model-combo-mappings.test.ts",
-        "caseSha256": "38a6b740f75772d8588545aacdd8bbf45ae39aa70c38bc2b1ba03adb5a1ac94b",
+        "caseSha256": "2a5dc4d65d50b28ffcb7a7b18ecff1686cb04ae9c3a72146c0b28370ae5e2b36",
         "outcomeSha256": "043c373797a23a47f37eb3bca82f5bdc0bddf7582fc3bcd0186c118100f3b193",
-        "observedOutcome": "provenance/qualification/04fc7d50da34953f0c7fc78eff6bf3f5d369420da0f13fdf22cd4b24745b2338.json"
+        "observedOutcome": "provenance/qualification/fa3b6440f876906efe38a146dc8f607fa176c534ff227290ce31a4cd1bc4127d.json"
       },
       "evidence": [
         {
@@ -5893,12 +5893,12 @@
         }
       ],
       "lifecycleEvidence": {
-        "artifact": "provenance/qualification/core-lifecycle-8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976.json",
-        "sha256": "8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976"
+        "artifact": "provenance/qualification/core-lifecycle-d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76.json",
+        "sha256": "d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76"
       },
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       }
     },
     {
@@ -6310,9 +6310,9 @@
       },
       "test": {
         "id": "test/admin-agent-skills-source.test.ts",
-        "caseSha256": "34684c9fbf5c548f984b50d5a6958f1eee1c679ab96ae2cc31d2a53e31679304",
+        "caseSha256": "c0c65048e56773f6cd6b5d36fe0f6b004f7d85a8de004c8cd38c1955d2764f37",
         "outcomeSha256": "9fff0dfcfb77ece861111d51f5e849d9e4ac70215388afdaaf8c76eada7d0005",
-        "observedOutcome": "provenance/qualification/d0ca28ecf6904c04bcdc1078226858a9f88a01c7424ab297dabf8ac474251fa9.json"
+        "observedOutcome": "provenance/qualification/a4a167159620dcf52bac4d9b05512fa1ef2419e1fb44e0dc9f32504d947f06f1.json"
       },
       "evidence": [
         {
@@ -6329,12 +6329,12 @@
         }
       ],
       "lifecycleEvidence": {
-        "artifact": "provenance/qualification/core-lifecycle-8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976.json",
-        "sha256": "8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976"
+        "artifact": "provenance/qualification/core-lifecycle-d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76.json",
+        "sha256": "d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76"
       },
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       }
     },
     {
@@ -6837,9 +6837,9 @@
       },
       "test": {
         "id": "test/admin-agent-skills-source.test.ts",
-        "caseSha256": "34684c9fbf5c548f984b50d5a6958f1eee1c679ab96ae2cc31d2a53e31679304",
+        "caseSha256": "c0c65048e56773f6cd6b5d36fe0f6b004f7d85a8de004c8cd38c1955d2764f37",
         "outcomeSha256": "b7795bf10b0d10ff7d518bfa1d15a127f3399b6e3f14276ae4cbb2281b609aa9",
-        "observedOutcome": "provenance/qualification/2701314e5883d74f21f26b52ed52f7f5df46d302d4de3087566f105ef8e246f2.json"
+        "observedOutcome": "provenance/qualification/87ee746f867b61bb9104cfb64dd5c3b0246e2cb91755e6581dbe288aeb38320a.json"
       },
       "evidence": [
         {
@@ -6856,12 +6856,12 @@
         }
       ],
       "lifecycleEvidence": {
-        "artifact": "provenance/qualification/core-lifecycle-8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976.json",
-        "sha256": "8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976"
+        "artifact": "provenance/qualification/core-lifecycle-d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76.json",
+        "sha256": "d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76"
       },
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       }
     },
     {
@@ -9982,9 +9982,9 @@
       },
       "test": {
         "id": "test/admin-combos.test.ts",
-        "caseSha256": "f0a0c7f2bb1ddddc76b18e3d4b70135c1b7be17b872e6487ada0f2bd4423853e",
+        "caseSha256": "83f8b9a625fbc92914718ba43e4dabd76d7be5586acbe26bcab172562dabda06",
         "outcomeSha256": "3be23c8f5d27ecd14f93d0738a492ddec5b9eb7fee4d29dcf3a5baf59ed42df8",
-        "observedOutcome": "provenance/qualification/174efed2040dab1e5bf3bad0bd42bb217d36a703492ed162468140ef9cf857c0.json"
+        "observedOutcome": "provenance/qualification/3e99ef2d38d64b14104c8f36b167b7714b5308b4be908ba8335277c843918f4c.json"
       },
       "evidence": [
         {
@@ -10001,12 +10001,12 @@
         }
       ],
       "lifecycleEvidence": {
-        "artifact": "provenance/qualification/core-lifecycle-8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976.json",
-        "sha256": "8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976"
+        "artifact": "provenance/qualification/core-lifecycle-d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76.json",
+        "sha256": "d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76"
       },
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       }
     },
     {
@@ -12971,9 +12971,9 @@
       },
       "test": {
         "id": "test/admin-combos.test.ts",
-        "caseSha256": "f0a0c7f2bb1ddddc76b18e3d4b70135c1b7be17b872e6487ada0f2bd4423853e",
+        "caseSha256": "83f8b9a625fbc92914718ba43e4dabd76d7be5586acbe26bcab172562dabda06",
         "outcomeSha256": "d7ffc407dfdbe413fa53c9b2a99d1a6a332ea100841284af7f4c34f3a6cd9845",
-        "observedOutcome": "provenance/qualification/7b8228806113b8b284478ed78b4aa2ff8967d0efa1fefb37fad887f5ee294f9d.json"
+        "observedOutcome": "provenance/qualification/52a408d0ceeb249b4954d06881a1122ef852dfd4fc19f0a5c7bbef04683056ba.json"
       },
       "evidence": [
         {
@@ -12990,12 +12990,12 @@
         }
       ],
       "lifecycleEvidence": {
-        "artifact": "provenance/qualification/core-lifecycle-8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976.json",
-        "sha256": "8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976"
+        "artifact": "provenance/qualification/core-lifecycle-d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76.json",
+        "sha256": "d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76"
       },
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       }
     },
     {
@@ -14272,9 +14272,9 @@
       },
       "test": {
         "id": "test/admin-combos.test.ts",
-        "caseSha256": "f0a0c7f2bb1ddddc76b18e3d4b70135c1b7be17b872e6487ada0f2bd4423853e",
+        "caseSha256": "83f8b9a625fbc92914718ba43e4dabd76d7be5586acbe26bcab172562dabda06",
         "outcomeSha256": "1a035beee78f258404c17aee17d1453ded8a7502174061e513b914f86a7c9513",
-        "observedOutcome": "provenance/qualification/f800cbc2f2db83e2922b428000188342e1f490f8a07ff857f312546b1374d2a6.json"
+        "observedOutcome": "provenance/qualification/3e7f137b39f0ae60eeb412fb4adb417c8bfde1859eb3289ed30d21b2ead130ff.json"
       },
       "evidence": [
         {
@@ -14291,12 +14291,12 @@
         }
       ],
       "lifecycleEvidence": {
-        "artifact": "provenance/qualification/core-lifecycle-8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976.json",
-        "sha256": "8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976"
+        "artifact": "provenance/qualification/core-lifecycle-d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76.json",
+        "sha256": "d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76"
       },
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       }
     },
     {
@@ -15310,9 +15310,9 @@
       },
       "test": {
         "id": "test/admin-combos.test.ts",
-        "caseSha256": "f0a0c7f2bb1ddddc76b18e3d4b70135c1b7be17b872e6487ada0f2bd4423853e",
+        "caseSha256": "83f8b9a625fbc92914718ba43e4dabd76d7be5586acbe26bcab172562dabda06",
         "outcomeSha256": "668d492e819afcc480957edc95095c7d7b5fbc8ef218f84a41329d12cad7804b",
-        "observedOutcome": "provenance/qualification/65168e5309def5bb79e01352117f32a22bd9fab889bd7410ba6734e98a4b037a.json"
+        "observedOutcome": "provenance/qualification/bb76538ef491a35705d3600478e460b2e7d3a612cadc03e080be6ce94d2a535f.json"
       },
       "evidence": [
         {
@@ -15329,12 +15329,12 @@
         }
       ],
       "lifecycleEvidence": {
-        "artifact": "provenance/qualification/core-lifecycle-8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976.json",
-        "sha256": "8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976"
+        "artifact": "provenance/qualification/core-lifecycle-d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76.json",
+        "sha256": "d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76"
       },
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       }
     },
     {
@@ -17945,9 +17945,9 @@
       },
       "test": {
         "id": "test/admin-combos.test.ts",
-        "caseSha256": "f0a0c7f2bb1ddddc76b18e3d4b70135c1b7be17b872e6487ada0f2bd4423853e",
+        "caseSha256": "83f8b9a625fbc92914718ba43e4dabd76d7be5586acbe26bcab172562dabda06",
         "outcomeSha256": "51df78e53aa255af88772afd7649ef9ba91e09ce664d006e015ba49b95c7267c",
-        "observedOutcome": "provenance/qualification/074e85b3ac937dc1fb04c3e7fd92cf8de6fce8c19214d7ae4ce1d11baece7d73.json"
+        "observedOutcome": "provenance/qualification/c7a6498e64ad6804ef4f094d3c4bb77435a3c7d9afe75f382cca05fa299513d5.json"
       },
       "evidence": [
         {
@@ -17964,16 +17964,16 @@
         }
       ],
       "lifecycleEvidence": {
-        "artifact": "provenance/qualification/core-lifecycle-8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976.json",
-        "sha256": "8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976"
+        "artifact": "provenance/qualification/core-lifecycle-d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76.json",
+        "sha256": "d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76"
       },
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       },
       "effectEvidence": {
-        "artifact": "provenance/qualification/combo-lifecycle-20e57ef6b9679b6397e39fd277b57f02d46a86794bc6d24ed5d9e53cd891bb78.json",
-        "sha256": "20e57ef6b9679b6397e39fd277b57f02d46a86794bc6d24ed5d9e53cd891bb78"
+        "artifact": "provenance/qualification/combo-lifecycle-510896972d6a8bf36b5aa868081ccb8f2ea9364e385ca9665ecdbe50dee1a456.json",
+        "sha256": "510896972d6a8bf36b5aa868081ccb8f2ea9364e385ca9665ecdbe50dee1a456"
       }
     },
     {
@@ -18420,9 +18420,9 @@
       },
       "test": {
         "id": "test/admin-combos.test.ts",
-        "caseSha256": "f0a0c7f2bb1ddddc76b18e3d4b70135c1b7be17b872e6487ada0f2bd4423853e",
+        "caseSha256": "83f8b9a625fbc92914718ba43e4dabd76d7be5586acbe26bcab172562dabda06",
         "outcomeSha256": "7b96682d92b61c22d9a566ce0493bc81af1a6084fd7179a37637275058e72c7f",
-        "observedOutcome": "provenance/qualification/830ae6ed6395edbffe3143abf5cbe61a41d7ec87b7d02e35c6d3f2b1bc4f80fc.json"
+        "observedOutcome": "provenance/qualification/b92f32badd752b32166ee4d45058186b77d267a7d6c4fe4fbd57527e3182ac8b.json"
       },
       "evidence": [
         {
@@ -18439,16 +18439,16 @@
         }
       ],
       "lifecycleEvidence": {
-        "artifact": "provenance/qualification/core-lifecycle-8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976.json",
-        "sha256": "8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976"
+        "artifact": "provenance/qualification/core-lifecycle-d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76.json",
+        "sha256": "d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76"
       },
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       },
       "effectEvidence": {
-        "artifact": "provenance/qualification/combo-lifecycle-20e57ef6b9679b6397e39fd277b57f02d46a86794bc6d24ed5d9e53cd891bb78.json",
-        "sha256": "20e57ef6b9679b6397e39fd277b57f02d46a86794bc6d24ed5d9e53cd891bb78"
+        "artifact": "provenance/qualification/combo-lifecycle-510896972d6a8bf36b5aa868081ccb8f2ea9364e385ca9665ecdbe50dee1a456.json",
+        "sha256": "510896972d6a8bf36b5aa868081ccb8f2ea9364e385ca9665ecdbe50dee1a456"
       }
     },
     {
@@ -19126,9 +19126,9 @@
       },
       "test": {
         "id": "test/admin-model-capability-overrides.test.ts",
-        "caseSha256": "c13085cd9d2415bc239e4edc7298f595e913a90dc70d508ff10368ee5a7a43ea",
+        "caseSha256": "95b969b5f71bda8be4160afacf47c942aa05412eb6ab6099b3a28a69e5644bcd",
         "outcomeSha256": "da2834bc4bd430a77ac62e12e7bce49387617a44b8be286af4eeeeb3a6864d56",
-        "observedOutcome": "provenance/qualification/9dfc043038408aaa2e9041d20323586219062515c2b1b2ba01f1ab299ab2ee39.json"
+        "observedOutcome": "provenance/qualification/34bb0169dc96a2892c5877b37b065a3457b154795522a963bf28250a70b5c2fb.json"
       },
       "evidence": [
         {
@@ -19145,12 +19145,12 @@
         }
       ],
       "lifecycleEvidence": {
-        "artifact": "provenance/qualification/core-lifecycle-8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976.json",
-        "sha256": "8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976"
+        "artifact": "provenance/qualification/core-lifecycle-d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76.json",
+        "sha256": "d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76"
       },
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       }
     },
     {
@@ -19639,9 +19639,9 @@
       },
       "test": {
         "id": "test/admin-fallback-chains.test.ts",
-        "caseSha256": "506c1678bc9282987a79aec9ecbdb98f1e1250adfb8d85a73689527aba20c189",
+        "caseSha256": "464b4e6e3b2cbb1261747a862dd35ea526a6ccc5bbba2c0943bde875e325fe63",
         "outcomeSha256": "990b901a1ef77e2e09899318250e1fa5017b9d42d216681ec1e0e039607ae359",
-        "observedOutcome": "provenance/qualification/791b8ec6f46e23a4f4e93654c2c12f36f7da6b38741ddba80c6cf4f48a185b3c.json"
+        "observedOutcome": "provenance/qualification/aaa97aedc087170eccf4c7fa525909cc33d8a22e93700e73d0a728329dec0c78.json"
       },
       "evidence": [
         {
@@ -19658,12 +19658,12 @@
         }
       ],
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       },
       "lifecycleEvidence": {
-        "artifact": "provenance/qualification/core-lifecycle-8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976.json",
-        "sha256": "8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976"
+        "artifact": "provenance/qualification/core-lifecycle-d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76.json",
+        "sha256": "d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76"
       }
     },
     {
@@ -20158,9 +20158,9 @@
       },
       "test": {
         "id": "test/admin-provider-nodes.test.ts",
-        "caseSha256": "dc8cfaeade295aacc2cf888afa65e77cd87b4865a611a312da2e5738ac34c70d",
+        "caseSha256": "68a64b2ad065d45eb84b3d468fc775cdf412108a610f62b01e97e91d9444a818",
         "outcomeSha256": "03681fcb5c98cb2e8417e441ead610fffffc145b7028272f0bbac9e344bc7c5b",
-        "observedOutcome": "provenance/qualification/fdfaae2ecd6bd97f31bc5ab54029956badeb384b2b58a43b4808450fec053d83.json"
+        "observedOutcome": "provenance/qualification/1fb7ad1207e99b40be87bb691d74cb1ffc21fc8ec8013264941cd643954391f2.json"
       },
       "evidence": [
         {
@@ -20177,12 +20177,12 @@
         }
       ],
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       },
       "lifecycleEvidence": {
-        "artifact": "provenance/qualification/core-lifecycle-8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976.json",
-        "sha256": "8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976"
+        "artifact": "provenance/qualification/core-lifecycle-d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76.json",
+        "sha256": "d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76"
       }
     },
     {
@@ -20477,9 +20477,9 @@
       },
       "test": {
         "id": "test/admin-provider-cc-alias.test.ts",
-        "caseSha256": "faf8a6a51cdb20971c7eff8912316670cbe2d7be8885da84a488ad1017687b3f",
+        "caseSha256": "ec817afff69031224adcb390e200e0b3496ce8b33f0d0a3248f416b273b5353c",
         "outcomeSha256": "5f4e0da20073879d7770b68f284224857cacfb89f7efae93f363ece6c72f6718",
-        "observedOutcome": "provenance/qualification/ca61daeefd6e1a9ce0d25325229deac5e579078d88e854bfd773f44b3f8f1402.json"
+        "observedOutcome": "provenance/qualification/804f8c38c5b1f4b7aefa71d26f177d6ce0cf3f13f8c6fe212c6bfe9e345c328e.json"
       },
       "evidence": [
         {
@@ -20496,12 +20496,12 @@
         }
       ],
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       },
       "lifecycleEvidence": {
-        "artifact": "provenance/qualification/core-lifecycle-8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976.json",
-        "sha256": "8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976"
+        "artifact": "provenance/qualification/core-lifecycle-d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76.json",
+        "sha256": "d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76"
       }
     },
     {
@@ -20892,9 +20892,9 @@
       },
       "test": {
         "id": "test/admin-provider-family.test.ts",
-        "caseSha256": "406c89164acc10f304614e3d510e65a073e3f88245f4e70225637d7a56c2ae66",
+        "caseSha256": "c6cf2809a54ce4c23afbd3ccb355b6de09af00e0015e4a6200111448b17a2153",
         "outcomeSha256": "d419646f848b42986a1f96e6e027582904b69856bc2ebe0fb0f6b267b89201f0",
-        "observedOutcome": "provenance/qualification/193956a2b1b3e47c8516c70836ec70baafb4a52ac36006cb643bdeb31ce3258c.json"
+        "observedOutcome": "provenance/qualification/28aa460dcfb0fa05da26274ab2d5e78bc75a2882830f8807b71743604b156aea.json"
       },
       "evidence": [
         {
@@ -20911,12 +20911,12 @@
         }
       ],
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       },
       "lifecycleEvidence": {
-        "artifact": "provenance/qualification/core-lifecycle-8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976.json",
-        "sha256": "8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976"
+        "artifact": "provenance/qualification/core-lifecycle-d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76.json",
+        "sha256": "d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76"
       }
     },
     {
@@ -21258,9 +21258,9 @@
       },
       "test": {
         "id": "test/admin-provider-configuration.test.ts",
-        "caseSha256": "891b32ed1408efe68d879a934574a3219fa00092c0c33695726ae9db478dc218",
+        "caseSha256": "45f365528d00891180bc1f2a051e760c2ea61452770e701bed94f054c4dd63cf",
         "outcomeSha256": "0154ae64f1f17233c168e3c0e92a225d07c709ef4c0121f5f0efef36a03b5e7c",
-        "observedOutcome": "provenance/qualification/07692ba36814033164619aca98eb2ac7a5988fef2c4ccbd4b3ffb2a01e701788.json"
+        "observedOutcome": "provenance/qualification/81e0db77d3a9a688d4ebe2852f6b25b69570d3c189ee455e10234fff077867ee.json"
       },
       "evidence": [
         {
@@ -21277,12 +21277,12 @@
         }
       ],
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       },
       "lifecycleEvidence": {
-        "artifact": "provenance/qualification/core-lifecycle-8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976.json",
-        "sha256": "8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976"
+        "artifact": "provenance/qualification/core-lifecycle-d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76.json",
+        "sha256": "d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76"
       }
     },
     {
@@ -21791,9 +21791,9 @@
       },
       "test": {
         "id": "test/admin-provider-configuration.test.ts",
-        "caseSha256": "891b32ed1408efe68d879a934574a3219fa00092c0c33695726ae9db478dc218",
+        "caseSha256": "45f365528d00891180bc1f2a051e760c2ea61452770e701bed94f054c4dd63cf",
         "outcomeSha256": "97ef6353cdcbb5abce564c5a7fdb4739b00e37237f3ba20a08018049bb7f6939",
-        "observedOutcome": "provenance/qualification/24d9be374befe56cab328b2970d2b192cb2f54f175d35c536ae85e318d709d10.json"
+        "observedOutcome": "provenance/qualification/f0cff0224db6d76d882d039e02a80aa84756d67a761b4d285802f9926f11105b.json"
       },
       "evidence": [
         {
@@ -21810,12 +21810,12 @@
         }
       ],
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       },
       "lifecycleEvidence": {
-        "artifact": "provenance/qualification/core-lifecycle-8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976.json",
-        "sha256": "8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976"
+        "artifact": "provenance/qualification/core-lifecycle-d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76.json",
+        "sha256": "d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76"
       }
     },
     {
@@ -22129,9 +22129,9 @@
       },
       "test": {
         "id": "test/admin-provider-configuration.test.ts",
-        "caseSha256": "891b32ed1408efe68d879a934574a3219fa00092c0c33695726ae9db478dc218",
+        "caseSha256": "45f365528d00891180bc1f2a051e760c2ea61452770e701bed94f054c4dd63cf",
         "outcomeSha256": "60581f12596f76b999060d7d606a6b6505d7d6d90c7c7cc8822dd0a0dfb56ab8",
-        "observedOutcome": "provenance/qualification/a4d62faf5de10248c5bd910245a7d754ad5a79ff3c850b2ebe5223986d217d32.json"
+        "observedOutcome": "provenance/qualification/416c03125272fd090a3077b765c4a3cc14080ca56c7735f6999f8483a35a534f.json"
       },
       "evidence": [
         {
@@ -22148,12 +22148,12 @@
         }
       ],
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       },
       "lifecycleEvidence": {
-        "artifact": "provenance/qualification/core-lifecycle-8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976.json",
-        "sha256": "8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976"
+        "artifact": "provenance/qualification/core-lifecycle-d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76.json",
+        "sha256": "d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76"
       }
     },
     {
@@ -22505,9 +22505,9 @@
       },
       "test": {
         "id": "test/admin-provider-configuration.test.ts",
-        "caseSha256": "891b32ed1408efe68d879a934574a3219fa00092c0c33695726ae9db478dc218",
+        "caseSha256": "45f365528d00891180bc1f2a051e760c2ea61452770e701bed94f054c4dd63cf",
         "outcomeSha256": "31e114922c376536bdefa69966f5c9dd6ecb5c6c9ad4cc85f8bb68c664e1b5f7",
-        "observedOutcome": "provenance/qualification/2ba134642fc73de2714fdae93ff36a56fd7deb3bf1fd396661751c1a5f2ba1a3.json"
+        "observedOutcome": "provenance/qualification/d08b92776cb1d767ef68aae4c24b314ea3a08e8bf2e57a3509282b8a1ace4434.json"
       },
       "evidence": [
         {
@@ -22524,12 +22524,12 @@
         }
       ],
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       },
       "lifecycleEvidence": {
-        "artifact": "provenance/qualification/core-lifecycle-8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976.json",
-        "sha256": "8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976"
+        "artifact": "provenance/qualification/core-lifecycle-d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76.json",
+        "sha256": "d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76"
       }
     },
     {
@@ -23038,9 +23038,9 @@
       },
       "test": {
         "id": "test/admin-provider-configuration.test.ts",
-        "caseSha256": "891b32ed1408efe68d879a934574a3219fa00092c0c33695726ae9db478dc218",
+        "caseSha256": "45f365528d00891180bc1f2a051e760c2ea61452770e701bed94f054c4dd63cf",
         "outcomeSha256": "fa3f91fcc36b8993e00ef1cce6ed4c772dfa7dd769b462bdbf6e56392af88750",
-        "observedOutcome": "provenance/qualification/5545dfd256764b64f3d6d23a5cf2c1183af2bee0a67b3be159139000a547479a.json"
+        "observedOutcome": "provenance/qualification/07aa4497abdb54fc17de6443feef47cd44f10f84c8fa1b7b1f4cbda079af0e85.json"
       },
       "evidence": [
         {
@@ -23057,12 +23057,12 @@
         }
       ],
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       },
       "lifecycleEvidence": {
-        "artifact": "provenance/qualification/core-lifecycle-8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976.json",
-        "sha256": "8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976"
+        "artifact": "provenance/qualification/core-lifecycle-d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76.json",
+        "sha256": "d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76"
       }
     },
     {
@@ -23376,9 +23376,9 @@
       },
       "test": {
         "id": "test/admin-provider-configuration.test.ts",
-        "caseSha256": "891b32ed1408efe68d879a934574a3219fa00092c0c33695726ae9db478dc218",
+        "caseSha256": "45f365528d00891180bc1f2a051e760c2ea61452770e701bed94f054c4dd63cf",
         "outcomeSha256": "95f8ecb15a9c5a99d3beae9ed6582d4892d749cbcb5256ec31871b950189885b",
-        "observedOutcome": "provenance/qualification/eae852b8ccdd83628b9a7620a0d0f4fa3d9a64e747abe6668d9195d2c27527e8.json"
+        "observedOutcome": "provenance/qualification/3a6f1ba71b7e83ffc93fcb9116e5779916db68f1194dedd0d40c821aed68b1fd.json"
       },
       "evidence": [
         {
@@ -23395,12 +23395,12 @@
         }
       ],
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       },
       "lifecycleEvidence": {
-        "artifact": "provenance/qualification/core-lifecycle-8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976.json",
-        "sha256": "8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976"
+        "artifact": "provenance/qualification/core-lifecycle-d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76.json",
+        "sha256": "d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76"
       }
     },
     {
@@ -24165,9 +24165,9 @@
       },
       "test": {
         "id": "test/admin-keys.test.ts",
-        "caseSha256": "3ff595d0de715732d9319cf48d27a947af3dbcdcf6f79f53f21ee9019d683255",
+        "caseSha256": "30dce6e93976769fb04befe7c22897ee1d6e4507143e29eb520d1576ac685233",
         "outcomeSha256": "f2d72e71a11762ac114008bf488cbd76b4b3c89f3a3ab7eab68bb1e628076b1f",
-        "observedOutcome": "provenance/qualification/46eb0732184f76697ee2a67c2f524a4ff82b396c24280b7e0fd12de8beab90a6.json"
+        "observedOutcome": "provenance/qualification/ef2b3297e17d7a7bf5acfaa0a03d982aa3e81d6b3aff559d98d0da5848366ba9.json"
       },
       "evidence": [
         {
@@ -24184,12 +24184,12 @@
         }
       ],
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       },
       "lifecycleEvidence": {
-        "artifact": "provenance/qualification/core-lifecycle-8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976.json",
-        "sha256": "8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976"
+        "artifact": "provenance/qualification/core-lifecycle-d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76.json",
+        "sha256": "d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76"
       }
     },
     {
@@ -24534,9 +24534,9 @@
       },
       "test": {
         "id": "test/admin-proxies.test.ts",
-        "caseSha256": "ffb050b5f5e3e25b4c9906c509b1e3c8d6a9abe4ab20cef87f4c4573947f1772",
+        "caseSha256": "1751f4488e33c393166291d97056dd33bb729140a1e8dbd1dc89040746b11d09",
         "outcomeSha256": "79ea42053da643c0c10384406727b4032e9dfbb3c0fe107a34054d2972270436",
-        "observedOutcome": "provenance/qualification/98c8e8ad0a68e88479713eb9eafbc22669acc3f7241112c395eaea1017b1f905.json"
+        "observedOutcome": "provenance/qualification/e8ce3d027b5b530e82776bc66f7142ec7fba251b530c22f9e113be2e2796d2d6.json"
       },
       "evidence": [
         {
@@ -24553,12 +24553,12 @@
         }
       ],
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       },
       "lifecycleEvidence": {
-        "artifact": "provenance/qualification/core-lifecycle-8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976.json",
-        "sha256": "8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976"
+        "artifact": "provenance/qualification/core-lifecycle-d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76.json",
+        "sha256": "d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76"
       }
     },
     {
@@ -25195,9 +25195,9 @@
       },
       "test": {
         "id": "test/admin-proxies.test.ts",
-        "caseSha256": "ffb050b5f5e3e25b4c9906c509b1e3c8d6a9abe4ab20cef87f4c4573947f1772",
+        "caseSha256": "1751f4488e33c393166291d97056dd33bb729140a1e8dbd1dc89040746b11d09",
         "outcomeSha256": "6a5a30f012cd2acafff02b5a51b519cc9e204e99032c725ac57b8b8edbb94104",
-        "observedOutcome": "provenance/qualification/a82e75c845d4556d3dbfd2a26868d9e63801609d10e0fe11db479b87412cdc12.json"
+        "observedOutcome": "provenance/qualification/0862eb1fdf37d34aef5ea71f7f413015333ad26a05452ecba57465bf8a0f91a0.json"
       },
       "evidence": [
         {
@@ -25214,12 +25214,12 @@
         }
       ],
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       },
       "lifecycleEvidence": {
-        "artifact": "provenance/qualification/core-lifecycle-8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976.json",
-        "sha256": "8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976"
+        "artifact": "provenance/qualification/core-lifecycle-d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76.json",
+        "sha256": "d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76"
       }
     },
     {
@@ -26067,9 +26067,9 @@
       },
       "test": {
         "id": "test/admin-cache-metrics.test.ts",
-        "caseSha256": "89e0d0fc4090427f0e3bcdab1ea4bd9c895edd701a4e37367a8ef9cfb98322ec",
+        "caseSha256": "cd32c2c489a56740b288b9d736b8fe7518f15a63f47a0e484f98c3a710bce455",
         "outcomeSha256": "fbb45038f9955f1264bff9c92f5526bd5660fb14693179767f9d83c99d77a434",
-        "observedOutcome": "provenance/qualification/f9cba81bf0f0abe6e552152394a0515f5cb98c5b1761e0841290d457469909f4.json"
+        "observedOutcome": "provenance/qualification/b660604b6f7662daf751ea9f2dd96297a95637f56ebf03b5960b3d2cb9623200.json"
       },
       "evidence": [
         {
@@ -26086,12 +26086,12 @@
         }
       ],
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       },
       "lifecycleEvidence": {
-        "artifact": "provenance/qualification/core-lifecycle-8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976.json",
-        "sha256": "8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976"
+        "artifact": "provenance/qualification/core-lifecycle-d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76.json",
+        "sha256": "d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76"
       }
     },
     {
@@ -26939,9 +26939,9 @@
       },
       "test": {
         "id": "test/admin-cache-metrics.test.ts",
-        "caseSha256": "89e0d0fc4090427f0e3bcdab1ea4bd9c895edd701a4e37367a8ef9cfb98322ec",
+        "caseSha256": "cd32c2c489a56740b288b9d736b8fe7518f15a63f47a0e484f98c3a710bce455",
         "outcomeSha256": "fbb45038f9955f1264bff9c92f5526bd5660fb14693179767f9d83c99d77a434",
-        "observedOutcome": "provenance/qualification/101e7d6e3c1637477885f7a4cfb488ca9fb3bb31b6bb48dd029724183cef57ca.json"
+        "observedOutcome": "provenance/qualification/30b5b476a7a73ad89e466bf5dad1cdddf8bca1a116abb56829edfee78d8620f7.json"
       },
       "evidence": [
         {
@@ -26958,12 +26958,12 @@
         }
       ],
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       },
       "lifecycleEvidence": {
-        "artifact": "provenance/qualification/core-lifecycle-8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976.json",
-        "sha256": "8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976"
+        "artifact": "provenance/qualification/core-lifecycle-d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76.json",
+        "sha256": "d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76"
       }
     },
     {
@@ -27188,9 +27188,9 @@
       },
       "test": {
         "id": "test/admin-json-health-source.test.ts",
-        "caseSha256": "66a3fbd34c089f142ede82bbdef0f64d7697310ce62c89c6608d80d21d8cd8c8",
+        "caseSha256": "3e6cc5d84b36b72bc45c5fbff5338ba7cea1fd98a3b6324a452e80e3cf6a419c",
         "outcomeSha256": "1c157efb14626d98b1c14fa8ade1212d1c1f87d229fce073a8d00a8599046a1e",
-        "observedOutcome": "provenance/qualification/228a73979e99ac6f32c38285a8136dfef28d3c5756a7271fc30362ebae1cacf7.json"
+        "observedOutcome": "provenance/qualification/9e06fee7a69890ce75d70adc898b1aeaeb1a965b6a361ca884c4e52053e7d1ab.json"
       },
       "evidence": [
         {
@@ -27207,12 +27207,12 @@
         }
       ],
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       },
       "lifecycleEvidence": {
-        "artifact": "provenance/qualification/core-lifecycle-8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976.json",
-        "sha256": "8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976"
+        "artifact": "provenance/qualification/core-lifecycle-d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76.json",
+        "sha256": "d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76"
       }
     },
     {
@@ -27952,9 +27952,9 @@
       },
       "test": {
         "id": "test/admin-fallback-chains.test.ts",
-        "caseSha256": "506c1678bc9282987a79aec9ecbdb98f1e1250adfb8d85a73689527aba20c189",
+        "caseSha256": "464b4e6e3b2cbb1261747a862dd35ea526a6ccc5bbba2c0943bde875e325fe63",
         "outcomeSha256": "0c42e1b8ae46623306b4cc3af7a5f1e135122098b431545e80a2fbb64cf790bc",
-        "observedOutcome": "provenance/qualification/b22cdefd278f278551d862c42030e7807d2b60483f22d1ebedbdaefb8bf78fba.json"
+        "observedOutcome": "provenance/qualification/8c3bc6ff0fcf82b4ee37e00854c7876374692ee856289787e027dbc47b35052e.json"
       },
       "evidence": [
         {
@@ -27971,12 +27971,12 @@
         }
       ],
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       },
       "lifecycleEvidence": {
-        "artifact": "provenance/qualification/core-lifecycle-8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976.json",
-        "sha256": "8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976"
+        "artifact": "provenance/qualification/core-lifecycle-d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76.json",
+        "sha256": "d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76"
       }
     },
     {
@@ -28645,9 +28645,9 @@
       },
       "test": {
         "id": "test/admin-fallback-chains.test.ts",
-        "caseSha256": "506c1678bc9282987a79aec9ecbdb98f1e1250adfb8d85a73689527aba20c189",
+        "caseSha256": "464b4e6e3b2cbb1261747a862dd35ea526a6ccc5bbba2c0943bde875e325fe63",
         "outcomeSha256": "da01054890405de1c6f815454372e1b5bf7c6df7bdf106d3e36da693cc2333f6",
-        "observedOutcome": "provenance/qualification/1eab5f6fbcf5f92f33ea80c05ba0390f24240d5c26d90a9bc1d33f3a961351a5.json"
+        "observedOutcome": "provenance/qualification/287ef058cabfa546b77905f8df64820a60b6b965731b84d8d8e1f4ad3208ab33.json"
       },
       "evidence": [
         {
@@ -28664,12 +28664,12 @@
         }
       ],
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       },
       "lifecycleEvidence": {
-        "artifact": "provenance/qualification/core-lifecycle-8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976.json",
-        "sha256": "8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976"
+        "artifact": "provenance/qualification/core-lifecycle-d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76.json",
+        "sha256": "d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76"
       }
     },
     {
@@ -29241,9 +29241,9 @@
       },
       "test": {
         "id": "test/admin-cc-discovery-metrics.test.ts",
-        "caseSha256": "f412802c0dcbd5f98348c23eb08cc9b21b71582570daef047bd69152339b08d7",
+        "caseSha256": "60299f61d2bd21839c4bf01687816d22a7fde191291535f51c13c1c416048a40",
         "outcomeSha256": "4bbe2c9f25a399915b98c2f9914c5cc55bbe0e8dc2bb34b461bffe4fe101cde0",
-        "observedOutcome": "provenance/qualification/cfd2c50408c4b4af4dbca55814ea8421362a313a4c2438d5fe13806fd8b1153a.json"
+        "observedOutcome": "provenance/qualification/60b1b2aeac364248218cba7bf240484ea9c81603c8f9f5269a81ee74b33ba0c8.json"
       },
       "evidence": [
         {
@@ -29260,12 +29260,12 @@
         }
       ],
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       },
       "lifecycleEvidence": {
-        "artifact": "provenance/qualification/core-lifecycle-8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976.json",
-        "sha256": "8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976"
+        "artifact": "provenance/qualification/core-lifecycle-d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76.json",
+        "sha256": "d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76"
       }
     },
     {
@@ -29933,9 +29933,9 @@
       },
       "test": {
         "id": "test/admin-settings-source.test.ts",
-        "caseSha256": "4907aa9fcd5539ff7f8b8bd975854a64c8a06b8e498bd9403eb5fa829e180e7f",
+        "caseSha256": "89a69fd4def96c24abad4edf2e61d372bcebb892bdf32dc8868b37626a255686",
         "outcomeSha256": "60e6bf086f5251f2c19b6bf636e2b868ed51f375a032424fd757bbca64760653",
-        "observedOutcome": "provenance/qualification/4878ad04219a5eb05a20b4d7639a41fb46efa4afdc5926e9e3b1d098bc47f8a0.json"
+        "observedOutcome": "provenance/qualification/f2b24a864bd21f5e9ce36085d88e06d866c6cc995de45b32e54fe06ebd6a3019.json"
       },
       "evidence": [
         {
@@ -29952,12 +29952,12 @@
         }
       ],
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       },
       "lifecycleEvidence": {
-        "artifact": "provenance/qualification/core-lifecycle-8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976.json",
-        "sha256": "8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976"
+        "artifact": "provenance/qualification/core-lifecycle-d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76.json",
+        "sha256": "d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76"
       }
     },
     {
@@ -30264,21 +30264,21 @@
       },
       "test": {
         "id": "test/admin-provider-family.test.ts",
-        "caseSha256": "406c89164acc10f304614e3d510e65a073e3f88245f4e70225637d7a56c2ae66",
+        "caseSha256": "c6cf2809a54ce4c23afbd3ccb355b6de09af00e0015e4a6200111448b17a2153",
         "outcomeSha256": "2ed9e0ac0587edca72f2905b85e9d1a61e90880ae616fce04857e28edee57e83",
-        "observedOutcome": "provenance/qualification/f8232abb16fc4c4899f4c31936a3ab99b726d3f5c2471a24ada95017cff8ca05.json"
+        "observedOutcome": "provenance/qualification/8bc1c286da51ff3974df8e6cb8bc07e237c6df010af4840859e3afd207085f25.json"
       },
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       },
       "lifecycleEvidence": {
-        "artifact": "provenance/qualification/core-lifecycle-8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976.json",
-        "sha256": "8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976"
+        "artifact": "provenance/qualification/core-lifecycle-d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76.json",
+        "sha256": "d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76"
       },
       "effectEvidence": {
-        "artifact": "provenance/qualification/deprecated-provider-sweep-2c29919074417faf24d067f695376c314dbeb64d70ced7a5e2853dff629914f5.json",
-        "sha256": "2c29919074417faf24d067f695376c314dbeb64d70ced7a5e2853dff629914f5"
+        "artifact": "provenance/qualification/deprecated-provider-sweep-e382028690eeeb551258678034abe0c984b9f42de72d23d5ca223b7a9200d085.json",
+        "sha256": "e382028690eeeb551258678034abe0c984b9f42de72d23d5ca223b7a9200d085"
       },
       "evidence": [
         {
@@ -30461,17 +30461,17 @@
       },
       "test": {
         "id": "test/admin-auth-status.test.ts",
-        "caseSha256": "e6370e03c6524a7fa3b38cb248bbeac2f247986e8af6629a658171aad2de1f47",
+        "caseSha256": "ff85a2c80c4ee17b96053df0efa3128bc566c987410840888cbacd37fb0c9b1b",
         "outcomeSha256": "664a6d584db094dcccc32cec4cf488a2c0f9d149808d3876999103b18a99687d",
-        "observedOutcome": "provenance/qualification/cff24d7bffe09cf1df43d32f17e6216b1b8c5fc07fa94243f4975f2ca25fac3f.json"
+        "observedOutcome": "provenance/qualification/b11d118e7a532e117bc2f320cea150b5145731586ddc557ed26971f05e160acc.json"
       },
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       },
       "lifecycleEvidence": {
-        "artifact": "provenance/qualification/core-lifecycle-8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976.json",
-        "sha256": "8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976"
+        "artifact": "provenance/qualification/core-lifecycle-d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76.json",
+        "sha256": "d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76"
       },
       "evidence": [
         {
@@ -30735,17 +30735,17 @@
       },
       "test": {
         "id": "test/admin-mfa-status.test.ts",
-        "caseSha256": "043d3e40b5d0702b7b5bcb909676249c900a555f12871281f37c214f6bb33447",
+        "caseSha256": "02a5f84f162d61b85095ac1fd960a652f4ac4c84076d6c984ee4b59705da51b3",
         "outcomeSha256": "03fcbc008204b26eb9518dfecb09f809f2577838738251bfe1b54a5ee499cc50",
-        "observedOutcome": "provenance/qualification/b76bc2772c29e4857484772e026fe18e008693c3de3968cc2775b0d2549b2591.json"
+        "observedOutcome": "provenance/qualification/1f76e2b5c0cb231d80f859096ce41f8714e9fb68d8a01d9f2f8ae05352ff60b1.json"
       },
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       },
       "lifecycleEvidence": {
-        "artifact": "provenance/qualification/core-lifecycle-8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976.json",
-        "sha256": "8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976"
+        "artifact": "provenance/qualification/core-lifecycle-d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76.json",
+        "sha256": "d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76"
       },
       "evidence": [
         {
@@ -31002,17 +31002,17 @@
       },
       "test": {
         "id": "test/admin-sso-config.test.ts",
-        "caseSha256": "23fcf0fa387bf07c511e7a9b37d4559b4af4e3fa57387e4d2f7f3001cedc96b2",
+        "caseSha256": "44af68c10c9a0b25c2377ea07431fef43d3876a332a97c61ac01f4486996dd4c",
         "outcomeSha256": "83619099fba3b2421b88e65596c23235a0f2c0928a4ef5c0733c408070ee3ada",
-        "observedOutcome": "provenance/qualification/00f15a19e73ffe15e7fbca6a93b82396f7086c05623f394adb85cec09c13bf22.json"
+        "observedOutcome": "provenance/qualification/f1ac1e188ed01d6543b82137f1efd2d7ee56cb3383aaf61b9791407e29554661.json"
       },
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       },
       "lifecycleEvidence": {
-        "artifact": "provenance/qualification/core-lifecycle-8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976.json",
-        "sha256": "8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976"
+        "artifact": "provenance/qualification/core-lifecycle-d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76.json",
+        "sha256": "d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76"
       },
       "evidence": [
         {
@@ -31276,17 +31276,17 @@
       },
       "test": {
         "id": "test/admin-require-login.test.ts",
-        "caseSha256": "b17996d25759487bd6705336b65dc51dd5def8cb5ff47bb3defc3567188ed78a",
+        "caseSha256": "e4bf33fbdff3a9deeb3dab10deabadb63921b51eba8617453b1261dfb24a39dd",
         "outcomeSha256": "f743762d717404e2fe8b35df04433ae0f8a976f95b487dbbc21a6b8382bca336",
-        "observedOutcome": "provenance/qualification/46bd9b7a5d944f76dde6ab8122a786795d32c7d7c2f6d88e16413b17b687ea52.json"
+        "observedOutcome": "provenance/qualification/421c3b9097cd354d60c5cda8ca2bc81c4c1aa7f1bf3293d0bd54532d60366834.json"
       },
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       },
       "lifecycleEvidence": {
-        "artifact": "provenance/qualification/core-lifecycle-8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976.json",
-        "sha256": "8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976"
+        "artifact": "provenance/qualification/core-lifecycle-d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76.json",
+        "sha256": "d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76"
       },
       "evidence": [
         {
@@ -31787,21 +31787,21 @@
       },
       "test": {
         "id": "test/admin-a2a-status.test.ts",
-        "caseSha256": "e219c6c935e776d628c5443c8ba9a2c3b9952a0c6006e82a13ab692980179717",
+        "caseSha256": "c243ae99a9f3e65a71feecfdb705a4fa9900c515f18df5cdd34758f0c6c1c7d0",
         "outcomeSha256": "88b51028bda1b28c263a25fcd8226c1665ce03ddf17e6bce90292e4079ed57e8",
-        "observedOutcome": "provenance/qualification/330bd1308d64949606d408f8f1902ae78f25a73be5c4a95b39bdff70fc39e687.json"
+        "observedOutcome": "provenance/qualification/daec6ed6c51a9cc4ef87deb8e98d62bdb8fef2170da4db4dda02e8626d0c30a6.json"
       },
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       },
       "lifecycleEvidence": {
-        "artifact": "provenance/qualification/core-lifecycle-8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976.json",
-        "sha256": "8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976"
+        "artifact": "provenance/qualification/core-lifecycle-d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76.json",
+        "sha256": "d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76"
       },
       "a2aEvidence": {
-        "artifact": "provenance/qualification/a2a-lifecycle-0018b3bd43ad698ecb5cadb19cb0d959f728da7127a53b3df101373195d4509f.json",
-        "sha256": "0018b3bd43ad698ecb5cadb19cb0d959f728da7127a53b3df101373195d4509f"
+        "artifact": "provenance/qualification/a2a-lifecycle-f005974bbf77103c91911756e522e471d6293c0d54b9f1eb8bab334a070f5540.json",
+        "sha256": "f005974bbf77103c91911756e522e471d6293c0d54b9f1eb8bab334a070f5540"
       },
       "evidence": [
         {
@@ -32309,17 +32309,17 @@
       },
       "test": {
         "id": "test/admin-a2a-history.test.ts",
-        "caseSha256": "168e04e5b0b6ceba55b2fd254f2e47319006198b7295f6b6880a81a6fd4b8ed2",
+        "caseSha256": "94933e6df55b7953790f04240b69ea3e3af2da4addf48f0ce66fd3754a330750",
         "outcomeSha256": "4f38aa1c878fee6edfb87fcafa2d4578f0a35e74ecebb80a215d6f8365a4d1ca",
-        "observedOutcome": "provenance/qualification/f9bf74165179a665fcd780eaa39b62bc713ffb46f4dab189c7e545772c968a8d.json"
+        "observedOutcome": "provenance/qualification/044c30642b4ae4e5f3866d130f7a7c2ff8589c38d9ea017b2c77636b98385619.json"
       },
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       },
       "lifecycleEvidence": {
-        "artifact": "provenance/qualification/core-lifecycle-8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976.json",
-        "sha256": "8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976"
+        "artifact": "provenance/qualification/core-lifecycle-d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76.json",
+        "sha256": "d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76"
       },
       "evidence": [
         {
@@ -32965,17 +32965,17 @@
       },
       "test": {
         "id": "test/admin-proxy-pool-visibility.test.ts",
-        "caseSha256": "009ffcbc559166c44419d83fa5b2b0e74007f66fb7067df042a60246eeb0278b",
+        "caseSha256": "14683c1ae36dbfd49d6006306471a85d5f16acad4ac133c9a42e64e772a33275",
         "outcomeSha256": "836b64b19691a5c78be95a82bae0c4fa403e4be5af25545ae8a91dc74c4fb419",
-        "observedOutcome": "provenance/qualification/bddd277d2abbe8f8b3dd6b3f3146f3b76a3f473ae75e483e210c60f2764369cd.json"
+        "observedOutcome": "provenance/qualification/c5f6d3f7116456f0cb4809b42f4bd249a49b11c88e4fe29c1767673f3be0b230.json"
       },
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       },
       "lifecycleEvidence": {
-        "artifact": "provenance/qualification/core-lifecycle-8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976.json",
-        "sha256": "8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976"
+        "artifact": "provenance/qualification/core-lifecycle-d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76.json",
+        "sha256": "d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76"
       },
       "evidence": [
         {
@@ -33288,17 +33288,17 @@
       },
       "test": {
         "id": "test/admin-auto-routing-analytics.test.ts",
-        "caseSha256": "7a33412372f979252d68a32057725d889292a1a68f6ece13cb27aa74ccc19c60",
+        "caseSha256": "f7e612381024fa05abe818d74cc07b4ee919269b9abb6e073e056e56239af476",
         "outcomeSha256": "7a8965664090ae433db72e33fe6afe740175ca5393d194f3c758cfa8e31e6dd0",
-        "observedOutcome": "provenance/qualification/249147309ad515849bf4d305386b38d85415831098eb56183ac2aa6c10d825e6.json"
+        "observedOutcome": "provenance/qualification/ab698f48aa8ab22e7bd8a4cf1e8f226aac0e506c9e20824369cf2a6fb7901259.json"
       },
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       },
       "lifecycleEvidence": {
-        "artifact": "provenance/qualification/core-lifecycle-8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976.json",
-        "sha256": "8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976"
+        "artifact": "provenance/qualification/core-lifecycle-d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76.json",
+        "sha256": "d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76"
       },
       "evidence": [
         {
@@ -33798,17 +33798,17 @@
       },
       "test": {
         "id": "test/admin-compression-analytics.test.ts",
-        "caseSha256": "c6b59df7506690d1085baf5608e3a22984a420840e50128567fa665543d5c7e0",
+        "caseSha256": "016faa037a1c552a027a72044f62d1003724c247d6c13d52ffa4bfb74312133f",
         "outcomeSha256": "88b7cd0da1ff0ec9477d1e5d9abf10a1dd00e1c5ea25709a56c3e7d7020dde53",
-        "observedOutcome": "provenance/qualification/50989c9bcb203a3495d19cb6d7eec8e394209e5c523c0bd7b4809b0e699f74f4.json"
+        "observedOutcome": "provenance/qualification/585df969c056b8cae93b535f55c1b07ccc8d1ebfa64a7e8c26d980d3dd4dbed3.json"
       },
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       },
       "lifecycleEvidence": {
-        "artifact": "provenance/qualification/core-lifecycle-8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976.json",
-        "sha256": "8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976"
+        "artifact": "provenance/qualification/core-lifecycle-d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76.json",
+        "sha256": "d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76"
       },
       "evidence": [
         {
@@ -34099,17 +34099,17 @@
       },
       "test": {
         "id": "test/admin-diversity-analytics.test.ts",
-        "caseSha256": "a835159ce0810a4b7f322f93447d8b295490f7824b8b9e9be8a28235b25c3423",
+        "caseSha256": "aed98c9cfab33acedf6430f4eec5dd582efee66be59b54a582c61681588f10d3",
         "outcomeSha256": "8ad0dd91f9e64c65ce92d8cb156daa9fbb5255d47a3b472bb415005a663d240b",
-        "observedOutcome": "provenance/qualification/c96d5cc450fc8e13e33e78344fe36cb75d3424715f6e7e8693aa1d88422e2873.json"
+        "observedOutcome": "provenance/qualification/33e93dfb7d0ee15ba01a7af70cdddb95157b91948a293246cda028e803ad0adf.json"
       },
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       },
       "lifecycleEvidence": {
-        "artifact": "provenance/qualification/core-lifecycle-8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976.json",
-        "sha256": "8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976"
+        "artifact": "provenance/qualification/core-lifecycle-d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76.json",
+        "sha256": "d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76"
       },
       "evidence": [
         {
@@ -34357,21 +34357,21 @@
       },
       "test": {
         "id": "test/admin-auth-csrf.test.ts",
-        "caseSha256": "2285a675c9d70a7f38ba4dda4f5dfd5a8f52a635d44ad0d0a8deb6882f49ffc8",
+        "caseSha256": "a1940f0d8075362c7e2d8b248cff0dea62c821249ec6670810df3323e984b837",
         "outcomeSha256": "8e47454cd4082ed355f6e4ed11e235fa3e9ecc5d653f58db746da2f124ee61f3",
-        "observedOutcome": "provenance/qualification/793edf70cf3ea840bbf36049924a2b8a818fd9bedab2b1d6cd3b5eb0f8bbad9d.json"
+        "observedOutcome": "provenance/qualification/c82424f4e9b0d42f6a31da2a00c7f3e710da38104a978c28d2f6d556ad560881.json"
       },
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       },
       "lifecycleEvidence": {
-        "artifact": "provenance/qualification/core-lifecycle-8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976.json",
-        "sha256": "8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976"
+        "artifact": "provenance/qualification/core-lifecycle-d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76.json",
+        "sha256": "d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76"
       },
       "effectEvidence": {
-        "artifact": "provenance/qualification/csrf-lifecycle-bc968232b6fc77198fb7e08d24d0bb93dda9061f3d71075d5e4d4de28fb57f00.json",
-        "sha256": "bc968232b6fc77198fb7e08d24d0bb93dda9061f3d71075d5e4d4de28fb57f00"
+        "artifact": "provenance/qualification/csrf-lifecycle-bec42656ad1a92b56d5a77b95a5f0cedf112ee49a583e8d4ffdb3c5a11d901a0.json",
+        "sha256": "bec42656ad1a92b56d5a77b95a5f0cedf112ee49a583e8d4ffdb3c5a11d901a0"
       },
       "evidence": [
         {
@@ -34652,21 +34652,21 @@
       },
       "test": {
         "id": "test/admin-concurrency.test.ts",
-        "caseSha256": "36397868d3fdd4a2d6a7c138c6642ae4bde09f6c0c58ea87f5df99650d9cc779",
+        "caseSha256": "1fe1577e02275dec538c3bd16e41db009d8984b1ea953b29ebe79f66c8321000",
         "outcomeSha256": "e4c7d1fae5304fd3202fa2031aa91c1a2d4180ecd0887f6bd60ee9ac4f16aa63",
-        "observedOutcome": "provenance/qualification/116e042c21d58780afabe6f9c2afb656711ccc5dc144197ad4e2bcd98409b327.json"
+        "observedOutcome": "provenance/qualification/a2fe0d5da7b60877681a02c217618f5637af730379c762f42c9984a909195f34.json"
       },
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       },
       "lifecycleEvidence": {
-        "artifact": "provenance/qualification/core-lifecycle-8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976.json",
-        "sha256": "8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976"
+        "artifact": "provenance/qualification/core-lifecycle-d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76.json",
+        "sha256": "d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76"
       },
       "effectEvidence": {
-        "artifact": "provenance/qualification/concurrency-lifecycle-5abd3d3d97284bb6636c1b7d5de0627fd989a2be19ce26388550d2df1f31e4fe.json",
-        "sha256": "5abd3d3d97284bb6636c1b7d5de0627fd989a2be19ce26388550d2df1f31e4fe"
+        "artifact": "provenance/qualification/concurrency-lifecycle-5b42eaaa887f19f25dc5aa0100c0e934d0e4449ed51de84954c4205abf96cc71.json",
+        "sha256": "5b42eaaa887f19f25dc5aa0100c0e934d0e4449ed51de84954c4205abf96cc71"
       },
       "evidence": [
         {
@@ -34782,13 +34782,13 @@
       },
       "test": {
         "id": "test/admin-options-source.test.ts",
-        "caseSha256": "18ac5726ee98f45c1dc86c81491d88b573e9126e6c2f8981c661cd7ac09944a6",
+        "caseSha256": "58a0e393df9c0a1954aef67f9dee5aa278af07bdd0724bd68db35b03a8af4fb0",
         "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9",
-        "observedOutcome": "provenance/qualification/1611b72783b2c37a5f896f7fdba97d62f3524e41cf46153721f6535887fca399.json"
+        "observedOutcome": "provenance/qualification/29921f5c335b821bceda7ca95cc087527b909003112845f61a0983da39574504.json"
       },
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       },
       "evidence": [
         {
@@ -34801,8 +34801,8 @@
         }
       ],
       "lifecycleEvidence": {
-        "artifact": "provenance/qualification/core-lifecycle-8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976.json",
-        "sha256": "8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976"
+        "artifact": "provenance/qualification/core-lifecycle-d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76.json",
+        "sha256": "d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76"
       }
     },
     {
@@ -35079,21 +35079,21 @@
       },
       "test": {
         "id": "test/admin-acp-agents.test.ts",
-        "caseSha256": "51950b8b9ded340f2089d300e040904e7eea5371aabf5b3fe569ff68940eede3",
+        "caseSha256": "a1a456074190fe458f501d192164c6ef9023e62c3d7dfc71e1852eeaca48a8db",
         "outcomeSha256": "5ed1234c89b454878d5eb2d12c8107e8290f8d20737d1a31dd3947f454894954",
-        "observedOutcome": "provenance/qualification/14381aa5ab08f339f2e7615a795080b3294c24141e391a308b155bfbcc428538.json"
+        "observedOutcome": "provenance/qualification/37153bd4a5c1f726f08e0cff9c9093bc50c22f8e3510d5f865f2ca905b40348a.json"
       },
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c.json",
-        "sha256": "246f49150445eeb39eff632a49e3a248b2543baf98d15b1823954884dbcb959c"
+        "artifact": "provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json",
+        "sha256": "1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5"
       },
       "lifecycleEvidence": {
-        "artifact": "provenance/qualification/core-lifecycle-8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976.json",
-        "sha256": "8dfa574314ecaa19b344d91e001939c98108f7b6d00edd97c2e93b0ba197e976"
+        "artifact": "provenance/qualification/core-lifecycle-d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76.json",
+        "sha256": "d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76"
       },
       "nativeEvidence": {
-        "artifact": "provenance/qualification/native-acp-7b1c96440e3f75c118d9cef2690002911be9ed91c4ac35d4fc166b16217b7ecb.json",
-        "sha256": "7b1c96440e3f75c118d9cef2690002911be9ed91c4ac35d4fc166b16217b7ecb"
+        "artifact": "provenance/qualification/native-acp-08d7f98873db5bdd703e208f2279b93eff10fcb8bb8e17094b492ea010192a59.json",
+        "sha256": "08d7f98873db5bdd703e208f2279b93eff10fcb8bb8e17094b492ea010192a59"
       },
       "evidence": [
         {
@@ -35294,9 +35294,9 @@
       },
       "test": {
         "id": "test/admin-healthz-source.test.ts",
-        "caseSha256": "1647ff6e01523c0a3f5f9a50caf7828241d80fb4d1dde594da2a773df9eceb06",
+        "caseSha256": "4078fe422ec7597879fb3e48ff95cafde81c0794e46f1c7dd995d3c9af3369b0",
         "outcomeSha256": "239fbb52e927fb215fd95ed45e30acf16cda0eb033a648618ccf2c2a13835581",
-        "observedOutcome": "provenance/qualification/83823e971e3b436948f15ebfbefb482639f5e037745eefd3292cd4ffd077c7c0.json"
+        "observedOutcome": "provenance/qualification/4c5b8897dbdd269c6d101e4c215e0f6198668210752127458f15cf61959e2754.json"
       },
       "evidence": [
         {
@@ -35309,8 +35309,8 @@
         }
       ],
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-5e6668ff2fa0fb1ac28713bb6d6b40e1f45400dd22ab3ee638b98b0a2ee582d1.json",
-        "sha256": "5e6668ff2fa0fb1ac28713bb6d6b40e1f45400dd22ab3ee638b98b0a2ee582d1"
+        "artifact": "provenance/qualification/ingress-9309d7211b42d97ef6152ca97d8dd50d604689ad1c97fda7fc126d8feda17a37.json",
+        "sha256": "9309d7211b42d97ef6152ca97d8dd50d604689ad1c97fda7fc126d8feda17a37"
       }
     },
     {
@@ -35491,9 +35491,9 @@
       },
       "test": {
         "id": "test/admin-healthz-source.test.ts",
-        "caseSha256": "1647ff6e01523c0a3f5f9a50caf7828241d80fb4d1dde594da2a773df9eceb06",
+        "caseSha256": "4078fe422ec7597879fb3e48ff95cafde81c0794e46f1c7dd995d3c9af3369b0",
         "outcomeSha256": "20b13453a15e026d50b1da78d1af6f9d0d8e01332d329d91834376d200b959d8",
-        "observedOutcome": "provenance/qualification/c1e00858de21b9f428b078771c0b354a6117e246c0bf196511be6b35a2b76a95.json"
+        "observedOutcome": "provenance/qualification/cbb191460dd78f84296929bea5a23672edaa431b953bca2842f4d099b8d659ce.json"
       },
       "evidence": [
         {
@@ -35506,8 +35506,424 @@
         }
       ],
       "ingressEvidence": {
-        "artifact": "provenance/qualification/ingress-5e6668ff2fa0fb1ac28713bb6d6b40e1f45400dd22ab3ee638b98b0a2ee582d1.json",
-        "sha256": "5e6668ff2fa0fb1ac28713bb6d6b40e1f45400dd22ab3ee638b98b0a2ee582d1"
+        "artifact": "provenance/qualification/ingress-9309d7211b42d97ef6152ca97d8dd50d604689ad1c97fda7fc126d8feda17a37.json",
+        "sha256": "9309d7211b42d97ef6152ca97d8dd50d604689ad1c97fda7fc126d8feda17a37"
+      }
+    },
+    {
+      "operationId": "GET /readyz",
+      "status": "verified",
+      "reason": "Pinned readiness alias and separately retained isolated Next ingress observations qualify this read only; they do not establish production deployment behavior.",
+      "source": {
+        "file": "src/app/readyz/route.ts",
+        "sha256": "e96d11751fc0753a179e47e866460aca5fec212beba1eef98f41a2ef2c6537e8",
+        "gitBlobSha": "796db3b2158f65c2ca898efe6fda82780286f59a"
+      },
+      "contract": {
+        "request": {
+          "pathSchema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+          },
+          "querySchema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+          },
+          "pathParameters": [],
+          "parameters": [],
+          "body": null,
+          "specificationDocumented": false
+        },
+        "auth": {
+          "domain": "public",
+          "specificationAlternatives": [],
+          "sourcePolicy": {
+            "status": "qualified",
+            "source": "omniroute-v3.8.54",
+            "routeClass": "public",
+            "alternatives": [
+              {
+                "kind": "anonymous"
+              }
+            ]
+          }
+        },
+        "response": {
+          "mediaType": "text/plain",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "ok\n",
+              "starting\n",
+              "stopping\n"
+            ]
+          },
+          "statusCodes": [
+            "200",
+            "503"
+          ],
+          "variants": [
+            {
+              "statusCode": "200",
+              "sourceFiles": [
+                "src/app/readyz/route.ts"
+              ],
+              "content": [
+                {
+                  "mediaType": "text/plain",
+                  "schema": {
+                    "type": "string",
+                    "const": "ok\n"
+                  },
+                  "sourceFile": "src/app/readyz/route.ts"
+                }
+              ],
+              "headers": {
+                "cache-control": {
+                  "required": true,
+                  "schema": {
+                    "type": "string",
+                    "enum": [
+                      "no-store"
+                    ]
+                  }
+                },
+                "content-length": {
+                  "required": true,
+                  "schema": {
+                    "type": "string",
+                    "enum": [
+                      "3"
+                    ]
+                  }
+                },
+                "content-type": {
+                  "required": true,
+                  "schema": {
+                    "type": "string",
+                    "enum": [
+                      "text/plain; charset=utf-8"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "statusCode": "503",
+              "sourceFiles": [
+                "src/app/readyz/route.ts"
+              ],
+              "content": [
+                {
+                  "mediaType": "text/plain",
+                  "schema": {
+                    "type": "string",
+                    "enum": [
+                      "starting\n",
+                      "stopping\n"
+                    ]
+                  },
+                  "sourceFile": "src/app/readyz/route.ts"
+                }
+              ],
+              "headers": {
+                "cache-control": {
+                  "required": true,
+                  "schema": {
+                    "type": "string",
+                    "enum": [
+                      "no-store"
+                    ]
+                  }
+                },
+                "content-length": {
+                  "required": true,
+                  "schema": {
+                    "type": "string",
+                    "enum": [
+                      "9"
+                    ]
+                  }
+                },
+                "content-type": {
+                  "required": true,
+                  "schema": {
+                    "type": "string",
+                    "enum": [
+                      "text/plain; charset=utf-8"
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "secrets": {
+          "inputFields": [],
+          "outputFields": []
+        },
+        "sideEffect": "read",
+        "pagination": {
+          "mode": "none",
+          "parameters": []
+        },
+        "streaming": {
+          "mode": "text",
+          "framing": "text/plain"
+        },
+        "confirmation": {
+          "required": false,
+          "reason": "Reads lifecycle state and samples process-local event-loop lag; sampling may initialize or reset the histogram and log a warning."
+        },
+        "retry": {
+          "allowed": false,
+          "maxAttempts": 1,
+          "statusCodes": []
+        },
+        "reconciliation": null,
+        "mutationSafety": null
+      },
+      "binding": {
+        "requestSchemaSha256": "176d023976df93ad0768fd4e26cd4e9d22fe97ac5d376f48fbef972a41913063",
+        "authSha256": "cbd91fca43d295677b74186881cfb3ac4c5f91d482346ce63cc4c1b9ba6e7fc6",
+        "sideEffect": "read",
+        "responseProjectionSha256": "145de264eafd818d11d95220de1dc08eacaa7ae335bd977ed484f225979eca3f",
+        "operationSemanticsSha256": "339f923f2cd19af48516a81de8be07e52fc13ee44d6c01291963ee77e184a1e2",
+        "routeImportsSha256": "b6777291ba5ad436048d30d7b20555b094be3802d0c7989410dde05dc0a4d6df",
+        "frameworkContextSha256": "d21c3cd14b573be83d15d530e6eac2a89c8a877862f497a6dbdb3644ae2b29eb",
+        "sourceDerivation": {
+          "record": "provenance/derivations/omniroute-3.8.54-startup/manifest.json",
+          "sha256": "f2b898a24644ee6f08fb08d06a1246bba31aeaa85577af233aa4097fe1d39f07"
+        },
+        "effectiveTreeSha256": "1cbc191d385292ab32db2ff56cfce3cfcefc4843096fd0c531649dcbb429e8e4",
+        "mutationSafetySha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+      },
+      "test": {
+        "id": "test/admin-readyz-source.test.ts",
+        "caseSha256": "3a7147d130dc5f27f09b47466689e6a46aa971c1c8b8a9fc1192a4bfc1589c9c",
+        "outcomeSha256": "239fbb52e927fb215fd95ed45e30acf16cda0eb033a648618ccf2c2a13835581",
+        "observedOutcome": "provenance/qualification/f97d5043bdebae7d63a17e2750b7d8acdd87e0965ad7c6dc6028e986a10064f2.json"
+      },
+      "evidence": [
+        {
+          "kind": "pinned-source",
+          "detail": "Pinned readiness alias re-exports the healthz handler and preserves its lifecycle and lag behavior."
+        },
+        {
+          "kind": "handler-review",
+          "detail": "GET samples process-local event-loop lag; HEAD returns the lifecycle headers without sampling."
+        },
+        {
+          "kind": "fixture",
+          "detail": "The actual alias was exercised across lifecycle phases; isolated Next ingress separately observed both methods with anonymous and invalid credentials."
+        }
+      ],
+      "ingressEvidence": {
+        "artifact": "provenance/qualification/ingress-57cbc25dc0aa01b944acbfcacac399cb99ff19136ab467d4be53f7e9cb83ef09.json",
+        "sha256": "57cbc25dc0aa01b944acbfcacac399cb99ff19136ab467d4be53f7e9cb83ef09"
+      }
+    },
+    {
+      "operationId": "HEAD /readyz",
+      "status": "verified",
+      "reason": "Pinned readiness alias and separately retained isolated Next ingress observations qualify this read only; they do not establish production deployment behavior.",
+      "source": {
+        "file": "src/app/readyz/route.ts",
+        "sha256": "e96d11751fc0753a179e47e866460aca5fec212beba1eef98f41a2ef2c6537e8",
+        "gitBlobSha": "796db3b2158f65c2ca898efe6fda82780286f59a"
+      },
+      "contract": {
+        "request": {
+          "pathSchema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+          },
+          "querySchema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+          },
+          "pathParameters": [],
+          "parameters": [],
+          "body": null,
+          "specificationDocumented": false
+        },
+        "auth": {
+          "domain": "public",
+          "specificationAlternatives": [],
+          "sourcePolicy": {
+            "status": "qualified",
+            "source": "omniroute-v3.8.54",
+            "routeClass": "public",
+            "alternatives": [
+              {
+                "kind": "anonymous"
+              }
+            ]
+          }
+        },
+        "response": {
+          "mediaType": "text/plain",
+          "schema": null,
+          "statusCodes": [
+            "200",
+            "503"
+          ],
+          "variants": [
+            {
+              "statusCode": "200",
+              "body": "empty",
+              "sourceFiles": [
+                "src/app/readyz/route.ts"
+              ],
+              "content": [
+                {
+                  "mediaType": "text/plain",
+                  "schema": null,
+                  "sourceFile": "src/app/readyz/route.ts"
+                }
+              ],
+              "headers": {
+                "cache-control": {
+                  "required": true,
+                  "schema": {
+                    "type": "string",
+                    "enum": [
+                      "no-store"
+                    ]
+                  }
+                },
+                "content-length": {
+                  "required": true,
+                  "schema": {
+                    "type": "string",
+                    "enum": [
+                      "3"
+                    ]
+                  }
+                },
+                "content-type": {
+                  "required": true,
+                  "schema": {
+                    "type": "string",
+                    "enum": [
+                      "text/plain; charset=utf-8"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "statusCode": "503",
+              "body": "empty",
+              "sourceFiles": [
+                "src/app/readyz/route.ts"
+              ],
+              "content": [
+                {
+                  "mediaType": "text/plain",
+                  "schema": null,
+                  "sourceFile": "src/app/readyz/route.ts"
+                }
+              ],
+              "headers": {
+                "cache-control": {
+                  "required": true,
+                  "schema": {
+                    "type": "string",
+                    "enum": [
+                      "no-store"
+                    ]
+                  }
+                },
+                "content-length": {
+                  "required": true,
+                  "schema": {
+                    "type": "string",
+                    "enum": [
+                      "9"
+                    ]
+                  }
+                },
+                "content-type": {
+                  "required": true,
+                  "schema": {
+                    "type": "string",
+                    "enum": [
+                      "text/plain; charset=utf-8"
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "secrets": {
+          "inputFields": [],
+          "outputFields": []
+        },
+        "sideEffect": "read",
+        "pagination": {
+          "mode": "none",
+          "parameters": []
+        },
+        "streaming": {
+          "mode": "text",
+          "framing": "text/plain"
+        },
+        "confirmation": {
+          "required": false,
+          "reason": "Reads lifecycle state and returns headers without sampling event-loop lag."
+        },
+        "retry": {
+          "allowed": false,
+          "maxAttempts": 1,
+          "statusCodes": []
+        },
+        "reconciliation": null,
+        "mutationSafety": null
+      },
+      "binding": {
+        "requestSchemaSha256": "176d023976df93ad0768fd4e26cd4e9d22fe97ac5d376f48fbef972a41913063",
+        "authSha256": "cbd91fca43d295677b74186881cfb3ac4c5f91d482346ce63cc4c1b9ba6e7fc6",
+        "sideEffect": "read",
+        "responseProjectionSha256": "a463b46eeb33199c314f5d7093fab812aa8d8f87f132fedec02cacc6882d378b",
+        "operationSemanticsSha256": "802aed373109c8547aa41d0e73c05e87efc48f52fea04086d70d132fa03e23fd",
+        "routeImportsSha256": "b6777291ba5ad436048d30d7b20555b094be3802d0c7989410dde05dc0a4d6df",
+        "frameworkContextSha256": "d21c3cd14b573be83d15d530e6eac2a89c8a877862f497a6dbdb3644ae2b29eb",
+        "sourceDerivation": {
+          "record": "provenance/derivations/omniroute-3.8.54-startup/manifest.json",
+          "sha256": "f2b898a24644ee6f08fb08d06a1246bba31aeaa85577af233aa4097fe1d39f07"
+        },
+        "effectiveTreeSha256": "1cbc191d385292ab32db2ff56cfce3cfcefc4843096fd0c531649dcbb429e8e4",
+        "mutationSafetySha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+      },
+      "test": {
+        "id": "test/admin-readyz-source.test.ts",
+        "caseSha256": "3a7147d130dc5f27f09b47466689e6a46aa971c1c8b8a9fc1192a4bfc1589c9c",
+        "outcomeSha256": "20b13453a15e026d50b1da78d1af6f9d0d8e01332d329d91834376d200b959d8",
+        "observedOutcome": "provenance/qualification/9b99ddc40284cf811b79af70acd888bb9097e6743cec9124f0e82258b1517ae8.json"
+      },
+      "evidence": [
+        {
+          "kind": "pinned-source",
+          "detail": "Pinned readiness alias re-exports the healthz handler and preserves its lifecycle and lag behavior."
+        },
+        {
+          "kind": "handler-review",
+          "detail": "GET samples process-local event-loop lag; HEAD returns the lifecycle headers without sampling."
+        },
+        {
+          "kind": "fixture",
+          "detail": "The actual alias was exercised across lifecycle phases; isolated Next ingress separately observed both methods with anonymous and invalid credentials."
+        }
+      ],
+      "ingressEvidence": {
+        "artifact": "provenance/qualification/ingress-57cbc25dc0aa01b944acbfcacac399cb99ff19136ab467d4be53f7e9cb83ef09.json",
+        "sha256": "57cbc25dc0aa01b944acbfcacac399cb99ff19136ab467d4be53f7e9cb83ef09"
       }
     }
   ],
