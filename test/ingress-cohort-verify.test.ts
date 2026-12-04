@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { afterAll, afterEach, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { assertFreshCohortMatches, verifyFreshIngressCohorts } from "../scripts/ingress-cohort-verify.ts";
@@ -11,9 +11,11 @@ const base = resolve(root, "test/fixtures/ingress-cohorts");
 const evidence = resolve(root, "provenance/qualification");
 mkdirSync(base, { recursive: true }); mkdirSync(evidence, { recursive: true });
 const actualBase = resolve(import.meta.dir, "fixtures/ingress-cohorts");
-const profile = readFileSync(resolve(actualBase, "public-lifecycle.json"));
 const catalog = readFileSync(resolve(actualBase, "catalog.json"));
-writeFileSync(resolve(base, "public-lifecycle.json"), profile); writeFileSync(resolve(base, "catalog.json"), catalog);
+for (const name of Object.keys(JSON.parse(catalog.toString()).profiles)) {
+  copyFileSync(resolve(actualBase, name + ".json"), resolve(base, name + ".json"));
+}
+writeFileSync(resolve(base, "catalog.json"), catalog);
 function entry(id: string, content: Record<string, unknown> = { producer: "ingress-cohort", profile: "public-lifecycle", classification: "research-only-not-qualification" }) {
   const bytes = Buffer.from(JSON.stringify(content)), digest = createHash("sha256").update(bytes).digest("hex");
   writeFileSync(resolve(evidence, `ingress-${digest}.json`), bytes);
