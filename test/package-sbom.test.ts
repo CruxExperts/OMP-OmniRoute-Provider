@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { cp, mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { resolveQualificationSource } from "../scripts/route-source-store.ts";
 import { buildSbom, capsulePayloads, scanImports, scanText, verifyPackage } from "../scripts/verify-package.ts";
 
@@ -464,5 +464,64 @@ test("Markdown schema field names do not exempt actual opaque values", async () 
     await writeFile(join(root, "guide.md"), `\`\`\`json\n{"packageArchiveSha256": "${opaque}"}\n\`\`\`\n`);
     await scanText(root, ["guide.md"], issues);
     expect(issues).toContainEqual({ kind: "secret", path: "guide.md", detail: "high-entropy secret-like literal" });
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+test("pricing identifiers are recognized only from the exact pinned schema and only in identifier positions", async () => {
+  const root = await mkdtemp(join(tmpdir(), "crux-package-pricing-identifiers-"));
+  const fixture = "test/fixtures/pinned-pricing-schema.json", contract = "contracts/operations.json";
+  const outcome = `provenance/qualification/${"a".repeat(64)}.json`;
+  const model = "claude-sonnet-4-5-20250929";
+  const unknown = ["Qm7vN2pR8t", "L4wX9cD6fH", "3kJ5sV1zA0"].join("");
+  try {
+    for (const name of [fixture, contract, outcome]) await mkdir(dirname(join(root, name)), { recursive: true });
+    await cp(resolve(import.meta.dir, "../", fixture), join(root, fixture));
+    const schema = { schema: { type: "object", properties: { cc: { type: "object", properties: { [model]: { type: "number" } }, required: [model] } } } };
+    const binding = { handlerSha256: "0ce486298f0c87fdf97a4da9bae417ea3bdd1c68bc7227b6f8b591e8f8055743", handlerGitBlobSha: "7ca2d2b70f8ed0409eab8ff59456f306cba41118" };
+    const observation = { operationId: "GET /api/pricing/defaults", binding, observation: { result: { body: { cc: { [model]: { input: 1 } } } } } };
+    await writeFile(join(root, contract), JSON.stringify(schema));
+    await writeFile(join(root, outcome), JSON.stringify(observation));
+    let issues: Parameters<typeof scanText>[2] = [];
+    await scanText(root, [fixture, contract, outcome], issues);
+    expect(issues).toEqual([]);
+    await writeFile(join(root, contract), JSON.stringify({ ...schema, token: unknown, other: model }));
+    issues = [];
+    await scanText(root, [fixture, contract], issues);
+    expect(issues.filter(issue => issue.kind === "secret" && issue.path === contract).length).toBeGreaterThanOrEqual(2);
+    await writeFile(join(root, contract), JSON.stringify({ schema: { properties: { unreviewed: { properties: { [model]: { type: "number" } } } } } }));
+    issues = [];
+    await scanText(root, [fixture, contract], issues);
+    expect(issues.some(issue => issue.kind === "secret" && issue.path === contract)).toBe(true);
+    await writeFile(join(root, outcome), JSON.stringify({ ...observation, binding: { ...binding, handlerSha256: "0".repeat(64) } }));
+    issues = [];
+    await scanText(root, [fixture, outcome], issues);
+    expect(issues.some(issue => issue.kind === "secret" && issue.path === outcome)).toBe(true);
+    await writeFile(join(root, outcome), JSON.stringify({ ...observation, observation: { result: { body: { cc: { [unknown]: { input: 1 } } } } } }));
+    issues = [];
+    await scanText(root, [fixture, outcome], issues);
+    expect(issues.some(issue => issue.kind === "secret" && issue.path === outcome)).toBe(true);
+    const original = await import("node:fs/promises").then(fs => fs.readFile(join(root, fixture), "utf8"));
+    await writeFile(join(root, fixture), original.replace('"type":"object"', '"type":"object","extra":true'));
+    await writeFile(join(root, contract), JSON.stringify(schema));
+    issues = [];
+    await scanText(root, [fixture, contract], issues);
+    expect(issues.some(issue => issue.kind === "secret" && issue.path === contract)).toBe(true);
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+test("preflight regex exemption requires the exact reviewed Python source", async () => {
+  const root = await mkdtemp(join(tmpdir(), "crux-package-preflight-regex-"));
+  const file = "scripts/ingress_cohort_preflight.py";
+  try {
+    await mkdir(dirname(join(root, file)), { recursive: true });
+    await cp(resolve(import.meta.dir, "../", file), join(root, file));
+    let issues: Parameters<typeof scanText>[2] = [];
+    await scanText(root, [file], issues);
+    expect(issues).toEqual([]);
+    const original = await import("node:fs/promises").then(fs => fs.readFile(join(root, file), "utf8"));
+    await writeFile(join(root, file), `${original}\n# fixture change\n`);
+    issues = [];
+    await scanText(root, [file], issues);
+    expect(issues.some(issue => issue.kind === "secret" && issue.path === file)).toBe(true);
   } finally { await rm(root, { recursive: true, force: true }); }
 });

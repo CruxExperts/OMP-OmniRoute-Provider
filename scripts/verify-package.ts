@@ -446,6 +446,7 @@ export async function scanText(root: string, files: string[], issues: ScanIssue[
     end: number;
     value: string;
     fieldPath: string[];
+    isKey: boolean;
   }
 
   const parseJsonStringLiterals = (text: string): JsonStringLiteral[] => {
@@ -484,7 +485,7 @@ export async function scanText(root: string, files: string[], issues: ScanIssue[
       const marker = text[cursor];
       if (marker === '"') {
         const literal = parseString();
-        literals.push({ ...literal, fieldPath });
+        literals.push({ ...literal, fieldPath, isKey: false });
         return;
       }
       if (marker === "{") {
@@ -496,7 +497,7 @@ export async function scanText(root: string, files: string[], issues: ScanIssue[
         }
         while (cursor < text.length) {
           const key = parseString();
-          literals.push({ ...key, fieldPath: [...fieldPath, key.value] });
+          literals.push({ ...key, fieldPath: [...fieldPath, key.value], isKey: true });
           skipWhitespace();
           if (text[cursor] !== ":") throw new Error("expected JSON object colon");
           cursor += 1;
@@ -580,6 +581,39 @@ export async function scanText(root: string, files: string[], issues: ScanIssue[
     "virtual-auto-default-1-fixture",
   ]);
   const publicSchemaPropertyNames = new Set(["slaMaxCostPer1MTokens"]);
+  // This exact schema was derived from the pinned upstream public pricing table.
+  // Only its provider/model identifiers may be recognized, never arbitrary values.
+  const pricingFixture = "test/fixtures/pinned-pricing-schema.json";
+  const pricingFixtureSha256 = "69236371a4553bc20d8bffd4b611d28a1d58d7dbc5cbe2c6b3f4a5db7408e945";
+  const pricingModels = new Map<string, Set<string>>();
+  if (files.includes(pricingFixture)) {
+    const schemaBytes = await readFile(join(root, pricingFixture));
+    if (createHash("sha256").update(schemaBytes).digest("hex") === pricingFixtureSha256) {
+      const schema: unknown = JSON.parse(schemaBytes.toString("utf8"));
+      if (recordValue(schema) && recordValue(schema.properties)) {
+        for (const [provider, group] of Object.entries(schema.properties)) {
+          if (!recordValue(group) || !recordValue(group.properties)) throw new Error("Invalid pinned pricing schema");
+          pricingModels.set(provider, new Set(Object.keys(group.properties)));
+        }
+      }
+    }
+  }
+  const publicPricingIdentifier = (path: string, literal: JsonStringLiteral, pricingOutcome: boolean): boolean => {
+    if (!pricingModels.size) return false;
+    const parts = literal.fieldPath;
+    if (path === pricingFixture || path === "contracts/operations.json" || path === "contracts/release-eligibility.json") {
+      if (path !== pricingFixture && !parts.includes("schema")) return false;
+      if (literal.isKey && parts.length >= 4 && parts.at(-4) === "properties" && parts.at(-2) === "properties") {
+        return pricingModels.get(parts.at(-3) ?? "")?.has(parts.at(-1) ?? "") === true;
+      }
+      if (!literal.isKey && parts.length >= 3 && parts.at(-3) === "properties" && parts.at(-1) === "required") {
+        return pricingModels.get(parts.at(-2) ?? "")?.has(literal.value) === true;
+      }
+    }
+    return pricingOutcome && literal.isKey && parts.length === 5
+      && parts.slice(0, 3).join(".") === "observation.result.body"
+      && pricingModels.get(parts[3] ?? "")?.has(parts[4] ?? "") === true;
+  };
   const jsonValueHasContext = (relativePath: string, fieldPath: string[], value: string): boolean => {
     const words = fieldPath.flatMap(contextWords);
     if (words.some(word => /^(?:sha\d*|hash|digest|blob|tree|commit)$/.test(word))) return true;
@@ -785,6 +819,16 @@ export async function scanText(root: string, files: string[], issues: ScanIssue[
       }
       return undefined;
     };
+    let pricingOutcome = false;
+    if (/^provenance\/qualification\/[a-f0-9]{64}\.json$/.test(relativePath)) {
+      try {
+        const candidate: unknown = JSON.parse(text);
+        pricingOutcome = recordValue(candidate) && candidate.operationId === "GET /api/pricing/defaults"
+          && recordValue(candidate.binding)
+          && candidate.binding.handlerSha256 === "0ce486298f0c87fdf97a4da9bae417ea3bdd1c68bc7227b6f8b591e8f8055743"
+          && candidate.binding.handlerGitBlobSha === "7ca2d2b70f8ed0409eab8ff59456f306cba41118";
+      } catch { /* Invalid JSON receives no exemption. */ }
+    }
     let sourceLiteralValues: Map<number, string> | undefined;
     const sourceLiteralValue = (start: number): string | undefined => {
       if (!sourceLiteralValues) {
@@ -846,7 +890,13 @@ export async function scanText(root: string, files: string[], issues: ScanIssue[
       }
       if (!hasHighEntropy(entropyValue)) continue;
       if (python && (pythonDigestAssignment(text, start, value) || pythonFieldReference(text, start, start + match[0].length, value))) continue;
+      // Literal regex in the exact reviewed preflight validator, not arbitrary Python strings.
+      if (python && relativePath === "scripts/ingress_cohort_preflight.py"
+        && hashes[relativePath] === "9969d2442a27d347e90dabc3dc78b51b7ed833ea0fc1a04de625c29adbc48060"
+        && value === String.raw`\{[A-Za-z][A-Za-z0-9]*\}`
+        && /re\.finditer\(r$/.test(text.slice(Math.max(0, start - 32), start))) continue;
       const jsonLiteral = jsonLiterals?.get(match.index ?? -1);
+      if (jsonLiteral && publicPricingIdentifier(relativePath, jsonLiteral, pricingOutcome)) continue;
       if (jsonLiteral ? jsonValueHasContext(relativePath, jsonLiteral.fieldPath, value) : (!jsonLiterals && !python && sourceLiteralHasContext(text, match.index ?? -1))) continue;
       if (sourceLiteral) {
         publicIdentifiers ??= publicIdentifierPositions(relativePath, text);

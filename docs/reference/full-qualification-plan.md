@@ -90,6 +90,12 @@ output contained no endpoint label, and neither run reached a gateway request.
 That leaves interactive login unqualified on Windows.
 [Windows callback evidence](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47427902054)
 
+The package exporter checks the pinned public pricing table when it encounters
+model identifiers in pricing schema keys and required-property lists. It also
+checks the exact source of the preflight route-template expression. Credential
+values and unknown model identifiers remain subject to scanning.
+[Package exporter diagnostic](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47433691858)
+
 ## Qualify the operation inventory
 
 At commit `5e186e8`, the previous backend inventory contained 1,292 operations. Of these, 55 had passing evidence, 16 had source-justified exclusions, and 1,221 required qualification. Derive the new work queue from the regenerated 3.8.54 inventory. Previously accepted operations also need current source bindings.
