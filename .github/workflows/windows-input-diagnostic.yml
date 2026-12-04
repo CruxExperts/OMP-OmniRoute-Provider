@@ -42,17 +42,44 @@ jobs:
         with: { bun-version: "1.4.2" }
       - name: Prepare package using the qualification exporter
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           bun install --frozen-lockfile --ignore-scripts
           bun run check:upstreams
           bun run prepare:upstream
-          bun run export:release
+          bun run export:release --publication-target github-only
           (cd release && sha256sum -c SHA256SUMS.txt)
+      - name: Stage only the approved native fixture inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/stage-qualification-inputs.py diagnostic --output-dir "$RUNNER_TEMP/diagnostic-inputs"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: windows-diagnostic-release-input
           path: release/
+          if-no-files-found: error
+          retention-days: 14
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: windows-diagnostic-auxiliary
+          path: ${{ runner.temp }}/diagnostic-inputs/auxiliary/qualification-bottleneck.tgz
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: windows-diagnostic-source
+          path: ${{ runner.temp }}/diagnostic-inputs/source/source.tar.gz
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: windows-diagnostic-effective-source
+          path: ${{ runner.temp }}/diagnostic-inputs/effective/
+          include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
 
@@ -88,12 +115,21 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name windows-diagnostic-release-input --dir "$RUNNER_TEMP/release"
+        run: |
+          set -euo pipefail
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name windows-diagnostic-release-input --dir "$RUNNER_TEMP/release"
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name windows-diagnostic-auxiliary --dir "$RUNNER_TEMP/qualification-auxiliary"
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name windows-diagnostic-source --dir "$RUNNER_TEMP/qualification-source"
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name windows-diagnostic-effective-source --dir "$RUNNER_TEMP/qualification-effective"
       - name: Observe pinned native host login
         shell: bash
         env:
+          GH_TOKEN: ${{ github.token }}
           QUALIFICATION_TARGET: ${{ matrix.id }}
           OMP_SMOKE_LOGIN_DIAGNOSTIC_PATH: ${{ runner.temp }}/native-login-diagnostic.json
+          OMP_QUALIFICATION_AUXILIARY_ARCHIVE: ${{ runner.temp }}/qualification-auxiliary/qualification-bottleneck.tgz
+          OMP_QUALIFICATION_SOURCE_ARCHIVE: ${{ runner.temp }}/qualification-source/source.tar.gz
+          OMP_QUALIFICATION_EFFECTIVE_SOURCE: ${{ runner.temp }}/qualification-effective
         run: bun run scripts/qualify-release.ts target --id "$QUALIFICATION_TARGET" --release-dir "$RUNNER_TEMP/release" --output-dir "$RUNNER_TEMP/diagnostic-output"
       - name: Upload sanitized observation only
         if: always()

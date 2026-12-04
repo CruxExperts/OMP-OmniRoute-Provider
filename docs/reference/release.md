@@ -244,8 +244,12 @@ The transport jobs send only fixture `/login` text and one carriage return to an
 owned raw-mode console child, then upload bounded hexadecimal input and decoded
 key fields. The child restores its input mode before exiting. Missing input,
 timeout, or truncation fails the transport diagnostic. Separate native-host jobs
-use the existing package exporter and target preparation, with
-`OMP_SMOKE_LOGIN_DIAGNOSTIC_PATH` enabling read-only observations around the real
+use the existing package exporter and target preparation. The package job stages
+the verified source archive, signed derived tree and receipt, and only the pinned
+Bottleneck test archive; native jobs reverify those inputs and the same-run
+package before downloading the provenance-pinned OMP host. The diagnostic export
+is marked `github-only` and does not authorize publication.
+`OMP_SMOKE_LOGIN_DIAGNOSTIC_PATH` enables read-only observations around the real
 terminal Enter. Only allowlisted state is uploaded; raw editor values are not.
 Neither diagnostic replaces any native qualification result.
 

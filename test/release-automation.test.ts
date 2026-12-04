@@ -358,6 +358,27 @@ afterEach(async () => {
 });
 
 describe("release automation", () => {
+  it("stages one verified Bottleneck fixture for both qualification and Windows diagnostics", async () => {
+    const packageRoot = join(import.meta.dir, "..");
+    const manifest = JSON.parse(await readFile(join(packageRoot, "test/fixtures/pinned-ingress/dependencies.json"), "utf8")) as { packages: Array<{ location: string; file: string }> };
+    const pinned = manifest.packages.filter(item => item.location === "node_modules/bottleneck");
+    expect(pinned).toHaveLength(1);
+    const root = await temporaryDirectory("qualification-invalid-fixture-");
+    await writeFile(join(root, pinned[0]!.file), "tampered fixture");
+    const output = join(root, "qualification-bottleneck.tgz");
+    expect(() => execFileSync(process.platform === "win32" ? "python" : "python3", [join(packageRoot, "scripts/stage-qualification-inputs.py"), "bottleneck", "--dependency-dir", root, "--output", output], { cwd: packageRoot, stdio: "pipe" })).toThrow();
+    await expect(lstat(output)).rejects.toThrow();
+    const qualification = await readFile(join(packageRoot, ".github/workflows/qualification.yml"), "utf8");
+    const diagnostic = await readFile(join(packageRoot, ".github/workflows/windows-input-diagnostic.yml"), "utf8");
+    expect(qualification).toContain("stage-qualification-inputs.py bottleneck");
+    expect(qualification.match(/qualification-auxiliary\/qualification-bottleneck\.tgz/g)).toHaveLength(3);
+    expect(diagnostic).toContain("stage-qualification-inputs.py diagnostic");
+    expect(diagnostic).toContain("OMP_QUALIFICATION_AUXILIARY_ARCHIVE: ${{ runner.temp }}/qualification-auxiliary/qualification-bottleneck.tgz");
+    expect(diagnostic).toContain("OMP_QUALIFICATION_SOURCE_ARCHIVE: ${{ runner.temp }}/qualification-source/source.tar.gz");
+    expect(diagnostic).toContain("OMP_QUALIFICATION_EFFECTIVE_SOURCE: ${{ runner.temp }}/qualification-effective");
+    expect(diagnostic).toContain("include-hidden-files: true");
+  });
+
   it("selects the reviewed host only when the retained SDK source pin matches", () => {
     const pin = { release: { tag: "v18.12.5", version: "18.12.5" }, compatibility_review: { source_tag: "v18.12.5", latest_tag: "v19.4.3", decision: "retain-source-pin" } };
     expect(reviewedOmpHostRelease(pin)).toEqual({ tag: "v19.4.3", version: "19.4.3" });
