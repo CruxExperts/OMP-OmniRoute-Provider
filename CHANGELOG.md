@@ -4,7 +4,7 @@ All notable changes to OMP OmniRoute Provider are recorded here.
 
 ## 1.1.0 (unreleased)
 
-- Restore extension loading on OMP 19.4.3 and use its native dialogs for
+- Restore extension loading on OMP 19.4.3 and 19.4.4 and use native dialogs for
   guided setup and administration. Keep credential entry in the interactive
   terminal and retain the OMP 18 input widget on hosts that provide it.
 - Retry interrupted TLS handshakes during inference within the configured

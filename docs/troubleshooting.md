@@ -12,7 +12,8 @@ extension stops loading before it can connect to OmniRoute. Changing the gateway
 URL or rotating credentials cannot repair this loader error. Check the installed
 provider version and compare it with the tested hosts in the
 [installation guide](installation.md). For v1.0.4, OMP 18.16.0 is a tested host.
-On a repaired installation, restart OMP and confirm that `/omniroute` appears
+The 1.1.0 candidate uses the host’s native dialog on OMP 19.4.3 and 19.4.4.
+After installing a compatible provider, restart OMP and confirm that `/omniroute` appears
 in the command picker before troubleshooting the gateway.
 
 ## `/omniroute setup` says setup is unavailable

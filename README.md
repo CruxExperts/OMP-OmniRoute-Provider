@@ -73,7 +73,7 @@ Run this in your normal terminal, **outside an OMP conversation**:
 omp plugin install https://github.com/CruxExperts/OMP-OmniRoute-Provider#v1.0.4
 ```
 
-Version 1.0.4 requires a supported OMP 18 host. The OMP 19.4.3 fix is in the 1.1.0 candidate pending release qualification.
+Version 1.0.4 requires a supported OMP 18 host. The 1.1.0 candidate fixes the startup error on OMP 19.4.3 and 19.4.4. Release qualification is in progress.
 
 Close and restart OMP after installation. This command installs the tagged GitHub source; there is no npm-registry installation step for this release.
 
