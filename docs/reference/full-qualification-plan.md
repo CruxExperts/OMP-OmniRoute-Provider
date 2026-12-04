@@ -1,4 +1,4 @@
-# OMP 19.4.3 and OmniRoute 3.8.54 release qualification
+# OMP 19.4.4, OMP 19.4.3 and OmniRoute 3.8.54 release qualification
 
 The release candidate is 1.1.0. Publish to GitHub when every applicable backend operation and all eight native targets pass for the exact archive. The [contract procedure](contracts.md) defines the evidence for individual operations. The [release procedure](release.md) defines archive and publication checks.
 
@@ -37,13 +37,17 @@ input hashes and a native ACP run covering its signed source.
 
 1. Verify the official OmniRoute 3.8.54 source archive against the release digest and tag commit. Compare its startup behavior to the signed 3.8.53 derivation. If the database probe still touches the production database path, port the existing test-only repair to the new source, test fresh database startup, and verify both the repair commit and detached manifest signatures.
 2. Regenerate the handler and OpenAPI inventories. Reconcile added, removed and changed methods, import closures, framework authorization, database migrations and the signed effective source. Record the release input hashes. Inspect changed OMP and gateway functionality against the provider's discovery, setup, inference, streaming, tool continuation and administration entry points.
-3. Select OMP 19.4.3 for native qualification independently of the 18.12.5 development SDK. Check the release asset names, sizes and checksums for each target. Retain regression coverage for the supported OMP 18 hosts.
+3. Select OMP 19.4.4 and 19.4.3 for native qualification independently of the 18.12.5 development SDK. Check the release asset names, sizes and checksums for each target. Retain regression coverage for the supported OMP 18 hosts.
 
-OMP 19.4.4 was published on December 4 after the 19.4.3 checkpoint. Its
-relay fixes include handling interrupted TLS handshakes and probing plain
-requests when a gateway rejects reasoning fields. Check both paths on the
-native host before extending the declared compatibility range. Retain
-19.4.3 in the regression matrix. [Upstream release notes](https://github.com/can1357/oh-my-pi/releases/tag/v19.4.4)
+On Linux x64, the stock 19.4.4 host recovered from a handshake failure
+between discovery and inference. The test gateway received a single user
+request. In a separate tool continuation, switching from a Gemini model
+to a GLM model restored the read tool's description on the next request.
+A strict Chat Completions gateway rejected reasoning fields, accepted
+OMP's plain probe, and then received one plain user request. Normal
+Responses inference passed. Stock discovery did not trigger the special
+Responses reasoning-probe path in these tests.
+[OMP 19.4.4 release notes](https://github.com/can1357/oh-my-pi/releases/tag/v19.4.4)
 
 On both Windows architectures, the second native login sequence typed
 `/login` and then waited for the autocomplete display until timeout. The
@@ -66,6 +70,6 @@ Assign exact method/path IDs by owning handler and shared persistence model. Giv
 ## Qualify the package and publish
 
 1. Finalize metadata, host pins, lockfiles, documentation and release notes before refreshing the final evidence. Run the repository's bounded full test suite, walkthrough, package and marketplace checks. Reconcile final changes with independent review and sign the accepted source.
-2. Use the trusted full qualification workflow with the GitHub-only destination. Build one immutable archive. Run the unmodified OMP 19.4.3 host against those bytes on Linux glibc x64 and ARM64, Linux musl x64 and ARM64, macOS x64 and ARM64, and Windows x64 and ARM64. Cover installation, activation, native input, credential storage, cancellation, both inference protocols, tool continuation and removal.
+2. Use the trusted full qualification workflow with the GitHub-only destination. Build one immutable archive. Run the unmodified OMP 19.4.4 and 19.4.3 hosts against the same bytes on Linux glibc x64 and ARM64, Linux musl x64 and ARM64, macOS x64 and ARM64, and Windows x64 and ARM64. Cover installation, activation, native input, credential storage, cancellation, both inference protocols, tool continuation and removal.
 3. Verify the aggregate receipt names all eight successful jobs and binds the exact source revision, workflow run, observations and archive digest. Requalify affected inputs after repairs. Diagnostic runs alone cannot qualify the archive.
 4. Verify the signed annotated tag, release notes and approval receipt against the selected revision. Use the protected GitHub release workflow and its required reviewer. Verify the public tag, notes, attachments and checksums against the approved bytes. Reconcile any partial publication before retrying.

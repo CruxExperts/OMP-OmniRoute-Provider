@@ -8,7 +8,7 @@
   "description": "OMP OmniRoute Provider connects Oh My Pi to OmniRoute with guided setup, live discovery, and guarded administration.",
   "entrypoint": "./src/index.ts",
   "compatibility": {
-    "host": ">=18.12.2 <19 || 19.4.3",
+    "host": ">=18.12.2 <19 || 19.4.3 || 19.4.4",
     "tested": [
       "18.12.2",
       "18.12.5",
@@ -16,7 +16,8 @@
       "18.16.0",
       "18.20.2",
       "18.21.0",
-      "19.4.3"
+      "19.4.3",
+      "19.4.4"
     ]
   },
   "repository": {

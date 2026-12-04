@@ -507,7 +507,11 @@ command naming the package archive, exit code zero, captured non-empty output
 and its digest, plus `install-package` and `package-smoke` checks with passed
 status, captured output, and matching output digests. The target-specific run
 must retain the native outputs so the receipt can be checked against their
-actual bytes.
+actual bytes. Each target also includes `regressionSmoke`, a separate successful
+OMP 19.4.3 run with its output and SHA-256. Both aggregation and the standalone
+release gate verify its pinned host identity, native target, and exact same npm
+archive against the OMP 19.4.4 primary run. Missing or altered regression output
+fails qualification.
 
 Every native smoke run must also complete a confirmed administration cycle
 against disposable model-combo-mapping data: read the absent collection baseline,
@@ -544,9 +548,9 @@ evidence file's bytes against the receipt and checks the native smoke fields.
 The `release-qualification` workflow is manual-only. It prepares the package
 once, runs source, contract, and documentation checks, then downloads and tests
 that exact archive on native glibc Linux, macOS, and Windows x64/arm64 hosts.
-Each target downloads the pinned OMP binary and checksum file recorded in
-provenance, checks both digests and the checksum entry, and retains actual smoke
-output. The aggregate step validates the output bytes and identity before it
+Each target downloads the pinned OMP 19.4.4 and 19.4.3 binaries and checksum
+files recorded in provenance, checks their digests and checksum entries, and
+retains separate actual smoke output for each host and the same archive. The aggregate step validates the output bytes and identity before it
 writes the receipt and evidence bundle. The release gate also checks the
 successful workflow run and all eight native job names.
 Choose the publication destination when dispatching qualification; it is recorded
@@ -574,8 +578,9 @@ observations cannot substitute for evidence bound to current source and test byt
 
 The Windows parent smoke deadline is 55 minutes, covering the sequential setup,
 persisted inference, and administration allowances; other native targets retain
-20 minutes. Native qualification jobs and the Windows host diagnostic have a
-90-minute job limit to leave time for preparation and teardown. On interruption,
+20 minutes. Each target runs both host versions sequentially. Native
+qualification jobs and the Windows host diagnostic have a 150-minute job
+limit to leave time for both runs, preparation and teardown. On interruption,
 timeout, or output overflow the collector fails. It does not use a reusable
 Windows PID to terminate a tree: it requests termination of the live wrapper and
 waits for exit, but unconfirmed descendant termination retains the workspace and

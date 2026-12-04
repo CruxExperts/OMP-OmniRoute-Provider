@@ -60,8 +60,10 @@ test("OMP 19 support selects only the tested release", async () => {
   const manifest = JSON.parse(await readFile(join(import.meta.dir, "../package.json"), "utf8"));
   const range: string = manifest.omp.compatibility.host;
   expect(manifest.omp.compatibility.tested).toContain("19.4.3");
+  expect(manifest.omp.compatibility.tested).toContain("19.4.4");
   expect(Bun.semver.satisfies("19.4.3", range)).toBe(true);
-  for (const version of ["19.4.2", "19.4.4", "19.5.0", "20.0.0"]) expect(Bun.semver.satisfies(version, range)).toBe(false);
+  expect(Bun.semver.satisfies("19.4.4", range)).toBe(true);
+  for (const version of ["19.4.2", "19.4.5", "19.5.0", "20.0.0"]) expect(Bun.semver.satisfies(version, range)).toBe(false);
   for (const name of ["pi-ai", "pi-catalog", "pi-coding-agent", "pi-tui", "pi-utils"]) expect(manifest.peerDependencies[`@oh-my-pi/${name}`]).toBe(range);
 });
 

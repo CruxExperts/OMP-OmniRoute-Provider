@@ -63,7 +63,7 @@ Connect, choose a model, and get to work. Additional model information, pricing 
 
 Have **OMP installed**, **a working OmniRoute gateway**, and **the gateway's address and runtime API key** ready. The runtime key is the access key OMP will use for model requests. It is not automatically an administration credential.
 
-New to either tool? Start with [Oh My Pi](https://github.com/can1357/oh-my-pi) and [OmniRoute](https://github.com/cheaper-inference/OmniRoute), then return here to connect them. The declared OMP compatibility range for this plugin is `>=18.12.2 <19 || 19.4.3`; see [compatibility notes](#compatibility-and-release-notes) for the distinction between that range and tested releases.
+New to either tool? Start with [Oh My Pi](https://github.com/can1357/oh-my-pi) and [OmniRoute](https://github.com/cheaper-inference/OmniRoute), then return here to connect them. The declared OMP compatibility range for this plugin is `>=18.12.2 <19 || 19.4.3 || 19.4.4`; see [compatibility notes](#compatibility-and-release-notes) for the distinction between that range and tested releases.
 
 ### 1. Install the plugin
 
@@ -258,11 +258,11 @@ The relevant question is whether your gateway exposes the model through a suppor
 | Item | Reference for this README |
 | --- | --- |
 | Latest published plugin installation | `v1.0.4` |
-| Declared OMP range | `>=18.12.2 <19 \|\| 19.4.3` |
+| Declared OMP range | `>=18.12.2 <19 \|\| 19.4.3 \|\| 19.4.4` |
 | Distribution | GitHub release assets and tagged GitHub source |
 | Optional administration | Availability is defined by the current operation inventory |
 
-The Linux x64 host checks cover OMP 19.4.3. The [generated compatibility reference](docs/reference/generated.md#version-and-compatibility) lists every host in the release matrix. The startup screenshot shows OMP 18.12.6 and the gateway screenshot shows a customized OmniRoute 3.8.51 installation.
+Preliminary Linux x64 host checks cover OMP 19.4.3 and 19.4.4; the final package requires fresh qualification. The [generated compatibility reference](docs/reference/generated.md#version-and-compatibility) lists every host in the release matrix. The startup screenshot shows OMP 18.12.6 and the gateway screenshot shows a customized OmniRoute 3.8.51 installation.
 
 [Compatibility reference](docs/reference/generated.md#version-and-compatibility) · [Changelog](CHANGELOG.md) · [Upgrade or remove the plugin](docs/upgrading.md)
 

@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
 import { promisify } from "node:util";
 import { isMuslTarget, validateMuslRuntimeEvidence } from "./musl-runtime.ts";
-import { validateNativeSmokeOutput, validatePortableQualificationInputs } from "./qualify-release.ts";
+import { validateNativeSmokeOutput, validatePortableQualificationInputs, validateRegressionSmokeEvidence } from "./qualify-release.ts";
 import { GITHUB_REPOSITORY, REPOSITORY_SLUG } from "../src/identity.ts";
 import { resolveQualificationSource } from "./route-source-store.ts";
 import { testCaseSourceHash } from "./generate-contracts.ts";
@@ -396,6 +396,7 @@ function validateSmokeEvidence(evidence: Record<string, unknown>, targetId: stri
     throw new Error(`qualification evidence for ${targetId} does not identify the required native host`);
   }
 
+  validateRegressionSmokeEvidence(evidence.regressionSmoke, targetId as Parameters<typeof validateRegressionSmokeEvidence>[1], packageArtifact.sha256, String(evidence.version));
   const smoke = objectValue(evidence.smoke, `qualification smoke evidence for ${targetId}`);
   const command = stringValue(smoke.command, `${targetId} smoke command`);
   const output = stringValue(smoke.output, `${targetId} smoke output`);

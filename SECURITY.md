@@ -33,7 +33,7 @@ the same private channel.
 ## Supported security surface
 
 Security fixes target the currently documented package release, OMP hosts in
-the declared `>=18.12.2 <19 || 19.4.3` range, and the functional OmniRoute HTTP boundary it
+the declared `>=18.12.2 <19 || 19.4.3 || 19.4.4` range, and the functional OmniRoute HTTP boundary it
 consumes. The minimum and latest stable OMP hosts receive lifecycle smoke
 coverage; a new major version remains unsupported until that evidence passes.
 The declared minimum is OMP 18.12.2. Release acceptance requires fresh native

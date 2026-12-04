@@ -8,8 +8,8 @@ Source version: **1.1.0**. This identifies checkout source, not an npm publicati
 
 | Component | Declared source | Meaning |
 | --- | --- | --- |
-| OMP host | >=18.12.2 <19 \|\| 19.4.3 | Declared compatible range |
-| OMP host test matrix | 18.12.2, 18.12.5, 18.12.6, 18.16.0, 18.20.2, 18.21.0, 19.4.3 | Requested test versions; require fresh release receipts |
+| OMP host | >=18.12.2 <19 \|\| 19.4.3 \|\| 19.4.4 | Declared compatible range |
+| OMP host test matrix | 18.12.2, 18.12.5, 18.12.6, 18.16.0, 18.20.2, 18.21.0, 19.4.3, 19.4.4 | Requested test versions; require fresh release receipts |
 | omniroute | v3.8.54 (1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e) | Pinned provenance; latest release must be rechecked |
 | omp | v18.12.5 (d5cd750e41fede277f9eb933455da92a0738915e) | Pinned provenance; latest release must be rechecked |
 

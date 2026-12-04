@@ -152,6 +152,18 @@ source, artifacts, notes, checksums, and release receipt described in the
 [release guide](release.md), then obtain approval for that payload. A tag push alone
 does not publish. Reconcile any partial npm or GitHub publication before retrying.
 
+## OMP 19.4.4 compatibility review
+
+The reviewed 19.4.4 host candidate retains 19.4.3 in the regression matrix
+and keeps the OMP 18.12.5 development SDK and source pin. The official Linux
+x64 binary and release checksum file were verified against the pinned bytes;
+all eight host assets are recorded with their published sizes and checksums.
+The Linux x64 installed-package smoke passed on both native hosts against
+archive SHA-256 `8a8e367e1a6bea15b43f62336c2d51d6d8b9a098d005b9d425046709d8039a33`.
+The native release runner requires both hosts on the final archive for each
+of the eight targets. The [qualification plan](full-qualification-plan.md)
+records the separate transport, model-switch and strict-gateway checks.
+
 ## OMP 19.4.3 compatibility review
 
 The Linux x64 release binary has SHA-256

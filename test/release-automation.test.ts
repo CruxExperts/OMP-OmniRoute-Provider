@@ -5,7 +5,7 @@ import { lstat, mkdtemp, mkdir, readFile, readdir, rm, writeFile } from "node:fs
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { exportRelease } from "../scripts/export-release.ts";
-import { cleanupNativeQualification, createQualificationSourceSnapshot, DockerCommandError, fetchPinned, nativeSmokeTimeoutMs, prepareQualificationDependencyMount, runBoundedQualificationCommand, runOwnedMuslDockerTask, validateNativeSmokeOutput, writeNativeQualificationEvidence, type OwnedMuslDockerResources } from "../scripts/qualify-release.ts";
+import { cleanupNativeQualification, createQualificationSourceSnapshot, DockerCommandError, fetchPinned, nativeSmokeTimeoutMs, prepareQualificationDependencyMount, runBoundedQualificationCommand, runOwnedMuslDockerTask, validateNativeSmokeOutput, validateRegressionSmokeEvidence, writeNativeQualificationEvidence, type OwnedMuslDockerResources } from "../scripts/qualify-release.ts";
 import { validateMuslRuntimeEvidence } from "../scripts/musl-runtime.ts";
 import { createReleaseApprovalReceipt, publishApprovedRelease, readAcpEvidenceArchive, recoverPublication, validateAcpNativeReceipt, validateAcpRunMetadata, validateAcpStage, verifyAcpArchiveDigest, verifyQualificationRunMetadata, verifyReleaseApproval, verifyReleaseEnvironmentMetadata, type AcpNativeInputs } from "../scripts/release-gate.ts";
 import { cleanEnvironment, nativeAdminIoTimeoutMs, nativeInferenceTimeoutMs } from "../scripts/smoke.ts";
@@ -203,14 +203,14 @@ async function exportFixture(root: string, output: string): Promise<void> {
   await exportRelease({ root, outputDirectory: output, packageVerifier: () => fakePackageEvidence(root) });
 }
 
-async function syntheticNativeSmoke(id: typeof qualificationTargetIds[number], archiveSha256: string, version = "0.1.1") {
+async function syntheticNativeSmoke(id: typeof qualificationTargetIds[number], archiveSha256: string, version = "0.1.1", hostVersion?: string) {
   const provenance = JSON.parse(await readFile(join(import.meta.dir, "../provenance/release-artifacts.json"), "utf8")) as {
     artifacts: Array<{ upstream: string; release_tag: string; url: string; sha256: string; peeled_commit: string }>;
   };
   const pins = JSON.parse(await readFile(join(import.meta.dir, "../provenance/upstreams.json"), "utf8")) as {
     upstreams: Array<{ id: string; release: { version: string; tag: string } }>;
   };
-  const omp = reviewedOmpHostRelease(pins.upstreams.find(item => item.id === "omp")!);
+  const omp = hostVersion ? { tag: `v${hostVersion}`, version: hostVersion } : reviewedOmpHostRelease(pins.upstreams.find(item => item.id === "omp")!);
   const assetNames: Record<typeof qualificationTargetIds[number], string> = {
     "linux-x64-glibc": "omp-linux-x64", "linux-arm64-glibc": "omp-linux-arm64",
     "linux-x64-musl": "omp-linux-musl-x64", "linux-arm64-musl": "omp-linux-musl-arm64",
@@ -281,6 +281,7 @@ async function qualificationFor(output: string, root: string, skipGateHash = fal
       { id: "package-smoke", status: "passed", output: smokeCheckOutput, outputSha256: createHash("sha256").update(smokeCheckOutput).digest("hex") },
     ];
     const smokeOutput = JSON.stringify(nativeSmoke);
+    const regressionOutput = JSON.stringify(await syntheticNativeSmoke(id, packageArchiveSha256, manifest.version, "19.4.3"));
     const evidence = {
       schemaVersion: 1,
       recordKind: "omniroute-target-qualification",
@@ -295,6 +296,7 @@ async function qualificationFor(output: string, root: string, skipGateHash = fal
       sourceTreeSha256: "1cbc191d385292ab32db2ff56cfce3cfcefc4843096fd0c531649dcbb429e8e4",
       producer: { ...producer, jobName: id },
       host: targetHosts[id],
+      regressionSmoke: { hostVersion: "19.4.3", command: `bun run scripts/smoke.ts -- --package ${packageArchive.name}`, exitCode: 0, output: regressionOutput, outputSha256: createHash("sha256").update(regressionOutput).digest("hex") },
       ...(id === "linux-x64-musl" || id === "linux-arm64-musl"
         ? { runtime: await muslRuntimeFixture(id, packageArchiveSha256, manifest.sourceRevision) }
         : {}),
@@ -382,6 +384,7 @@ describe("release automation", () => {
   it("selects the reviewed host only when the retained SDK source pin matches", () => {
     const pin = { release: { tag: "v18.12.5", version: "18.12.5" }, compatibility_review: { source_tag: "v18.12.5", latest_tag: "v19.4.3", decision: "retain-source-pin" } };
     expect(reviewedOmpHostRelease(pin)).toEqual({ tag: "v19.4.3", version: "19.4.3" });
+    expect(reviewedOmpHostRelease({ ...pin, compatibility_review: { ...pin.compatibility_review, latest_tag: "v19.4.4" } })).toEqual({ tag: "v19.4.4", version: "19.4.4" });
     expect(() => reviewedOmpHostRelease({ ...pin, compatibility_review: { ...pin.compatibility_review, source_tag: "v18.12.6" } })).toThrow("retained source pin");
     expect(() => reviewedOmpHostRelease({ ...pin, compatibility_review: { ...pin.compatibility_review, decision: "unreviewed" } })).toThrow("retained source pin");
   });
@@ -400,6 +403,23 @@ describe("release automation", () => {
       expect(matches[0]!.size_bytes).toBe(size);
       expect(matches[0]!.sha256).toMatch(/^[0-9a-f]{64}$/);
       expect(matches[0]!.checksums_sha256).toBe("a523de731a88506b2386c972c62e023a36611eab3613d18b3a956a3b85bc7175");
+    }
+  });
+
+  it("records exact 19.4.4 sizes and checksums for every reviewed native host", async () => {
+    const provenance = JSON.parse(await readFile(join(import.meta.dir, "../provenance/release-artifacts.json"), "utf8")) as { artifacts: Array<{ release_tag: string; url: string; size_bytes?: number; sha256: string; checksums_sha256: string }> };
+    const sizes: Record<string, number> = {
+      "omp-linux-x64": 316377264, "omp-linux-arm64": 313641976,
+      "omp-linux-musl-x64": 310113816, "omp-linux-musl-arm64": 305798360,
+      "omp-darwin-x64": 305919648, "omp-darwin-arm64": 292505904,
+      "omp-windows-x64.exe": 321485568, "omp-windows-arm64.exe": 303520512,
+    };
+    for (const [name, size] of Object.entries(sizes)) {
+      const matches = provenance.artifacts.filter(asset => asset.release_tag === "v19.4.4" && asset.url.endsWith(`/${name}`));
+      expect(matches).toHaveLength(1);
+      expect(matches[0]!.size_bytes).toBe(size);
+      expect(matches[0]!.sha256).toMatch(/^[0-9a-f]{64}$/);
+      expect(matches[0]!.checksums_sha256).toBe("14bbf9dfc7bf10aef077bafad5276132f41651780df957a46007cbb151e681ba");
     }
   });
 
@@ -1128,8 +1148,8 @@ describe("release automation", () => {
     for (const file of ["qualification.yml", "windows-input-diagnostic.yml"]) {
       const workflow = await readFile(join(import.meta.dir, "../.github/workflows", file), "utf8");
       const job = file === "qualification.yml" ? workflow.split("  native:")[1]?.split("  linux-x64-musl:")[0] : workflow.split("  host:")[1]?.split("  probe:")[0];
-      expect(job).toContain("timeout-minutes: 90");
-      expect(90 * 60_000 - nativeSmokeTimeoutMs("win32")).toBeGreaterThanOrEqual(30 * 60_000);
+      expect(job).toContain("timeout-minutes: 150");
+      expect(150 * 60_000 - 2 * nativeSmokeTimeoutMs("win32")).toBeGreaterThanOrEqual(30 * 60_000);
     }
   });
 
@@ -1369,6 +1389,20 @@ describe("release automation", () => {
       .toThrow("unknown-outcome administration I/O");
   });
 
+  it("requires the previous host on the same archive and native target", async () => {
+    const target = "linux-x64-glibc";
+    const output = JSON.stringify(await syntheticNativeSmoke(target, hashA, "0.1.1", "19.4.3"));
+    const receipt = { hostVersion: "19.4.3", command: "bun run scripts/smoke.ts -- --package cruxexperts-cruxomni-omp-client-0.1.1.tgz", exitCode: 0, output, outputSha256: createHash("sha256").update(output).digest("hex") };
+    expect(() => validateRegressionSmokeEvidence(receipt, target, hashA, "0.1.1")).not.toThrow();
+    expect(() => validateRegressionSmokeEvidence(undefined, target, hashA, "0.1.1")).toThrow();
+    expect(() => validateRegressionSmokeEvidence({ ...receipt, hostVersion: "19.4.4" }, target, hashA, "0.1.1")).toThrow();
+    expect(() => validateRegressionSmokeEvidence({ ...receipt, outputSha256: hashB }, target, hashA, "0.1.1")).toThrow();
+    expect(() => validateRegressionSmokeEvidence(receipt, target, hashB, "0.1.1")).toThrow("exact release archive");
+    expect(() => validateRegressionSmokeEvidence(receipt, "linux-arm64-glibc", hashA, "0.1.1")).toThrow("required target");
+    const wrongHost = JSON.stringify(await syntheticNativeSmoke(target, hashA, "0.1.1", "19.4.4"));
+    expect(() => validateRegressionSmokeEvidence({ ...receipt, output: wrongHost, outputSha256: createHash("sha256").update(wrongHost).digest("hex") }, target, hashA, "0.1.1")).toThrow("pinned OMP 19.4.3");
+  });
+
   it("synchronizes VERSION, package.json, and marketplace.json", async () => {
     const root = await fixtureRepo();
     expect(checkVersion(undefined, root)).toBe("0.1.1");
@@ -1560,6 +1594,8 @@ describe("release automation", () => {
     const output = join(await temporaryDirectory("cruxomni-portable-input-gate-"), "release");
     await exportFixture(root, output);
     const cases: Array<{ mutate: (evidence: Record<string, unknown>) => void; error: string }> = [
+      { mutate: evidence => { delete evidence.regressionSmoke; }, error: "regression smoke evidence must be an object" },
+      { mutate: evidence => { (evidence.regressionSmoke as Record<string, unknown>).hostVersion = "19.4.4"; }, error: "regression smoke output is not bound" },
       { mutate: evidence => { delete evidence.auxiliary; }, error: "auxiliary extraction must be an object" },
       { mutate: evidence => { (evidence.auxiliary as Record<string, unknown>).archiveSha256 = hashB; }, error: "auxiliary extraction identity" },
       { mutate: evidence => { (evidence.auxiliary as Record<string, unknown>).inventorySha256 = hashB; }, error: "different auxiliary inventory" },

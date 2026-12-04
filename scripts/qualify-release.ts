@@ -21,7 +21,8 @@ if (!Array.isArray(upstreamProvenance.upstreams)) throw new Error("Missing pinne
 const ompPins = upstreamProvenance.upstreams.filter(value => object(value, "upstream").id === "omp");
 if (ompPins.length !== 1) throw new Error("Expected exactly one pinned OMP upstream");
 const ompPin = object(ompPins[0], "OMP upstream");
-const { version: pinnedOmpVersion, tag: pinnedOmpTag } = reviewedOmpHostRelease(ompPin);
+const { version: pinnedOmpVersion } = reviewedOmpHostRelease(ompPin);
+const regressionOmpVersion = "19.4.3";
 const maxArchiveBytes = 512 * 1024 * 1024;
 const maxOmpBytes = 512 * 1024 * 1024;
 const approvedAuxiliarySha256 = "a62dcc8a1260148fde067d36acc601a20532a34626e3b862b5f9eea140d97060";
@@ -208,11 +209,13 @@ export async function fetchPinned(url: string, maximumBytes: number, exactBytes?
   return Buffer.concat(chunks, total);
 }
 
-async function downloadOmp(target: TargetId, destination: string): Promise<string> {
+async function downloadOmp(target: TargetId, destination: string, hostVersion = pinnedOmpVersion): Promise<string> {
+  if (hostVersion !== pinnedOmpVersion && hostVersion !== regressionOmpVersion) throw new Error("unsupported native OMP host version");
+  const hostTag = `v${hostVersion}`;
   const expectedHost = targets[target];
   const matches = pinnedOmpAssets
-    .filter(value => value.upstream === "omp" && value.kind === "release_asset" && value.release_tag === pinnedOmpTag && typeof value.url === "string" && new URL(value.url).pathname.endsWith(`/${expectedHost.asset}`));
-  if (matches.length !== 1) throw new Error(`provenance must contain one pinned OMP ${pinnedOmpVersion} asset for ${target}`);
+    .filter(value => value.upstream === "omp" && value.kind === "release_asset" && value.release_tag === hostTag && typeof value.url === "string" && new URL(value.url).pathname.endsWith(`/${expectedHost.asset}`));
+  if (matches.length !== 1) throw new Error(`provenance must contain one pinned OMP ${hostVersion} asset for ${target}`);
   const asset = matches[0]!;
   const binaryDigest = digest(asset.sha256, `${target} OMP binary digest`);
   const binarySize = asset.size_bytes;
@@ -942,7 +945,7 @@ async function muslTargetQualification(targetValue: string, releaseDirectory: st
         ...Object.entries(env).flatMap(([key, value]) => ["--env", `${key}=${value}`]),
         resources.imageTag, "sh", "-ceu", shell,
       ];
-      return await docker(args, { timeout: 60 * 60 * 1000, maxBuffer: 32 * 1024 * 1024, signal: interrupt.signal });
+      return await docker(args, { timeout: 90 * 60 * 1000, maxBuffer: 32 * 1024 * 1024, signal: interrupt.signal });
     }, docker, async operationSucceeded => {
       await rm(work, { recursive: true, force: true });
       await rm(sourceParent, { recursive: true, force: true });
@@ -960,7 +963,8 @@ async function muslTargetQualification(targetValue: string, releaseDirectory: st
   }
 }
 
-export function validateNativeSmokeOutput(value: unknown, target: TargetId, archiveSha256: string, expectedPackageVersion?: string): JsonRecord {
+export function validateNativeSmokeOutput(value: unknown, target: TargetId, archiveSha256: string, expectedPackageVersion?: string, hostVersion = pinnedOmpVersion): JsonRecord {
+  if (hostVersion !== pinnedOmpVersion && hostVersion !== regressionOmpVersion) throw new Error("unsupported native OMP host version");
   const smoke = object(value, "native smoke output");
   const host = targets[target];
   const platform = object(smoke.platform, "smoke native platform");
@@ -980,13 +984,13 @@ export function validateNativeSmokeOutput(value: unknown, target: TargetId, arch
   const hostEvidence = object(smoke.host, "smoke verified OMP host");
   const upstream = object(smoke.upstream, "smoke OMP upstream");
   const expectedOmpAssets = pinnedOmpAssets.filter(value => value.upstream === "omp" && value.kind === "release_asset"
-    && value.release_tag === pinnedOmpTag && typeof value.url === "string" && new URL(value.url).pathname.endsWith(`/${targets[target].asset}`));
+    && value.release_tag === `v${hostVersion}` && typeof value.url === "string" && new URL(value.url).pathname.endsWith(`/${targets[target].asset}`));
   if (expectedOmpAssets.length !== 1) throw new Error(`provenance must identify exactly one pinned OMP asset for ${target}`);
   const expectedOmp = expectedOmpAssets[0]!;
-  if (hostEvidence.mode !== "release-asset" || hostEvidence.version !== pinnedOmpVersion || upstream.version !== hostEvidence.version
+  if (hostEvidence.mode !== "release-asset" || hostEvidence.version !== hostVersion || upstream.version !== hostEvidence.version
     || digest(hostEvidence.digest, "smoke OMP host digest") !== expectedOmp.sha256 || upstream.digest !== expectedOmp.sha256
     || upstream.commit !== expectedOmp.peeled_commit || upstream.asset !== expectedOmp.url) {
-    throw new Error(`native smoke did not use the pinned OMP ${pinnedOmpVersion} asset for this platform`);
+    throw new Error(`native smoke did not use the pinned OMP ${hostVersion} asset for this platform`);
   }
   const fixture = object(smoke.fixture, "smoke loopback fixture");
   const fixtureUrl = new URL(nonempty(fixture.baseUrl, "smoke fixture URL"));
@@ -1069,6 +1073,20 @@ export function validatePortableQualificationInputs(value: unknown, target: stri
   }
   return `${digest(auxiliary.inventorySha256, `${target} auxiliary inventory SHA-256`)}:${auxiliary.fileCount}`;
 }
+/** Revalidate the independently produced prior-host smoke and its exact archive binding. */
+export function validateRegressionSmokeEvidence(value: unknown, target: TargetId, archiveSha256: string, version: string): void {
+  const evidence = object(value, `${target} regression smoke evidence`);
+  const output = nonempty(evidence.output, `${target} regression smoke output`);
+  if (evidence.hostVersion !== regressionOmpVersion || evidence.exitCode !== 0
+    || evidence.command !== `bun run scripts/smoke.ts -- --package cruxexperts-cruxomni-omp-client-${version}.tgz`
+    || Buffer.byteLength(output) > 128 * 1024 || createHash("sha256").update(output).digest("hex") !== digest(evidence.outputSha256, `${target} regression output digest`)) {
+    throw new Error(`${target} regression smoke output is not bound to the exact package archive`);
+  }
+  let parsed: unknown;
+  try { parsed = JSON.parse(output) as unknown; } catch { throw new Error(`${target} regression smoke output is not valid JSON`); }
+  validateNativeSmokeOutput(parsed, target, archiveSha256, version, regressionOmpVersion);
+}
+
 export const nativeSmokeTimeoutMs = (platform: NodeJS.Platform): number => (platform === "win32" ? 55 : 20) * 60 * 1000;
 
 export async function cleanupNativeQualification(work: string, stage: string, complete: boolean, operationError?: unknown, remove = rm): Promise<void> {
@@ -1135,7 +1153,7 @@ async function targetQualification(targetValue: string, releaseDirectory: string
     const ompPath = await downloadOmp(target, work);
     const command = process.execPath;
     const args = ["run", "scripts/smoke.ts", "--", "--package", archiveName];
-    const env = {
+    const env: NodeJS.ProcessEnv = {
       ...process.env,
       OMP_BINARY_PATH: ompPath,
       OMP_SMOKE_PACKAGE_ARCHIVE: archivePath,
@@ -1151,6 +1169,14 @@ async function targetQualification(targetValue: string, releaseDirectory: string
     try { parsed = JSON.parse(smokeText) as unknown; }
     catch { throw new Error("native smoke output was not valid JSON"); }
     const smoke = validateNativeSmokeOutput(parsed, target, archiveSha256, version);
+    const regressionDirectory = join(work, "regression-host");
+    await mkdir(regressionDirectory);
+    const regressionPath = await downloadOmp(target, regressionDirectory, regressionOmpVersion);
+    // Diagnostic packets belong to the reviewed current host, never the regression run.
+    const { OMP_SMOKE_LOGIN_DIAGNOSTIC_PATH: _diagnosticPath, ...regressionEnv } = env;
+    const regressionText = await runBoundedQualificationCommand(command, args, { cwd: root, env: { ...regressionEnv, OMP_BINARY_PATH: regressionPath }, timeout: nativeSmokeTimeoutMs(process.platform), maxBuffer: 2 * 1024 * 1024, signal: interrupt.signal, ownedTree: true });
+    const regressionSmoke = { hostVersion: regressionOmpVersion, command: `bun run scripts/smoke.ts -- --package ${archiveName}`, exitCode: 0, output: regressionText, outputSha256: await sha256(Buffer.from(regressionText, "utf8")) };
+    validateRegressionSmokeEvidence(regressionSmoke, target, archiveSha256, version);
     const smokePlatform = object(smoke.platform, "validated smoke platform");
     let runtimeEvidence: JsonRecord | undefined;
     if (isMuslTarget(target)) {
@@ -1187,6 +1213,7 @@ async function targetQualification(targetValue: string, releaseDirectory: string
       producer,
       host: { os: smokePlatform.os, architecture: smokePlatform.architecture, libc: smokePlatform.libc },
       ...(runtimeEvidence === undefined ? {} : { runtime: runtimeEvidence }),
+      regressionSmoke,
       smoke: {
         command: `bun run scripts/smoke.ts -- --package ${archiveName}`,
         exitCode: 0,
@@ -1266,6 +1293,7 @@ async function verifyTargetArtifact(target: TargetId, directory: string, manifes
   } else if (evidence.runtime !== undefined) {
     throw new Error(`${target} non-musl evidence must not contain a musl runtime binding`);
   }
+  validateRegressionSmokeEvidence(evidence.regressionSmoke, target, archiveSha256, version);
   const smokeEvidence = object(evidence.smoke, `${target} smoke evidence`);
   const output = nonempty(smokeEvidence.output, `${target} smoke output`);
   if (smokeEvidence.exitCode !== 0 || typeof smokeEvidence.command !== "string" || !smokeEvidence.command.includes(`--package cruxexperts-cruxomni-omp-client-${version}.tgz`)

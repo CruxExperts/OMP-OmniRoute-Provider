@@ -129,7 +129,7 @@ documents:
     tags: [branding, screenshots, setup]
   - id: full-qualification-plan
     path: docs/reference/full-qualification-plan.md
-    title: OMP 19.4.3 and OmniRoute 3.8.54 Release Qualification
+    title: OMP 19.4.4 and OmniRoute 3.8.54 Release Qualification
     category_label: Reference
     category_slug: reference
     status: active
