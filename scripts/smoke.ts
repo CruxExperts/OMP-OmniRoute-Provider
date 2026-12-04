@@ -793,6 +793,7 @@ type CommandOptions = {
   inputSteps?: Array<{ afterMs: number; text: string }>;
   dialogue?: DialogueStep[];
   diagnosticDispatch?: (phase: "rendered" | "dispatched") => Promise<void>;
+  onDialogueProgress?: (completed: number, timedOut: boolean) => void;
   beforeTimeoutTermination?: (elapsedMs: number) => Promise<void>;
   windowsDiagnostic?: (event: JsonObject) => void;
   beforeStagingTermination?: () => Promise<void>;
@@ -1239,9 +1240,13 @@ async function runPtyCommand(binary: string, options: CommandOptions): Promise<C
   });
   if (options.dialogue) {
     dialogueScheduler = createDialogueScheduler(options.dialogue, async (_step, _index, text) => {
-      if (text === "__OBSERVE_ONLY__") return;
+      if (text === "__OBSERVE_ONLY__") {
+        options.onDialogueProgress?.(_index + 1, false);
+        return;
+      }
       if (text === "__SIGTERM__") {
         if (options.beforeResearchStop) await options.beforeResearchStop();
+        options.onDialogueProgress?.(_index + 1, false);
         child?.kill("SIGTERM");
         return;
       }
@@ -1249,6 +1254,7 @@ async function runPtyCommand(binary: string, options: CommandOptions): Promise<C
       if (terminal.closed) throw new Error("terminal closed before dialogue input was written");
       await writeInput(terminal, nativePtyDialogueText(text));
       if (text === "\r" && options.diagnosticDispatch) await options.diagnosticDispatch("dispatched").catch(() => undefined);
+      options.onDialogueProgress?.(_index + 1, false);
     }, () => child?.kill("SIGTERM"));
   }
   child = Bun.spawn([binary, ...(options.argv ?? [])], {
@@ -1276,6 +1282,7 @@ async function runPtyCommand(binary: string, options: CommandOptions): Promise<C
   const timeoutStarted = performance.now();
   const timeout = setTimeout(() => {
     timedOut = true;
+    options.onDialogueProgress?.(dialogueScheduler?.completed ?? 0, true);
     const timeoutElapsedMs = Math.min(Math.floor(performance.now() - timeoutStarted), 0xffffff);
     dialogueScheduler?.cancel();
     timeoutObservation = (async () => {
@@ -1535,6 +1542,15 @@ async function nativeWizardCancel(binary: string, cwd: string, environment: Node
   return { rendered, cancelled };
 }
 
+/** Report only the fixed setup dialogue stage; never retain terminal text or input. */
+export function nativeSetupProgress(completed: number, timedOut: boolean, scripted: boolean): JsonObject {
+  const stages = scripted
+    ? ["prompt-observed", "provider-selected", "native-switch-confirmed", "endpoint-submitted", "credential-submitted", "refresh-submitted", "activation-observed"]
+    : ["login-command-typed", "login-completed", "login-submitted", "provider-selected", "native-switch-confirmed", "endpoint-submitted", "credential-submitted", "refresh-submitted", "activation-observed"];
+  if (!Number.isSafeInteger(completed) || completed < 0 || completed > stages.length) throw new Error("invalid native setup progress");
+  return { completed, total: stages.length, lastCompletedStage: completed === 0 ? "none" : stages[completed - 1]!, nextStage: stages[completed] ?? "complete", timedOut };
+}
+
 async function nativePromptSetup(
   binary: string,
   cwd: string,
@@ -1543,6 +1559,7 @@ async function nativePromptSetup(
   environmentFixture: FixtureServer,
   research?: { instrumented: boolean; observations: JsonObject; checkpoint?: () => Promise<void> },
   windowsDiagnostic?: (event: JsonObject) => void,
+  observeProgress?: (progress: JsonObject) => void,
 ): Promise<{ masked: boolean; postSwitchEnvironmentRequestIndex: number }> {
   const scriptedInput = process.env.OMP_SMOKE_NATIVE_INPUTS;
   const scripted = Boolean(scriptedInput);
@@ -1588,6 +1605,7 @@ async function nativePromptSetup(
       // refresh's two; each Windows ACL helper is bounded to 30 seconds.
       timeoutMs: 75_000 + (process.platform === "win32" ? 28 * 30_000 : 0),
       dialogue,
+      ...(observeProgress ? { onDialogueProgress: (completed: number, timedOut: boolean) => observeProgress(nativeSetupProgress(completed, timedOut, scripted)) } : {}),
       ...(process.platform === "win32" ? { windowsDiagnostic: (event: JsonObject) => {
         if (event.kind === "staging" && event.outcome === "error") {
           stagingFailed = true;
@@ -1609,6 +1627,7 @@ async function nativePromptSetup(
     if (endpoint && process.platform !== "win32") await rm(endpoint, { force: true }).catch(() => undefined);
   }
   if (research) Object.assign(research.observations, { dialogueCompleted: result.dialogueCompleted, timedOut: result.stderr === "command timeout", exitCode: result.code, signal: result.signal });
+  observeProgress?.(nativeSetupProgress(result.dialogueCompleted, result.stderr === "command timeout", scripted));
   if (stagingFailed) throw new Error("native provider setup failed while staging configuration");
   const output = normalizeTerminalOutput(`${result.stdout}\n${result.stderr}`);
   if ([runtimeKey, oldEnvKey].some(secret => result.stdout.includes(secret) || result.stderr.includes(secret))) throw new Error("native provider setup leaked fixture credentials");
@@ -2369,6 +2388,19 @@ export async function runWindowsLoginResearch(options: {
   }
 }
 
+/** Attempt every owned cleanup while retaining the original operation failure. */
+export async function cleanupSmokeResources(cleanups: ReadonlyArray<() => void | Promise<void>>, operationError?: unknown): Promise<void> {
+  const failures: unknown[] = [];
+  for (const cleanup of cleanups) {
+    try { await cleanup(); } catch (error) { failures.push(error); }
+  }
+  if (failures.length === 0) return;
+  if (operationError !== undefined) {
+    throw new Error(`${String(operationError)}; smoke cleanup failed: ${failures.map(String).join("; ")}`, { cause: new AggregateError([operationError, ...failures]) });
+  }
+  throw new AggregateError(failures, "smoke cleanup failed");
+}
+
 export async function runSmoke(): Promise<SmokeResult> {
   const packageArchivePath = process.env.OMP_SMOKE_PACKAGE_ARCHIVE;
   const packageArchiveSha256 = process.env.OMP_SMOKE_PACKAGE_SHA256;
@@ -2418,6 +2450,7 @@ export async function runSmoke(): Promise<SmokeResult> {
   const fixture = await startFixtureServer();
   let environmentFixture: FixtureServer | undefined;
   let packageEvidence: PackageVerificationResult | undefined;
+  let operationError: unknown;
   try {
     await mkdir(profile, { recursive: true });
     await mkdir(workspace, { recursive: true });
@@ -2514,16 +2547,17 @@ export async function runSmoke(): Promise<SmokeResult> {
     const inferenceWindowsEvents: JsonObject[] = [];
     const adminWindowsEvents: JsonObject[] = [];
     let adminSelectorSnapshot: JsonObject | undefined;
+    let setupProgress: JsonObject | undefined;
     const captureSetupEffects = (): void => {
       if (!diagnosticPathForSetup || !diagnosticIdentity || !priorDiagnostic) return;
       const requests = fixture.requests.slice(setupRequestStart, setupRequestEnd)
         .filter(request => (request.method === "POST" && request.path === "/api/cloud/auth") || (request.method === "GET" && request.path === "/v1/models"))
         .slice(0, 16)
         .map(request => ({ route: request.path === "/api/cloud/auth" ? "key-verification" : "models", finished: request.completedAt !== undefined, closed: request.closedAt !== undefined, status: request.status ?? null }));
-      const observation = JSON.stringify({ requests, windowsEvents, inferenceWindowsEvents, adminWindowsEvents, adminSelectorSnapshot });
+      const observation = JSON.stringify({ requests, windowsEvents, inferenceWindowsEvents, adminWindowsEvents, adminSelectorSnapshot, setupProgress });
       if (observation === lastSetupObservation) return;
       lastSetupObservation = observation;
-      diagnosticWrite = diagnosticWrite.then(() => writeNativeLoginDiagnostic(diagnosticPathForSetup, diagnosticIdentity, { ...priorDiagnostic.observations, setupEffects: requests, windowsEvents: [...windowsEvents], inferenceWindowsEvents: [...inferenceWindowsEvents], adminWindowsEvents: [...adminWindowsEvents], ...(adminSelectorSnapshot ? { adminSelectorSnapshot } : {}) })).catch(error => { diagnosticError ??= error; });
+      diagnosticWrite = diagnosticWrite.then(() => writeNativeLoginDiagnostic(diagnosticPathForSetup, diagnosticIdentity, { ...priorDiagnostic.observations, setupEffects: requests, windowsEvents: [...windowsEvents], inferenceWindowsEvents: [...inferenceWindowsEvents], adminWindowsEvents: [...adminWindowsEvents], ...(adminSelectorSnapshot ? { adminSelectorSnapshot } : {}), ...(setupProgress ? { setupProgress } : {}) })).catch(error => { diagnosticError ??= error; });
     };
     captureSetupEffects();
     await diagnosticWrite;
@@ -2534,7 +2568,7 @@ export async function runSmoke(): Promise<SmokeResult> {
       nativeSetup = await nativePromptSetup(binary, workspace, environmentA, fixture.url, environmentFixture, undefined, diagnosticPathForSetup ? event => {
         if (windowsEvents.length < 128) windowsEvents.push(event);
         captureSetupEffects();
-      } : undefined);
+      } : undefined, diagnosticPathForSetup ? progress => { setupProgress = progress; captureSetupEffects(); } : undefined);
     } finally {
       clearInterval(diagnosticTimer);
       setupRequestEnd = fixture.requests.length;
@@ -2638,15 +2672,23 @@ export async function runSmoke(): Promise<SmokeResult> {
       installation,
       pluginLifecycle: { installed: true, disabled: true, enabled: true, uninstalled: true },
     };
+  } catch (error) {
+    operationError = error;
+    throw error;
   } finally {
-    if (nativeCaptureFd !== undefined) {
-      closeSync(nativeCaptureFd);
-      nativeCaptureFd = undefined;
-    }
-    await fixture.close();
-    if (environmentFixture) await environmentFixture.close();
-    if (packageEvidence) await rm(resolve(packageEvidence.extractedRoot, "..", ".."), { recursive: true, force: true });
-    await rm(root, { recursive: true, force: true });
+    await cleanupSmokeResources([
+      () => {
+        if (nativeCaptureFd !== undefined) {
+          const fd = nativeCaptureFd;
+          nativeCaptureFd = undefined;
+          closeSync(fd);
+        }
+      },
+      () => fixture.close(),
+      () => environmentFixture?.close(),
+      () => packageEvidence ? rm(resolve(packageEvidence.extractedRoot, "..", ".."), { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }) : undefined,
+      () => rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }),
+    ], operationError);
   }
 }
 

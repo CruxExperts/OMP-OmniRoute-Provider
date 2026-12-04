@@ -13,6 +13,7 @@ import {
   availableOperationMenuPattern,
   createDialogueScheduler,
   createWindowsDiagnosticCollector,
+  cleanupSmokeResources,
   hasNativeUnknownOutcomes,
   hasNativeAvailableOperationDescription,
   nativeAdminApplyConfirmationPattern,
@@ -35,6 +36,7 @@ import {
   nativeLoginCommandCompletedPattern,
   nativePtyDialogueText,
   nativeSetupActivatedPattern,
+  nativeSetupProgress,
   normalizeTerminalOutput,
   parseWindowsDiagnostic,
   researchSetupFailureReproduced,
@@ -271,6 +273,35 @@ test("native setup readiness rejects pending, failed and empty catalogs", () => 
     "omniroute: source=native profile; catalog ready; chat models=0; live rows=1",
     "omniroute: source=environment; catalog ready; chat models=1; live rows=1",
   ]) expect(nativeSetupActivatedPattern.test(output)).toBe(false);
+});
+
+test("smoke cleanup attempts every resource and preserves the operation failure", async () => {
+  const order: string[] = [];
+  const primary = new Error("native provider setup did not complete its prompt sequence");
+  const cleanupError = new Error("EPERM fixture root");
+  try {
+    await cleanupSmokeResources([
+      () => { order.push("fixture"); throw cleanupError; },
+      async () => { order.push("package"); },
+      () => { order.push("root"); throw new Error("EPERM root"); },
+    ], primary);
+    throw new Error("expected cleanup failure");
+  } catch (error) {
+    expect(String(error)).toContain(primary.message);
+    expect(String(error)).toContain(cleanupError.message);
+    expect((error as Error).cause).toBeInstanceOf(AggregateError);
+    expect(((error as Error).cause as AggregateError).errors[0]).toBe(primary);
+  }
+  expect(order).toEqual(["fixture", "package", "root"]);
+  await expect(cleanupSmokeResources([() => { throw cleanupError; }])).rejects.toThrow("smoke cleanup failed");
+  await expect(cleanupSmokeResources([() => undefined], primary)).resolves.toBeUndefined();
+});
+
+test("native setup progress records fixed stage labels without terminal data", () => {
+  expect(nativeSetupProgress(0, true, false)).toEqual({ completed: 0, total: 9, lastCompletedStage: "none", nextStage: "login-command-typed", timedOut: true });
+  expect(nativeSetupProgress(3, true, false)).toEqual({ completed: 3, total: 9, lastCompletedStage: "login-submitted", nextStage: "provider-selected", timedOut: true });
+  expect(nativeSetupProgress(7, false, true)).toEqual({ completed: 7, total: 7, lastCompletedStage: "activation-observed", nextStage: "complete", timedOut: false });
+  expect(() => nativeSetupProgress(10, false, false)).toThrow("invalid native setup progress");
 });
 
 test("Windows smoke diagnostics accept only bounded fixed fields", () => {

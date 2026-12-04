@@ -1075,10 +1075,10 @@ export async function cleanupNativeQualification(work: string, stage: string, co
   const failures: unknown[] = [];
   const residual = operationError instanceof DockerCommandError && operationError.residualProcesses;
   if (!residual) {
-    try { await remove(work, { recursive: true, force: true }); } catch (error) { failures.push(error); }
+    try { await remove(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch (error) { failures.push(error); }
   }
   if (!complete || failures.length > 0) {
-    try { await remove(stage, { recursive: true, force: true }); } catch (error) { failures.push(error); }
+    try { await remove(stage, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch (error) { failures.push(error); }
   }
   if (residual) {
     const message = `${String(operationError)}; qualification workspace retained at ${work} because descendants may still be running`;
