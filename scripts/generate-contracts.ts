@@ -591,7 +591,7 @@ export function validateHealthIngressEvidence(value: unknown, binding: Operation
   if (operationId === "GET /api/settings/cache-metrics" || operationId === "DELETE /api/settings/cache-metrics") {
     const method = operationId.slice(0, operationId.indexOf(" "));
     const rows = requireArray(artifact.cacheMetrics, `${label}.cacheMetrics`).filter(row => isRecord(row) && row.method === method && row.path === "/api/settings/cache-metrics");
-    const expectedMetrics = { method, path: "/api/settings/cache-metrics", unauthenticatedStatus: 401, invalidTokenStatus: 401, sessionStatus: 200, selectedValues: { totalRequests: 3, requestsWithCacheControl: 2, totalInputTokens: 300, totalCachedTokens: 150, totalCacheCreationTokens: 10, alphaRequests: 2, directCachedTokens: 50 }, usageRowsAfter: 3 };
+    const expectedMetrics = { method, path: "/api/settings/cache-metrics", unauthenticatedStatus: 401, invalidTokenStatus: 401, sessionStatus: 200, selectedValues: { totalRequests: 3, requestsWithCacheControl: 2, totalInputTokens: 340, totalCachedTokens: 150, totalCacheCreationTokens: 10, alphaRequests: 2, directCachedTokens: 50 }, usageRowsAfter: 3 };
     if (rows.length !== 1 || canonicalJson(toJson(rows[0], label)) !== canonicalJson(toJson(expectedMetrics, label))) throw new Error(`${label} cache metrics observation mismatch`);
     if (method === "GET" && canonicalJson(toJson(artifact.missingUsageHistory, label)) !== canonicalJson(toJson({ status: 200, totalRequests: 0, totalCachedTokens: 0, providerCount: 0 }, label))) throw new Error(`${label} missing usage history observation mismatch`);
   }
@@ -3476,8 +3476,8 @@ export function assertCacheMetricsSourceBinding(operationId: string): void {
     .filter(receipt => receipt.path === backend);
   if (route.sha256 !== "1a8b1e376b02daa883d2d90eca5274684c4cdee7cb7a56d83d0a30f68032362a"
     || !requireArray(route.resolvedImports, `${operationId}.resolvedImports`).includes(backend)
-    || receipts.length !== 1 || receipts[0]?.sha256 !== "784114e9262a8a34348a17bcc510c29886fb1dc7af028bc2827ab3eb515fdca1"
-    || receipts[0]?.gitBlobSha !== "4a2ce8d5ecf2b8c7115d82a9922239a27ca04373") {
+    || receipts.length !== 1 || receipts[0]?.sha256 !== "f7776cc689e5ae183843487ece81d8ec8c764ec790db5e94af2cb0e284ff2fdc"
+    || receipts[0]?.gitBlobSha !== "725f053280b17f5eaa210d770fe701399146b8c3") {
     throw new Error(`${operationId} cache metrics source differs from the reviewed handler and backend`);
   }
 }

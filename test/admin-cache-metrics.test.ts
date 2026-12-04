@@ -43,7 +43,7 @@ test("pinned cache metrics handlers aggregate history and deprecated reset leave
   }
   const fixture = new CacheMetricsFixture();
   try {
-    fixture.db.exec("INSERT INTO usage_history VALUES ('alpha', NULL, 100, 50, 10), ('alpha', 'round-robin', 40, 0, 0), ('beta', 'round-robin', 200, 100, 0)");
+    fixture.db.exec("INSERT INTO usage_history(provider, combo_strategy, tokens_input, tokens_cache_read, tokens_cache_creation) VALUES ('alpha', NULL, 100, 50, 10), ('alpha', 'round-robin', 40, 0, 0), ('beta', 'round-robin', 200, 100, 0)");
     for (const id of CACHE_METRICS_IDS) {
       const adapter = registry.require(id);
       expect(adapter.validate({})).toEqual({ path: {}, query: {} });
@@ -60,15 +60,15 @@ test("pinned cache metrics handlers aggregate history and deprecated reset leave
       expect(Date.parse(value.lastUpdated as string)).toBeGreaterThanOrEqual(start);
       expect(Date.parse(value.lastUpdated as string)).toBeLessThanOrEqual(end);
       expect(projected).toEqual(value);
-      expect(projected).toMatchObject({ totalRequests: 3, requestsWithCacheControl: 2, totalInputTokens: 300, totalCachedTokens: 150, totalCacheCreationTokens: 10, tokensSaved: 150, estimatedCostSaved: 0,
+      expect(projected).toMatchObject({ totalRequests: 3, requestsWithCacheControl: 2, totalInputTokens: 340, totalCachedTokens: 150, totalCacheCreationTokens: 10, tokensSaved: 150, estimatedCostSaved: 0,
         byProvider: { alpha: { requests: 1, totalRequests: 2, cachedRequests: 1, inputTokens: 100, cachedTokens: 50, cacheCreationTokens: 10 }, beta: { requests: 1, totalRequests: 1, cachedRequests: 1, inputTokens: 200, cachedTokens: 100, cacheCreationTokens: 0 } },
-        byStrategy: { direct: { requests: 1, inputTokens: 100, cachedTokens: 50, cacheCreationTokens: 10 }, "round-robin": { requests: 1, inputTokens: 200, cachedTokens: 100, cacheCreationTokens: 0 } } });
+        byStrategy: { direct: { requests: 1, inputTokens: 100, cachedTokens: 50, cacheCreationTokens: 10 }, "round-robin": { requests: 2, inputTokens: 240, cachedTokens: 100, cacheCreationTokens: 0 } } });
       expect(fixture.db.query("SELECT count(*) AS count FROM usage_history").get()).toEqual({ count: 3 });
       const after = state(fixture);
       expect(after).toEqual(before);
       // Retain a non-secret selected view of the actual response; the full projection is checked above.
       observations.set(id, { before, after, result: { status: response.status, body: { totalRequests: value.totalRequests, requestsWithCacheControl: value.requestsWithCacheControl, totalInput: value.totalInputTokens, totalCached: value.totalCachedTokens, totalCreated: value.totalCacheCreationTokens, byProvider: value.byProvider && Object.keys(value.byProvider as object).sort(), byStrategy: value.byStrategy && Object.keys(value.byStrategy as object).sort(), lastUpdated: "2026-01-01T00:00:00.000Z" } } });
-      const injected = { ...value, byProvider: { ...(value.byProvider as object), password: { requests: 1, totalRequests: 1, cachedRequests: 1, inputTokens: 1, cachedTokens: 1, cacheCreationTokens: 1 } } };
+      const injected = { ...value, byProvider: { ...(value.byProvider as object), password: (value.byProvider as Record<string, unknown>).alpha } };
       expect(JSON.stringify(adapter.project(injected))).not.toContain('"password"');
     }
   } finally { fixture.close(); }
@@ -94,9 +94,27 @@ test("pinned handler denies credentials and distinguishes open failure from quer
     fixture.db.exec("DROP TABLE usage_history");
     const fallback = await fixture.handle("GET", "fixture-manage");
     expect(fallback.status).toBe(200);
-    expect(registry.require(CACHE_METRICS_IDS[0]).project(await fallback.json())).toMatchObject({ totalRequests: 0, totalCachedTokens: 0, byProvider: {}, byStrategy: {} });
+    expect(registry.require(CACHE_METRICS_IDS[0]).project(await fallback.json())).toMatchObject({ totalRequests: 0, totalCachedTokens: null, savingsComplete: false, byProvider: {}, byStrategy: {} });
   } finally { fixture.close(); }
   failuresObserved = true;
+});
+
+test("preserves unknown cache usage and flags partial estimated sums", async () => {
+  const fixture = new CacheMetricsFixture();
+  try {
+    fixture.db.exec("INSERT INTO usage_history VALUES ('alpha', NULL, 4, NULL, NULL, 'estimated'), ('beta', NULL, 8, 3, NULL, NULL)");
+    for (const id of CACHE_METRICS_IDS) {
+      const response = await fixture.handle(id.startsWith("GET") ? "GET" : "DELETE", "fixture-manage");
+      const body = await response.json();
+      expect(registry.require(id).project(body)).toEqual(body);
+      expect(body).toMatchObject({
+        estimated: true, totalCachedTokens: 3, totalCachedTokensComplete: false,
+        totalCacheCreationTokens: null, totalCacheCreationTokensComplete: false, savingsComplete: false,
+        byProvider: { alpha: { estimated: true, cachedTokens: null, cachedTokensComplete: false } },
+        byStrategy: { direct: { inputTokens: 12, requests: 2, cachedTokens: 3, cachedTokensComplete: false } },
+      });
+    }
+  } finally { fixture.close(); }
 });
 
 test("numeric metric projection is schema-bound and never overrides declared secrets", () => {

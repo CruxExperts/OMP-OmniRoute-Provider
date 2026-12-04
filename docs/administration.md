@@ -172,15 +172,15 @@ management credential. The pinned ping handler returns a fixed error
 body for an unexpected exception but also logs the exception server-side; the
 response redaction check is not a claim that server logs are secret-free.
 
-The cache-metrics GET and DELETE routes have source-bound handler and independent
-Next.js ingress evidence. Their contracts describe the pinned management guard
-and observed responses, not a claim about a production deployment. Both calculate metrics
-from usage history; the deprecated DELETE does not clear that history. A query
-failure can return zero metrics with HTTP 200, so zero is not proof that no cache
-activity occurred. Cost savings are an estimate using fixed source assumptions,
-not actual billing. The direct handler fixture uses in-memory SQLite and does not
-establish durable storage or production behavior. Error responses are bounded,
-but the server also logs exceptions; response redaction does not cover those logs.
+OmniRoute 3.8.54 calculates cache metrics from usage history for both GET and
+DELETE. The deprecated DELETE leaves the history intact. Total input includes
+every request. Check the completeness flags alongside the totals. A partial sum
+covers only rows that reported that counter, and a null sum means no value was
+available. The estimated flag identifies usage that includes estimated data.
+A query failure can return HTTP 200 with null cache totals and false completeness
+flags. Cost savings use fixed pricing assumptions. The disposable SQLite handler
+tests cover the response, including these cases.
+
 
 ## Inspect public agent discovery cards
 

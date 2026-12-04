@@ -8,20 +8,23 @@ import { createPinnedManagementAuthorization as makeAuth, loadPinnedModule } fro
 export const CACHE_METRICS_IDS = ["GET /api/settings/cache-metrics", "DELETE /api/settings/cache-metrics"] as const;
 export type CacheMetricsId = (typeof CACHE_METRICS_IDS)[number];
 const number: JsonSchema = { type: "number" };
-const counts = { requests: number, inputTokens: number, cachedTokens: number, cacheCreationTokens: number };
-const provider: JsonSchema = { type: "object", properties: { ...counts, totalRequests: number, cachedRequests: number }, required: ["requests", "totalRequests", "cachedRequests", "inputTokens", "cachedTokens", "cacheCreationTokens"], additionalProperties: false };
-const strategy: JsonSchema = { type: "object", properties: counts, required: Object.keys(counts), additionalProperties: false };
-const metrics: JsonSchema = {
-  type: "object",
-  properties: {
-    totalRequests: number, requestsWithCacheControl: number, totalInputTokens: number, totalCachedTokens: number,
-    totalCacheCreationTokens: number, tokensSaved: number, estimatedCostSaved: number,
-    byProvider: { type: "object", additionalProperties: provider },
-    byStrategy: { type: "object", additionalProperties: strategy }, lastUpdated: { type: "string" },
-  },
-  required: ["totalRequests", "requestsWithCacheControl", "totalInputTokens", "totalCachedTokens", "totalCacheCreationTokens", "tokensSaved", "estimatedCostSaved", "byProvider", "byStrategy", "lastUpdated"],
-  additionalProperties: false,
+const nullableCount: JsonSchema = { type: ["number", "null"] };
+const flag: JsonSchema = { type: "boolean" };
+const counts = {
+  requests: number, inputTokens: number, cachedTokens: nullableCount, cacheCreationTokens: nullableCount,
+  estimated: flag, cachedTokensComplete: flag, cacheCreationTokensComplete: flag,
 };
+const providerCounts = { ...counts, totalRequests: number, cachedRequests: number };
+const provider: JsonSchema = { type: "object", properties: providerCounts, required: Object.keys(providerCounts), additionalProperties: false };
+const strategy: JsonSchema = { type: "object", properties: counts, required: Object.keys(counts), additionalProperties: false };
+const metricFields = {
+  totalRequests: number, requestsWithCacheControl: number, totalInputTokens: number, totalCachedTokens: nullableCount,
+  totalCacheCreationTokens: nullableCount, tokensSaved: nullableCount, estimatedCostSaved: nullableCount,
+  estimated: flag, totalCachedTokensComplete: flag, totalCacheCreationTokensComplete: flag, savingsComplete: flag,
+  byProvider: { type: "object", additionalProperties: provider },
+  byStrategy: { type: "object", additionalProperties: strategy }, lastUpdated: { type: "string" },
+};
+const metrics: JsonSchema = { type: "object", properties: metricFields, required: Object.keys(metricFields), additionalProperties: false };
 const routeError: JsonSchema = { type: "object", properties: { error: { type: "string" } }, required: ["error"], additionalProperties: false };
 const authError: JsonSchema = { type: "object", properties: { error: { type: "object", properties: { message: { type: "string" }, type: { type: "string", enum: ["invalid_request", "server_error"] } }, required: ["message", "type"], additionalProperties: true }, requestId: { type: "string", format: "uuid" } }, required: ["error", "requestId"], additionalProperties: true };
 const centralError: JsonSchema = { type: "object", properties: { error: { type: "object", properties: { code: { type: "string", minLength: 1 }, message: { type: "string" }, correlation_id: { type: "string", format: "uuid" } }, required: ["code", "message", "correlation_id"], additionalProperties: false } }, required: ["error"], additionalProperties: false };
@@ -33,7 +36,7 @@ export function cacheMetricsContract(id: CacheMetricsId): OperationSourceContrac
   return {
     ...template,
     auth: { domain: "management", specificationAlternatives: template.auth.specificationAlternatives, sourcePolicy: {
-      status: "qualified", source: "omniroute-v3.8.53", routeClass: "management", localOnly: false,
+      status: "qualified", source: "omniroute-v3.8.54", routeClass: "management", localOnly: false,
       handlerGuard: "requireManagementAuth", bootstrap: "none", alternatives: [
         { kind: "management-api-key", anyOf: ["manage", "admin"] }, { kind: "dashboard-session" },
         { kind: "auth-disabled", when: "central-and-handler-auth-not-required" },
@@ -72,7 +75,7 @@ export class CacheMetricsFixture {
   readonly #handlers: Record<"GET" | "DELETE", (request: Request) => Promise<Response>>;
   failOpen = false;
   constructor() {
-    this.db.exec("CREATE TABLE usage_history (provider TEXT, combo_strategy TEXT, tokens_input INTEGER, tokens_cache_read INTEGER, tokens_cache_creation INTEGER)");
+    this.db.exec("CREATE TABLE usage_history (provider TEXT, combo_strategy TEXT, tokens_input INTEGER, tokens_cache_read INTEGER, tokens_cache_creation INTEGER, usage_provenance TEXT)");
     const backend = loadPinnedModule("src/lib/db/settings/cacheMetrics.ts", specifier => {
       if (specifier === "../core") return { getDbInstance: () => { if (this.failOpen) throw new Error("fixture-private-backend-error"); return this.db; } };
       throw new Error(`Unexpected cache metrics backend import: ${specifier}`);

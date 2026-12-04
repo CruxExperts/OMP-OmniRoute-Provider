@@ -984,6 +984,20 @@ function isCompressionNumericMetric(identity: SourceOutputIdentity | undefined, 
 }
 
 
+function isCacheUsageField(identity: SourceOutputIdentity | undefined, key: string, value: unknown, parents: readonly string[]): boolean {
+  if (!identity || !["GET /api/settings/cache-metrics", "DELETE /api/settings/cache-metrics"].includes(identity.operationId)
+    || identity.sha256 !== "1a8b1e376b02daa883d2d90eca5274684c4cdee7cb7a56d83d0a30f68032362a"
+    || identity.gitBlobSha !== "236093dc6ffbd9303fe6ef470f1158773be9e3ba") return false;
+  const root = parents.length === 0;
+  if (!root && !(parents.length === 2 && ["byProvider", "byStrategy"].includes(parents[0]!))) return false;
+  if (typeof value === "boolean") return (root
+    ? ["totalCachedTokensComplete", "totalCacheCreationTokensComplete"]
+    : ["cachedTokensComplete", "cacheCreationTokensComplete"]).includes(key);
+  return (value === null || typeof value === "number" && Number.isFinite(value)) && (root
+    ? ["totalCachedTokens", "totalCacheCreationTokens", "tokensSaved", "totalInputTokens"]
+    : ["cachedTokens", "cacheCreationTokens", "inputTokens"]).includes(key);
+}
+
 export function isSecretOutputField(
   key: string,
   value: unknown,
@@ -998,7 +1012,7 @@ export function isSecretOutputField(
     return normalized.includes(".") ? normalized === fieldPath : normalized === lowerKey;
   })) return true;
   if (typeof value === "boolean" && isLoginDiscoveryBooleanField(identity, key, parentPath)) return false;
-  if (isCompressionNumericMetric(identity, key, value, parentPath)) return false;
+  if (isCacheUsageField(identity, key, value, parentPath) || isCompressionNumericMetric(identity, key, value, parentPath)) return false;
 
   const benignValue = Object.hasOwn(BENIGN_TOKEN_METADATA, lowerKey) ? BENIGN_TOKEN_METADATA[lowerKey] : undefined;
   if (benignValue?.(value)) return false;
