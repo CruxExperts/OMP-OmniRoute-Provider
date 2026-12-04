@@ -34804,6 +34804,303 @@
         "artifact": "provenance/qualification/core-lifecycle-e97761b73d20756a84338a05543fa5111050a60c618be7f2fa77a3a5fdcb7c3d.json",
         "sha256": "e97761b73d20756a84338a05543fa5111050a60c618be7f2fa77a3a5fdcb7c3d"
       }
+    },
+    {
+      "operationId": "GET /api/acp/agents",
+      "status": "verified",
+      "reason": "Pinned source, independently observed handler and ingress behavior, native owned-process proof, and lifecycle evidence.",
+      "source": {
+        "file": "src/app/api/acp/agents/route.ts",
+        "sha256": "34c9166ef6ce7a90f89f2a0a26301476ac2ee7425b5af50c0de54e656dd911c3",
+        "gitBlobSha": "1aa6c1a3305aab27f6e011defda696cab62a945e"
+      },
+      "contract": {
+        "request": {
+          "pathSchema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+          },
+          "querySchema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+          },
+          "pathParameters": [],
+          "parameters": [],
+          "body": null,
+          "specificationDocumented": true
+        },
+        "auth": {
+          "domain": "management",
+          "specificationAlternatives": [],
+          "sourcePolicy": {
+            "status": "qualified",
+            "source": "omniroute-v3.8.54",
+            "routeClass": "management",
+            "localOnly": true,
+            "handlerGuard": "isAuthenticated",
+            "bootstrap": "none",
+            "alternatives": [
+              {
+                "kind": "management-api-key",
+                "anyOf": [
+                  "manage",
+                  "admin"
+                ]
+              },
+              {
+                "kind": "dashboard-session"
+              },
+              {
+                "kind": "auth-disabled",
+                "when": "central-and-handler-auth-not-required"
+              }
+            ]
+          }
+        },
+        "response": {
+          "statusCodes": [
+            "200",
+            "401",
+            "403",
+            "500",
+            "503"
+          ],
+          "mediaType": "application/json",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "agents": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "installed": {
+                      "type": "boolean"
+                    },
+                    "isCustom": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "installed",
+                    "isCustom"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "summary": {
+                "type": "object",
+                "properties": {
+                  "total": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "installed": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "notFound": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "builtIn": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "custom": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "total",
+                  "installed",
+                  "notFound",
+                  "builtIn",
+                  "custom"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "agents",
+              "summary"
+            ],
+            "additionalProperties": false
+          },
+          "variants": [
+            {
+              "statusCode": "200",
+              "content": [
+                {
+                  "mediaType": "application/json",
+                  "schema": null,
+                  "sourceFile": "src/app/api/acp/agents/route.ts"
+                }
+              ],
+              "headers": {},
+              "sourceFiles": [
+                "src/app/api/acp/agents/route.ts"
+              ]
+            },
+            {
+              "statusCode": "401",
+              "content": [
+                {
+                  "mediaType": "application/json",
+                  "schema": null,
+                  "sourceFile": "src/app/api/acp/agents/route.ts"
+                }
+              ],
+              "headers": {},
+              "sourceFiles": [
+                "src/app/api/acp/agents/route.ts",
+                "src/proxy.ts",
+                "src/server/authz/classify.ts",
+                "src/server/authz/context.ts",
+                "src/server/authz/headers.ts",
+                "src/server/authz/pipeline.ts",
+                "src/server/authz/policies/management.ts",
+                "src/shared/constants/publicApiRoutes.ts"
+              ]
+            },
+            {
+              "statusCode": "403",
+              "content": [
+                {
+                  "mediaType": "application/json",
+                  "schema": null,
+                  "sourceFile": "src/server/authz/pipeline.ts"
+                }
+              ],
+              "headers": {},
+              "sourceFiles": [
+                "src/proxy.ts",
+                "src/server/authz/classify.ts",
+                "src/server/authz/context.ts",
+                "src/server/authz/headers.ts",
+                "src/server/authz/pipeline.ts",
+                "src/server/authz/policies/management.ts",
+                "src/shared/constants/publicApiRoutes.ts"
+              ]
+            },
+            {
+              "statusCode": "500",
+              "content": [
+                {
+                  "mediaType": "application/json",
+                  "schema": null,
+                  "sourceFile": "src/app/api/acp/agents/route.ts"
+                }
+              ],
+              "headers": {},
+              "sourceFiles": [
+                "src/app/api/acp/agents/route.ts"
+              ]
+            },
+            {
+              "statusCode": "503",
+              "content": [
+                {
+                  "mediaType": "application/json",
+                  "schema": null,
+                  "sourceFile": "src/server/authz/pipeline.ts"
+                }
+              ],
+              "headers": {},
+              "sourceFiles": [
+                "src/proxy.ts",
+                "src/server/authz/classify.ts",
+                "src/server/authz/context.ts",
+                "src/server/authz/headers.ts",
+                "src/server/authz/pipeline.ts",
+                "src/server/authz/policies/management.ts",
+                "src/shared/constants/publicApiRoutes.ts"
+              ]
+            }
+          ]
+        },
+        "secrets": {
+          "inputFields": [],
+          "outputFields": []
+        },
+        "sideEffect": "lifecycle",
+        "pagination": {
+          "mode": "none",
+          "parameters": []
+        },
+        "streaming": {
+          "mode": "json",
+          "framing": "application/json"
+        },
+        "confirmation": {
+          "required": true,
+          "reason": "GET can execute locally configured version probes with effects outside the response; cancellation does not prevent those effects."
+        },
+        "retry": {
+          "allowed": false,
+          "maxAttempts": 1,
+          "statusCodes": []
+        },
+        "reconciliation": null,
+        "mutationSafety": {
+          "preflight": {
+            "kind": "not-applicable",
+            "sourceReason": "No independent read can establish the effects of locally configured executable probes."
+          },
+          "reconciliation": {
+            "kind": "unknown"
+          },
+          "settlement": {
+            "responseComplete": {
+              "statusCodes": []
+            },
+            "definiteRejection": null
+          }
+        }
+      },
+      "binding": {
+        "requestSchemaSha256": "b2eb0d866b868cf698fa865f6f46cac76fbce7fd127c1b43e527bf0e44e33945",
+        "authSha256": "04c28d61bdfadfde71e6931d9a98c81985265799359c5732019d64f3a716b095",
+        "sideEffect": "lifecycle",
+        "responseProjectionSha256": "343379d071c7d33efee63afb3a3101c8431d0aeb1a5aed69bca48ad9035440bb",
+        "operationSemanticsSha256": "dcbb8302b47c348892c35818461600c7d47c6f234da828a69d6923c7f429bf33",
+        "routeImportsSha256": "27fe0fd3d8ac41f3f23b54f20b477aa16c543924981d7b839f0f22fd998fd92f",
+        "frameworkContextSha256": "d21c3cd14b573be83d15d530e6eac2a89c8a877862f497a6dbdb3644ae2b29eb",
+        "sourceDerivation": {
+          "record": "provenance/derivations/omniroute-3.8.54-startup/manifest.json",
+          "sha256": "f2b898a24644ee6f08fb08d06a1246bba31aeaa85577af233aa4097fe1d39f07"
+        },
+        "effectiveTreeSha256": "1cbc191d385292ab32db2ff56cfce3cfcefc4843096fd0c531649dcbb429e8e4",
+        "databaseInitializationRequired": true,
+        "mutationSafetySha256": "0312caba52dc71ad314a8b1fcaffe938e05c7b817b1734c9428402f02032d6fd"
+      },
+      "test": {
+        "id": "test/admin-acp-agents.test.ts",
+        "caseSha256": "a243d5fa450111e0550c7ad02a0a411734686fdc785b14d3ce74ace5cc986310",
+        "outcomeSha256": "5ed1234c89b454878d5eb2d12c8107e8290f8d20737d1a31dd3947f454894954",
+        "observedOutcome": "provenance/qualification/a6260e9cfdce5f03f19a335be4c9d2d703815ce8d1785c4b666f4c98687d3bd9.json"
+      },
+      "ingressEvidence": {
+        "artifact": "provenance/qualification/ingress-f6fa37dc4358caca22bdaa598200a249f851697a4874254f9573b572fdcdc3b1.json",
+        "sha256": "f6fa37dc4358caca22bdaa598200a249f851697a4874254f9573b572fdcdc3b1"
+      },
+      "lifecycleEvidence": {
+        "artifact": "provenance/qualification/core-lifecycle-e97761b73d20756a84338a05543fa5111050a60c618be7f2fa77a3a5fdcb7c3d.json",
+        "sha256": "e97761b73d20756a84338a05543fa5111050a60c618be7f2fa77a3a5fdcb7c3d"
+      },
+      "nativeEvidence": {
+        "artifact": "provenance/qualification/native-acp-249403ba5cbded62120f1e45bc38d9c61c2139f2a360fcd233100d5d503739fa.json",
+        "sha256": "249403ba5cbded62120f1e45bc38d9c61c2139f2a360fcd233100d5d503739fa"
+      },
+      "evidence": [
+        {
+          "kind": "source-and-observed",
+          "detail": "Bounded source and isolated ingress observations with signed native owned-process evidence; arbitrary production executables remain outside this proof."
+        }
+      ]
     }
   ],
   "history": [

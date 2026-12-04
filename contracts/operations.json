@@ -2,7 +2,7 @@
   "$schema": "./operations.schema.json",
   "counts": {
     "documentedOperations": 1070,
-    "invokableOperations": 55,
+    "invokableOperations": 56,
     "methodCounts": {
       "DELETE": 115,
       "GET": 499,
@@ -18,12 +18,12 @@
     "routeFiles": 819,
     "sourceOperations": 1326,
     "unmatchedSpecificationMethods": 9,
-    "unqualifiedOperations": 1255
+    "unqualifiedOperations": 1254
   },
   "generatedFrom": {
     "authority": "pinned exported handler bytes/imports; framework policy context; OpenAPI as a separate specification source",
     "eligibility": "contracts/release-eligibility.json",
-    "eligibilitySha256": "07bbff82561e914ce0c77ea2e80a16e8dd0313832507ea572a4a86719a923d5a",
+    "eligibilitySha256": "d00ac3f1ec65e46b7f1ee5aad09a81b8587b506b01b3330d550976a6b84c8518",
     "manifest": "provenance/route-sources.json",
     "manifestSha256": "61d828752b7061c1c924e39ced7c18a60b12db6c8b01b10eaea64a1814383900",
     "sourceCorpusFileCount": 5135
@@ -31336,20 +31336,41 @@
     },
     {
       "auth": {
-        "domain": "unknown",
+        "domain": "management",
         "sourcePolicy": {
-          "status": "unknown"
+          "alternatives": [
+            {
+              "anyOf": [
+                "manage",
+                "admin"
+              ],
+              "kind": "management-api-key"
+            },
+            {
+              "kind": "dashboard-session"
+            },
+            {
+              "kind": "auth-disabled",
+              "when": "central-and-handler-auth-not-required"
+            }
+          ],
+          "bootstrap": "none",
+          "handlerGuard": "isAuthenticated",
+          "localOnly": true,
+          "routeClass": "management",
+          "source": "omniroute-v3.8.54",
+          "status": "qualified"
         },
         "specificationAlternatives": []
       },
       "confirmation": {
-        "reason": "Source-side effect and auth behavior have not been operation-qualified.",
+        "reason": "GET can execute locally configured version probes with effects outside the response; cancellation does not prevent those effects.",
         "required": true
       },
       "coverage": {
-        "adapterId": null,
-        "reason": "No operation-specific source-bound request/auth/side-effect/response behavior test is recorded.",
-        "status": "unqualified"
+        "adapterId": "typed.get.api.acp.agents",
+        "reason": null,
+        "status": "invokable"
       },
       "databaseInitializationRequired": true,
       "mediaType": {
@@ -31357,13 +31378,57 @@
         "response": "application/json"
       },
       "method": "GET",
-      "mutationSafety": null,
+      "mutationSafety": {
+        "preflight": {
+          "kind": "not-applicable",
+          "sourceReason": "No independent read can establish the effects of locally configured executable probes."
+        },
+        "reconciliation": {
+          "kind": "unknown"
+        },
+        "settlement": {
+          "definiteRejection": null,
+          "responseComplete": {
+            "statusCodes": []
+          }
+        }
+      },
       "operationId": "GET /api/acp/agents",
       "pagination": {
         "mode": "none",
         "parameters": []
       },
       "pathTemplate": "/api/acp/agents",
+      "qualification": {
+        "binding": {
+          "authSha256": "04c28d61bdfadfde71e6931d9a98c81985265799359c5732019d64f3a716b095",
+          "databaseInitializationRequired": true,
+          "effectiveTreeSha256": "1cbc191d385292ab32db2ff56cfce3cfcefc4843096fd0c531649dcbb429e8e4",
+          "frameworkContextSha256": "d21c3cd14b573be83d15d530e6eac2a89c8a877862f497a6dbdb3644ae2b29eb",
+          "handlerGitBlobSha": "1aa6c1a3305aab27f6e011defda696cab62a945e",
+          "handlerSha256": "34c9166ef6ce7a90f89f2a0a26301476ac2ee7425b5af50c0de54e656dd911c3",
+          "mutationSafetySha256": "0312caba52dc71ad314a8b1fcaffe938e05c7b817b1734c9428402f02032d6fd",
+          "operationSemanticsSha256": "dcbb8302b47c348892c35818461600c7d47c6f234da828a69d6923c7f429bf33",
+          "requestSchemaSha256": "b2eb0d866b868cf698fa865f6f46cac76fbce7fd127c1b43e527bf0e44e33945",
+          "responseProjectionSha256": "343379d071c7d33efee63afb3a3101c8431d0aeb1a5aed69bca48ad9035440bb",
+          "routeImportsSha256": "27fe0fd3d8ac41f3f23b54f20b477aa16c543924981d7b839f0f22fd998fd92f",
+          "sideEffect": "lifecycle",
+          "sideEffectSha256": "1bd5e9ccee0c1fdf999763d0adefec70a2c2dee97a02f93ed67beb92a9578f56",
+          "sourceDerivation": {
+            "record": "provenance/derivations/omniroute-3.8.54-startup/manifest.json",
+            "sha256": "f2b898a24644ee6f08fb08d06a1246bba31aeaa85577af233aa4097fe1d39f07"
+          }
+        },
+        "ingressSha256": "f6fa37dc4358caca22bdaa598200a249f851697a4874254f9573b572fdcdc3b1",
+        "lifecycleSha256": "e97761b73d20756a84338a05543fa5111050a60c618be7f2fa77a3a5fdcb7c3d",
+        "nativeEvidenceSha256": "249403ba5cbded62120f1e45bc38d9c61c2139f2a360fcd233100d5d503739fa",
+        "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
+        "test": {
+          "caseSha256": "a243d5fa450111e0550c7ad02a0a411734686fdc785b14d3ce74ace5cc986310",
+          "id": "test/admin-acp-agents.test.ts",
+          "outcomeSha256": "5ed1234c89b454878d5eb2d12c8107e8290f8d20737d1a31dd3947f454894954"
+        }
+      },
       "reconciliation": null,
       "request": {
         "body": null,
@@ -31383,7 +31448,68 @@
       },
       "response": {
         "mediaType": "application/json",
-        "schema": null,
+        "schema": {
+          "additionalProperties": false,
+          "properties": {
+            "agents": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "installed": {
+                    "type": "boolean"
+                  },
+                  "isCustom": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "installed",
+                  "isCustom"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "summary": {
+              "additionalProperties": false,
+              "properties": {
+                "builtIn": {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "custom": {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "installed": {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "notFound": {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "total": {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "total",
+                "installed",
+                "notFound",
+                "builtIn",
+                "custom"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "agents",
+            "summary"
+          ],
+          "type": "object"
+        },
         "statusCodes": [
           "200",
           "401",
@@ -31492,7 +31618,7 @@
         "inputFields": [],
         "outputFields": []
       },
-      "sideEffect": "unknown",
+      "sideEffect": "lifecycle",
       "source": {
         "export": "direct",
         "file": "src/app/api/acp/agents/route.ts",
@@ -31547,8 +31673,8 @@
         "path": "/api/acp/agents"
       },
       "streaming": {
-        "framing": "behavior-unverified",
-        "mode": "unknown"
+        "framing": "application/json",
+        "mode": "json"
       }
     },
     {
