@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "base": {
+    "repository": "diegosouzapw/OmniRoute",
+    "tag": "v3.8.54",
+    "commit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
+    "archive_sha256": "263fc515823b2e99e7694e4ae5294ce4c284da774ce8471061744cff7fffbca0"
+  },
+  "repair_commit": "e49d736d66d3668d2245dfc08a39a4ca99b0b072",
+  "signature_evidence": {
+    "kind": "prior-independent-verification",
+    "fingerprint": "AF7968466B5B39C5E928FEFE716342D3EFBA5522",
+    "evidence": "The owner verified the repair commit signature and direct official-base parent before extracting these exact Git blobs. The detached signature attests their linkage to that commit. Clean preparation verifies this capsule signature and exact official archive, before and after bytes; it does not independently fetch or verify the repair Git tree. This is an explicitly derived qualification source, not an official OmniRoute release or a server deployment."
+  },
+  "changes": [
+    {
+      "path": "changelog.d/fixes/async-fresh-database-startup.md",
+      "input_sha256": null,
+      "output_sha256": "2b254dccffe5de0de1f1622031403e0e191a319943fe8221f92e24e494f4d905"
+    },
+    {
+      "path": "src/lib/db/core.ts",
+      "input_sha256": "407e9ff570785ec92e1bb839cd1ecb0db1ed73c4f9dff1f305289834757ba2bc",
+      "output_sha256": "f4954e5cd92c411f376f0a120aedea6c4b34b327cda321ef83bd4f2677387c6e"
+    },
+    {
+      "path": "tests/unit/db-async-fresh-startup.test.ts",
+      "input_sha256": null,
+      "output_sha256": "bfd36c259e66c65dfe9418b822fd765b9d82ef404b68f3520d2ea7ecdcb8e7e0"
+    }
+  ]
+}

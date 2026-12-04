@@ -38,10 +38,10 @@
           "const": "diegosouzapw/OmniRoute"
         },
         "tag": {
-          "const": "v3.8.53"
+          "const": "v3.8.54"
         },
         "commit": {
-          "const": "191dce8d534ceb56c28a08e71381284a9a87838f"
+          "const": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e"
         }
       }
     },
@@ -104,10 +104,17 @@
         "sha256": { "$ref": "#/$defs/sha256" }
       }
     },
-    "sourceDerivation": {
+    "historicalDerivation": {
       "type": "object", "additionalProperties": false, "required": ["record", "sha256"],
       "properties": {
         "record": {"const": "provenance/derivations/omniroute-3.8.53-startup/manifest.json"},
+        "sha256": {"$ref": "#/$defs/sha256"}
+      }
+    },
+    "sourceDerivation": {
+      "type": "object", "additionalProperties": false, "required": ["record", "sha256"],
+      "properties": {
+        "record": {"const": "provenance/derivations/omniroute-3.8.54-startup/manifest.json"},
         "sha256": {"$ref": "#/$defs/sha256"}
       }
     },
@@ -391,7 +398,7 @@
         "operations"
       ],
       "properties": {
-        "sourceDerivation": { "$ref": "#/$defs/sourceDerivation" },
+        "sourceDerivation": { "$ref": "#/$defs/historicalDerivation" },
         "effectiveTreeSha256": { "$ref": "#/$defs/sha256" },
         "release": {
           "type": "object",
@@ -549,7 +556,7 @@
             "mutationSafetySha256"
           ],
           "properties": {
-            "sourceDerivation": { "$ref": "#/$defs/sourceDerivation" },
+            "sourceDerivation": { "$ref": "#/$defs/historicalDerivation" },
             "databaseInitializationRequired": { "const": true },
             "effectiveTreeSha256": { "$ref": "#/$defs/sha256" },
             "requestSchemaSha256": {

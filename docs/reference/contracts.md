@@ -22,11 +22,14 @@ authenticates its complete receipt before consuming files. The content-addressed
 store shares repeated import closures and provenance records; readers verify
 each record digest and the expanded manifest digest.
 
-The current source pin is OmniRoute v3.8.53 at commit
-`191dce8d534ceb56c28a08e71381284a9a87838f`. The release source asset remains
+The candidate source pin is OmniRoute v3.8.54 at commit
+`1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e`. The release source asset remains
 the immutable base. The configured startup derivation is separate provenance,
 not a replacement release commit. A refreshed source inventory does not itself
-qualify operations or make earlier receipts current.
+qualify operations or make earlier receipts current. The 3.8.54 source inventory
+contains 1,326 operations across 819 route files. Sixteen have source-justified
+non-invokable behavior. The other 1,310 require current execution evidence.
+The collector matched 1,070 operations to the upstream OpenAPI document.
 
 Literal `Response` constructors can contribute status and media evidence through
 returned local helpers with unambiguous literal arguments. Mutable bindings,
@@ -46,8 +49,8 @@ Signature evidence is recorded as prior independent verification; preparation
 does not verify the signature again. The default official source remains unchanged,
 and a derived startup result cannot qualify the official source.
 
-The portable startup repair capsule lives under
-`provenance/derivations/omniroute-3.8.53-startup/`. Its owner-signed manifest
+The candidate startup repair capsule lives under
+`provenance/derivations/omniroute-3.8.54-startup/`. Its owner-signed manifest
 retains the official release identity and records exactly three regular payloads,
 their before/after hashes, and the signed repair commit. The payloads were extracted
 from the verified repair commit, not a working tree. The detached manifest signature

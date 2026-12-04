@@ -189,8 +189,8 @@ jobs:
         with:
           name: cruxomni-qualification-effective-source
           path: |
-            .agents/state/omp-provider-release/upstream/derived-86871fcc5eaf071d04a5c30294a6a9514e750265bfb8f4299e42337f0e6f7a6d/
-            .agents/state/omp-provider-release/upstream/derived-86871fcc5eaf071d04a5c30294a6a9514e750265bfb8f4299e42337f0e6f7a6d.receipt.json
+            .agents/state/omp-provider-release/upstream/derived-f2b898a24644ee6f08fb08d06a1246bba31aeaa85577af233aa4097fe1d39f07/
+            .agents/state/omp-provider-release/upstream/derived-f2b898a24644ee6f08fb08d06a1246bba31aeaa85577af233aa4097fe1d39f07.receipt.json
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 14

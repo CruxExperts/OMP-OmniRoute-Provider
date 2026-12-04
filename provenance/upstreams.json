@@ -18,153 +18,153 @@
       "compatibility_role": "descriptor-corpus provenance only; not a runtime package or exact server requirement",
       "qualification_source": {
         "kind": "signed-derivation",
-        "record": "provenance/derivations/omniroute-3.8.53-startup/manifest.json",
-        "sha256": "86871fcc5eaf071d04a5c30294a6a9514e750265bfb8f4299e42337f0e6f7a6d"
+        "record": "provenance/derivations/omniroute-3.8.54-startup/manifest.json",
+        "sha256": "f2b898a24644ee6f08fb08d06a1246bba31aeaa85577af233aa4097fe1d39f07"
       },
       "release": {
-        "tag": "v3.8.53",
-        "version": "3.8.53",
-        "release_id": 436389472,
-        "release_url": "https://github.com/diegosouzapw/OmniRoute/releases/tag/v3.8.53",
+        "tag": "v3.8.54",
+        "version": "3.8.54",
+        "release_id": 448714104,
+        "release_url": "https://github.com/diegosouzapw/OmniRoute/releases/tag/v3.8.54",
         "selector_url": "https://github.com/diegosouzapw/OmniRoute/releases/latest",
         "api_url": "https://api.github.com/repos/diegosouzapw/OmniRoute/releases/latest",
-        "tag_ref": "refs/tags/v3.8.53",
-        "annotated_tag_object": "599a2d832522badb1ee74b101caf966f131e8024",
-        "peeled_commit": "191dce8d534ceb56c28a08e71381284a9a87838f",
-        "commit_url": "https://github.com/diegosouzapw/OmniRoute/commit/191dce8d534ceb56c28a08e71381284a9a87838f",
-        "retrieved_at": "2026-11-10T23:35:15Z",
-        "published_at": "2026-11-06T10:53:35Z",
+        "tag_ref": "refs/tags/v3.8.54",
+        "annotated_tag_object": "84ff3b2614b1f9bd7471ec13386d20e847b1ff5e",
+        "peeled_commit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
+        "commit_url": "https://github.com/diegosouzapw/OmniRoute/commit/1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
+        "retrieved_at": "2026-12-04T08:59:29Z",
+        "published_at": "2026-11-17T14:04:45Z",
         "selector_and_api_agree": true
       },
       "artifact_integrity": {
-        "source_archive_url": "https://github.com/diegosouzapw/OmniRoute/releases/download/v3.8.53/OmniRoute-v3.8.53.source.tar.gz",
-        "source_archive_sha256": "2fcdb68b59e67abefa207841605b7fbd4569df596b9c900aeb93905ae325fc3b",
-        "source_archive_status": "verified_release_asset_all_files_match_immutable_git_tree",
+        "source_archive_url": "https://github.com/diegosouzapw/OmniRoute/releases/download/v3.8.54/OmniRoute-v3.8.54.source.tar.gz",
+        "source_archive_sha256": "263fc515823b2e99e7694e4ae5294ce4c284da774ce8471061744cff7fffbca0",
+        "source_archive_status": "verified_release_asset_digest_and_repaired_file_matches_immutable_git_tree",
         "release_assets_with_api_digests": [
           {
-            "name": "CHANGELOG-v3.8.53.md",
-            "url": "https://github.com/diegosouzapw/OmniRoute/releases/download/v3.8.53/CHANGELOG-v3.8.53.md",
-            "digest": "sha256:fba3e2e373fcfc14764a4540fb9f6eb4a4a1bedf9a89d1bf98f4bd85d219055a"
+            "name": "CHANGELOG-v3.8.54.md",
+            "url": "https://github.com/cheaper-inference/OmniRoute/releases/download/v3.8.54/CHANGELOG-v3.8.54.md",
+            "digest": "sha256:8c9d5a1af6a437c0d51068b55e2e7ec69558fad9aced7f9561085e4109b7d689"
           },
           {
             "name": "latest-linux-arm64.yml",
-            "url": "https://github.com/diegosouzapw/OmniRoute/releases/download/v3.8.53/latest-linux-arm64.yml",
-            "digest": "sha256:455ea07a0e460cd593a9b5c7b4930c61c6999f910613cb564fc911ebbe9c1eda"
+            "url": "https://github.com/cheaper-inference/OmniRoute/releases/download/v3.8.54/latest-linux-arm64.yml",
+            "digest": "sha256:69787a0ef77410f17fb0de3198dc0473b6acb7833e85d0916ba61fa9e51cb289"
           },
           {
             "name": "latest-linux.yml",
-            "url": "https://github.com/diegosouzapw/OmniRoute/releases/download/v3.8.53/latest-linux.yml",
-            "digest": "sha256:db039cfabb7e2501a0bc349503330fe158949cc93c033e9f962e1a082ce27453"
+            "url": "https://github.com/cheaper-inference/OmniRoute/releases/download/v3.8.54/latest-linux.yml",
+            "digest": "sha256:8b4e554275b3e9f1d2e79a35b13299c61b0d65aa32db685a869e890948386220"
           },
           {
             "name": "latest-mac.yml",
-            "url": "https://github.com/diegosouzapw/OmniRoute/releases/download/v3.8.53/latest-mac.yml",
-            "digest": "sha256:21d71ff67c992d92aa750b9a66c601e7fdd3de5dee2c2738918f6f8954edf477"
+            "url": "https://github.com/cheaper-inference/OmniRoute/releases/download/v3.8.54/latest-mac.yml",
+            "digest": "sha256:58eea3a728d247039d34465d08ccbb63a84c3fe74e6177d48c3f86b787cc1650"
           },
           {
             "name": "latest.yml",
-            "url": "https://github.com/diegosouzapw/OmniRoute/releases/download/v3.8.53/latest.yml",
-            "digest": "sha256:7cd3c40ad32107e128ca71b289cb495f90d007cb53333637e15a385f1ed92aa9"
+            "url": "https://github.com/cheaper-inference/OmniRoute/releases/download/v3.8.54/latest.yml",
+            "digest": "sha256:0b987187d71df1dd6743aa9f43a2a87fed99f574c6e3dcfcd8452160ce95aed8"
           },
           {
-            "name": "OmniRoute-3.8.53-arm64.AppImage",
-            "url": "https://github.com/diegosouzapw/OmniRoute/releases/download/v3.8.53/OmniRoute-3.8.53-arm64.AppImage",
-            "digest": "sha256:5a617efe5011e641e5f031ae9f3b339e9e5a702ab1abfa9f557171f75cfbded1"
+            "name": "OmniRoute-3.8.54-arm64.AppImage",
+            "url": "https://github.com/cheaper-inference/OmniRoute/releases/download/v3.8.54/OmniRoute-3.8.54-arm64.AppImage",
+            "digest": "sha256:e4554f58b10edc8bb788ad53c333c16ce92922ba265c1598a9eba3e969e8d466"
           },
           {
-            "name": "OmniRoute-3.8.53-arm64.dmg",
-            "url": "https://github.com/diegosouzapw/OmniRoute/releases/download/v3.8.53/OmniRoute-3.8.53-arm64.dmg",
-            "digest": "sha256:c869acac9f3c9f95af519b2c962fe32d08686adedc4fd51cae2e561e26b6989b"
+            "name": "OmniRoute-3.8.54-arm64.dmg",
+            "url": "https://github.com/cheaper-inference/OmniRoute/releases/download/v3.8.54/OmniRoute-3.8.54-arm64.dmg",
+            "digest": "sha256:6fbde09788c1690adb380f873ff2ad67757fc82b7bbe00e053d0a613ef495d44"
           },
           {
-            "name": "OmniRoute-3.8.53.AppImage",
-            "url": "https://github.com/diegosouzapw/OmniRoute/releases/download/v3.8.53/OmniRoute-3.8.53.AppImage",
-            "digest": "sha256:d5e9f52f633c04a1d67111723d56c0226986b28af4caf34ebe59338aa83a2052"
+            "name": "OmniRoute-3.8.54.AppImage",
+            "url": "https://github.com/cheaper-inference/OmniRoute/releases/download/v3.8.54/OmniRoute-3.8.54.AppImage",
+            "digest": "sha256:3ec63b98d6094bbab778b353287bfeec420101044b302fb5d610d93d615e98b9"
           },
           {
-            "name": "OmniRoute-3.8.53.dmg",
-            "url": "https://github.com/diegosouzapw/OmniRoute/releases/download/v3.8.53/OmniRoute-3.8.53.dmg",
-            "digest": "sha256:57eb52491739137db667bda359adea879690b1e7e94d207b4b80658e219f1389"
+            "name": "OmniRoute-3.8.54.dmg",
+            "url": "https://github.com/cheaper-inference/OmniRoute/releases/download/v3.8.54/OmniRoute-3.8.54.dmg",
+            "digest": "sha256:175e524f0a5021d22ffc4c6e67f44b931dcacd61d5d5f014b2874a31efdc7656"
           },
           {
-            "name": "omniroute-desktop_3.8.53_amd64.deb",
-            "url": "https://github.com/diegosouzapw/OmniRoute/releases/download/v3.8.53/omniroute-desktop_3.8.53_amd64.deb",
-            "digest": "sha256:363dc6551f503d2c54a96ac3f099460d111d9d0ca52a064fb317b4efb4c2492a"
+            "name": "omniroute-desktop_3.8.54_amd64.deb",
+            "url": "https://github.com/cheaper-inference/OmniRoute/releases/download/v3.8.54/omniroute-desktop_3.8.54_amd64.deb",
+            "digest": "sha256:13891ac34deb043643d9db51f5ce4094c0a126abffdb82e8fec81241f9c6c4b1"
           },
           {
-            "name": "omniroute-desktop_3.8.53_arm64.deb",
-            "url": "https://github.com/diegosouzapw/OmniRoute/releases/download/v3.8.53/omniroute-desktop_3.8.53_arm64.deb",
-            "digest": "sha256:156bf8f12d2a81725c3951b7767afb6c320d000f73c6c140c41652302664bea4"
+            "name": "omniroute-desktop_3.8.54_arm64.deb",
+            "url": "https://github.com/cheaper-inference/OmniRoute/releases/download/v3.8.54/omniroute-desktop_3.8.54_arm64.deb",
+            "digest": "sha256:0ce04366a802beb6b91d037f0b0253247d0290038c25948823ac0b583a2dc50c"
           },
           {
-            "name": "OmniRoute-v3.8.53.source.tar.gz",
-            "url": "https://github.com/diegosouzapw/OmniRoute/releases/download/v3.8.53/OmniRoute-v3.8.53.source.tar.gz",
-            "digest": "sha256:2fcdb68b59e67abefa207841605b7fbd4569df596b9c900aeb93905ae325fc3b"
+            "name": "OmniRoute-v3.8.54.source.tar.gz",
+            "url": "https://github.com/cheaper-inference/OmniRoute/releases/download/v3.8.54/OmniRoute-v3.8.54.source.tar.gz",
+            "digest": "sha256:263fc515823b2e99e7694e4ae5294ce4c284da774ce8471061744cff7fffbca0"
           },
           {
-            "name": "OmniRoute-v3.8.53.source.zip",
-            "url": "https://github.com/diegosouzapw/OmniRoute/releases/download/v3.8.53/OmniRoute-v3.8.53.source.zip",
-            "digest": "sha256:ead832b03ab623c7d7e1099858548845c2c114130b21a6db3090163b5b93877c"
+            "name": "OmniRoute-v3.8.54.source.zip",
+            "url": "https://github.com/cheaper-inference/OmniRoute/releases/download/v3.8.54/OmniRoute-v3.8.54.source.zip",
+            "digest": "sha256:78664e4cf6b05a7ec49dcbda91458cee4c2f50e0607f07f787939b07de466b72"
           },
           {
-            "name": "OmniRoute.3.8.53.exe",
-            "url": "https://github.com/diegosouzapw/OmniRoute/releases/download/v3.8.53/OmniRoute.3.8.53.exe",
-            "digest": "sha256:613fa0255720dd1f4f84f7b19cc2f7d458b15e76826373b763d59e0f7fbd3f1f"
+            "name": "OmniRoute.3.8.54.exe",
+            "url": "https://github.com/cheaper-inference/OmniRoute/releases/download/v3.8.54/OmniRoute.3.8.54.exe",
+            "digest": "sha256:d6afa3724100ff39404fd4f2b952816a3049d90508c8504623e2d961e3729451"
           },
           {
             "name": "OmniRoute.exe",
-            "url": "https://github.com/diegosouzapw/OmniRoute/releases/download/v3.8.53/OmniRoute.exe",
-            "digest": "sha256:613fa0255720dd1f4f84f7b19cc2f7d458b15e76826373b763d59e0f7fbd3f1f"
+            "url": "https://github.com/cheaper-inference/OmniRoute/releases/download/v3.8.54/OmniRoute.exe",
+            "digest": "sha256:d6afa3724100ff39404fd4f2b952816a3049d90508c8504623e2d961e3729451"
           },
           {
-            "name": "OmniRoute.Setup.3.8.53.exe",
-            "url": "https://github.com/diegosouzapw/OmniRoute/releases/download/v3.8.53/OmniRoute.Setup.3.8.53.exe",
-            "digest": "sha256:757bc68dff73e9680d18fe1d2d1a8ad3b78318de5948c8218bf02a46ea69ccfe"
+            "name": "OmniRoute.Setup.3.8.54.exe",
+            "url": "https://github.com/cheaper-inference/OmniRoute/releases/download/v3.8.54/OmniRoute.Setup.3.8.54.exe",
+            "digest": "sha256:5ca016eb0a326dc36a2695806088881ac9973e7b68bdbc18090f534275f87d23"
           },
           {
-            "name": "optional-pack-browser-runtime-0dc8ebdd9a7b739e0c5f6409daeff6dc50cc7a294db4b396a2de0d8e04de659a.tar.gz",
-            "url": "https://github.com/diegosouzapw/OmniRoute/releases/download/v3.8.53/optional-pack-browser-runtime-0dc8ebdd9a7b739e0c5f6409daeff6dc50cc7a294db4b396a2de0d8e04de659a.tar.gz",
-            "digest": "sha256:0dc8ebdd9a7b739e0c5f6409daeff6dc50cc7a294db4b396a2de0d8e04de659a"
+            "name": "optional-pack-browser-runtime-6ee2ad44ea68bf7e07e2c1ca0f4c4356b5a389bb0b32dceb44b454c342692061.tar.gz",
+            "url": "https://github.com/cheaper-inference/OmniRoute/releases/download/v3.8.54/optional-pack-browser-runtime-6ee2ad44ea68bf7e07e2c1ca0f4c4356b5a389bb0b32dceb44b454c342692061.tar.gz",
+            "digest": "sha256:6ee2ad44ea68bf7e07e2c1ca0f4c4356b5a389bb0b32dceb44b454c342692061"
           },
           {
-            "name": "optional-pack-browser-runtime-7d6acdbbede1a614707a6ccfe9d28a755b366d78264621d19e2f32cc0406ccac.tar.gz",
-            "url": "https://github.com/diegosouzapw/OmniRoute/releases/download/v3.8.53/optional-pack-browser-runtime-7d6acdbbede1a614707a6ccfe9d28a755b366d78264621d19e2f32cc0406ccac.tar.gz",
-            "digest": "sha256:7d6acdbbede1a614707a6ccfe9d28a755b366d78264621d19e2f32cc0406ccac"
+            "name": "optional-pack-browser-runtime-6fb92256d482217595b6b263cbcfa0cb331a70893cd0cf92cb4b231a9c4f2390.tar.gz",
+            "url": "https://github.com/cheaper-inference/OmniRoute/releases/download/v3.8.54/optional-pack-browser-runtime-6fb92256d482217595b6b263cbcfa0cb331a70893cd0cf92cb4b231a9c4f2390.tar.gz",
+            "digest": "sha256:6fb92256d482217595b6b263cbcfa0cb331a70893cd0cf92cb4b231a9c4f2390"
           },
           {
-            "name": "optional-pack-browser-runtime-96d636cca638d9dde3ac3bd22db1940b1fec93b1a57707c2a8a8c897f6c5a180.tar.gz",
-            "url": "https://github.com/diegosouzapw/OmniRoute/releases/download/v3.8.53/optional-pack-browser-runtime-96d636cca638d9dde3ac3bd22db1940b1fec93b1a57707c2a8a8c897f6c5a180.tar.gz",
-            "digest": "sha256:96d636cca638d9dde3ac3bd22db1940b1fec93b1a57707c2a8a8c897f6c5a180"
+            "name": "optional-pack-browser-runtime-824ab7e480b93a8f48bdbdcb532f0923547f58c342c18248fccaef86cf475225.tar.gz",
+            "url": "https://github.com/cheaper-inference/OmniRoute/releases/download/v3.8.54/optional-pack-browser-runtime-824ab7e480b93a8f48bdbdcb532f0923547f58c342c18248fccaef86cf475225.tar.gz",
+            "digest": "sha256:824ab7e480b93a8f48bdbdcb532f0923547f58c342c18248fccaef86cf475225"
           },
           {
-            "name": "optional-pack-browser-runtime-b58491d77a3a875ea70a2ce060b31cd82a8aa942b5a7ad589dcc05fcf1c727ee.tar.gz",
-            "url": "https://github.com/diegosouzapw/OmniRoute/releases/download/v3.8.53/optional-pack-browser-runtime-b58491d77a3a875ea70a2ce060b31cd82a8aa942b5a7ad589dcc05fcf1c727ee.tar.gz",
-            "digest": "sha256:b58491d77a3a875ea70a2ce060b31cd82a8aa942b5a7ad589dcc05fcf1c727ee"
+            "name": "optional-pack-browser-runtime-c7aaf937a8d6de69268b02ade0a1cf4c70fc61b05143019f397812de4e2ab14a.tar.gz",
+            "url": "https://github.com/cheaper-inference/OmniRoute/releases/download/v3.8.54/optional-pack-browser-runtime-c7aaf937a8d6de69268b02ade0a1cf4c70fc61b05143019f397812de4e2ab14a.tar.gz",
+            "digest": "sha256:c7aaf937a8d6de69268b02ade0a1cf4c70fc61b05143019f397812de4e2ab14a"
           },
           {
-            "name": "optional-pack-ml-runtime-2c9a0437752e3910b6f7f709f8c77a04d344ce75b054a7262481927252163db5.tar.gz",
-            "url": "https://github.com/diegosouzapw/OmniRoute/releases/download/v3.8.53/optional-pack-ml-runtime-2c9a0437752e3910b6f7f709f8c77a04d344ce75b054a7262481927252163db5.tar.gz",
-            "digest": "sha256:2c9a0437752e3910b6f7f709f8c77a04d344ce75b054a7262481927252163db5"
+            "name": "optional-pack-ml-runtime-7cc6143ac375e898b0478278a6850e57a7fc238b98432350a6112ad4c0bca05d.tar.gz",
+            "url": "https://github.com/cheaper-inference/OmniRoute/releases/download/v3.8.54/optional-pack-ml-runtime-7cc6143ac375e898b0478278a6850e57a7fc238b98432350a6112ad4c0bca05d.tar.gz",
+            "digest": "sha256:7cc6143ac375e898b0478278a6850e57a7fc238b98432350a6112ad4c0bca05d"
           },
           {
-            "name": "optional-pack-ml-runtime-397548791dd6f5d61534ae5d7ae254d6962ee0ba48a44b4c15d51fef1484504d.tar.gz",
-            "url": "https://github.com/diegosouzapw/OmniRoute/releases/download/v3.8.53/optional-pack-ml-runtime-397548791dd6f5d61534ae5d7ae254d6962ee0ba48a44b4c15d51fef1484504d.tar.gz",
-            "digest": "sha256:397548791dd6f5d61534ae5d7ae254d6962ee0ba48a44b4c15d51fef1484504d"
+            "name": "optional-pack-ml-runtime-b1e0418b8dca9c9647829217a3af985f4708e5a3591117e7ce0d654a7a0577f3.tar.gz",
+            "url": "https://github.com/cheaper-inference/OmniRoute/releases/download/v3.8.54/optional-pack-ml-runtime-b1e0418b8dca9c9647829217a3af985f4708e5a3591117e7ce0d654a7a0577f3.tar.gz",
+            "digest": "sha256:b1e0418b8dca9c9647829217a3af985f4708e5a3591117e7ce0d654a7a0577f3"
           },
           {
-            "name": "optional-pack-ml-runtime-3cbd11739ebe381bbc8ca4a2d9f2ae21c655036f87873bee798b83cf8d83e8dc.tar.gz",
-            "url": "https://github.com/diegosouzapw/OmniRoute/releases/download/v3.8.53/optional-pack-ml-runtime-3cbd11739ebe381bbc8ca4a2d9f2ae21c655036f87873bee798b83cf8d83e8dc.tar.gz",
-            "digest": "sha256:3cbd11739ebe381bbc8ca4a2d9f2ae21c655036f87873bee798b83cf8d83e8dc"
+            "name": "optional-pack-ml-runtime-c1c3315300fcd185d1596a8da265443a07ee5f16622a3e22d1b356cfe6074692.tar.gz",
+            "url": "https://github.com/cheaper-inference/OmniRoute/releases/download/v3.8.54/optional-pack-ml-runtime-c1c3315300fcd185d1596a8da265443a07ee5f16622a3e22d1b356cfe6074692.tar.gz",
+            "digest": "sha256:c1c3315300fcd185d1596a8da265443a07ee5f16622a3e22d1b356cfe6074692"
           },
           {
-            "name": "optional-pack-ml-runtime-f7b6496554065cb1b25fc59294e7b019633fc1bb2b55686e231120fca6147d2d.tar.gz",
-            "url": "https://github.com/diegosouzapw/OmniRoute/releases/download/v3.8.53/optional-pack-ml-runtime-f7b6496554065cb1b25fc59294e7b019633fc1bb2b55686e231120fca6147d2d.tar.gz",
-            "digest": "sha256:f7b6496554065cb1b25fc59294e7b019633fc1bb2b55686e231120fca6147d2d"
+            "name": "optional-pack-ml-runtime-cd145d4a6c4cd5f9cc1ff3e108fc4d20ff8dc0d43958161d532f84b579260dfe.tar.gz",
+            "url": "https://github.com/cheaper-inference/OmniRoute/releases/download/v3.8.54/optional-pack-ml-runtime-cd145d4a6c4cd5f9cc1ff3e108fc4d20ff8dc0d43958161d532f84b579260dfe.tar.gz",
+            "digest": "sha256:cd145d4a6c4cd5f9cc1ff3e108fc4d20ff8dc0d43958161d532f84b579260dfe"
           },
           {
             "name": "sbom-npm.cdx.json",
-            "url": "https://github.com/diegosouzapw/OmniRoute/releases/download/v3.8.53/sbom-npm.cdx.json",
-            "digest": "sha256:ef40e8e42bbd75f6819f1063629b19ca0818c3cee72191bf495c034a03682de4"
+            "url": "https://github.com/cheaper-inference/OmniRoute/releases/download/v3.8.54/sbom-npm.cdx.json",
+            "digest": "sha256:d7b378232e926f9fe4df701644c44c7e12a0ff36d82c1948c8e00d0465c23654"
           }
         ]
       },
@@ -172,14 +172,14 @@
         {
           "path": "package.json",
           "algorithm": "git-blob-sha1",
-          "hash": "aae64599f360c537ef650f354c0425bfd18f3b96",
-          "url": "https://github.com/diegosouzapw/OmniRoute/blob/191dce8d534ceb56c28a08e71381284a9a87838f/package.json"
+          "hash": "a5e3a10a1ca7863898b0f065d654172067ee6f62",
+          "url": "https://github.com/diegosouzapw/OmniRoute/blob/1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e/package.json"
         },
         {
           "path": "commit-tree",
           "algorithm": "git-tree-sha1",
-          "hash": "db751032d8d864956ceb98106b5f2b282defca34",
-          "url": "https://github.com/diegosouzapw/OmniRoute/tree/191dce8d534ceb56c28a08e71381284a9a87838f"
+          "hash": "64f3b739acffe451402dd77b6b3e445e5bf1666b",
+          "url": "https://github.com/diegosouzapw/OmniRoute/tree/1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e"
         }
       ]
     },

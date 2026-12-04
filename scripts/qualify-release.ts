@@ -26,9 +26,9 @@ const maxArchiveBytes = 512 * 1024 * 1024;
 const maxOmpBytes = 512 * 1024 * 1024;
 const approvedAuxiliarySha256 = "a62dcc8a1260148fde067d36acc601a20532a34626e3b862b5f9eea140d97060";
 const approvedAuxiliaryBytes = 122422;
-const approvedSourceSha256 = "2fcdb68b59e67abefa207841605b7fbd4569df596b9c900aeb93905ae325fc3b";
-const approvedSourceDerivationSha256 = "86871fcc5eaf071d04a5c30294a6a9514e750265bfb8f4299e42337f0e6f7a6d";
-const approvedSourceTreeSha256 = "c0a2edc3c7dc81e4627645f72022e3df4f879f5054763534d1a84a478d0df851";
+const approvedSourceSha256 = "263fc515823b2e99e7694e4ae5294ce4c284da774ce8471061744cff7fffbca0";
+const approvedSourceDerivationSha256 = "f2b898a24644ee6f08fb08d06a1246bba31aeaa85577af233aa4097fe1d39f07";
+const approvedSourceTreeSha256 = "1cbc191d385292ab32db2ff56cfce3cfcefc4843096fd0c531649dcbb429e8e4";
 const concurrencyFixtureInputSha256 = "bd6145260bee3a5f064f4e8d76fada1629aef79b8ec1aae483128ad052e084a7";
 const targets = {
   "linux-x64-glibc": { os: "linux", architecture: "x64", libc: "glibc", asset: "omp-linux-x64" },

@@ -60,7 +60,7 @@
     "sourceDerivation": {
       "type": "object", "additionalProperties": false, "required": ["record", "sha256"],
       "properties": {
-        "record": {"const": "provenance/derivations/omniroute-3.8.53-startup/manifest.json"},
+        "record": {"const": "provenance/derivations/omniroute-3.8.54-startup/manifest.json"},
         "sha256": {"$ref": "#/$defs/sha256"}
       }
     },
@@ -70,14 +70,14 @@
       "required": ["repository", "tag", "commit", "releaseId", "latestSelectorUrl", "latestApiUrl", "releaseUrl", "selectorKind", "latestRedirectTarget", "selectorCheckedAt", "publishedAt", "readmeNpmBadgeIsNotSelector"],
       "properties": {
         "repository": {"const": "diegosouzapw/OmniRoute"},
-        "tag": {"const": "v3.8.53"},
-        "commit": {"const": "191dce8d534ceb56c28a08e71381284a9a87838f"},
+        "tag": {"const": "v3.8.54"},
+        "commit": {"const": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e"},
         "releaseId": {"type": "integer", "minimum": 1},
         "latestSelectorUrl": {"type": "string", "format": "uri"},
         "latestApiUrl": {"type": "string", "format": "uri"},
-        "releaseUrl": {"const": "https://github.com/diegosouzapw/OmniRoute/releases/tag/v3.8.53"},
+        "releaseUrl": {"const": "https://github.com/diegosouzapw/OmniRoute/releases/tag/v3.8.54"},
         "selectorKind": {"const": "github-latest-release"},
-        "latestRedirectTarget": {"const": "v3.8.53"},
+        "latestRedirectTarget": {"const": "v3.8.54"},
         "selectorCheckedAt": {"type": "string", "format": "date-time"},
         "publishedAt": {"type": "string", "format": "date-time"},
         "readmeNpmBadgeIsNotSelector": {"const": true}

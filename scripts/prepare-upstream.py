@@ -15,7 +15,7 @@ import stat
 import shutil
 
 SIGNING_FINGERPRINT = "AF7968466B5B39C5E928FEFE716342D3EFBA5522"
-DERIVATION_RECORD = "provenance/derivations/omniroute-3.8.53-startup/manifest.json"
+DERIVATION_RECORD = "provenance/derivations/omniroute-3.8.54-startup/manifest.json"
 
 ROOT = Path(__file__).resolve().parent.parent
 

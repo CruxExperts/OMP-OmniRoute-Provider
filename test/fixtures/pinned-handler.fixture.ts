@@ -101,7 +101,7 @@ function manifest(): SourceManifest {
     throw new Error("Pinned OmniRoute source manifest is not an object");
   }
   const candidate = value as Partial<SourceManifest>;
-  if (candidate.release?.tag !== "v3.8.53" || candidate.release.commit !== "191dce8d534ceb56c28a08e71381284a9a87838f") {
+  if (candidate.release?.tag !== "v3.8.54" || candidate.release.commit !== "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e") {
     throw new Error("Pinned OmniRoute handler fixture is bound to unexpected upstream source");
   }
   if (!Array.isArray(candidate.sourceCorpus?.files)) throw new Error("Pinned source manifest omitted corpus receipts");
@@ -162,7 +162,7 @@ export function createPinnedFixtureDate(isoTimestamp: string): DateConstructor {
 }
 
 /**
- * Execute the pinned v3.8.53 management pipeline and route guard around one
+ * Execute the pinned v3.8.54 management pipeline and route guard around one
  * in-memory handler. Only infrastructure edges (settings, session verifier,
  * key/token stores, IP filter, body-size check and unrelated route classes) are
  * fixture-backed. Route classification, peer stamping/locality, scope checks,
