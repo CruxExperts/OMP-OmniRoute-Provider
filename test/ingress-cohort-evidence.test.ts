@@ -26,8 +26,12 @@ for (const [profileId, path] of [["public-lifecycle", "/healthz"], ["public-read
  const original=receipt(profileId, profile);for(const id of [`GET ${path}`,`HEAD ${path}`]) expect(()=>validateIngressCohortReceipt(original,binding,id,root)).not.toThrow();
  for(const kind of ["source","alias","owner","missing","extra","get-path","head","control"] as const){
   const x=structuredClone(original);
-  if(kind==="source") x.export.sourceIdentity["src/lib/healthzLag.ts"][0]="0".repeat(64);
-  if(kind==="alias") x.export.sourceIdentity[source][0]="0".repeat(64);
+  if(kind==="source" || kind==="alias") {
+   const path = kind==="source" ? "src/lib/healthzLag.ts" : source;
+   const hashes = x.export.sourceIdentity[path];
+   if(!hashes?.length) throw new Error(`Missing source hashes in test fixture: ${path}`);
+   hashes[0]="0".repeat(64);
+  }
   if(kind==="owner") x.export.inputs["scripts/pinned-ingress.py"]="0".repeat(64);
   if(kind==="missing") x.export.observation.phases.ready!.pop();
   if(kind==="extra") x.export.observation.phases.ready!.push({});
