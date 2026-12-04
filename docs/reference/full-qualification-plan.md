@@ -132,6 +132,14 @@ their reviewed hashes. The patch places the fixture beside the pinned
 database core for replay.
 [Settings receipt export diagnostic](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47444015218)
 
+Both Windows architectures displayed the plan ID, its matching preview, and
+the selected confirmation for OMP 19.4.4. Both jobs subsequently failed
+during cleanup. Their records do not establish which host version encountered
+the cleanup error or whether the administration sequence completed on both
+versions. Release qualification still requires successful teardown and the
+full native receipts for each host.
+[Windows plan confirmation and cleanup results](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47445526241)
+
 ## Qualify the operation inventory
 
 At commit `5e186e8`, the previous backend inventory contained 1,292 operations. Of these, 55 had passing evidence, 16 had source-justified exclusions, and 1,221 required qualification. Derive the new work queue from the regenerated 3.8.54 inventory. Previously accepted operations also need current source bindings.

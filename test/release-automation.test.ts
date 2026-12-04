@@ -1128,6 +1128,34 @@ describe("release automation", () => {
     await expect(cleanupNativeQualification("work", "output", true, undefined, remove)).rejects.toThrow("qualification cleanup failed");
   });
 
+  it("retries only owned native qualification cleanup and preserves exhaustion", async () => {
+    const attempts: string[] = [], waits: number[] = [];
+    const transient = Object.assign(new Error("private fixture path"), { code: "EPERM" });
+    const counts = new Map<string, number>();
+    const remove: typeof rm = async path => {
+      const name = String(path); attempts.push(name);
+      const count = (counts.get(name) ?? 0) + 1; counts.set(name, count);
+      if (count < 3) throw transient;
+    };
+    await cleanupNativeQualification("work", "stage", false, undefined, remove, "win32", async ms => { waits.push(ms); });
+    expect(attempts).toEqual(["work", "work", "work", "stage", "stage", "stage"]);
+    expect(waits).toEqual([500, 1000, 500, 1000]);
+    const failed: string[] = [];
+    const always: typeof rm = async path => { failed.push(String(path)); throw transient; };
+    const primary = new Error("operation failed");
+    try { await cleanupNativeQualification("work", "stage", false, primary, always, "win32", async () => {}); throw Error("expected failure"); }
+    catch (error) {
+      expect(String(error)).toContain(primary.message);
+      expect((error as Error).cause).toBeInstanceOf(AggregateError);
+      expect(((error as Error).cause as AggregateError).errors[0]).toBe(primary);
+    }
+    expect(failed).toEqual(["work", "work", "work", "work", "stage", "stage", "stage", "stage"]);
+    const retained: string[] = [];
+    const residual = new DockerCommandError("uncertain descendants", "", "", 1, "exit", true);
+    await expect(cleanupNativeQualification("work", "stage", false, residual, async path => { retained.push(String(path)); }, "win32", async () => {})).rejects.toThrow("workspace retained");
+    expect(retained).toEqual(["stage"]);
+  });
+
   it("keeps native and workflow deadlines above the source-counted Windows stages", async () => {
     const source = await readFile(join(import.meta.dir, "../scripts/smoke.ts"), "utf8");
     expect(source).toContain("75_000 + (process.platform === \"win32\" ? 28 * 30_000 : 0)");

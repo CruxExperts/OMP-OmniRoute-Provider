@@ -14,9 +14,11 @@ import {
   createDialogueScheduler,
   createWindowsDiagnosticCollector,
   cleanupSmokeResources,
+  removeOwnedSmokeTree,
   hasNativeUnknownOutcomes,
   hasNativeAvailableOperationDescription,
   nativeAdminApplyConfirmationPattern,
+  nativeAdminCompletedDiagnostic,
   nativeAdminApplyNotification,
   nativeAdminApplyOutcomeStep,
   nativeAdminFailureSnapshot,
@@ -303,6 +305,32 @@ test("smoke cleanup attempts every resource and preserves the operation failure"
   expect(order).toEqual(["fixture", "package", "root"]);
   await expect(cleanupSmokeResources([() => { throw cleanupError; }])).rejects.toThrow("smoke cleanup failed");
   await expect(cleanupSmokeResources([() => undefined], primary)).resolves.toBeUndefined();
+});
+
+test("native administration completion diagnostics contain only validated fixed fields", () => {
+  const value = { phase: "completed", dialogueCompleted: 19, fixtureGetCount: 8, fixturePostCount: 1, fixtureDeleteCount: 1, acknowledgementLossObserved: true, baselineVerified: true, runtimeReadBackVerified: true, cleanupReadVerified: true, exactRequestsVerified: true, unknownOutcomesVerified: true, extra: "private-canary" };
+  const diagnostic = nativeAdminCompletedDiagnostic("19.4.4", value);
+  expect(diagnostic).toMatchObject({ hostVersion: "19.4.4", fixturePostCount: 1, fixtureDeleteCount: 1 });
+  expect(JSON.stringify(diagnostic)).not.toContain("private-canary");
+  expect(() => nativeAdminCompletedDiagnostic("private-host", value)).toThrow();
+  expect(() => nativeAdminCompletedDiagnostic("19.4.3", { ...value, cleanupReadVerified: false })).toThrow();
+});
+
+test("owned Windows cleanup retries transient failures and preserves terminal errors", async () => {
+  let calls = 0; const waits: number[] = [];
+  const transient = Object.assign(new Error("private path"), { code: "EPERM" });
+  const remove = (async () => { calls++; if (calls < 3) throw transient; }) as typeof import("node:fs/promises").rm;
+  await removeOwnedSmokeTree("owned-fixture", "win32", remove, async ms => { waits.push(ms); });
+  expect(calls).toBe(3); expect(waits).toEqual([500, 1000]);
+  calls = 0;
+  await expect(removeOwnedSmokeTree("owned-fixture", "linux", remove, async () => {})).rejects.toBe(transient);
+  expect(calls).toBe(1);
+  const denied = Object.assign(new Error("private path"), { code: "EACCES" });
+  calls = 0;
+  await expect(removeOwnedSmokeTree("owned-fixture", "win32", (async () => { calls++; throw denied; }) as typeof import("node:fs/promises").rm, async () => {})).rejects.toBe(denied);
+  expect(calls).toBe(1);
+  try { await cleanupSmokeResources([() => { throw transient; }]); throw Error("expected failure"); }
+  catch (error) { expect((error as Error).message).toBe("smoke cleanup failed (resources 0:EPERM)"); expect((error as Error).message).not.toContain("private path"); }
 });
 
 test("Windows frame fallback requires a presented label and live field at the matching stage", () => {

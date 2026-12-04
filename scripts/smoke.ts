@@ -14,6 +14,8 @@ import { DISPLAY_NAME, PROVIDER_LIST_NAME } from "../src/identity.ts";
 import { verifyPackage, type PackageVerificationResult } from "./verify-package.ts";
 import { ResearchTraceClient } from "./windows-research-trace-client.ts";
 import { reviewedOmpHostRelease } from "./omp-host-release.ts";
+import { removeOwnedTree } from "./owned-cleanup.ts";
+export { removeOwnedTree as removeOwnedSmokeTree } from "./owned-cleanup.ts";
 
 type JsonObject = Record<string, unknown>;
 type CommandResult = { code: number | null; signal: NodeJS.Signals | null; stdout: string; stderr: string; dialogueCompleted: number };
@@ -2101,6 +2103,7 @@ async function nativeAdministrationIo(
   if (!hasNativeUnknownOutcomes(output, planIds)) {
     throw new Error("native administration I/O did not show unknown outcomes for both distinct plans");
   }
+  selectorDiagnostic?.({ phase: "completed", dialogueCompleted: result.dialogueCompleted, fixtureGetCount: reads.length, fixturePostCount: posts.length, fixtureDeleteCount: deletes.length, acknowledgementLossObserved: posts.every(request => request.incompleteAcknowledgementBody === true) && deletes.every(request => request.incompleteAcknowledgementBody === true), baselineVerified: true, runtimeReadBackVerified: true, cleanupReadVerified: true, exactRequestsVerified: true, unknownOutcomesVerified: true, frameFlags: { ...frameFlags } });
   return {
     family: "model-combo-mappings", route: adminMappingPath,
     readOperationId: readId, mutationOperationId: postId, cleanupOperationId: deleteId,
@@ -2695,17 +2698,30 @@ export async function runWindowsLoginResearch(options: {
   }
 }
 
+export function nativeAdminCompletedDiagnostic(hostVersion: string, snapshot: JsonObject): JsonObject {
+  if (!/^\d+\.\d+\.\d+$/.test(hostVersion) || snapshot.phase !== "completed") throw new Error("invalid administration completion diagnostic");
+  const counts = ["dialogueCompleted", "fixtureGetCount", "fixturePostCount", "fixtureDeleteCount"] as const;
+  const flags = ["acknowledgementLossObserved", "baselineVerified", "runtimeReadBackVerified", "cleanupReadVerified", "exactRequestsVerified", "unknownOutcomesVerified"] as const;
+  if (counts.some(key => !Number.isSafeInteger(snapshot[key]) || (snapshot[key] as number) < 0) || flags.some(key => snapshot[key] !== true)) throw new Error("invalid administration completion diagnostic");
+  return { hostVersion, ...Object.fromEntries([...counts, ...flags].map(key => [key, snapshot[key]])) };
+}
+
 /** Attempt every owned cleanup while retaining the original operation failure. */
 export async function cleanupSmokeResources(cleanups: ReadonlyArray<() => void | Promise<void>>, operationError?: unknown): Promise<void> {
   const failures: unknown[] = [];
-  for (const cleanup of cleanups) {
-    try { await cleanup(); } catch (error) { failures.push(error); }
+  const categories: string[] = [];
+  for (const [index, cleanup] of cleanups.entries()) {
+    try { await cleanup(); } catch (error) {
+      failures.push(error);
+      const code = error && typeof error === "object" && "code" in error && ["EPERM", "EBUSY", "ENOTEMPTY"].includes(String(error.code)) ? String(error.code) : "other";
+      categories.push(`${index}:${code}`);
+    }
   }
   if (failures.length === 0) return;
   if (operationError !== undefined) {
     throw new Error(`${String(operationError)}; smoke cleanup failed: ${failures.map(String).join("; ")}`, { cause: new AggregateError([operationError, ...failures]) });
   }
-  throw new AggregateError(failures, "smoke cleanup failed");
+  throw new AggregateError(failures, `smoke cleanup failed (resources ${categories.join(",")})`);
 }
 
 export async function runSmoke(): Promise<SmokeResult> {
@@ -2913,7 +2929,12 @@ export async function runSmoke(): Promise<SmokeResult> {
         if (adminWindowsEvents.length === 512) adminWindowsEvents.shift();
         adminWindowsEvents.push(event);
         captureSetupEffects();
-      } : undefined, diagnosticPathForSetup ? snapshot => { adminSelectorSnapshot = snapshot; captureSetupEffects(); } : undefined);
+      } : undefined, diagnosticPathForSetup || platform.os === "windows" ? snapshot => {
+        if (diagnosticPathForSetup) { adminSelectorSnapshot = snapshot; captureSetupEffects(); }
+        if (platform.os === "windows" && snapshot.phase === "completed") {
+          process.stderr.write(`CRUX_SMOKE_ADMIN_COMPLETED:${JSON.stringify(nativeAdminCompletedDiagnostic(host.version, snapshot))}\n`);
+        }
+      } : undefined);
     } finally {
       captureSetupEffects();
       await diagnosticWrite;
@@ -2993,8 +3014,8 @@ export async function runSmoke(): Promise<SmokeResult> {
       },
       () => fixture.close(),
       () => environmentFixture?.close(),
-      () => packageEvidence ? rm(resolve(packageEvidence.extractedRoot, "..", ".."), { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }) : undefined,
-      () => rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }),
+      () => packageEvidence ? removeOwnedTree(resolve(packageEvidence.extractedRoot, "..", "..")) : undefined,
+      () => removeOwnedTree(root),
     ], operationError);
   }
 }

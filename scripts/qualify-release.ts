@@ -9,6 +9,7 @@ import { pathToFileURL } from "node:url";
 import { isMuslTarget, muslRuntimeProvenanceSha256, muslTargetProvenance, sortMuslInventory, validateMuslRuntimeEvidence, type MuslInventoryEntry } from "./musl-runtime.ts";
 import { GITHUB_REPOSITORY, REPOSITORY_SLUG } from "../src/identity.ts";
 import { reviewedOmpHostRelease } from "./omp-host-release.ts";
+import { removeOwnedTree } from "./owned-cleanup.ts";
 
 const execFileAsync = promisify(execFile);
 const root = resolve(import.meta.dir, "..");
@@ -1089,14 +1090,14 @@ export function validateRegressionSmokeEvidence(value: unknown, target: TargetId
 
 export const nativeSmokeTimeoutMs = (platform: NodeJS.Platform): number => (platform === "win32" ? 55 : 20) * 60 * 1000;
 
-export async function cleanupNativeQualification(work: string, stage: string, complete: boolean, operationError?: unknown, remove = rm): Promise<void> {
+export async function cleanupNativeQualification(work: string, stage: string, complete: boolean, operationError?: unknown, remove = rm, platform: NodeJS.Platform = process.platform, pause?: (ms: number) => Promise<void>): Promise<void> {
   const failures: unknown[] = [];
   const residual = operationError instanceof DockerCommandError && operationError.residualProcesses;
   if (!residual) {
-    try { await remove(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch (error) { failures.push(error); }
+    try { await removeOwnedTree(work, platform, remove, pause); } catch (error) { failures.push(error); }
   }
   if (!complete || failures.length > 0) {
-    try { await remove(stage, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch (error) { failures.push(error); }
+    try { await removeOwnedTree(stage, platform, remove, pause); } catch (error) { failures.push(error); }
   }
   if (residual) {
     const message = `${String(operationError)}; qualification workspace retained at ${work} because descendants may still be running`;
