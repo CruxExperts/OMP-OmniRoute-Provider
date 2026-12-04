@@ -158,9 +158,17 @@ separate cross-platform and operation requirements.
 The candidate continues to compile against the existing OMP 18.12.5 SDK.
 The host test matrix and the immutable development source pin describe separate
 checks. OmniRoute 3.8.54 adds current-key usage and limits, available through
-`/omniroute usage` on a configured gateway. The signed administration inventory
-still derives from 3.8.53. Full 3.8.54 qualification requires comparing the new
-source archive and exercising its routes on a disposable backend.
+`/omniroute usage` on a configured gateway. `/omniroute sessions` shows up to
+ten recent sessions for the active key. Both commands require the gateway's
+`self:usage` permission. The signed administration inventory still derives
+from 3.8.53. The candidate reproduced the recorded outcomes for all 55
+qualified operations on that baseline. Full 3.8.54 qualification requires
+comparing the new source archive and exercising its routes on a disposable backend.
+
+The [Windows diagnostic](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47276549669)
+passed on native x64 and ARM64 runners for candidate commit `b87fe7d`.
+It covered ACP. The release procedure also requires the full package smoke
+on each supported platform using the exact release archive.
 
 ## OMP 18.21.0 compatibility review
 
