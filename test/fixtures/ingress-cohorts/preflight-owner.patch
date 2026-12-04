@@ -1,0 +1,70 @@
+--- a/scripts/pinned-ingress.py
++++ b/scripts/pinned-ingress.py
+@@ -1410,7 +1410,7 @@
+     identity_path.write_text(json.dumps(identity, indent=2) + '\n')
+     identity_path.chmod(0o600)
+ 
+-FAILURE_STAGES = ('preflight', 'materialize', 'provision', 'build', 'authHTTP', 'pinnedHTTP', 'coldLifecycle', 'warmLifecycle', 'export')
++FAILURE_STAGES = ('preflight', 'materialize', 'provision', 'build', 'cohortHTTP', 'authHTTP', 'pinnedHTTP', 'coldLifecycle', 'warmLifecycle', 'export')
+ FAILURE_CLASSES = ('RuntimeError', 'CalledProcessError', 'TimeoutExpired', 'OSError', 'ValueError', 'KeyError', 'Other')
+ WORKER_STAGE = 'preflight'
+ 
+@@ -2040,6 +2040,20 @@
+         return core_lifecycle(material, deadline)
+     worker_stage('provision')
+     provision(material)
++    cohort = json.loads(Path('/cohort/profile.json').read_text())
++    require(cohort['schemaVersion'] == 1 and cohort['lane'] in ('lifecycle-read', 'preflight') and cohort['sourceCommit'] == COMMIT, 'cohort identity mismatch')
++    sources = cohort['sources']
++    require(isinstance(sources, dict) and 0 < len(sources) <= 1024, 'cohort source count invalid')
++    for name, identity in sources.items():
++        parts = safe_parts(name)
++        require(parts[0] == 'src' and isinstance(identity, list) and len(identity) == 2, 'invalid cohort source')
++        data = (Path('/work/effective-source') / name).read_bytes()
++        require(sha(data) == identity[0] and digest(b'blob ' + str(len(data)).encode() + b'\0' + data, 'sha1') == identity[1], 'cohort source mismatch: ' + name)
++        if cohort['lane'] == 'lifecycle-read':
++            destination = Path('/work/app') / name
++            if destination.exists(): require(destination.read_bytes() == data, 'cohort destination conflict: ' + name)
++            else: put(Path('/work/app'), name, data)
++    material['cohortSources'] = sources
+     state = {'bypass': 'disabled', 'settings': {'requireLogin': True, 'password': 'fixture-configured', 'setupComplete': True}, 'tokens': []}
+     save(Path('/work/data/state.json'), state)
+     Path('/work/data/events.jsonl').write_text('')
+@@ -2053,10 +2067,8 @@
+     material['bundler'] = 'next-default'
+     save(Path('/work/materialization.json'), material)
+     env['INGRESS_APPROVED_SANDBOX'] = '1'
+-    worker_stage('authHTTP')
+-    run_bounded(isolate + ['/runtime/node', '/work/fixture/driver.mjs'], Path('/work/http.private'), deadline, env)
+-    worker_stage('pinnedHTTP')
+-    run_bounded(isolate + ['/runtime/node', '/work/fixture/pinned-ingress-driver.mjs'], Path('/work/pinned-http.private'), deadline, env)
++    worker_stage('cohortHTTP')
++    run_bounded(isolate + ['/runtime/node', '/cohort/driver.mjs'], Path('/work/cohort-http.private'), deadline, env)
+     save(Path('/work/result.json'), {'status': 'research-observed', 'qualification': False, 'materialization': material})
+ 
+ 
+@@ -2619,6 +2631,7 @@
+     command[0] = str(BWRAP)
+     inputs = command.index('--bind')
+     command[inputs:inputs] = ['--dir', '/source-input', '--dir', '/source-input/scripts', '--dir', '/source-input/provenance', '--dir', '/source-input/.github', '--ro-bind', str(ROOT / 'scripts/prepare-upstream.py'), '/source-input/scripts/prepare-upstream.py', '--ro-bind', str(ROOT / 'provenance/upstreams.json'), '/source-input/provenance/upstreams.json', '--ro-bind', str(ROOT / '.github/crux-experts-release-signing-key.asc'), '/source-input/.github/crux-experts-release-signing-key.asc', '--ro-bind', str(ROOT / 'provenance/derivations'), '/source-input/provenance/derivations']
++    command[command.index('--bind'):command.index('--bind')] = ['--dir', '/cohort', '--ro-bind', str(ROOT / 'scripts/ingress-cohort-profile.json'), '/cohort/profile.json', '--ro-bind', str(ROOT / 'scripts/ingress-cohort-driver.mjs'), '/cohort/driver.mjs', '--ro-bind', str(ROOT / 'scripts/ingress-cohort-bootstrap.mjs'), '/cohort/bootstrap.mjs']
+     runtime = command.index('/runtime/node') + 1
+     command[runtime:runtime] = ['--ro-bind', str(BWRAP), '/runtime/bwrap']
+     if real_core:
+@@ -2730,10 +2743,12 @@
+             raise RuntimeError('isolated ingress run failed at ' + failed_stage + '; inspect private logs')
+         exporting = True
+         require(input_hashes() == hashes, 'input bytes changed during run')
+-        if args.real_core:
+-            export_core_lifecycle(output, hashes)
+-        else:
+-            export_observations(output, hashes)
++        require(not args.real_core, 'cohort adapter does not support real core')
++        observed = bounded_json(output / 'data/ingress-cohort.json')
++        require(observed.get('classification') == 'research-only-not-qualification' and ((observed.get('lane') == 'lifecycle-read' and observed.get('matcher') == 'not-matched' and set(observed.get('phases', {})) == {'starting', 'ready', 'stopping'}) or (observed.get('lane') == 'preflight' and observed.get('matcher') == 'matched' and len(observed.get('operations', [])) == 142)), 'invalid cohort observation')
++        export = output / 'export'
++        export.mkdir(mode=0o700)
++        save(export / 'ingress-cohort.json', {'inputs': hashes, 'sourceIdentity': bounded_json(output / 'result.json')['materialization']['cohortSources'], 'observation': observed})
+         print(json.dumps({'output': str(output), 'exitCode': code, 'researchOnly': True, 'scenario': 'actual-core-cold-warm' if args.real_core else 'pinned-ingress'}))
+     except Exception as exc:
+         if not failed:

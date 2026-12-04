@@ -23,3 +23,6 @@ assets/** !text !eol
 # Qualification digests and detached signatures bind exact repository bytes.
 provenance/** -text
 .github/crux-experts-release-signing-key.asc -text
+
+# Unified diffs use a single space to represent an empty context line.
+test/fixtures/ingress-cohorts/*.patch text eol=lf whitespace=-blank-at-eol

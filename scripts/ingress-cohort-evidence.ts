@@ -5,11 +5,11 @@ import type { OperationEvidenceBinding } from "../src/admin/eligibility.ts";
 
 const CATALOG_DIR = "test/fixtures/ingress-cohorts/";
 const SOURCE_COMMIT = "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e";
-const PATCHED_OWNER = "5163375b4a51257248eb1f2ce41d933bdb1ba6639d0f8bc000117938d542d3c4";
+const PATCHED_OWNER = "42f04d05082b0fa789182aa63bc2a87f4581e85e918b50ca95f703d8045512fc";
 const TRUSTED_INPUTS: Record<string, string> = {
   "scripts/pinned-ingress.py": "903a27bceb8cc358cae5ccc764b1888f96c6aa17f7e1facfce80c7a883a24c63",
-  [`${CATALOG_DIR}owner.patch`]: "0a3cca98910200315066296785c52a7c09c3a540bc817ffb176598ebb59d8a1d",
-  "scripts/ingress-cohort-driver.mjs": "56218ffe7e53b980aefe3b6f2efb54b7d3af32ae126dba8347606539d784a865",
+  [`${CATALOG_DIR}owner.patch`]: "23dafcfe0c2a6e125081ab9f99bd734a5760de2a9791d0b0645739065ab85245",
+  "scripts/ingress-cohort-driver.mjs": "b693887efeaab2599579fa7c5d6eb5b7fb00dc4aca097820a97ac536da330f09",
   "scripts/ingress-cohort-bootstrap.mjs": "cf171b569f70f0b0273fbdb843359f8b7411ef4450865ec9b1e53b2af80b8575",
 };
 
@@ -53,9 +53,9 @@ function readProfile(root: string, id: string): JsonRecord {
   const registration = catalog.profiles[id];
   keys(registration, ["manifestSha256", "lane"]);
   const name = `${CATALOG_DIR}${id}.json`;
-  requireCondition(registration.lane === "lifecycle-read" && registration.manifestSha256 === fileHash(root, name), "profile hash mismatch");
+  requireCondition((registration.lane === "lifecycle-read" || registration.lane === "matched-json-read") && registration.manifestSha256 === fileHash(root, name), "profile hash mismatch");
   const profile = JSON.parse(readFileSync(resolve(root, name), "utf8")) as unknown;
-  keys(profile, ["schemaVersion", "id", "lane", "sourceCommit", "sources", "operations", "phases"]);
+  keys(profile, registration.lane === "lifecycle-read" ? ["schemaVersion", "id", "lane", "sourceCommit", "sources", "operations", "phases"] : ["schemaVersion", "id", "lane", "sourceCommit", "sources", "operations", "readyStatus", "cases"]);
   requireCondition(profile.schemaVersion === 1 && profile.id === id && profile.lane === registration.lane
     && profile.sourceCommit === SOURCE_COMMIT && isRecord(profile.sources)
     && Array.isArray(profile.operations) && profile.operations.length > 0 && profile.operations.length <= 128,
@@ -79,6 +79,23 @@ export function readIngressCohortProfiles(root: string): Map<string, JsonRecord>
   return new Map(Object.keys(catalog.profiles).map(id => [id, readProfile(root, id)]));
 }
 
+/** A catalog association selects the cohort verifier; ambiguous operations fail closed. */
+export function ingressCohortOwnsOperation(root: string, operationId: string): boolean {
+  let matches = 0;
+  for (const profile of readIngressCohortProfiles(root).values()) {
+    requireCondition(isRecord(profile.sources) && Array.isArray(profile.operations), "invalid profile operations");
+    for (const operation of profile.operations) {
+      keys(operation, ["method", "path", "source"]);
+      requireCondition((operation.method === "GET" || operation.method === "HEAD") && typeof operation.path === "string"
+        && /^\/[a-z0-9-]+(?:\/[a-z0-9-]+)*$/.test(operation.path) && typeof operation.source === "string"
+        && Object.hasOwn(profile.sources, operation.source), "invalid profile operation identity");
+      if (`${operation.method} ${operation.path}` === operationId) matches++;
+    }
+  }
+  requireCondition(matches <= 1, "ambiguous profile operation");
+  return matches === 1;
+}
+
 /** Validates retained evidence from a fixed runner and a signed, data-only cohort profile. */
 export function validateIngressCohortReceipt(value: unknown, binding: OperationEvidenceBinding, operationId: string, root: string): void {
   keys(value, ["schemaVersion", "classification", "producer", "profile", "inputs", "export"]);
@@ -86,7 +103,6 @@ export function validateIngressCohortReceipt(value: unknown, binding: OperationE
     && value.producer === "ingress-cohort" && typeof value.profile === "string", "cohort identity mismatch");
   const profile = readProfile(root, value.profile);
   requireCondition(isRecord(profile.sources) && Array.isArray(profile.operations), "invalid profile");
-  keys(profile.phases, ["starting", "ready", "stopping"]);
   const operations = profile.operations.map(item => {
     keys(item, ["method", "path", "source"]);
     requireCondition((item.method === "GET" || item.method === "HEAD") && typeof item.path === "string"
@@ -121,6 +137,28 @@ export function validateIngressCohortReceipt(value: unknown, binding: OperationE
   }
 
   const observed = output.observation;
+  if (profile.lane === "matched-json-read") {
+    keys(observed, ["schemaVersion", "classification", "profile", "lane", "matcher", "cases"]);
+    requireCondition(observed.schemaVersion === 1 && observed.classification === "research-only-not-qualification"
+      && observed.profile === value.profile && observed.lane === profile.lane && observed.matcher === "matched"
+      && Array.isArray(profile.cases) && profile.cases.length === operations.length * 3
+      && same(observed.cases, profile.cases), "matched JSON observations mismatch");
+    const credentials = ["anonymous", "invalidCredential", "session"];
+    for (const [index, entry] of profile.cases.entries()) {
+      keys(entry, ["method", "path", "credential", "result"]);
+      const op = operations[Math.floor(index / 3)]!;
+      requireCondition(entry.method === op.method && entry.path === op.path && entry.credential === credentials[index % 3], "JSON case identity mismatch");
+      keys(entry.result, ["status", "bodySha256", "bytes", "contentType", "routeClass", "correlated"]);
+      requireCondition(Number.isInteger(entry.result.status) && Number(entry.result.status) >= 200 && Number(entry.result.status) <= 599
+        && typeof entry.result.bodySha256 === "string" && /^[a-f0-9]{64}$/.test(entry.result.bodySha256)
+        && Number.isInteger(entry.result.bytes) && Number(entry.result.bytes) >= 0 && Number(entry.result.bytes) <= 524288
+        && typeof entry.result.contentType === "string" && entry.result.contentType.startsWith("application/json")
+        && (entry.result.routeClass === "MANAGEMENT" || entry.result.routeClass === "PUBLIC")
+        && typeof entry.result.correlated === "boolean", "invalid JSON case");
+    }
+    return;
+  }
+  keys(profile.phases, ["starting", "ready", "stopping"]);
   keys(observed, ["schemaVersion", "classification", "profile", "lane", "matcher", "lifecycleControl", "phases"]);
   requireCondition(observed.schemaVersion === 1 && observed.classification === "research-only-not-qualification"
     && observed.profile === value.profile && observed.lane === profile.lane && observed.matcher === "not-matched"

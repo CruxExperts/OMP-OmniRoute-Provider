@@ -26,4 +26,17 @@ class CohortTest(unittest.TestCase):
         for identifier in ('../public-lifecycle','unknown','public-lifecycle/../../etc'):
             with self.assertRaises(ValueError):m.profile_input(identifier)
 
+    def test_json_capture_rejects_case_and_source_drift(self):
+        path, profile=m.profile_input('local-pricing-defaults'); original=m.inputs(path)
+        baseline={k:v for k,v in original.items() if k not in m.COHORT_INPUTS and not k.startswith('test/fixtures/ingress-cohorts/')}; baseline['scripts/pinned-ingress.py']=m.PATCHED_SHA
+        observation={'schemaVersion':1,'classification':'research-only-not-qualification','profile':profile['id'],'lane':profile['lane'],'matcher':'matched','cases':copy.deepcopy(profile['cases'])}
+        artifact={'inputs':baseline,'sourceIdentity':profile['sources'],'observation':observation}
+        m.validate_capture(artifact,profile,original)
+        for change in ('missing','digest','source'):
+            candidate=copy.deepcopy(artifact)
+            if change=='missing': candidate['observation']['cases'].pop()
+            if change=='digest': candidate['observation']['cases'][2]['result']['bodySha256']='0'*64
+            if change=='source': candidate['sourceIdentity']['src/app/api/pricing/defaults/route.ts'][0]='0'*64
+            with self.subTest(change=change),self.assertRaises(ValueError): m.validate_capture(candidate,profile,original)
+
 if __name__=='__main__':unittest.main()

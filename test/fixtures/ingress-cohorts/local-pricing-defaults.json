@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "id": "local-pricing-defaults",
+  "lane": "matched-json-read",
+  "sourceCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
+  "sources": {
+    "src/app/api/pricing/defaults/route.ts": [
+      "0ce486298f0c87fdf97a4da9bae417ea3bdd1c68bc7227b6f8b591e8f8055743",
+      "7ca2d2b70f8ed0409eab8ff59456f306cba41118"
+    ]
+  },
+  "operations": [
+    {
+      "method": "GET",
+      "path": "/api/pricing/defaults",
+      "source": "src/app/api/pricing/defaults/route.ts"
+    }
+  ],
+  "readyStatus": 401,
+  "cases": [
+    {
+      "method": "GET",
+      "path": "/api/pricing/defaults",
+      "credential": "anonymous",
+      "result": {
+        "status": 401,
+        "bodySha256": "a1b759bda580ba3b17132e0ad84635a9f4f3b8f83183ec2f3a23277088c01dfb",
+        "bytes": 65,
+        "contentType": "application/json",
+        "routeClass": "MANAGEMENT",
+        "correlated": true
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/pricing/defaults",
+      "credential": "invalidCredential",
+      "result": {
+        "status": 403,
+        "bodySha256": "6cfb642a3dac806d6d489c2c99d71e2f584b3210fab149f50ca3052fa338ef1b",
+        "bytes": 66,
+        "contentType": "application/json",
+        "routeClass": "MANAGEMENT",
+        "correlated": true
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/pricing/defaults",
+      "credential": "session",
+      "result": {
+        "status": 200,
+        "bodySha256": "8a008c79e1068c63add66ecf22ff6135663c7cf97be229507c40b5d5b9ece96c",
+        "bytes": 79381,
+        "contentType": "application/json",
+        "routeClass": "MANAGEMENT",
+        "correlated": false
+      }
+    }
+  ]
+}

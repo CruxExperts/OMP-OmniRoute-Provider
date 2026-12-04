@@ -1,17 +1,22 @@
 import { expect, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { resolve } from "node:path";
-import { validateIngressCohortReceipt } from "../scripts/ingress-cohort-evidence.ts";
+import { ingressCohortOwnsOperation, validateIngressCohortReceipt } from "../scripts/ingress-cohort-evidence.ts";
 import type { OperationEvidenceBinding } from "../src/admin/eligibility.ts";
 const root = process.cwd(), base = "test/fixtures/ingress-cohorts/";
 const digest = (path: string) => createHash("sha256").update(readFileSync(resolve(root,path))).digest("hex");
 type Profile = { id: string; lane: string; sources: Record<string, string[]>; operations: { method: string; path: string }[]; phases: Record<string, { status: number; body: string }> };
-function receipt(profileId: string, profile: Profile) {
+function receiptInputs(profileId: string) {
  const declared: string[] = JSON.parse(readFileSync(resolve(root,"test/pinned-ingress.test.ts.inputs.json"),"utf8")).files;
  const extra = ["scripts/ingress-cohort.py","scripts/ingress-cohort-driver.mjs","scripts/ingress-cohort-bootstrap.mjs",`${base}catalog.json`,`${base}owner.patch`,`${base}${profileId}.json`];
  const paths = [...new Set(["test/pinned-ingress.test.ts","test/pinned-ingress.test.ts.inputs.json",...declared,...extra])], inputs = Object.fromEntries(paths.map(p=>[p,digest(p)]));
- const baseline = Object.fromEntries(paths.filter(p=>!extra.includes(p)).map(p=>[p,inputs[p]]));baseline["scripts/pinned-ingress.py"]="5163375b4a51257248eb1f2ce41d933bdb1ba6639d0f8bc000117938d542d3c4";
+ const baseline = Object.fromEntries(paths.filter(p=>!extra.includes(p)).map(p=>[p,inputs[p]]));baseline["scripts/pinned-ingress.py"]="42f04d05082b0fa789182aa63bc2a87f4581e85e918b50ca95f703d8045512fc";
+ return { inputs, baseline };
+}
+function receipt(profileId: string, profile: Profile) {
+ const { inputs, baseline } = receiptInputs(profileId);
  const phases: Record<string, unknown[]> = {};
  for(const [phase,spec] of Object.entries(profile.phases) as [string,{status:number;body:string}][]) {
   phases[phase]=[];
@@ -40,4 +45,47 @@ for (const [profileId, path] of [["public-lifecycle", "/healthz"], ["public-read
   if(kind==="control") x.export.observation.lifecycleControl="real";
   expect(()=>validateIngressCohortReceipt(x,binding,`GET ${path}`,root)).toThrow();
  }
+});
+
+test("matched JSON evidence binds each credential, response digest and route class", () => {
+ const p = JSON.parse(readFileSync(resolve(root, `${base}local-pricing-defaults.json`), "utf8"));
+ const { inputs, baseline } = receiptInputs(p.id);
+ const observation = { schemaVersion: 1, classification: "research-only-not-qualification", profile: p.id, lane: p.lane, matcher: "matched", cases: structuredClone(p.cases) };
+ const value = { schemaVersion: 1, classification: "research-only-not-qualification", producer: "ingress-cohort", profile: p.id, inputs, export: { inputs: baseline, sourceIdentity: p.sources, observation } };
+ const source = p.sources["src/app/api/pricing/defaults/route.ts"];
+ const pricingBinding = { handlerSha256: source[0], handlerGitBlobSha: source[1], sideEffect: "read" } as OperationEvidenceBinding;
+ expect(() => validateIngressCohortReceipt(value, pricingBinding, "GET /api/pricing/defaults", root)).not.toThrow();
+ for (const alteration of ["missing", "digest", "credential", "class"] as const) {
+  const changed = structuredClone(value);
+  if (alteration === "missing") changed.export.observation.cases.pop();
+  if (alteration === "digest") changed.export.observation.cases[2].result.bodySha256 = "0".repeat(64);
+  if (alteration === "credential") changed.export.observation.cases[1].credential = "session";
+  if (alteration === "class") changed.export.observation.cases[0].result.routeClass = "PUBLIC";
+  expect(() => validateIngressCohortReceipt(changed, pricingBinding, "GET /api/pricing/defaults", root)).toThrow();
+ }
+});
+
+test("reviewed catalog selects cohort verification only for its operations", () => {
+ expect(ingressCohortOwnsOperation(root, "GET /healthz")).toBe(true);
+ expect(ingressCohortOwnsOperation(root, "GET /readyz")).toBe(true);
+ expect(ingressCohortOwnsOperation(root, "GET /api/pricing/defaults")).toBe(true);
+ expect(ingressCohortOwnsOperation(root, "HEAD /api/pricing/defaults")).toBe(false);
+ expect(ingressCohortOwnsOperation(root, "GET /api/acp/agents")).toBe(false);
+});
+
+test("ambiguous catalog associations fail closed", () => {
+ const dir = mkdtempSync(resolve(tmpdir(), "cohort-catalog-"));
+ try {
+  const folder = resolve(dir, base); mkdirSync(folder, { recursive: true });
+  const original = JSON.parse(readFileSync(resolve(root, `${base}local-pricing-defaults.json`), "utf8"));
+  const profiles: Record<string, unknown> = {};
+  for (const id of ["first", "second"]) {
+   const value = { ...original, id };
+   const bytes = JSON.stringify(value);
+   writeFileSync(resolve(folder, `${id}.json`), bytes);
+   profiles[id] = { manifestSha256: createHash("sha256").update(bytes).digest("hex"), lane: value.lane };
+  }
+  writeFileSync(resolve(folder, "catalog.json"), JSON.stringify({ schemaVersion: 1, profiles }));
+  expect(() => ingressCohortOwnsOperation(dir, "GET /api/pricing/defaults")).toThrow();
+ } finally { rmSync(dir, { recursive: true, force: true }); }
 });

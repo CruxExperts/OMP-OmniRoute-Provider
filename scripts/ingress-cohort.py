@@ -7,12 +7,20 @@ import re
 import shutil
 import subprocess
 from pathlib import Path
+import importlib.util
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / 'test/fixtures/ingress-cohorts'
 OWNER_SHA = '903a27bceb8cc358cae5ccc764b1888f96c6aa17f7e1facfce80c7a883a24c63'
-PATCH_SHA = '0a3cca98910200315066296785c52a7c09c3a540bc817ffb176598ebb59d8a1d'
-PATCHED_SHA = '5163375b4a51257248eb1f2ce41d933bdb1ba6639d0f8bc000117938d542d3c4'
+PATCH_SHA = '23dafcfe0c2a6e125081ab9f99bd734a5760de2a9791d0b0645739065ab85245'
+PATCHED_SHA = '42f04d05082b0fa789182aa63bc2a87f4581e85e918b50ca95f703d8045512fc'
+PREFLIGHT_VALIDATOR_SHA = '9969d2442a27d347e90dabc3dc78b51b7ed833ea0fc1a04de625c29adbc48060'
+PREFLIGHT_DRIVER_SHA = '16ef2df979e50f7f405ac716fa2dee9916361cc14019b2aad2499c1df21cf594'
+PREFLIGHT_SOURCE_READER_SHA = '966d2a6104faf6c2e09229d08fa1f1c5f526c56e93b25e8256111aac667b27a9'
+ROUTE_STORE_SHA = 'b5552ad9ed411597795719857b728883e14106d6b9f81050f8aebadd505362e7'
+ROUTE_MANIFEST_SHA = '287b346b447f446224ac8cbbd23c360375c5c8de849a214f40517a4a60f38d29'
+PREFLIGHT_PATCH_SHA = '8a167ea4b6769ad19164e9d36b0acc6b908ffaf5432e4bc8b4198cef6ab5b9af'
+PREFLIGHT_PATCHED_SHA = '7d69baf29a20969772422c9050c744af117cee0a4314a26603b995dabeb13669'
 SOURCE_COMMIT = '1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e'
 COHORT_INPUTS = (
     'scripts/ingress-cohort.py',
@@ -21,6 +29,18 @@ COHORT_INPUTS = (
     'test/fixtures/ingress-cohorts/catalog.json',
     'test/fixtures/ingress-cohorts/owner.patch',
 )
+
+
+def load_preflight():
+    path = ROOT / 'scripts/ingress_cohort_preflight.py'
+    if digest(path) != PREFLIGHT_VALIDATOR_SHA:
+        raise ValueError('preflight validator identity mismatch')
+    spec = importlib.util.spec_from_file_location('ingress_cohort_preflight', path)
+    if spec is None or spec.loader is None:
+        raise ValueError('preflight validator unavailable')
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def require(condition, message):
@@ -37,6 +57,22 @@ def digest(path):
 def profile_input(identifier):
     require(re.fullmatch(r'[a-z][a-z0-9-]{0,63}', identifier) is not None,
             'invalid profile id')
+    if identifier == 'api-preflight':
+        path = FIXTURE / 'api-preflight.json'
+        require(digest(path) == '703e0d6117ed79e56b716a27a316db64234c2710052fbb28fc896f733e4ee1ec',
+                'preflight manifest digest mismatch')
+        profile = json.loads(path.read_bytes())
+        require(digest(ROOT / 'provenance/route-sources.json') == ROUTE_MANIFEST_SHA,
+                'route source manifest identity mismatch')
+        require(digest(ROOT / 'scripts/route-source-store.ts') == ROUTE_STORE_SHA,
+                'route source decoder identity mismatch')
+        reader = ROOT / 'scripts/ingress-preflight-sources.ts'
+        require(digest(reader) == PREFLIGHT_SOURCE_READER_SHA, 'preflight source reader identity mismatch')
+        require(digest(ROOT / 'scripts/ingress-cohort-preflight-driver.mjs') == PREFLIGHT_DRIVER_SHA,
+                'preflight driver identity mismatch')
+        result = subprocess.run(['bun', str(reader)], cwd=ROOT, capture_output=True, check=True, timeout=120)
+        require(len(result.stdout) <= 1024 * 1024, 'preflight source projection too large')
+        return path, load_preflight().validate_profile(profile, json.loads(result.stdout))
     catalog_path = FIXTURE / 'catalog.json'
     digest(catalog_path)
     catalog = json.loads(catalog_path.read_bytes())
@@ -44,12 +80,12 @@ def profile_input(identifier):
             'invalid cohort catalog')
     require(identifier in catalog['profiles'], 'unregistered cohort')
     registered = catalog['profiles'][identifier]
-    require(set(registered) == {'manifestSha256', 'lane'} and registered['lane'] == 'lifecycle-read',
+    require(set(registered) == {'manifestSha256', 'lane'} and registered['lane'] in ('lifecycle-read', 'matched-json-read'),
             'unsupported cohort lane')
     path = FIXTURE / (identifier + '.json')
     require(digest(path) == registered['manifestSha256'], 'cohort manifest digest mismatch')
     profile = json.loads(path.read_bytes())
-    expected_fields = {'schemaVersion', 'id', 'lane', 'sourceCommit', 'sources', 'operations', 'phases'}
+    expected_fields = {'schemaVersion', 'id', 'lane', 'sourceCommit', 'sources', 'operations'} | ({'phases'} if registered['lane'] == 'lifecycle-read' else {'readyStatus', 'cases'})
     require(set(profile) == expected_fields and profile['schemaVersion'] == 1,
             'invalid cohort profile fields')
     require(profile['id'] == identifier and profile['lane'] == registered['lane']
@@ -76,6 +112,22 @@ def profile_input(identifier):
         key = (operation['method'], operation['path'])
         require(key not in identities, 'duplicate operation')
         identities.add(key)
+    if profile['lane'] == 'matched-json-read':
+        require(profile['readyStatus'] in (200, 401, 403) and isinstance(profile['cases'], list)
+                and len(profile['cases']) == len(operations) * 3, 'invalid JSON cases')
+        for index, case in enumerate(profile['cases']):
+            op = operations[index // 3]
+            require(isinstance(case, dict) and set(case) == {'method', 'path', 'credential', 'result'}
+                    and case['method'] == op['method'] and case['path'] == op['path']
+                    and case['credential'] == ('anonymous', 'invalidCredential', 'session')[index % 3], 'invalid JSON case identity')
+            result = case['result']
+            require(isinstance(result, dict) and set(result) == {'status', 'bodySha256', 'bytes', 'contentType', 'routeClass', 'correlated'}
+                    and type(result['status']) is int and 200 <= result['status'] <= 599
+                    and isinstance(result['bodySha256'], str) and re.fullmatch(r'[0-9a-f]{64}', result['bodySha256'])
+                    and type(result['bytes']) is int and 0 <= result['bytes'] <= 524288
+                    and isinstance(result['contentType'], str) and result['contentType'].startswith('application/json')
+                    and result['routeClass'] in ('PUBLIC', 'MANAGEMENT') and type(result['correlated']) is bool, 'invalid JSON case result')
+        return path, profile
     phases = profile['phases']
     require(set(phases) == {'starting', 'ready', 'stopping'}, 'invalid phases')
     for phase in phases.values():
@@ -89,9 +141,14 @@ def profile_input(identifier):
 def inputs(profile_path):
     sidecar = ROOT / 'test/pinned-ingress.test.ts.inputs.json'
     default = json.loads(sidecar.read_text())['files']
+    extra = []
+    if profile_path.stem == 'api-preflight':
+        extra = ['scripts/ingress-preflight-sources.ts', 'scripts/route-source-store.ts', 'scripts/ingress_cohort_preflight.py',
+                 'scripts/ingress-cohort-preflight-driver.mjs',
+                 'test/fixtures/ingress-cohorts/preflight-owner.patch']
     paths = dict.fromkeys([
         'test/pinned-ingress.test.ts', 'test/pinned-ingress.test.ts.inputs.json',
-        *default, *COHORT_INPUTS, str(profile_path.relative_to(ROOT)),
+        *default, *COHORT_INPUTS, *extra, str(profile_path.relative_to(ROOT)),
     ])
     return {name: digest(ROOT / name) for name in paths}
 
@@ -99,13 +156,22 @@ def inputs(profile_path):
 def validate_capture(export, profile, original):
     require(set(export) == {'inputs', 'sourceIdentity', 'observation'}, 'invalid export fields')
     require(export['sourceIdentity'] == profile['sources'], 'cohort source evidence mismatch')
+    preflight_extra = {'scripts/ingress-preflight-sources.ts', 'scripts/route-source-store.ts', 'scripts/ingress_cohort_preflight.py',
+                       'scripts/ingress-cohort-preflight-driver.mjs'}
     baseline = {
         name: value for name, value in original.items()
-        if name not in COHORT_INPUTS and not name.startswith('test/fixtures/ingress-cohorts/')
+        if name not in COHORT_INPUTS and name not in preflight_extra
+        and not name.startswith('test/fixtures/ingress-cohorts/')
     }
-    baseline['scripts/pinned-ingress.py'] = PATCHED_SHA
+    baseline['scripts/pinned-ingress.py'] = PREFLIGHT_PATCHED_SHA if profile['lane'] == 'preflight' else PATCHED_SHA
     require(export['inputs'] == baseline, 'cohort baseline inputs mismatch')
     observed = export['observation']
+    if profile['lane'] == 'matched-json-read':
+        require(observed == {'schemaVersion': 1, 'classification': 'research-only-not-qualification', 'profile': profile['id'], 'lane': profile['lane'], 'matcher': 'matched', 'cases': profile['cases']}, 'JSON cohort mismatch')
+        return
+    if profile['lane'] == 'preflight':
+        load_preflight().validate_observation(observed, profile)
+        return
     expected_fields = {'schemaVersion', 'classification', 'profile', 'lane', 'matcher',
                        'lifecycleControl', 'phases'}
     require(set(observed) == expected_fields and observed['schemaVersion'] == 1,
@@ -153,6 +219,11 @@ def main():
     require(original['scripts/pinned-ingress.py'] == OWNER_SHA
             and original['test/fixtures/ingress-cohorts/owner.patch'] == PATCH_SHA,
             'unreviewed sandbox adapter')
+    is_preflight = profile['lane'] == 'preflight'
+    patch_name = 'preflight-owner.patch' if is_preflight else 'owner.patch'
+    if is_preflight:
+        require(original['test/fixtures/ingress-cohorts/preflight-owner.patch'] == PREFLIGHT_PATCH_SHA,
+                'unreviewed preflight sandbox adapter')
     output = args.output_dir.resolve()
     require(not output.exists() and not output.is_relative_to(ROOT),
             'output must be a fresh private directory outside checkout')
@@ -161,9 +232,13 @@ def main():
     runs = output / 'runs'
     runs.mkdir(mode=0o700)
     stage_inputs(checkout, original)
-    subprocess.run(['patch', '--batch', '--forward', '-p1', '-i', str(FIXTURE / 'owner.patch')],
+    subprocess.run(['patch', '--batch', '--forward', '-p1', '-i', str(FIXTURE / patch_name)],
                    cwd=checkout, check=True, stdout=subprocess.DEVNULL)
-    require(digest(checkout / 'scripts/pinned-ingress.py') == PATCHED_SHA, 'sandbox adapter changed')
+    expected_owner = PREFLIGHT_PATCHED_SHA if is_preflight else PATCHED_SHA
+    require(digest(checkout / 'scripts/pinned-ingress.py') == expected_owner, 'sandbox adapter changed')
+    if is_preflight:
+        shutil.copyfile(checkout / 'scripts/ingress-cohort-preflight-driver.mjs',
+                        checkout / 'scripts/ingress-cohort-driver.mjs')
     shutil.copyfile(profile_path, checkout / 'scripts/ingress-cohort-profile.json')
     command = [
         'python3', str(checkout / 'scripts/pinned-ingress.py'),

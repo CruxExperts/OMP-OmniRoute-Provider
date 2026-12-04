@@ -39,6 +39,14 @@ The current inventory enables 60 operations, including GET and HEAD on
 `/readyz`. The source justifies 16 exclusions. The remaining 1,250 operations
 still need qualification before publication.
 
+The preflight fixture exercised 142 distinct `OPTIONS` paths, including allowed
+and blocked origins, invalid credentials and shutdown responses. The proxy
+answered before route handlers ran. A separate test verifies each method and
+path against the signed source because an unknown path can also return 204.
+The pricing fixture exercised anonymous, invalid-credential and dashboard
+session requests. Both groups require operation records and fresh verification
+before the client enables them.
+
 ## Reproduce the release inputs
 
 1. Verify the official OmniRoute 3.8.54 source archive against the release digest and tag commit. Compare its startup behavior to the signed 3.8.53 derivation. If the database probe still touches the production database path, port the existing test-only repair to the new source, test fresh database startup, and verify both the repair commit and detached manifest signatures.

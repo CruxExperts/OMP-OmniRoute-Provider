@@ -1,3 +1,4 @@
+import { isQualifiedCohortPreflight } from "./preflight-operations.ts";
 import { createHash } from "node:crypto";
 import type { ExtensionAPI, ExtensionContext } from "@oh-my-pi/pi-coding-agent";
 import { allowsEnvironmentOptionalCredentials, loadConfig, resolveEnvironmentBinding, setAdminEnabledConfig, type PluginConfig } from "../config.ts";
@@ -143,7 +144,10 @@ export function createAdminRuntime(options: AdminRuntimeOptions): AdminRuntime {
     const authorize = async (): Promise<void> => {
       await synchronize();
       if (!isEnabled() || context.signal?.aborted || context.auth.signal?.aborted) throw new Error("operation authority is no longer active");
-      if (context.auth.domain === "management") {
+      if (context.auth.authority.kind === "uncredentialed" && context.auth.authority.boundary === "preflight"
+        && isQualifiedCohortPreflight(adapter.descriptor) && context.auth.credential === undefined) {
+        // The executor's activation signal binds this authority to the enabled endpoint.
+      } else if (context.auth.domain === "management") {
         const binding = executor.getCredentialBinding();
         const authority = context.auth.authority;
         if (authority.kind === "uncredentialed") {

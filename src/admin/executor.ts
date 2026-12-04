@@ -1,3 +1,4 @@
+import { isQualifiedCohortPreflight } from "./preflight-operations.ts";
 import { createHash, randomBytes } from "node:crypto";
 import type {
   AdminApplyAuthorization,
@@ -909,6 +910,11 @@ export class AdminExecutorImpl implements AdminExecutor {
     const loopback = endpointIsLoopback(selection.endpoint);
     if ("localOnly" in policy && policy.localOnly && !loopback) {
       throw this.#error("invalid-endpoint", "source-qualified operation requires a loopback endpoint", descriptor.operationId);
+    }
+
+    if (isQualifiedCohortPreflight(descriptor)) {
+      return { domain, profileId: selection.profileId, endpoint: selection.endpoint, epoch: this.#managementEpoch,
+        authority: { kind: "uncredentialed", boundary: "preflight" }, signal: this.#managementController.signal };
     }
 
     if (domain === "public") {

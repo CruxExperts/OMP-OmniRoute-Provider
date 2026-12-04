@@ -1,5 +1,8 @@
+import { preflightResponse } from "./preflight-response.ts";
+import { preflightOperation } from "../src/admin/preflight-operations.ts";
+import { validatePreflightCohortReceipt } from "./ingress-preflight-evidence.ts";
 import { healthzResponse } from "./healthz-response.ts";
-import { validateIngressCohortReceipt } from "./ingress-cohort-evidence.ts";
+import { ingressCohortOwnsOperation, validateIngressCohortReceipt } from "./ingress-cohort-evidence.ts";
 import { reviewedOpenApiAnnotation } from "./openapi-annotations.ts";
 import { validateOptionsAnomaliesObservation } from "../src/admin/options-ingress.ts";
 import { readRouteSources, verifyQualificationSource } from "./route-source-store.ts";
@@ -258,7 +261,7 @@ export function testOutcomeHash(
     throw new Error(`observed outcome result must contain an HTTP status and body: ${operationId}`);
   }
   const body = toJson(result.body, `${operationId}.observation.result.body`, 0, MAX_DEPTH);
-  if (operationId === "OPTIONS /api/gamification/anomalies"
+  if ((operationId === "OPTIONS /api/gamification/anomalies" || preflightOperation(operationId) !== undefined)
     && (result.status !== 204 || body !== null || before !== null || after !== null)) {
     throw new Error("OPTIONS anomaly observed outcome must be the empty 204 preflight");
   }
@@ -468,7 +471,11 @@ export function validateHealthIngressEvidence(value: unknown, binding: Operation
     throw new Error(`${label} artifact digest mismatch`);
   }
   const artifact = requireRecord(JSON.parse(bytes.toString("utf8")) as unknown, label);
-  if (["GET /healthz", "HEAD /healthz", "GET /readyz", "HEAD /readyz"].includes(operationId)) {
+  if (preflightOperation(operationId)) {
+    validatePreflightCohortReceipt(artifact, binding, operationId, packageRoot);
+    return;
+  }
+  if (ingressCohortOwnsOperation(packageRoot, operationId)) {
     validateIngressCohortReceipt(artifact, binding, operationId, packageRoot);
     return;
   }
@@ -2735,6 +2742,16 @@ export function validateResponseContract(value: unknown, baseValue: unknown, ope
     }
     return;
   }
+  const cohortPreflight = preflightOperation(operationId);
+  if (cohortPreflight) {
+    const expected = preflightResponse();
+    if (!isRecord(source) || source.file !== cohortPreflight.source.file
+      || source.sha256 !== cohortPreflight.source.sha256 || source.gitBlobSha !== cohortPreflight.source.gitBlobSha
+      || baseVariants.length !== 0 || canonicalJson(toJson(response, "preflight response")) !== canonicalJson(toJson(expected, "expected preflight response"))) {
+      throw new Error(`${operationId} requires the exact source-bound preflight response`);
+    }
+    return;
+  }
   if (operationId === "OPTIONS /api/gamification/anomalies") {
     const expected = { statusCodes: ["204", "503"], mediaType: null, schema: null, variants: [
       { statusCode: "204", content: [], headers: {}, body: "empty" },
@@ -2980,7 +2997,7 @@ function validateSourceAuthorizationPolicy(value: unknown, domain: string, opera
   const alternatives = requireArray(policy.alternatives, `${operationId}.auth.sourcePolicy.alternatives`);
   if (alternatives.length === 0) throw new Error(`${operationId}.auth.sourcePolicy.alternatives cannot be empty`);
   const managementKinds = ["management-api-key", "dashboard-session", "auth-disabled", "oma-access-token", "oma-whoami-bootstrap", "mcp-connect", "runtime-api-key", "metadata-api-key", "trusted-local", "preflight-anonymous"];
-  const clientKinds = ["runtime-api-key", "metadata-api-key", "anonymous"];
+  const clientKinds = ["runtime-api-key", "metadata-api-key", "anonymous", "preflight-anonymous"];
   const allowedKinds = routeClass === "management" ? managementKinds : routeClass === "client-api" ? clientKinds
     : routeClass === "public" ? ["anonymous"] : routeClass === "local" ? ["trusted-local"] : [];
   if (allowedKinds.length === 0) throw new Error(`${operationId}.auth.sourcePolicy.routeClass is unsupported`);
@@ -2991,7 +3008,13 @@ function validateSourceAuthorizationPolicy(value: unknown, domain: string, opera
     switch (kind) {
       case "preflight-anonymous":
         assertKeys(alternative, `${operationId}.sourcePolicy`, ["kind"]);
-        if (operationId !== "OPTIONS /api/gamification/anomalies" || alternatives.length !== 1 || policy.handlerGuard !== "none" || policy.bootstrap !== "none" || policy.localOnly !== false) throw new Error(`${operationId}.auth.sourcePolicy anonymous preflight is not the reviewed operation`);
+        const entry = preflightOperation(operationId);
+        const anomaly = operationId === "OPTIONS /api/gamification/anomalies" && routeClass === "management";
+        const expectedClass = entry?.routeClass === "MANAGEMENT" ? "management" : entry?.routeClass === "CLIENT_API" ? "client-api" : undefined;
+        if ((!anomaly && (!entry || routeClass !== expectedClass)) || alternatives.length !== 1 || policy.localOnly !== false
+          || (routeClass === "management" && (policy.handlerGuard !== "none" || policy.bootstrap !== "none"))) {
+          throw new Error(`${operationId}.auth.sourcePolicy anonymous preflight is not a reviewed operation`);
+        }
         break;
       case "management-api-key": {
         assertKeys(alternative, `${operationId}.sourcePolicy`, ["kind", "anyOf"]);
@@ -3068,13 +3091,23 @@ function validateSourceAuthorizationPolicy(value: unknown, domain: string, opera
   const compatible = domain === "management"
     ? routeClass === "management" && ["management-api-key", "dashboard-session", "oma-access-token", "oma-whoami-bootstrap", "mcp-connect", "trusted-local", "preflight-anonymous"].some(has)
     : domain === "runtime"
-      ? ["client-api", "management"].includes(routeClass) && has("runtime-api-key")
+      ? ["client-api", "management"].includes(routeClass) && (has("runtime-api-key") || (preflightOperation(operationId) !== undefined && has("preflight-anonymous")))
       : domain === "metadata"
         ? ["client-api", "management"].includes(routeClass) && has("metadata-api-key")
         : domain === "public"
           ? routeClass === "public" && has("anonymous")
           : routeClass === "local" || (routeClass === "management" && has("trusted-local"));
   if (!compatible) throw new Error(`${operationId}.auth.sourcePolicy alternatives do not match credential domain ${domain}`);
+  const entry = preflightOperation(operationId);
+  if (entry) {
+    const expectedClass = entry.routeClass === "MANAGEMENT" ? "management" : entry.routeClass === "CLIENT_API" ? "client-api" : "public";
+    const expectedDomain = entry.routeClass === "MANAGEMENT" ? "management" : entry.routeClass === "CLIENT_API" ? "runtime" : "public";
+    const expectedAlternative = entry.routeClass === "PUBLIC" ? "anonymous" : "preflight-anonymous";
+    if (routeClass !== expectedClass || domain !== expectedDomain || alternatives.length !== 1 || !has(expectedAlternative)
+      || (routeClass === "public" && policy.optionalSessionCookie !== undefined)) {
+      throw new Error(`${operationId}.auth.sourcePolicy differs from its reviewed preflight route class`);
+    }
+  }
 }
 
 function validateOperationContract(value: unknown, base: RecordValue, operationId: string, routeFile: string, constructorWitnesses: readonly unknown[] = []): RecordValue {

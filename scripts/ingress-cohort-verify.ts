@@ -1,3 +1,5 @@
+import preflight from "../test/fixtures/ingress-cohorts/api-preflight.json";
+import { preflightOperation } from "../src/admin/preflight-operations.ts";
 import { readIngressCohortProfiles } from "./ingress-cohort-evidence.ts";
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
@@ -52,6 +54,17 @@ function readProfiles(root: string): Map<string, Set<string>> {
       operations.add(key);
     }
   }
+  const preflightIds = new Set<string>();
+  for (const operation of preflight.operations) {
+    const entry = preflightOperation(operation.operationId);
+    if (!entry || entry.pathTemplate !== operation.template || entry.source.file !== operation.source
+      || entry.routeClass !== operation.routeClass || seen.has(operation.operationId) || preflightIds.has(operation.operationId)) {
+      throw new Error("Invalid or ambiguous preflight cohort operation");
+    }
+    preflightIds.add(operation.operationId);
+  }
+  if (preflightIds.size !== 142) throw new Error("Invalid preflight cohort count");
+  profiles.set("api-preflight", preflightIds);
   return profiles;
 }
 

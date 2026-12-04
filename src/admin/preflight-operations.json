@@ -1,0 +1,1422 @@
+[
+  {
+    "operationId": "OPTIONS /api/free-provider-rankings",
+    "pathTemplate": "/api/free-provider-rankings",
+    "routeClass": "MANAGEMENT",
+    "source": {
+      "file": "src/app/api/free-provider-rankings/route.ts",
+      "sha256": "7d58adb4972d652e98cadf2208e28c0c28a537985be54f369622ef7c223e41a4",
+      "gitBlobSha": "dfb9321618866c54f4d7d3b83c50516e35be4013"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/free-tier/summary",
+    "pathTemplate": "/api/free-tier/summary",
+    "routeClass": "MANAGEMENT",
+    "source": {
+      "file": "src/app/api/free-tier/summary/route.ts",
+      "sha256": "e4184b15fb7f0fbf81262392c11e48e56f3a4e302e2896d26ab0b929749cc191",
+      "gitBlobSha": "ddd24fdc6fab228ab9dc96527a64f4e15d7b058d"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/gamification/badges",
+    "pathTemplate": "/api/gamification/badges",
+    "routeClass": "MANAGEMENT",
+    "source": {
+      "file": "src/app/api/gamification/badges/route.ts",
+      "sha256": "9e8c678aafd42f1ea9336ebd1be5580676f0a8f10a2dab88771841196d040fe0",
+      "gitBlobSha": "6eeccf062ebed29da9f5b8ef5548887f4447438c"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/gamification/badges/earned",
+    "pathTemplate": "/api/gamification/badges/earned",
+    "routeClass": "MANAGEMENT",
+    "source": {
+      "file": "src/app/api/gamification/badges/earned/route.ts",
+      "sha256": "736eaa692a18f51be0ca99a0dbc544191c6f72bcce7adc4cf89ddad2558c70ec",
+      "gitBlobSha": "65a0944a9dce3721435959b64a760594a4412979"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/gamification/federation/leaderboard",
+    "pathTemplate": "/api/gamification/federation/leaderboard",
+    "routeClass": "MANAGEMENT",
+    "source": {
+      "file": "src/app/api/gamification/federation/leaderboard/route.ts",
+      "sha256": "cc97383dd6130289e20b07544dc6079afaeba5d645083d7d98e310420df1d200",
+      "gitBlobSha": "26e284612230ea568cb83777373a2af77d99b3a7"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/gamification/federation/score",
+    "pathTemplate": "/api/gamification/federation/score",
+    "routeClass": "MANAGEMENT",
+    "source": {
+      "file": "src/app/api/gamification/federation/score/route.ts",
+      "sha256": "8a8a4a76273f59ade4af7abafd37d0008a74880ba4b4eb31b9c07fcac37361fd",
+      "gitBlobSha": "0131ca42ac7f3039f63cfc5d15d5d9ec528c298f"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/gamification/invite",
+    "pathTemplate": "/api/gamification/invite",
+    "routeClass": "MANAGEMENT",
+    "source": {
+      "file": "src/app/api/gamification/invite/route.ts",
+      "sha256": "8a25be7f590e3884bfc8920b6ac94c98c99252d53aac98a6009487c2c9bda47b",
+      "gitBlobSha": "4718d62872f9baa1edbe346d7b0f64360350b0d9"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/gamification/invite/redeem",
+    "pathTemplate": "/api/gamification/invite/redeem",
+    "routeClass": "MANAGEMENT",
+    "source": {
+      "file": "src/app/api/gamification/invite/redeem/route.ts",
+      "sha256": "a8986ce30588fabbc5892da57d219fc3248aeefcd91b22dddd9389fd53c9bc71",
+      "gitBlobSha": "80d7fe71c87f5644832ece176b446820aa5c48e3"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/gamification/leaderboard",
+    "pathTemplate": "/api/gamification/leaderboard",
+    "routeClass": "MANAGEMENT",
+    "source": {
+      "file": "src/app/api/gamification/leaderboard/route.ts",
+      "sha256": "7d1237d0f523dc7e1fe534c67016efe0f5b6628d80fadd6c4ae56cb94c8aea29",
+      "gitBlobSha": "eb52fa2e8e3a97482271a21a374e794b2057de5f"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/gamification/level",
+    "pathTemplate": "/api/gamification/level",
+    "routeClass": "MANAGEMENT",
+    "source": {
+      "file": "src/app/api/gamification/level/route.ts",
+      "sha256": "991ada185e8065eb824732f5b5899be7bcd2594123d754c4258501318063c155",
+      "gitBlobSha": "dc4d94b7ed4189599ffdaaf53d67143951e39fec"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/gamification/rotate",
+    "pathTemplate": "/api/gamification/rotate",
+    "routeClass": "MANAGEMENT",
+    "source": {
+      "file": "src/app/api/gamification/rotate/route.ts",
+      "sha256": "663f2c5d1318951ce95f1f1c545c63258ea8a70f5945c7ddfe636dfd8965934d",
+      "gitBlobSha": "4cc3f50084e489d7f11b05a9a2ce9bce66794173"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/gamification/servers",
+    "pathTemplate": "/api/gamification/servers",
+    "routeClass": "MANAGEMENT",
+    "source": {
+      "file": "src/app/api/gamification/servers/route.ts",
+      "sha256": "d7293d18fb4d9e0c95a32b2af62f01e74e8353faedb4c96fe751688ffe25236b",
+      "gitBlobSha": "4975811ae1ed65fe77b52b3feff93f16a7827561"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/gamification/transfer",
+    "pathTemplate": "/api/gamification/transfer",
+    "routeClass": "MANAGEMENT",
+    "source": {
+      "file": "src/app/api/gamification/transfer/route.ts",
+      "sha256": "f0c11793f8d2903c80125d4275b4cfb8a68ed9797d5a94c7256963614d7660ef",
+      "gitBlobSha": "73645188f66a20879a457a81c9b7209ae53dd63e"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/guardrails",
+    "pathTemplate": "/api/guardrails",
+    "routeClass": "MANAGEMENT",
+    "source": {
+      "file": "src/app/api/guardrails/route.ts",
+      "sha256": "0cf4326c8e4c522bcce46941fd8cf04fa650922c2e775fcf14dfb4db7d2da2d3",
+      "gitBlobSha": "de4b811e79fdbb643c9cb71555d4581daf77b4ae"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/guardrails/test",
+    "pathTemplate": "/api/guardrails/test",
+    "routeClass": "MANAGEMENT",
+    "source": {
+      "file": "src/app/api/guardrails/test/route.ts",
+      "sha256": "d72ab33538225590db627425d2e9fc6d87792b00ad4804e6e3fd556ceff3765f",
+      "gitBlobSha": "81cf0278cad79ee9e2667216095994b9966ff157"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/playground/improve-prompt",
+    "pathTemplate": "/api/playground/improve-prompt",
+    "routeClass": "MANAGEMENT",
+    "source": {
+      "file": "src/app/api/playground/improve-prompt/route.ts",
+      "sha256": "9f22a1d2baf9c640ae40b4b507b58555aeff0f6ff8022e440d31e2423ba3eccd",
+      "gitBlobSha": "21a2d6fe001f467c8d9960043ed18e34357bdd79"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/playground/presets",
+    "pathTemplate": "/api/playground/presets",
+    "routeClass": "MANAGEMENT",
+    "source": {
+      "file": "src/app/api/playground/presets/route.ts",
+      "sha256": "cdfd4bee5d1022902162bb7a6849a7218f4063de245280dacc680632b715d748",
+      "gitBlobSha": "82a45d2c2e937f89411a8fac939bc9196c407834"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/playground/presets/{id}",
+    "pathTemplate": "/api/playground/presets/{id}",
+    "routeClass": "MANAGEMENT",
+    "source": {
+      "file": "src/app/api/playground/presets/[id]/route.ts",
+      "sha256": "cee91d7b26edaf33712a248a52e5d4e37e42c350d2fb5171ee66c3235b3943f2",
+      "gitBlobSha": "c5dd627e11c84f826f818915e41975c9b044c49a"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/plugins",
+    "pathTemplate": "/api/plugins",
+    "routeClass": "MANAGEMENT",
+    "source": {
+      "file": "src/app/api/plugins/route.ts",
+      "sha256": "7cb3d730ae90a340b3c6b9521e19de69eda5db9c4c2ab8de7b1b414435841f4c",
+      "gitBlobSha": "069595c3e4e550cd0175d7ba84fe57f63abb9c8a"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/plugins/marketplace",
+    "pathTemplate": "/api/plugins/marketplace",
+    "routeClass": "MANAGEMENT",
+    "source": {
+      "file": "src/app/api/plugins/marketplace/route.ts",
+      "sha256": "fa68babbc26c93c9ef1ddbb93f8a4c5fa1bc267b65c42f2cdccfa5a4971fb9c6",
+      "gitBlobSha": "f2f0d1e523e1c05595f288754f59c6a2e14fcce0"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/plugins/marketplace/install",
+    "pathTemplate": "/api/plugins/marketplace/install",
+    "routeClass": "MANAGEMENT",
+    "source": {
+      "file": "src/app/api/plugins/marketplace/install/route.ts",
+      "sha256": "d1232beb9179c0dd1ef661d5f5d508d0609d82ce4eebb15072cfd894fea4a4cc",
+      "gitBlobSha": "4410fa013e622ea64456bba205758a4e5fccd3e5"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/plugins/scan",
+    "pathTemplate": "/api/plugins/scan",
+    "routeClass": "MANAGEMENT",
+    "source": {
+      "file": "src/app/api/plugins/scan/route.ts",
+      "sha256": "a5bb4853ede6b48dff1018c6be3c6e3a0a07c3202d6527de4cbcaf9da328895d",
+      "gitBlobSha": "de20333c0bcff31885d66d3e7ab14cf7aaf6dad2"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/plugins/{name}",
+    "pathTemplate": "/api/plugins/{name}",
+    "routeClass": "MANAGEMENT",
+    "source": {
+      "file": "src/app/api/plugins/[name]/route.ts",
+      "sha256": "fff905e5f058a46f7ff76bb1355c3224a134c35a7302045c9e58041ae034275b",
+      "gitBlobSha": "be1206892d7391616116729fad6162aa428dbc42"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/plugins/{name}/activate",
+    "pathTemplate": "/api/plugins/{name}/activate",
+    "routeClass": "MANAGEMENT",
+    "source": {
+      "file": "src/app/api/plugins/[name]/activate/route.ts",
+      "sha256": "cd192e44aa53e47bc1a49f6267daf73fbf9e5c530deebb47dd99b9cece0088c2",
+      "gitBlobSha": "4fda98ee373329607b319a3ad48dd4b6c33bd49e"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/plugins/{name}/config",
+    "pathTemplate": "/api/plugins/{name}/config",
+    "routeClass": "MANAGEMENT",
+    "source": {
+      "file": "src/app/api/plugins/[name]/config/route.ts",
+      "sha256": "ad8e2acb6947504f938ea6d1945414f4ba0c58f2bcca35a70214c6639367c99a",
+      "gitBlobSha": "e6b94375b8f5346e94cd1be56efc38b0e2831831"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/plugins/{name}/deactivate",
+    "pathTemplate": "/api/plugins/{name}/deactivate",
+    "routeClass": "MANAGEMENT",
+    "source": {
+      "file": "src/app/api/plugins/[name]/deactivate/route.ts",
+      "sha256": "ab2809a7c1391958d7ed172f7b2b4217c6df452ab0ed9fcf3790e83a493b42a9",
+      "gitBlobSha": "6285b7b94e091a9b7d4dc017679cb3a4857b8b14"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/providers/command-code/auth/callback",
+    "pathTemplate": "/api/providers/command-code/auth/callback",
+    "routeClass": "MANAGEMENT",
+    "source": {
+      "file": "src/app/api/providers/command-code/auth/callback/route.ts",
+      "sha256": "b50136498159f58005ff73a212c0698e5196869a65c7d3ba041dbdbfb3c6117f",
+      "gitBlobSha": "361d0716a75127999fa75203f6f6bdf02a0a959d"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/radar/catalog",
+    "pathTemplate": "/api/radar/catalog",
+    "routeClass": "MANAGEMENT",
+    "source": {
+      "file": "src/app/api/radar/catalog/route.ts",
+      "sha256": "de38526d2428c31c7d0e5961b9013fc68d73878091430ea403ff295e7e339db5",
+      "gitBlobSha": "0cf713485dd44acc61cb1609b532cb58326b9aa0"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/radar/intel",
+    "pathTemplate": "/api/radar/intel",
+    "routeClass": "MANAGEMENT",
+    "source": {
+      "file": "src/app/api/radar/intel/route.ts",
+      "sha256": "6db9bcdcc51d4155971b855adfec3b85ee3de592d990dbb2a586e8ef0c038650",
+      "gitBlobSha": "5afcd0cd2361b314faa952b9470953a336dee8f9"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/radar/intel/sync",
+    "pathTemplate": "/api/radar/intel/sync",
+    "routeClass": "MANAGEMENT",
+    "source": {
+      "file": "src/app/api/radar/intel/sync/route.ts",
+      "sha256": "a46c42b463249e8560e3c4ac8d8c7bc6d972ac2e8dca0e4299fb7a38de1d2bab",
+      "gitBlobSha": "909d6b537fb2c689f5ed228e4dce7005030bb056"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/radar/local-model-state",
+    "pathTemplate": "/api/radar/local-model-state",
+    "routeClass": "MANAGEMENT",
+    "source": {
+      "file": "src/app/api/radar/local-model-state/route.ts",
+      "sha256": "42553730b29820bbd9c9ec06b1519ff0bd542439625b842c512465fe228dc873",
+      "gitBlobSha": "664e3d0b57583f2f579e65fcccdb2f9d18c3df1b"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/radar/offers",
+    "pathTemplate": "/api/radar/offers",
+    "routeClass": "MANAGEMENT",
+    "source": {
+      "file": "src/app/api/radar/offers/route.ts",
+      "sha256": "42f23ea3d299c3288783ee1a1e21faf1ffcfe1f97c238e0bc2bbd12624d3c545",
+      "gitBlobSha": "11bca3b7563211e75f2bae7140ede370b1ebecf7"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/radar/offers/sync",
+    "pathTemplate": "/api/radar/offers/sync",
+    "routeClass": "MANAGEMENT",
+    "source": {
+      "file": "src/app/api/radar/offers/sync/route.ts",
+      "sha256": "18c474019a7116c4753927296df6b60a0272708b5ee0d70bae495d5d4f8dc445",
+      "gitBlobSha": "84d1e63986c4ec5e06fd7791fa9392f0257be8f5"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/radar/referrals",
+    "pathTemplate": "/api/radar/referrals",
+    "routeClass": "MANAGEMENT",
+    "source": {
+      "file": "src/app/api/radar/referrals/route.ts",
+      "sha256": "3513b88b5e6a086b6d1f2ab7d49f9522fe7b896509a21071687357748969a1dd",
+      "gitBlobSha": "0893bd936113f38930734bda508de91533255704"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/radar/settings",
+    "pathTemplate": "/api/radar/settings",
+    "routeClass": "MANAGEMENT",
+    "source": {
+      "file": "src/app/api/radar/settings/route.ts",
+      "sha256": "298b87f43f70adb9d327c4e3e13cf2b9088bdf565e6c4af7802e01963e9dda53",
+      "gitBlobSha": "eb804afb2d84ad820bac94815bc7da3e8c78f82f"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/radar/status",
+    "pathTemplate": "/api/radar/status",
+    "routeClass": "MANAGEMENT",
+    "source": {
+      "file": "src/app/api/radar/status/route.ts",
+      "sha256": "9483aec438505e0d1e8989228126ef856362b3eaafa391445ae75fadd7c99c7b",
+      "gitBlobSha": "8c40e4a75ce4d1306a422327416f7bd5d267af74"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/radar/sync",
+    "pathTemplate": "/api/radar/sync",
+    "routeClass": "MANAGEMENT",
+    "source": {
+      "file": "src/app/api/radar/sync/route.ts",
+      "sha256": "b2384a7a36f11b5ad1d761e0be5a78180f456fb2077894a8fbffb8514cab726a",
+      "gitBlobSha": "b8de2d1d647a293bc6d687ca181dff4fbb59b570"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/radar/sync-all",
+    "pathTemplate": "/api/radar/sync-all",
+    "routeClass": "MANAGEMENT",
+    "source": {
+      "file": "src/app/api/radar/sync-all/route.ts",
+      "sha256": "ef34aa2f2911e5657f0319d50f3be4106ba6516f8dd0c6efdaae62a3b5dca434",
+      "gitBlobSha": "b818e1f59145b0d8d364bf6ae71d8a9300df15fa"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/settings/quota/state",
+    "pathTemplate": "/api/settings/quota/state",
+    "routeClass": "MANAGEMENT",
+    "source": {
+      "file": "src/app/api/settings/quota/state/route.ts",
+      "sha256": "ebdb17de32e2851e55ea2f3db6ce674155c27614194800d0f7b5f7823d1888b3",
+      "gitBlobSha": "a47128afed6d811ea9a33fc9a03c0e4a21db5481"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/tags",
+    "pathTemplate": "/api/tags",
+    "routeClass": "MANAGEMENT",
+    "source": {
+      "file": "src/app/api/tags/route.ts",
+      "sha256": "ea1a745be6c4440ce583f7e91f54973786b189a143c019aa7f4dd5c73d015f4f",
+      "gitBlobSha": "7a857d73c5b9423c7f27a73724446a222d869439"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/usage/om-usage",
+    "pathTemplate": "/api/usage/om-usage",
+    "routeClass": "PUBLIC",
+    "source": {
+      "file": "src/app/api/usage/om-usage/route.ts",
+      "sha256": "8e55b1743a7a6a44d629ab5b699b39d0f5d21e65fd79504fcdff13b4d4c8bc2d",
+      "gitBlobSha": "8253a51be73057b4d3d23c5921cdc35c17ca8754"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1",
+    "pathTemplate": "/api/v1",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/route.ts",
+      "sha256": "1b9ba56149a9b537e5dfa8c3ba2fef7e5e65c6e14bf2b3cc13485958322e18bf",
+      "gitBlobSha": "439003f4d89d2a1443337ad24613846ae6f40f1d"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/agents/credentials",
+    "pathTemplate": "/api/v1/agents/credentials",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/agents/credentials/route.ts",
+      "sha256": "3dd45fb97c8b3c7139a47db0369f19b1bcd38d26e52b070b74922f2d9eafbcb5",
+      "gitBlobSha": "94356bbaae42f8eaf5293804fcbcae2e5f5264f4"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/agents/health",
+    "pathTemplate": "/api/v1/agents/health",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/agents/health/route.ts",
+      "sha256": "2769ac2f8105c53a9a86428b23165976428812d271e801dd2d795fa9c73419a1",
+      "gitBlobSha": "b533ab6734ea1348afdcd174b5337502a34c30f1"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/agents/tasks",
+    "pathTemplate": "/api/v1/agents/tasks",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/agents/tasks/route.ts",
+      "sha256": "2a18cc46a4659e206d43f7e97fba7a4a748ba83f96b193c01226720d3052b78a",
+      "gitBlobSha": "a73fd95edfe825355c362815732ed04345bacca5"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/agents/tasks/{id}",
+    "pathTemplate": "/api/v1/agents/tasks/{id}",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/agents/tasks/[id]/route.ts",
+      "sha256": "9429399749b02b9b4b1badfd03578227396c33fa30a94bd7b215966cf33af9d9",
+      "gitBlobSha": "0ae5d9ccb0ba789fc0bf0aa04c9d7790aaf317c9"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/alpha/search",
+    "pathTemplate": "/api/v1/alpha/search",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/alpha/search/route.ts",
+      "sha256": "d7831d60838d9c5708980228d1508569969df500783b27e3d75fed1ec849ae4c",
+      "gitBlobSha": "9270c2a151827dc6668cd4682f09c832afc02949"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/antigravity",
+    "pathTemplate": "/api/v1/antigravity",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/antigravity/route.ts",
+      "sha256": "903efebe08ee831d7f2c1b95845bf21ba81cab339a77f57d0b38b2a5937cf6cb",
+      "gitBlobSha": "aba16415ee38cb576839b3b3351310c9bb7f796c"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/api/chat",
+    "pathTemplate": "/api/v1/api/chat",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/api/chat/route.ts",
+      "sha256": "3e95b05f31c7fed744565a4ffcfdd48b1c2e087ba38e4fcbf425b1a50e4bc383",
+      "gitBlobSha": "d07a7509a02c9baee151d9458787af87732e510f"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/audio/speech",
+    "pathTemplate": "/api/v1/audio/speech",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/audio/speech/route.ts",
+      "sha256": "c51f77a459a0e862c282bc8ac78a90ad4e92ec3bf0f90425fa7eed0f5ce6ffa3",
+      "gitBlobSha": "bc212ba519fae7e2486f596e19b56c374beb8c27"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/audio/transcriptions",
+    "pathTemplate": "/api/v1/audio/transcriptions",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/audio/transcriptions/route.ts",
+      "sha256": "a7d7650b26d69841da3bef2e4c398380dec204464196e067c3ea311d00acd0e2",
+      "gitBlobSha": "4ffdf42a6e686ee09651114afe1cc99015285346"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/audio/translations",
+    "pathTemplate": "/api/v1/audio/translations",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/audio/translations/route.ts",
+      "sha256": "d710b8f355196278364cbb8540b36df635d3085ec45ece67612d58ffbedf7973",
+      "gitBlobSha": "793fdc25ff42db390febb7fae0f3037e15449230"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/auto-combo/{channel}/candidates",
+    "pathTemplate": "/api/v1/auto-combo/{channel}/candidates",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/auto-combo/[channel]/candidates/route.ts",
+      "sha256": "6812236c10e5aee35562bf1570e9a9157aeeba0151d7af7bece72ddc3a688ae6",
+      "gitBlobSha": "1c0e8eab2288df3a1ef50d82a8bc97166a52d5d9"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/batches",
+    "pathTemplate": "/api/v1/batches",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/batches/route.ts",
+      "sha256": "0b9e3a7ad82191b9f8dd00f578501674e3849b04740150ccd13ebb6763c690d7",
+      "gitBlobSha": "a6dd81d89da178f7f122e306e40b0e15b1c1b583"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/batches/delete-completed",
+    "pathTemplate": "/api/v1/batches/delete-completed",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/batches/delete-completed/route.ts",
+      "sha256": "4b59d2305a054311d98fe065c9eecaf79ac587756aacc56f07815d2d1eecd9c0",
+      "gitBlobSha": "6d6fa3847a22b5a3055e3726f9d122d15b1f803c"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/batches/{id}",
+    "pathTemplate": "/api/v1/batches/{id}",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/batches/[id]/route.ts",
+      "sha256": "d8ed18f44042c458c4c333be2eb3e8cf3e3a7fac72cddb18b5872b8028ef1752",
+      "gitBlobSha": "545528ca020d56c61b5bc6ea7d93acf9409f34ba"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/batches/{id}/cancel",
+    "pathTemplate": "/api/v1/batches/{id}/cancel",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/batches/[id]/cancel/route.ts",
+      "sha256": "55fc9444f358e1456feb3684150a8b052a7f914456efe4a96564e00562554a94",
+      "gitBlobSha": "701ba35049685e5cc1a1948ac1539aee3d9d14ee"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/chat/completions",
+    "pathTemplate": "/api/v1/chat/completions",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/chat/completions/route.ts",
+      "sha256": "af6559c6b0254ea0e1f81f6fcab666a01ce56c882f55c68ca98320f0ac601617",
+      "gitBlobSha": "de8b907d9f47257e1801ba0b3e19522739e4b178"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/classify",
+    "pathTemplate": "/api/v1/classify",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/classify/route.ts",
+      "sha256": "22a696d57fac7edac8e62027ec6795fc7b2ac25e9f34e0ce12bb19cb8785d7c0",
+      "gitBlobSha": "03d16f952685e1976361f67177b548aba7b0e900"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/combos",
+    "pathTemplate": "/api/v1/combos",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/combos/route.ts",
+      "sha256": "803d95fda303cb3e32d6bd572b119a4f4673f4207de40197b1ce582ea7282adc",
+      "gitBlobSha": "ed2a4d8e3813cf3432e95a0cdaee845df50c7d9c"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/completions",
+    "pathTemplate": "/api/v1/completions",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/completions/route.ts",
+      "sha256": "4fba7205c712e4d72bc981046ccb20a4527b1f2256518955a1ae6fe880ed09d2",
+      "gitBlobSha": "245ed286a499e60f5cf1601ecf6ff675e086af4c"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/embeddings",
+    "pathTemplate": "/api/v1/embeddings",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/embeddings/route.ts",
+      "sha256": "fd0e96f32eeceaa71194a0a26bf7ba2a05827f31ba73102a51b9975ce3d85d56",
+      "gitBlobSha": "d631c863ec448df6a1bf5a91d2b34bc7aade67c1"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/explain/routing",
+    "pathTemplate": "/api/v1/explain/routing",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/explain/routing/route.ts",
+      "sha256": "a8a678aebf4ce4616497ae15b95abafd8595fa43cbffcc13f018e5fbf12f66d1",
+      "gitBlobSha": "313bcf27b57197938be1f79f435dfb2eec1cdede"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/fal/jobs/{id}",
+    "pathTemplate": "/api/v1/fal/jobs/{id}",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/fal/jobs/[id]/route.ts",
+      "sha256": "9af6c95e9a3e5c45ff10aafc60d1984541b6c642f2014d4cd6639405e266f08e",
+      "gitBlobSha": "8684dcd56ba1762b766cc94379b2ec650c5a2f53"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/fal/models",
+    "pathTemplate": "/api/v1/fal/models",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/fal/models/route.ts",
+      "sha256": "1b9d7e1aeb484e4b7831ef1aa31b9cef1f4ac7085da3fd0410fd1384d9b5e781",
+      "gitBlobSha": "bfd426d2e63ad83121696e4957554a53bb778976"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/fal/run",
+    "pathTemplate": "/api/v1/fal/run",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/fal/run/route.ts",
+      "sha256": "c0c4bda7a4c97fc8c552db8a908d4fbed402a252ba503792280e8c2e6cf292f2",
+      "gitBlobSha": "3b1e9a3cb4d4cb17ad6d053a86c50c82fd593b57"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/files",
+    "pathTemplate": "/api/v1/files",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/files/route.ts",
+      "sha256": "ae65debc592fcafd6d6e1b83a07c0d3598954a40222a7d04471a405906b1ba7a",
+      "gitBlobSha": "26d230ed091c5bc377ec67b0ced61a383fba52fa"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/files/{id}",
+    "pathTemplate": "/api/v1/files/{id}",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/files/[id]/route.ts",
+      "sha256": "218d1081f88e54df8994756d8e2856fcaea31d98b78f432c35535d8603c36d6b",
+      "gitBlobSha": "4d6f3c1879b6eb35ed37cdd3a7e6907cfc02ba72"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/files/{id}/content",
+    "pathTemplate": "/api/v1/files/{id}/content",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/files/[id]/content/route.ts",
+      "sha256": "cc4691bf0e5d931cbadafa2d2190df272b67ba896844cad4f70b800f64733e69",
+      "gitBlobSha": "521aab5904427516840a3d9f202f592a035f9638"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/images/edits",
+    "pathTemplate": "/api/v1/images/edits",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/images/edits/route.ts",
+      "sha256": "e456c6c14ca666eea1d92b29e363fd72d011218fe48c0e7a1b0d0b0dd0984937",
+      "gitBlobSha": "d88f9af6b5242c5df259d283efe3a0745cff1bff"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/images/generations",
+    "pathTemplate": "/api/v1/images/generations",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/images/generations/route.ts",
+      "sha256": "ecb22271d53ed19fd8c415a31ec327a9c268b4959473793c63a2bfea9e760f9f",
+      "gitBlobSha": "d2ce0ea88220d0fe47d3f72e72d31a710529b20f"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/images/upscale",
+    "pathTemplate": "/api/v1/images/upscale",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/images/upscale/route.ts",
+      "sha256": "96fd1178b2473cc99a9337277ac80720dbe90fbb3b5226610f6956cedb07c0cf",
+      "gitBlobSha": "de4e7349798f9f6f72657a2f6a3596632b9745ff"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/media/{id}",
+    "pathTemplate": "/api/v1/media/{id}",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/media/[id]/route.ts",
+      "sha256": "5b56bfad6afe4a64c1403d4e91e4a8639fde275748801f333aa083dce68c7b3c",
+      "gitBlobSha": "ea00f4c90682d633d9526011cf0949300437f065"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/messages",
+    "pathTemplate": "/api/v1/messages",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/messages/route.ts",
+      "sha256": "9ba89277f113ca5aa4ddaf4b6b58a077a7fb1abe934532b9958643836e35acac",
+      "gitBlobSha": "940014c1aa5a1f7117a787b06899d30cc82ddee8"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/messages/count_tokens",
+    "pathTemplate": "/api/v1/messages/count_tokens",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/messages/count_tokens/route.ts",
+      "sha256": "df181f679e580e6de9dde16ca7d003958dadce3499e68d4cec0253639051098e",
+      "gitBlobSha": "4017357730b4a368d7e8d71a788ec2b4e0b44962"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/models",
+    "pathTemplate": "/api/v1/models",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/models/route.ts",
+      "sha256": "11e62a01a72590e18354e8629024961e707a9ec2a83ea096804f7b0a74b5bf30",
+      "gitBlobSha": "babb86da5a8150bc52623021cfc9d574866eaddb"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/models/health",
+    "pathTemplate": "/api/v1/models/health",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/models/health/route.ts",
+      "sha256": "26b7bad55620e8e408c548838922c24df04623465f5b3ca83332e31b6eb0279b",
+      "gitBlobSha": "2d0b1d45a9dd7876677ef1a3f77ccc9a6609c643"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/models/query",
+    "pathTemplate": "/api/v1/models/query",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/models/query/route.ts",
+      "sha256": "d0801096e8529715341d5c497f7338e8fe153bcacbdcfa6763479d824c37d82b",
+      "gitBlobSha": "e7c4ed486a12f3312039c7bb95c9c7c0f274f03e"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/models/{model}",
+    "pathTemplate": "/api/v1/models/{model}",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/models/[...model]/route.ts",
+      "sha256": "de9bcb8b9e7677c73d303d4ae8e5a490aeea1f746455088367827b2b52bb7f03",
+      "gitBlobSha": "a24816a4e0c36c185d65cad94e38708724d5ec22"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/moderations",
+    "pathTemplate": "/api/v1/moderations",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/moderations/route.ts",
+      "sha256": "e25fac296f81d300cd1e54502c8400a2c7dc7d67086d4ad49f4c3aec956e1000",
+      "gitBlobSha": "201cc0de4c3beb901bfc102ef8210e73e2d7e6ad"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/multimodal-embeddings",
+    "pathTemplate": "/api/v1/multimodal-embeddings",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/multimodal-embeddings/route.ts",
+      "sha256": "e6ab50b68bc8efb5997b9fc7538158bf6592890c59fc5c3b0ef60afc6693bad3",
+      "gitBlobSha": "2182c9cb6a1659f28d68327f8479b84b25576b47"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/muse-code/models",
+    "pathTemplate": "/api/v1/muse-code/models",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/muse-code/models/route.ts",
+      "sha256": "cee53d6474aa4bc9b5f73244acc02aee9c72d26e46e4254dbc988b3653ee67dc",
+      "gitBlobSha": "e308b7aa4d73f6a7c11d9ab338fbb95f12a27167"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/music",
+    "pathTemplate": "/api/v1/music",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/music/route.ts",
+      "sha256": "7a6bf3c06ab28e5a76db8292b7005b334978f0ed00e60e0a79779033d4131a27",
+      "gitBlobSha": "79395b45203adca605819163fc2ab2406b363aae"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/music/detailed",
+    "pathTemplate": "/api/v1/music/detailed",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/music/detailed/route.ts",
+      "sha256": "30261c3860468a6225b6a834011eea3032cf9809c67b07980390182e04c1e8d6",
+      "gitBlobSha": "dff3dc6f2b015e30f5dc01fd2689cf3a56b10fe9"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/music/detailed/stream",
+    "pathTemplate": "/api/v1/music/detailed/stream",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/music/detailed/stream/route.ts",
+      "sha256": "f6cb32d794d61fb60e922b0e29de613eae14d908436a714c70ddd88d32c222c2",
+      "gitBlobSha": "858a5dc527e770cdb55d8b676553deca6a5c05bb"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/music/generations",
+    "pathTemplate": "/api/v1/music/generations",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/music/generations/route.ts",
+      "sha256": "a15eb9c4cde25d02c612bbbedab32499734807030ff3ae67eea62676d1d615de",
+      "gitBlobSha": "2555a437684e5621528428fd0d95395783461e4a"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/music/plan",
+    "pathTemplate": "/api/v1/music/plan",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/music/plan/route.ts",
+      "sha256": "353beedb7b7fa072176f94725e16deeb7df3229f727b302fef7e94b45a57dac0",
+      "gitBlobSha": "76c6d4fdb63ead84e9ddbef3fb05bf550b61e697"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/music/stream",
+    "pathTemplate": "/api/v1/music/stream",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/music/stream/route.ts",
+      "sha256": "9cdfbeedebbec2fc387adb1e14f7643c886d85958a02b73ad7cf45229a02f5e7",
+      "gitBlobSha": "e7ecc31523a6537cc2c740dcbf9ff2533f7413d2"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/ocr",
+    "pathTemplate": "/api/v1/ocr",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/ocr/route.ts",
+      "sha256": "76f2ddc56ee81bf2b99259a54535fc9b65f0664b4498f774fadcb6cbc1ef0869",
+      "gitBlobSha": "7a73c41d760659a283921bf1fc57938e0b550848"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/provider-plugin-manifest",
+    "pathTemplate": "/api/v1/provider-plugin-manifest",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/provider-plugin-manifest/route.ts",
+      "sha256": "5294572e6297f717d1c2ae080fc61d314918664f7e588f1a73f547496fee2055",
+      "gitBlobSha": "dcbdaa7c1a30292bc618819017226ddab292b2b6"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/providers/suggested-models",
+    "pathTemplate": "/api/v1/providers/suggested-models",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/providers/suggested-models/route.ts",
+      "sha256": "08bc2fe0ba94a7ff806fbc68f84eae75dbcb7696e93c5492fa660ab839060fb5",
+      "gitBlobSha": "efe9bd19564d58f67d22d4eaf8108141c9b45926"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/providers/{provider}/chat/completions",
+    "pathTemplate": "/api/v1/providers/{provider}/chat/completions",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/providers/[provider]/chat/completions/route.ts",
+      "sha256": "741ab1dc71510878bdd8cc341f7a8cf01288d27ec4192169bc4ec29852a1875a",
+      "gitBlobSha": "9c407121bab3481a10450cb8288eb8ef9c66538b"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/providers/{provider}/embeddings",
+    "pathTemplate": "/api/v1/providers/{provider}/embeddings",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/providers/[provider]/embeddings/route.ts",
+      "sha256": "8b60ea93b2feb0864b89a2eedc7633c3bffe8c0d9da9d3ac7c30d2bdd8661ff9",
+      "gitBlobSha": "5e49af91611e507bd4742d9f8bfe0fc4e3bd40c6"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/providers/{provider}/images/generations",
+    "pathTemplate": "/api/v1/providers/{provider}/images/generations",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/providers/[provider]/images/generations/route.ts",
+      "sha256": "01da61e7524648f0be26b0efcce174e0d808dc7fe5822c9a513a580bad57c915",
+      "gitBlobSha": "73c4353137e31c376ed391c502f303585905b604"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/providers/{provider}/models",
+    "pathTemplate": "/api/v1/providers/{provider}/models",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/providers/[provider]/models/route.ts",
+      "sha256": "e1f8cab806aad08dfd70e05ea6dcbc3d42a55fcbde6655ac4ef165a4ee1da207",
+      "gitBlobSha": "263a16b9b39fb8a355424b10505a0c9637278321"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/providers/{provider}/voices",
+    "pathTemplate": "/api/v1/providers/{provider}/voices",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/providers/[provider]/voices/route.ts",
+      "sha256": "e75a59db54f97f1cd0fccd01a0bbeb1da7a6c65b6dff910c2ae1782e37c291fa",
+      "gitBlobSha": "3abc750af151f8b7ac0a569a7f9e75f02cedd648"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/providers/{provider}/voices/{voiceId}",
+    "pathTemplate": "/api/v1/providers/{provider}/voices/{voiceId}",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/providers/[provider]/voices/[voiceId]/route.ts",
+      "sha256": "506bce13f1c94c4d3572a8781a9545ecdb6b6759e85b2931aeddf9d520f1ebfa",
+      "gitBlobSha": "b9a7646b11b0673598c29982b1fba74fbb3b261a"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/quota-recoveries/{id}",
+    "pathTemplate": "/api/v1/quota-recoveries/{id}",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/quota-recoveries/[id]/route.ts",
+      "sha256": "6b809cb23e98f834ca3607209ce861301e17f686998ddda21e190e95e1a0cb64",
+      "gitBlobSha": "a99358f4cb0fa87e695d131625b7e3dcdbce5667"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/relay/chat/completions",
+    "pathTemplate": "/api/v1/relay/chat/completions",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/relay/chat/completions/route.ts",
+      "sha256": "f76ccfd96cec313c7952f1a1b7f554f345c41523dc0b20f199454fea70bb937a",
+      "gitBlobSha": "6921cf2c393d783d21de181c462d5592d450daa3"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/relay/chat/completions/bifrost",
+    "pathTemplate": "/api/v1/relay/chat/completions/bifrost",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/relay/chat/completions/bifrost/route.ts",
+      "sha256": "fa6cda6ab0f7f538c7c3208936afe650f0e6750a2bf7b86ffc3cd1be39886fd4",
+      "gitBlobSha": "9f08f73e4cb1671cc5d1abb7a16fc9bfaa5bde08"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/rerank",
+    "pathTemplate": "/api/v1/rerank",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/rerank/route.ts",
+      "sha256": "4fe61fc7ac222987e0a90b10d4b159e499167d769e2b3a25abc6325b2bfa0c0c",
+      "gitBlobSha": "3bf944e30c2f73c45b77129039a5e7e6461a7bf1"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/responses",
+    "pathTemplate": "/api/v1/responses",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/responses/route.ts",
+      "sha256": "131d424e99069f4b421775ed68c1a858197acb68991a79515b3afcff5a740fe5",
+      "gitBlobSha": "f95a93e6137c04330bd0e180a2addf782c087bde"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/responses/input_tokens",
+    "pathTemplate": "/api/v1/responses/input_tokens",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/responses/input_tokens/route.ts",
+      "sha256": "cff0fe936f870960f1823c87fe9fbc198890093076fee256fe0a96910b23fb1e",
+      "gitBlobSha": "37b641dfc4b3bb2aad2af360c3dcc11b3498e381"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/responses/{path}",
+    "pathTemplate": "/api/v1/responses/{path}",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/responses/[...path]/route.ts",
+      "sha256": "91b6abd16400f387c59168c217cde5906b0a9e3a5fa6b48805a05ba8d6b13123",
+      "gitBlobSha": "3e9517c91eaa1075ff86b8ba1558c857fd765280"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/search",
+    "pathTemplate": "/api/v1/search",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/search/route.ts",
+      "sha256": "4421f8be2b753749b5a2cf0fad62d348d841f8d5e340fbd18048bff1cad37937",
+      "gitBlobSha": "d5e14c8c58fe0ec09e965ecbf0c4d4f6bfad7cf0"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/segment",
+    "pathTemplate": "/api/v1/segment",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/segment/route.ts",
+      "sha256": "1d24276bb82ce190fa20d2275e89de689e8f411a96b20d779510956c869ef25e",
+      "gitBlobSha": "40fcca618461c915c8c507b723601f8a8f15cb00"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/session-leases",
+    "pathTemplate": "/api/v1/session-leases",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/session-leases/route.ts",
+      "sha256": "145199d73372ba0c5445b1b397f3b279a2d1e227247dd07c5778ba55d6829697",
+      "gitBlobSha": "e42a492a404fd6c9fd510e6b59fd2d4e7a4f6264"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/sound-generation",
+    "pathTemplate": "/api/v1/sound-generation",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/sound-generation/route.ts",
+      "sha256": "704f5e00714fdd6b96f7ba5ee20f466d9b533ae557b4a88a247c33dc10ec8e07",
+      "gitBlobSha": "5f4241e7e4600c04656a8b6442109d39add18c5c"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/speech-to-text",
+    "pathTemplate": "/api/v1/speech-to-text",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/speech-to-text/route.ts",
+      "sha256": "47fb42809ba137b35d61bc3621696962858164fc7cf818a5b2947b0915c0a214",
+      "gitBlobSha": "97b6b015b05b7ea489201bc0b5e63d0c68faccef"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/systemone",
+    "pathTemplate": "/api/v1/systemone",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/systemone/route.ts",
+      "sha256": "db7c736781c7f31945c31c5368c404fe481df58c0eef99928c1a560bef287dc5",
+      "gitBlobSha": "ab48858a5698511b253dc74d1e6f34fa36314988"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/text-to-speech/{voiceId}",
+    "pathTemplate": "/api/v1/text-to-speech/{voiceId}",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/text-to-speech/[voiceId]/route.ts",
+      "sha256": "5281891276b89c31cd7430dbbbb92a2eab6cc94f6adacbb2ce2029930eba327d",
+      "gitBlobSha": "958c498821e0c88688d5af39547d2998311017b6"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/video-bridge/drilldown",
+    "pathTemplate": "/api/v1/video-bridge/drilldown",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/video-bridge/drilldown/route.ts",
+      "sha256": "d95084bb2266ca8bbc3953dcab2688a2cc677d914a7a447be1c05baea978297d",
+      "gitBlobSha": "00b053a1708c508482349bf9e6411fbb70d177d5"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/videos/generations",
+    "pathTemplate": "/api/v1/videos/generations",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/videos/generations/route.ts",
+      "sha256": "156e32da90424fa6c200025bc3aa686b998e42ed4260ed002482fac02872c7ae",
+      "gitBlobSha": "40f2d212156ca57b1da26ec737d9781e430ef46a"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/voices",
+    "pathTemplate": "/api/v1/voices",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/voices/route.ts",
+      "sha256": "345739031e9535ea1084fc6eada9e6f87562cf8b41858e02515ad972bfaee6c4",
+      "gitBlobSha": "9cf5b2399706cfa5bc9c80734bdfce2bc38e3a84"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/vscode/combos/{token}/{slug}",
+    "pathTemplate": "/api/v1/vscode/combos/{token}/{slug}",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/vscode/combos/[token]/[[...slug]]/route.ts",
+      "sha256": "9c1a7e916ac31783b96e1c30ab90dc0d859c9388b8c89c4a5c46668d55f80f52",
+      "gitBlobSha": "8e1d2ef107c3e02874b844258cc422d87e3593b7"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/vscode/raw/{token}",
+    "pathTemplate": "/api/v1/vscode/raw/{token}",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/vscode/raw/[token]/route.ts",
+      "sha256": "a54eda03707393b0f2ccb6481641facec19021f483c25113333dd069f372eb65",
+      "gitBlobSha": "b0c61329a66443a76076811b2e11f08d4ff12207"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/vscode/raw/{token}/api/chat",
+    "pathTemplate": "/api/v1/vscode/raw/{token}/api/chat",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/vscode/raw/[token]/api/chat/route.ts",
+      "sha256": "b88109336eb1a9372b5a1bfb747ce5c0f5db9f2a17fe263b116c50af6ad9e60c",
+      "gitBlobSha": "14269e4f2cbb439aae89499de87c505dec34c78a"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/vscode/raw/{token}/api/show",
+    "pathTemplate": "/api/v1/vscode/raw/{token}/api/show",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/vscode/raw/[token]/api/show/route.ts",
+      "sha256": "baac60cecaee67cb741a8023c111eaabb59c01256b4bcff78902afd0d4db97fb",
+      "gitBlobSha": "355e5ac5d3064a40270c8a7ec548b1d29f22d3ae"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/vscode/raw/{token}/api/tags",
+    "pathTemplate": "/api/v1/vscode/raw/{token}/api/tags",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/vscode/raw/[token]/api/tags/route.ts",
+      "sha256": "92f53685ca4cc56a7f20420987de7b74e0ef7041396bea61795e32346f878e9c",
+      "gitBlobSha": "d585cfce6b86f987f8e0d98181cb2b32f23f48d3"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/vscode/raw/{token}/api/version",
+    "pathTemplate": "/api/v1/vscode/raw/{token}/api/version",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/vscode/raw/[token]/api/version/route.ts",
+      "sha256": "cf2dfb0a965be2c83ada931977fcef523b7913ad89fb66844649e487ccddf4da",
+      "gitBlobSha": "89cf0622d1c3f206c1adedce47917f8fa2c02a2a"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/vscode/raw/{token}/chat/completions",
+    "pathTemplate": "/api/v1/vscode/raw/{token}/chat/completions",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/vscode/raw/[token]/chat/completions/route.ts",
+      "sha256": "e1ac248d11f3910c9979a382f7a8ad1c14f17bfa824a648900383de1faf9676d",
+      "gitBlobSha": "c59f57b0660449b34aed24d2d019baa500d1b534"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/vscode/raw/{token}/combos",
+    "pathTemplate": "/api/v1/vscode/raw/{token}/combos",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/vscode/raw/[token]/combos/route.ts",
+      "sha256": "59f27e9525f2cc8637956eb0a7c616ecd986b2dbe149fc4401ac26efee739e49",
+      "gitBlobSha": "8ec5c9a3b9acc082b1593b8e598352cd79526776"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/vscode/raw/{token}/models",
+    "pathTemplate": "/api/v1/vscode/raw/{token}/models",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/vscode/raw/[token]/models/route.ts",
+      "sha256": "55b9104ce8d0546472eda1adccb83681fa63a888a1e8ec687e0a09883eb262b7",
+      "gitBlobSha": "74c588514f4510d7357030a1c274ac2300a80383"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/vscode/raw/{token}/responses",
+    "pathTemplate": "/api/v1/vscode/raw/{token}/responses",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/vscode/raw/[token]/responses/route.ts",
+      "sha256": "ba4efd8d4504dc7472c6fa61c9ad3b4577b4d3f93fed89159d4dc559ebe03820",
+      "gitBlobSha": "f6dfbae2bb58c465a0ca38840ce72a028bd5f4df"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/vscode/raw/{token}/v1/chat/completions",
+    "pathTemplate": "/api/v1/vscode/raw/{token}/v1/chat/completions",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/vscode/raw/[token]/v1/chat/completions/route.ts",
+      "sha256": "e1ac248d11f3910c9979a382f7a8ad1c14f17bfa824a648900383de1faf9676d",
+      "gitBlobSha": "c59f57b0660449b34aed24d2d019baa500d1b534"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/vscode/raw/{token}/v1/models",
+    "pathTemplate": "/api/v1/vscode/raw/{token}/v1/models",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/vscode/raw/[token]/v1/models/route.ts",
+      "sha256": "0ba8984e2c2f49e73786756afd6d8b6a8f96bc69a409d1522fb7b9f13c65ba0e",
+      "gitBlobSha": "733636c819f3fd6ed9669ef477a88d2f44c015eb"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/vscode/{token}",
+    "pathTemplate": "/api/v1/vscode/{token}",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/vscode/[token]/route.ts",
+      "sha256": "c6d1eb7de5e4e25909ae40040d603c6b045cd145efd4b8ecad8bffc3b37437db",
+      "gitBlobSha": "fa31714fd56b9ac853f9f29115821fe46b02fdc2"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/vscode/{token}/api/chat",
+    "pathTemplate": "/api/v1/vscode/{token}/api/chat",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/vscode/[token]/api/chat/route.ts",
+      "sha256": "de26f2c63b54db2460876d09dfdefabdea3ef12b3601cb7989965addcb4940b1",
+      "gitBlobSha": "01f88f36607b5c1db3697102f34f2e69a07e2419"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/vscode/{token}/api/show",
+    "pathTemplate": "/api/v1/vscode/{token}/api/show",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/vscode/[token]/api/show/route.ts",
+      "sha256": "acc53c581057a8be8bf7b20577614aec4cde1d25c1ca494c4ab8189b3d2482f4",
+      "gitBlobSha": "7c3274091c9f674a615666e5ceb4e4dba9f045fd"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/vscode/{token}/api/tags",
+    "pathTemplate": "/api/v1/vscode/{token}/api/tags",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/vscode/[token]/api/tags/route.ts",
+      "sha256": "6c8287d698e394ad42b961f2d79fe399eb65c77334372de20f5eecdfd14bd5d6",
+      "gitBlobSha": "c020e6bd35e66b038e1d30f93f2303ceab97a2a0"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/vscode/{token}/api/version",
+    "pathTemplate": "/api/v1/vscode/{token}/api/version",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/vscode/[token]/api/version/route.ts",
+      "sha256": "cf2dfb0a965be2c83ada931977fcef523b7913ad89fb66844649e487ccddf4da",
+      "gitBlobSha": "89cf0622d1c3f206c1adedce47917f8fa2c02a2a"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/vscode/{token}/chat/completions",
+    "pathTemplate": "/api/v1/vscode/{token}/chat/completions",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/vscode/[token]/chat/completions/route.ts",
+      "sha256": "557f4202f0e2493be391fa27df173bc0584cb22b512a29ed3b3980902c4bc9b4",
+      "gitBlobSha": "47718233b4e6bcafe1519fb5522ad37801cd46e4"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/vscode/{token}/combos",
+    "pathTemplate": "/api/v1/vscode/{token}/combos",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/vscode/[token]/combos/route.ts",
+      "sha256": "11eb755103d695c35ff505304ab211597302bd30a8225dc4496ca6423d42c631",
+      "gitBlobSha": "38197e18455afc3638ba5d12374e0c4b9f69b1d9"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/vscode/{token}/models",
+    "pathTemplate": "/api/v1/vscode/{token}/models",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/vscode/[token]/models/route.ts",
+      "sha256": "459436cfaf6f18217f20bb134309ae76b0f6a6c613e241c9bdcadfe91d3dd788",
+      "gitBlobSha": "a87e46895240150633460d457253ee83091bec08"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/vscode/{token}/responses",
+    "pathTemplate": "/api/v1/vscode/{token}/responses",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/vscode/[token]/responses/route.ts",
+      "sha256": "eefeac26bf9fde315b0df627cfd14f5a346a67952479b5c33c0d40be292f5044",
+      "gitBlobSha": "c5f86737d2592b003ce14034226226543e4646d8"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/vscode/{token}/v1/chat/completions",
+    "pathTemplate": "/api/v1/vscode/{token}/v1/chat/completions",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/vscode/[token]/v1/chat/completions/route.ts",
+      "sha256": "557f4202f0e2493be391fa27df173bc0584cb22b512a29ed3b3980902c4bc9b4",
+      "gitBlobSha": "47718233b4e6bcafe1519fb5522ad37801cd46e4"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/vscode/{token}/v1/models",
+    "pathTemplate": "/api/v1/vscode/{token}/v1/models",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/vscode/[token]/v1/models/route.ts",
+      "sha256": "8dfa624393d4d13d96b87e3438b255f440c43bb240a0ceb6fcbb42a0e2022e9e",
+      "gitBlobSha": "3a5d6f63d49a44c37e469cd1eed180c771fa84c2"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/web/fetch",
+    "pathTemplate": "/api/v1/web/fetch",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/web/fetch/route.ts",
+      "sha256": "4c2624bc9c999534cbf51313c31a52e54e3280e7bc051b6077ff6329cc00567f",
+      "gitBlobSha": "fff1c06e5f363dcf71ba4316bdf02ae7f22fbc07"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/web/map",
+    "pathTemplate": "/api/v1/web/map",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/web/map/route.ts",
+      "sha256": "933a7425e2172bdf008731d030f20cd4fe02a2464e7b104a4f63be251a6590a1",
+      "gitBlobSha": "9b5488f92af6fcf6c7fbe7cfbaf5b0d890082ee7"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1/ws",
+    "pathTemplate": "/api/v1/ws",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1/ws/route.ts",
+      "sha256": "584714bc59d0b603036c0a9faf4dd05b4a251a18de67650b3ed7cb9e420df0c3",
+      "gitBlobSha": "1d11d4b9a9dbfd4a85ac1e7a357dfaf98cd907f6"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1beta/models",
+    "pathTemplate": "/api/v1beta/models",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1beta/models/route.ts",
+      "sha256": "d35ac7b05f725dea9fff085d3cdc187f7d11e9576539a3ec2ae5ad8caccf44e5",
+      "gitBlobSha": "fdc2dd81ebea88d3ac4e9e9e1cdd461e30c801d9"
+    }
+  },
+  {
+    "operationId": "OPTIONS /api/v1beta/models/{path}",
+    "pathTemplate": "/api/v1beta/models/{path}",
+    "routeClass": "CLIENT_API",
+    "source": {
+      "file": "src/app/api/v1beta/models/[...path]/route.ts",
+      "sha256": "f362c86cf7b2151d53abe89502952441172b9db7b64b26be95b42f61b662da32",
+      "gitBlobSha": "465ecdf78ad424a414896bbd484e7439ae3086a4"
+    }
+  }
+]

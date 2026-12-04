@@ -1,6 +1,8 @@
+diff --git a/scripts/pinned-ingress.py b/scripts/pinned-ingress.py
+index 9c6d2e4..eb9efb8 100755
 --- a/scripts/pinned-ingress.py
 +++ b/scripts/pinned-ingress.py
-@@ -1410,7 +1410,7 @@
+@@ -1410,7 +1410,7 @@ def provision(material):
      identity_path.write_text(json.dumps(identity, indent=2) + '\n')
      identity_path.chmod(0o600)
  
@@ -9,12 +11,12 @@
  FAILURE_CLASSES = ('RuntimeError', 'CalledProcessError', 'TimeoutExpired', 'OSError', 'ValueError', 'KeyError', 'Other')
  WORKER_STAGE = 'preflight'
  
-@@ -2040,6 +2040,19 @@
+@@ -2040,6 +2040,19 @@ def worker(real_core=False):
          return core_lifecycle(material, deadline)
      worker_stage('provision')
      provision(material)
 +    cohort = json.loads(Path('/cohort/profile.json').read_text())
-+    require(cohort['schemaVersion'] == 1 and cohort['lane'] == 'lifecycle-read' and cohort['sourceCommit'] == COMMIT, 'cohort identity mismatch')
++    require(cohort['schemaVersion'] == 1 and cohort['lane'] in ('lifecycle-read', 'matched-json-read') and cohort['sourceCommit'] == COMMIT, 'cohort identity mismatch')
 +    sources = cohort['sources']
 +    require(isinstance(sources, dict) and 0 < len(sources) <= 1024, 'cohort source count invalid')
 +    for name, identity in sources.items():
@@ -29,7 +31,7 @@
      state = {'bypass': 'disabled', 'settings': {'requireLogin': True, 'password': 'fixture-configured', 'setupComplete': True}, 'tokens': []}
      save(Path('/work/data/state.json'), state)
      Path('/work/data/events.jsonl').write_text('')
-@@ -2053,10 +2066,8 @@
+@@ -2053,10 +2066,8 @@ def worker(real_core=False):
      material['bundler'] = 'next-default'
      save(Path('/work/materialization.json'), material)
      env['INGRESS_APPROVED_SANDBOX'] = '1'
@@ -42,7 +44,7 @@
      save(Path('/work/result.json'), {'status': 'research-observed', 'qualification': False, 'materialization': material})
  
  
-@@ -2619,6 +2630,7 @@
+@@ -2619,6 +2630,7 @@ def bridge(output, real_core=False):
      command[0] = str(BWRAP)
      inputs = command.index('--bind')
      command[inputs:inputs] = ['--dir', '/source-input', '--dir', '/source-input/scripts', '--dir', '/source-input/provenance', '--dir', '/source-input/.github', '--ro-bind', str(ROOT / 'scripts/prepare-upstream.py'), '/source-input/scripts/prepare-upstream.py', '--ro-bind', str(ROOT / 'provenance/upstreams.json'), '/source-input/provenance/upstreams.json', '--ro-bind', str(ROOT / '.github/crux-experts-release-signing-key.asc'), '/source-input/.github/crux-experts-release-signing-key.asc', '--ro-bind', str(ROOT / 'provenance/derivations'), '/source-input/provenance/derivations']
@@ -50,7 +52,7 @@
      runtime = command.index('/runtime/node') + 1
      command[runtime:runtime] = ['--ro-bind', str(BWRAP), '/runtime/bwrap']
      if real_core:
-@@ -2730,10 +2742,12 @@
+@@ -2730,10 +2742,12 @@ def main():
              raise RuntimeError('isolated ingress run failed at ' + failed_stage + '; inspect private logs')
          exporting = True
          require(input_hashes() == hashes, 'input bytes changed during run')
@@ -60,7 +62,7 @@
 -            export_observations(output, hashes)
 +        require(not args.real_core, 'cohort adapter does not support real core')
 +        observed = bounded_json(output / 'data/ingress-cohort.json')
-+        require(observed.get('classification') == 'research-only-not-qualification' and observed.get('matcher') == 'not-matched' and set(observed.get('phases', {})) == {'starting', 'ready', 'stopping'}, 'invalid cohort observation')
++        require(observed.get('classification') == 'research-only-not-qualification' and ((observed.get('lane') == 'lifecycle-read' and observed.get('matcher') == 'not-matched' and set(observed.get('phases', {})) == {'starting', 'ready', 'stopping'}) or (observed.get('lane') == 'matched-json-read' and observed.get('matcher') == 'matched' and isinstance(observed.get('cases'), list))), 'invalid cohort observation')
 +        export = output / 'export'
 +        export.mkdir(mode=0o700)
 +        save(export / 'ingress-cohort.json', {'inputs': hashes, 'sourceIdentity': bounded_json(output / 'result.json')['materialization']['cohortSources'], 'observation': observed})

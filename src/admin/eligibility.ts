@@ -1,3 +1,4 @@
+import { preflightOperation } from "./preflight-operations.ts";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { AdminSideEffect } from "./types.ts";
@@ -97,7 +98,7 @@ export const FAMILY_INGRESS_OPERATIONS: readonly string[] = Object.freeze([
 const FAMILY_INGRESS_SET: ReadonlySet<string> = new Set(FAMILY_INGRESS_OPERATIONS);
 
 export function operationRequiresIngressEvidence(operationId: string): boolean {
-  return operationId === "GET /healthz" || operationId === "HEAD /healthz" || operationId === "GET /readyz" || operationId === "HEAD /readyz" || FAMILY_INGRESS_SET.has(operationId) || operationId === "OPTIONS /api/gamification/anomalies" || operationId === "GET /livez" || operationId === "HEAD /livez"
+  return preflightOperation(operationId) !== undefined || operationId === "GET /api/pricing/defaults" || operationId === "GET /healthz" || operationId === "HEAD /healthz" || operationId === "GET /readyz" || operationId === "HEAD /readyz" || FAMILY_INGRESS_SET.has(operationId) || operationId === "OPTIONS /api/gamification/anomalies" || operationId === "GET /livez" || operationId === "HEAD /livez"
     || operationId === "GET /api/health" || operationId === "GET /api/health/degradation"
     || operationId === "GET /api/health/ping" || operationId === "GET /api/settings/cache-metrics" || operationId === "DELETE /api/settings/cache-metrics"
     || operationId === "GET /api/a2a/tasks/history" || operationId === "GET /api/admin/proxy-pool-visibility" || operationId === "GET /api/admin/concurrency"
