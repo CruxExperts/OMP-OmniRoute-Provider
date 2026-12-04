@@ -29,23 +29,26 @@ on all eight targets.
 | `8eda86a` | The existing 56 operation outcomes matched fresh observations. GET and HEAD on `/healthz` passed direct handler and independent isolated HTTP checks for all three controlled lifecycle states. |
 | `55d26d8` | Production qualification accepted 58 operations, including both methods on `/healthz`. |
 | `6595694` | Both Windows architectures passed the [native ACP test](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47417572389) with the OMP 19.4.4 qualification inputs. |
+| `2dd1b1c` | Both readiness methods passed direct, independent HTTP and full inventory verification. |
+| `dda112c` | Both [Windows ACP jobs](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47428075946) passed with the preflight and pricing changes. |
 
 The provider-validation change in `64a57ae` changed the test inputs for
 all 56 operations through a shared import. The fresh observations matched
 their recorded behavior. Acceptance for a later revision requires refreshed
 input hashes and a native ACP run covering its signed source.
 
-The current inventory enables 60 operations, including GET and HEAD on
-`/readyz`. The source justifies 16 exclusions. The remaining 1,250 operations
-still need qualification before publication.
+The inventory enables 203 of 1,326 operations. It records 16 source-justified
+exclusions and 1,107 operations still awaiting qualification. This checkpoint
+adds 142 `OPTIONS` operations and `GET /api/pricing/defaults`.
 
-The preflight fixture exercised 142 distinct `OPTIONS` paths, including allowed
-and blocked origins, invalid credentials and shutdown responses. The proxy
-answered before route handlers ran. A separate test verifies each method and
-path against the signed source because an unknown path can also return 204.
-The pricing fixture exercised anonymous, invalid-credential and dashboard
-session requests. Both groups require operation records and fresh verification
-before the client enables them.
+The [preflight observations](../../provenance/qualification/ingress-e5bd390159dfb9411126d870ebe43094c2f91739c3e2ea3fada2b30c23846c50.json)
+cover each concrete path with six requests, including allowed and blocked
+origins, invalid credentials and shutdown. The proxy answered before the
+route handler ran. An unknown path can also return 204, so each operation
+has an independent binding to the actual method and route in the signed source.
+The [pricing observations](../../provenance/qualification/ingress-0c78187e7128d307280e313110bfd373921cedbbde49108f99ab2cedd60d36e9.json)
+cover anonymous, invalid-credential and authorized requests. The client
+returns pricing fields for the providers and models in the pinned table.
 
 ## Reproduce the release inputs
 
