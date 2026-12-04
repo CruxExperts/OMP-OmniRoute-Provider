@@ -162,11 +162,13 @@ release checksum and pinned digest before running the package smoke.
 The host test matrix and the immutable development source pin describe separate
 checks. OmniRoute 3.8.54 adds current-key usage and limits, available through
 `/omniroute usage` on a configured gateway. `/omniroute sessions` shows up to
-ten recent sessions for the active key. Both commands require the gateway's
-`self:usage` permission. The signed administration inventory still derives
-from 3.8.53. The candidate reproduced the recorded outcomes for all 55
-qualified operations on that baseline. Full 3.8.54 qualification requires
-comparing the new source archive and exercising its routes on a disposable backend.
+ten recent sessions for the active key. An optional page number selects another
+group of ten. `/omniroute session <id>` reads a single session's recent
+request outcomes and latency. These reads require the gateway's `self:usage`
+permission. The signed 3.8.54 source inventory spans 1,326 operations and
+contains 16 source-justified exclusions. Release qualification requires fresh
+operation evidence for this source. The 55 previously qualified operations
+remain recorded under the 3.8.53 baseline.
 
 The [Windows diagnostic](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47276549669)
 passed on native x64 and ARM64 runners for candidate commit `b87fe7d`.

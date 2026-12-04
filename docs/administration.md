@@ -98,15 +98,11 @@ client rejects operations without the required qualification evidence.
 
 ## Qualification work pipeline
 
-The previous OmniRoute v3.8.52 inventory contained 1,234 operations:
-25 invokable, 16 source-justified non-invokable, and 1,193 unqualified. These
-figures describe the previous source baseline, not qualification of the current
-v3.8.53 pin. Of the previously unqualified operations, 450 were GET, 7 HEAD,
-133 OPTIONS, 414 POST, 62 PUT, 26 PATCH, and 101 DELETE. These are method counts,
-not safety classifications. All 1,193 previously had unknown generated authorization and side-effect
-semantics; all 603 non-GET/HEAD/OPTIONS entries also had unavailable mutation
-preflight. The 222 operations absent from the OpenAPI specification overlapped
-these groups. Unknown metadata is not proof that the server lacks a capability.
+OmniRoute 3.8.54 exposes 1,326 source operations across 819 route files.
+The source justifies 16 exclusions. The remaining 1,310 operations require
+current evidence before the client can invoke them. The 3.8.53 baseline
+qualified 55 operations. The [qualification plan](reference/full-qualification-plan.md)
+describes how to reproduce the source and verify operation behavior.
 
 The remaining work is organized by source behavior, not by assuming every HTTP
 method is interchangeable:

@@ -34,8 +34,11 @@ key. OmniRoute v3.8.54 exposes this information at `GET /v1/me/status`.
 Older gateways that lack the route report that usage is unavailable.
 `/omniroute sessions` reads the current key's ten most recent sessions on
 compatible gateways, showing last-seen times, request and error counts, token
-totals, costs, and counts of unpriced requests. Session identifiers, project paths, and provider details are
-not displayed. Both commands require the key's self-usage permission.
+totals, costs, and counts of unpriced requests. Use `/omniroute sessions 2` for
+the next ten sessions. Session identifiers, project paths, and provider details are
+not displayed. With a session ID from OmniRoute, use `/omniroute session <id>`
+to see its recent request times, outcomes, token counts and latency. These commands
+require the key's self-usage permission.
 
 Use `/omniroute` to check the connection and `/omniroute refresh` after server-side
 model changes. The live server model list determines which models can run.

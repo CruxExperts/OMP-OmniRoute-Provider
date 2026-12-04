@@ -36,26 +36,41 @@ const timestamp = (value: unknown): string => {
 };
 
 /** Do not expose session IDs, project paths, account names, models or providers. */
-export function formatSessions(value: unknown): string {
+export function formatSessions(value: unknown, offset = 0): string {
 	const root = record(value);
 	if (!root || !Array.isArray(root.sessions)) throw new Error("invalid_sessions");
 	const sessions = root.sessions.slice(0, 10).map((entry: unknown, index: number) => {
 		const item = record(entry);
-		if (!item) return `#${index + 1}: unavailable`;
-		return `#${index + 1}: last seen=${timestamp(item.lastSeenAt)}, requests=${number(item.requestCount)}, errors=${number(item.errorCount)}, tokens=${number(record(item.tokens)?.total)}, cost=$${number(item.costUsd)}, unpriced=${number(item.unpricedCount)}`;
+		if (!item) return `#${offset + index + 1}: unavailable`;
+		return `#${offset + index + 1}: last seen=${timestamp(item.lastSeenAt)}, requests=${number(item.requestCount)}, errors=${number(item.errorCount)}, tokens=${number(record(item.tokens)?.total)}, cost=$${number(item.costUsd)}, unpriced=${number(item.unpricedCount)}`;
 	});
 	return `omniroute sessions: total=${number(root.total)}, showing=${sessions.length}; ${sessions.length ? sessions.join("; ") : "none reported"}${root.sessions.length > 10 ? "; additional sessions omitted" : ""}`;
 }
 
-async function readSelfService(binding: DiscoveryBinding, signal: AbortSignal | undefined, kind: "usage" | "sessions"): Promise<string> {
+function formatSessionDetail(value: unknown): string {
+	const root = record(value);
+	const session = record(root?.session);
+	if (!session || !Array.isArray(root?.recentRequests)) throw new Error("invalid_session");
+	const recent = root.recentRequests.slice(0, 50).map((entry: unknown) => {
+		const row = record(entry);
+		if (!row) throw new Error("invalid_session_request");
+		const outcome = row.success === true ? "success" : row.success === false ? "failure" : "unknown";
+		return `${timestamp(row.timestamp)} ${outcome}, input=${number(record(row.tokens)?.input)}, output=${number(record(row.tokens)?.output)}, latency=${number(row.latencyMs)} ms`;
+	});
+	return `omniroute session: requests=${number(session.requestCount)}, errors=${number(session.errorCount)}, recent=${recent.length}\n${recent.join("\n") || "none reported"}`;
+}
+
+async function readSelfService(
+	binding: DiscoveryBinding, signal: AbortSignal | undefined, kind: "usage" | "sessions" | "session",
+	path: string, format: (value: unknown) => string, query?: string,
+): Promise<string> {
 	try {
-		const path = kind === "usage" ? "/v1/me/status" : "/v1/me/sessions";
 		const endpoint = endpointUrl(binding.endpoint, path);
-		const target = kind === "sessions" ? { endpoint, query: "limit=10" } : endpoint;
-		const value = await requestJson(target, binding.credential, { totalBudgetMs: 10_000, maxBytes: 256 * 1024, maxDepth: 24 }, signal);
-		return kind === "usage" ? formatUsage(value) : formatSessions(value);
+		const value = await requestJson(query ? { endpoint, query } : endpoint, binding.credential, { totalBudgetMs: 10_000, maxBytes: 256 * 1024, maxDepth: 24 }, signal);
+		return format(value);
 	} catch (error) {
 		if (error instanceof TransportError && error.code === "http") {
+			if (kind === "session" && error.status === 404) return "omniroute session unavailable: no matching session for this key or gateway.";
 			if (error.status === 404 || error.status === 405) return `omniroute ${kind} unavailable: this gateway does not expose current-key ${kind}.`;
 			if (error.status === 401 || error.status === 403) return `omniroute ${kind} unavailable: the current key is not authorized for self-usage.`;
 		}
@@ -63,5 +78,20 @@ async function readSelfService(binding: DiscoveryBinding, signal: AbortSignal | 
 	}
 }
 
-export const readUsage = (binding: DiscoveryBinding, signal: AbortSignal | undefined): Promise<string> => readSelfService(binding, signal, "usage");
-export const readSessions = (binding: DiscoveryBinding, signal: AbortSignal | undefined): Promise<string> => readSelfService(binding, signal, "sessions");
+export const readUsage = (binding: DiscoveryBinding, signal: AbortSignal | undefined): Promise<string> => readSelfService(binding, signal, "usage", "/v1/me/status", formatUsage);
+export function readSessions(binding: DiscoveryBinding, signal: AbortSignal | undefined, args: readonly string[] = []): Promise<string> {
+	const page = args.length ? Number(args[0]) : 1;
+	const offset = (page - 1) * 10;
+	if (args.length > 1 || (args.length === 1 && !/^[1-9][0-9]*$/.test(args[0]!)) || !Number.isSafeInteger(offset + 10)) {
+		return Promise.resolve("Use /omniroute sessions [page] with a positive whole page number.");
+	}
+	return readSelfService(binding, signal, "sessions", "/v1/me/sessions", value => formatSessions(value, offset), offset ? `limit=10&offset=${offset}` : "limit=10");
+}
+
+export function readSessionDetail(binding: DiscoveryBinding, signal: AbortSignal | undefined, args: readonly string[]): Promise<string> {
+	const [id] = args;
+	if (args.length !== 1 || !id || !/^as_[0-9a-f]{32}$/.test(id)) {
+		return Promise.resolve("Use /omniroute session <OmniRoute session ID>.");
+	}
+	return readSelfService(binding, signal, "session", `/v1/me/sessions/${id}`, formatSessionDetail);
+}

@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { formatSessions, formatUsage, readSessions, readUsage } from "../src/usage.ts";
+import { formatSessions, formatUsage, readSessionDetail, readSessions, readUsage } from "../src/usage.ts";
 
 const servers: Array<{ stop(): void }> = [];
 afterEach(() => { for (const server of servers.splice(0)) server.stop(); });
@@ -84,4 +84,42 @@ test("session responses handle empty, malformed, unauthorized, missing and cance
 	expect(await readSessions(binding, undefined)).toContain("request or response failed");
 	const controller = new AbortController(); controller.abort();
 	expect(await readSessions(binding, controller.signal)).not.toContain("secret");
+});
+
+
+test("session pages request the correct offset and reject invalid input before sending credentials", async () => {
+	const urls: string[] = [];
+	const server = Bun.serve({ port: 0, fetch(request) {
+		urls.push(new URL(request.url).search);
+		return Response.json({ total: 15, sessions: [{ requestCount: 4 }] });
+	} });
+	servers.push(server);
+	const binding = { endpoint: `http://127.0.0.1:${server.port}`, credential: "test-key", generation: 1 };
+	expect(await readSessions(binding, undefined, ["2"])).toContain("#11: last seen=");
+	for (const args of [["-1"], ["0"], ["1.5"], ["2", "extra"], ["9007199254741000"]]) {
+		expect(await readSessions(binding, undefined, args)).toContain("positive whole page number");
+	}
+	expect(urls).toEqual(["?limit=10&offset=10"]);
+});
+
+test("fetches one key-owned session and displays only request metrics", async () => {
+	const id = "as_" + "a".repeat(32);
+	const seen: string[] = [];
+	let status = 200;
+	const server = Bun.serve({ port: 0, fetch(request) {
+		seen.push(new URL(request.url).pathname);
+		expect(request.headers.get("authorization")).toBe("Bearer fixture-key");
+		return Response.json({ session: { requestCount: 4, errorCount: 1, id },
+			recentRequests: [{ timestamp: "2026-11-17T12:30:00Z", success: true, tokens: { input: 6, output: 2 }, latencyMs: 42, connectionId: "private-field" }] }, { status });
+	} });
+	servers.push(server);
+	const binding = { endpoint: `http://127.0.0.1:${server.port}/prefix`, credential: "fixture-key", generation: 1 };
+	expect(await readSessionDetail(binding, undefined, ["../other"])).toContain("session ID");
+	const detail = await readSessionDetail(binding, undefined, [id]);
+	expect(detail).toContain("success, input=6, output=2, latency=42 ms");
+	expect(detail).not.toContain(id);
+	expect(detail).not.toContain("private-field");
+	status = 404;
+	expect(await readSessionDetail(binding, undefined, [id])).toContain("no matching session");
+	expect(seen).toEqual(Array(2).fill(`/prefix/v1/me/sessions/${id}`));
 });
