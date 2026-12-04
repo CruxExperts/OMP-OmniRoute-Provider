@@ -4,12 +4,12 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { validateIngressCohortReceipt } from "../scripts/ingress-cohort-evidence.ts";
 import type { OperationEvidenceBinding } from "../src/admin/eligibility.ts";
-const root = process.cwd(), base = "test/fixtures/ingress-cohorts/", profile = JSON.parse(readFileSync(resolve(root,`${base}public-lifecycle.json`),"utf8"));
+const root = process.cwd(), base = "test/fixtures/ingress-cohorts/";
 const digest = (path: string) => createHash("sha256").update(readFileSync(resolve(root,path))).digest("hex");
-const binding = { handlerSha256: profile.sources["src/app/healthz/route.ts"][0], handlerGitBlobSha: profile.sources["src/app/healthz/route.ts"][1], sideEffect: "read" } as OperationEvidenceBinding;
-function receipt() {
+type Profile = { id: string; lane: string; sources: Record<string, string[]>; operations: { method: string; path: string }[]; phases: Record<string, { status: number; body: string }> };
+function receipt(profileId: string, profile: Profile) {
  const declared: string[] = JSON.parse(readFileSync(resolve(root,"test/pinned-ingress.test.ts.inputs.json"),"utf8")).files;
- const extra = ["scripts/ingress-cohort.py","scripts/ingress-cohort-driver.mjs","scripts/ingress-cohort-bootstrap.mjs",`${base}catalog.json`,`${base}owner.patch`,`${base}public-lifecycle.json`];
+ const extra = ["scripts/ingress-cohort.py","scripts/ingress-cohort-driver.mjs","scripts/ingress-cohort-bootstrap.mjs",`${base}catalog.json`,`${base}owner.patch`,`${base}${profileId}.json`];
  const paths = [...new Set(["test/pinned-ingress.test.ts","test/pinned-ingress.test.ts.inputs.json",...declared,...extra])], inputs = Object.fromEntries(paths.map(p=>[p,digest(p)]));
  const baseline = Object.fromEntries(paths.filter(p=>!extra.includes(p)).map(p=>[p,inputs[p]]));baseline["scripts/pinned-ingress.py"]="5163375b4a51257248eb1f2ce41d933bdb1ba6639d0f8bc000117938d542d3c4";
  const phases: Record<string, unknown[]> = {};
@@ -19,16 +19,21 @@ function receipt() {
  }
  return {schemaVersion:1,classification:"research-only-not-qualification",producer:"ingress-cohort",profile:profile.id,inputs,export:{inputs:baseline,sourceIdentity:structuredClone(profile.sources),observation:{schemaVersion:1,classification:"research-only-not-qualification",profile:profile.id,lane:profile.lane,matcher:"not-matched",lifecycleControl:"fixture signal sets source lifecycle global",phases}}};
 }
-test("cohort receipts bind source, fixed runner, profile and every actual case",()=>{
- const original=receipt();for(const id of ["GET /healthz","HEAD /healthz"]) expect(()=>validateIngressCohortReceipt(original,binding,id,root)).not.toThrow();
- for(const kind of ["source","owner","missing","extra","head","control"] as const){
+for (const [profileId, path] of [["public-lifecycle", "/healthz"], ["public-readiness", "/readyz"]] as const) test(`${profileId} receipts bind source, fixed runner, profile and every actual case`,()=>{
+ const profile = JSON.parse(readFileSync(resolve(root,`${base}${profileId}.json`),"utf8"));
+ const source = `src/app${path}/route.ts`;
+ const binding = { handlerSha256: profile.sources[source][0], handlerGitBlobSha: profile.sources[source][1], sideEffect: "read" } as OperationEvidenceBinding;
+ const original=receipt(profileId, profile);for(const id of [`GET ${path}`,`HEAD ${path}`]) expect(()=>validateIngressCohortReceipt(original,binding,id,root)).not.toThrow();
+ for(const kind of ["source","alias","owner","missing","extra","get-path","head","control"] as const){
   const x=structuredClone(original);
   if(kind==="source") x.export.sourceIdentity["src/lib/healthzLag.ts"][0]="0".repeat(64);
+  if(kind==="alias") x.export.sourceIdentity[source][0]="0".repeat(64);
   if(kind==="owner") x.export.inputs["scripts/pinned-ingress.py"]="0".repeat(64);
   if(kind==="missing") x.export.observation.phases.ready!.pop();
   if(kind==="extra") x.export.observation.phases.ready!.push({});
+  if(kind==="get-path") ((x.export.observation.phases.ready![0] as {path:string}).path)="/wrong";
   if(kind==="head") ((x.export.observation.phases.ready![2] as {result:{body:string}}).result.body)="ok\n";
   if(kind==="control") x.export.observation.lifecycleControl="real";
-  expect(()=>validateIngressCohortReceipt(x,binding,"GET /healthz",root)).toThrow();
+  expect(()=>validateIngressCohortReceipt(x,binding,`GET ${path}`,root)).toThrow();
  }
 });

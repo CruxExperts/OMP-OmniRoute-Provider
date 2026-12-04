@@ -1,11 +1,11 @@
 /** Exact response inferred from the pinned handler and observed lifecycle cases. */
-export function healthzResponse(method: "GET" | "HEAD") {
+export function healthzResponse(method: "GET" | "HEAD", sourceFile = "src/app/healthz/route.ts") {
   const get = method === "GET";
   const ready = get ? { type: "string", const: "ok\n" } : null;
   const unavailable = get ? { type: "string", enum: ["starting\n", "stopping\n"] } : null;
   const variant = (statusCode: "200" | "503", schema: typeof ready | typeof unavailable, length: string) => ({
-    statusCode, ...(get ? {} : { body: "empty" as const }), sourceFiles: ["src/app/healthz/route.ts"],
-    content: [{ mediaType: "text/plain", schema, sourceFile: "src/app/healthz/route.ts" }],
+    statusCode, ...(get ? {} : { body: "empty" as const }), sourceFiles: [sourceFile],
+    content: [{ mediaType: "text/plain", schema, sourceFile }],
     headers: {
       "cache-control": { required: true, schema: { type: "string" as const, enum: ["no-store"] } },
       "content-length": { required: true, schema: { type: "string" as const, enum: [length] } },

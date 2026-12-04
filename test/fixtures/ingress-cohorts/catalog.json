@@ -4,6 +4,10 @@
     "public-lifecycle": {
       "manifestSha256": "b5ca5c3a9b4a774cb82200b94d513ab551d694927abc84608b496c135956fff6",
       "lane": "lifecycle-read"
+    },
+    "public-readiness": {
+      "manifestSha256": "318f1f195adddc03cc492b58c523b4ad97624b19f2cda19633a805d6264cebd5",
+      "lane": "lifecycle-read"
     }
   }
 }

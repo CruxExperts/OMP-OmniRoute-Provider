@@ -84,7 +84,9 @@ OmniRoute 3.8.54 serves public GET and HEAD requests at `/healthz`.
 Both return HTTP 200 when ready and 503 while starting or stopping.
 GET samples process-local event-loop lag and can initialize or reset its
 histogram and emit a warning. HEAD returns headers without sampling lag.
-The isolated qualification fixture sets each lifecycle state explicitly.
+The `/readyz` route re-exports the same GET and HEAD handlers. Its
+qualification fixture exercises the alias over HTTP and checks its response
+body and headers in each state. The isolated qualification fixture sets each lifecycle state explicitly.
 Testing a service's actual startup and shutdown requires observing the
 running service through those transitions.
 
