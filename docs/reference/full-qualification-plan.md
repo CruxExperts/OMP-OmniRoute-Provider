@@ -1,0 +1,27 @@
+# OMP 19.4.3 and OmniRoute 3.8.54 release qualification
+
+The release candidate is 1.1.0. Publish to GitHub when every applicable backend operation and all eight native targets pass for the exact archive. The [contract procedure](contracts.md) defines the evidence for individual operations. The [release procedure](release.md) defines archive and publication checks.
+
+## Reproduce the release inputs
+
+1. Verify the official OmniRoute 3.8.54 source archive against the release digest and tag commit. Compare its startup behavior to the signed 3.8.53 derivation. If the database probe still touches the production database path, port the existing test-only repair to the new source, test fresh database startup, and verify both the repair commit and detached manifest signatures.
+2. Regenerate the handler and OpenAPI inventories. Reconcile added, removed and changed methods, import closures, framework authorization, database migrations and the signed effective source. Record the release input hashes. Inspect changed OMP and gateway functionality against the provider's discovery, setup, inference, streaming, tool continuation and administration entry points.
+3. Select OMP 19.4.3 for native qualification independently of the 18.12.5 development SDK. Check the release asset names, sizes and checksums for each target. Retain regression coverage for the supported OMP 18 hosts.
+
+## Qualify the operation inventory
+
+At commit `5e186e8`, the previous backend inventory contained 1,292 operations. Of these, 55 had passing evidence, 16 had source-justified exclusions, and 1,221 required qualification. Derive the new work queue from the regenerated 3.8.54 inventory. Previously accepted operations also need current source bindings.
+
+Assign exact method/path IDs by owning handler and shared persistence model. Give each worker exclusive source and test files. Integrate shared registry, authorization, eligibility and generated inventory changes centrally.
+
+1. Start with supporting reads used by mutations, including collection pagination, keys, proxies, provider configuration and capabilities. Exercise success, denial, validation, errors and projection of sensitive fields against the pinned implementation.
+2. Qualify mutations after their prerequisite reads. Use disposable processes and data. Exercise confirmed effects, stale state, credential changes, cancellation, racing plans and lost responses. Verify effects through independent reads where possible. Preserve an unknown outcome when a request may already have taken effect.
+3. Cover all remaining operation families, including inference, streaming, sessions, services, tools, OAuth, storage, jobs and settings. Inspect handler and ingress behavior individually. Record a non-invokable exception only when justified by the upstream source. Track every residual unqualified ID.
+4. Capture independent expected behavior and fresh observations, bind receipts to the exact inputs and review changes before retaining them. Run the focused suites, qualification freshness, route-corpus check, contract verifier and docs check. Completion requires zero unqualified entries with a verified receipt or justified exception for each ID.
+
+## Qualify the package and publish
+
+1. Finalize metadata, host pins, lockfiles, documentation and release notes before refreshing the final evidence. Run the repository's bounded full test suite, walkthrough, package and marketplace checks. Reconcile final changes with independent review and sign the accepted source.
+2. Use the trusted full qualification workflow with the GitHub-only destination. Build one immutable archive. Run the unmodified OMP 19.4.3 host against those bytes on Linux glibc x64 and ARM64, Linux musl x64 and ARM64, macOS x64 and ARM64, and Windows x64 and ARM64. Cover installation, activation, native input, credential storage, cancellation, both inference protocols, tool continuation and removal.
+3. Verify the aggregate receipt names all eight successful jobs and binds the exact source revision, workflow run, observations and archive digest. Requalify affected inputs after repairs. Diagnostic runs alone cannot qualify the archive.
+4. Verify the signed annotated tag, release notes and approval receipt against the selected revision. Use the protected GitHub release workflow and its required reviewer. Verify the public tag, notes, attachments and checksums against the approved bytes. Reconcile any partial publication before retrying.

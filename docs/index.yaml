@@ -127,3 +127,12 @@ documents:
     last_updated: "2026-10-23"
     doc_type: how_to
     tags: [branding, screenshots, setup]
+  - id: full-qualification-plan
+    path: docs/reference/full-qualification-plan.md
+    title: OMP 19.4.3 and OmniRoute 3.8.54 Release Qualification
+    category_label: Reference
+    category_slug: reference
+    status: active
+    last_updated: "2026-12-04"
+    doc_type: reference
+    tags: [qualification, operations, release]

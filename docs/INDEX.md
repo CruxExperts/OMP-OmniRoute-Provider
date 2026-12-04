@@ -10,6 +10,7 @@
 - [Branding and Naming Policy](branding.md)
 - [Contracts and Qualification](reference/contracts.md)
 - [Generated Client Reference](reference/generated.md)
+- [OMP 19.4.3 and OmniRoute 3.8.54 Release Qualification](reference/full-qualification-plan.md)
 - [Repository Maintenance](reference/maintenance.md)
 - [Versioning and Release](reference/release.md)
 
