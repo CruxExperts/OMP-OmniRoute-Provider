@@ -106,6 +106,8 @@ test("source session verification, flag precedence, caching and masked errors re
     const failure = await f.handle();
     raw = await failure.json();
     expect(failure.status).toBe(200);
+    expect(raw.settingsUnavailable).toBe(true);
+    expect(projectResponse(requireLoginDescriptor(), raw)).toHaveProperty("settingsUnavailable", true);
     expect(raw).toMatchObject({ authenticated: false, requireLogin: true, hasPassword: true, setupComplete: true, oidcEnabled: false, oidcDisablePasswordLogin: false });
     expect(JSON.stringify(raw)).not.toContain("fixture-private");
     branchesObserved = true;

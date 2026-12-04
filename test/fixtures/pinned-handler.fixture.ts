@@ -129,6 +129,20 @@ export function readPinnedSource(path: string): string {
   return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
 }
 
+export function loadPinnedLeaf(path: string): PinnedExports {
+  return loadPinnedModule(path, specifier => {
+    throw new Error(`Unexpected dependency ${specifier} in pinned leaf ${path}`);
+  });
+}
+
+export function loadPinnedFeatureFlagDefinitions(): PinnedExports {
+  return loadPinnedModule("src/shared/constants/featureFlagDefinitions.ts", specifier => {
+    const allowed = ["./searchFeatureFlagDefinitions", "./featureFlagDefinitionsFal", "./featureFlagDefinitionsCodeAssist", "./featureFlagDefinitionsSystemOne", "./piiVaultFeatureFlag"];
+    if (allowed.includes(specifier)) return loadPinnedLeaf(`src/shared/constants/${specifier.slice(2)}.ts`);
+    throw new Error(`Unexpected feature-flag definition dependency: ${specifier}`);
+  });
+}
+
 export function loadPinnedModule(
   path: string,
   restrictedRequire: PinnedRequire,

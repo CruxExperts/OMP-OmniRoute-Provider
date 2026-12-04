@@ -1,3 +1,4 @@
+import { getHeapSpaceStatistics } from "node:v8";
 import { Database } from "bun:sqlite";
 import ts from "typescript";
 import { operationContractTemplate } from "../../scripts/generate-contracts.ts";
@@ -25,6 +26,7 @@ export function createPinnedHealthFixture() {
     throw new Error(`Unexpected lifecycle dependency: ${specifier}`);
   }) as Lifecycle;
   const lag = loadPinnedModule("src/lib/healthzLag.ts", specifier => {
+    if (specifier === "node:v8") return { getHeapSpaceStatistics };
     if (specifier === "node:perf_hooks") return perfHooks;
     throw new Error(`Unexpected health-lag dependency: ${specifier}`);
   });
@@ -56,7 +58,7 @@ export function livezContract(id: LivezId): OperationSourceContract {
   return {
     ...template,
     // The pinned proxy matcher excludes /livez and neither pinned handler has an authorization guard.
-    auth: { ...template.auth, domain: "public", sourcePolicy: { status: "qualified", source: "omniroute-v3.8.53", routeClass: "public", alternatives: [{ kind: "anonymous" }] } },
+    auth: { ...template.auth, domain: "public", sourcePolicy: { status: "qualified", source: "omniroute-v3.8.54", routeClass: "public", alternatives: [{ kind: "anonymous" }] } },
     response: {
       ...template.response, schema,
       variants: template.response.variants.map(variant => ({ ...variant, content: variant.content.map(content => ({ ...content, schema })), headers: {
@@ -87,7 +89,7 @@ export function jsonHealthContract(id: JsonHealthId): OperationSourceContract {
   const success = ping ? pingResponse : liveResponse;
   return {
     ...template,
-    auth: { ...template.auth, domain: "public", sourcePolicy: { status: "qualified", source: "omniroute-v3.8.53", routeClass: "public", alternatives: [{ kind: "anonymous" }] } },
+    auth: { ...template.auth, domain: "public", sourcePolicy: { status: "qualified", source: "omniroute-v3.8.54", routeClass: "public", alternatives: [{ kind: "anonymous" }] } },
     response: { ...template.response, mediaType: "application/json", schema: ping ? { oneOf: [pingResponse, pingError] } : success,
       variants: template.response.variants.map(variant => ({ ...variant, content: variant.content.map(content => ({
         ...content, schema: variant.statusCode === "200" ? success : content.schema,

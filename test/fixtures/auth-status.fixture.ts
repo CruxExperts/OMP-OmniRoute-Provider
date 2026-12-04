@@ -14,7 +14,7 @@ export function authStatusContract(): OperationSourceContract {
   const template = operationContractTemplate(AUTH_STATUS_ID) as unknown as OperationSourceContract;
   return { ...template,
     request: { ...template.request, pathSchema: empty, querySchema: empty, pathParameters: [], parameters: [], body: null },
-    auth: { ...template.auth, domain: "public", sourcePolicy: { status: "qualified", source: "omniroute-v3.8.53", routeClass: "public", alternatives: [{ kind: "anonymous" }], optionalSessionCookie: "dashboard-session" } },
+    auth: { ...template.auth, domain: "public", sourcePolicy: { status: "qualified", source: "omniroute-v3.8.54", routeClass: "public", alternatives: [{ kind: "anonymous" }], optionalSessionCookie: "dashboard-session" } },
     response: { ...template.response, mediaType: "application/json", schema: view },
     secrets: { inputFields: [], outputFields: [] }, sideEffect: "lifecycle",
     pagination: { mode: "none", parameters: [] }, streaming: { mode: "json", framing: "application/json" },
@@ -78,6 +78,8 @@ export class AuthStatusFixture {
       const storage = loadPinnedModule("src/lib/db/settings.ts", s => {
         switch (s) {
           case "./core": return { getDbInstance: () => { this.reads++; if (this.fail) throw new Error("private backend failure"); return this.db; } };
+          case "@/shared/constants/newConnectionProxy.mjs": return loadPinnedModule("src/shared/constants/newConnectionProxy.mjs", deny);
+          case "@/shared/constants/bankedResetAutoApply": return loadPinnedModule("src/shared/constants/bankedResetAutoApply.ts", deny);
           case "./settings/shared": return shared;
           case "@omniroute/open-sse/config/providerModels.ts": return { PROVIDER_ID_TO_ALIAS: {} };
           case "./encryption": return { decrypt: (value: string) => value, encrypt: deny };

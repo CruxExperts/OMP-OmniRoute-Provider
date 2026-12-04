@@ -67,7 +67,7 @@ test("native ACP target projections reject missing, duplicated and altered stage
 
 
 test("derived lifecycle research joins independent identities and cold/warm observations", () => {
-  const binding = { sourceDerivation: { record: "provenance/derivations/omniroute-3.8.53-startup/manifest.json", sha256: "a".repeat(64) }, effectiveTreeSha256: "b".repeat(64) };
+  const binding = { sourceDerivation: { record: "provenance/derivations/omniroute-3.8.54-startup/manifest.json", sha256: "a".repeat(64) }, effectiveTreeSha256: "b".repeat(64) };
   const phase = (name: "cold" | "warm") => ({ phase: name, driver: "node:sqlite", ping: true, healthWorker: true, healthy: true, settingsPersisted: true, databaseExistedBefore: name === "warm", runtimeSettingApplied: name === "cold", hotReloadFailure: false, tableCount: 2, migrationCount: 3, tableSha256: "c".repeat(64), migrationSha256: "d".repeat(64) });
   const authStatus = { cold: { invalidRejected: true, validAccepted: true, databaseExistedBefore: false, onboardingBefore: "absent", onboardingAfter: "persisted", invalidNoDatabase: true }, warm: { invalidRejected: true, validAccepted: true, databaseExistedBefore: true, onboardingBefore: "persisted", onboardingAfter: "persisted", cachedRevocation: true, revocationAfterExpiry: true, passwordCutoffAfterExpiry: true } };
   const expected = { identity: { ...binding, runnerSourceSha256: "e".repeat(64), runnerArguments: ["/runtime/node", "--import", "tsx/esm", "/work/app/src/lib/db/pinnedLifecycleFixture.mjs"], workerOutputSha256: "f".repeat(64) }, inputSha256: { "scripts/pinned-ingress.py": "1".repeat(64) }, isolation: { network: "private-loopback-only", capabilities: "dropped", source: "read-only", processes: "separate-cold-warm", startupRegressions: "passed" }, cold: phase("cold"), warm: phase("warm"), authStatus };
@@ -99,7 +99,7 @@ test("derived lifecycle research joins independent identities and cold/warm obse
   expect(() => validateCoreLifecycleEvidence({ artifact: `provenance/qualification/core-lifecycle-${"0".repeat(64)}.json`, sha256: "1".repeat(64) }, binding)).toThrow(/path mismatch/);
 });
 test("lifecycle evidence rejects missing and altered content-addressed artifacts", async () => {
-  const binding = { sourceDerivation: { record: "provenance/derivations/omniroute-3.8.53-startup/manifest.json", sha256: "a".repeat(64) }, effectiveTreeSha256: "b".repeat(64) };
+  const binding = { sourceDerivation: { record: "provenance/derivations/omniroute-3.8.54-startup/manifest.json", sha256: "a".repeat(64) }, effectiveTreeSha256: "b".repeat(64) };
   const bytes = "synthetic lifecycle artifact\n";
   const digest = createHash("sha256").update(bytes).digest("hex");
   const artifact = `provenance/qualification/core-lifecycle-${digest}.json`;
@@ -127,7 +127,7 @@ function sourceRequestAdapter(operationId: string) {
       domain: "management",
       sourcePolicy: {
         status: "qualified",
-        source: "omniroute-v3.8.53",
+        source: "omniroute-v3.8.54",
         routeClass: "management",
         localOnly: false,
         handlerGuard: "none",
@@ -151,7 +151,7 @@ test("source contract binding rejects unsupported legacy guard alternatives and 
   const operationId = "GET /api/health/degradation";
   const base = degradationContract();
   const policy = {
-    status: "qualified", source: "omniroute-v3.8.53", routeClass: "management", localOnly: false,
+    status: "qualified", source: "omniroute-v3.8.54", routeClass: "management", localOnly: false,
     handlerGuard: "isAuthenticated", bootstrap: "none", alternatives: [
       { kind: "management-api-key", anyOf: ["manage", "admin"] },
       { kind: "dashboard-session" },
@@ -329,7 +329,7 @@ test("observed outcomes enforce bound explicit output-secret paths and typed tok
     auth: {
       ...record(template.auth),
       domain: "public",
-      sourcePolicy: { status: "qualified", source: "omniroute-v3.8.53", routeClass: "public", alternatives: [{ kind: "anonymous" }] },
+      sourcePolicy: { status: "qualified", source: "omniroute-v3.8.54", routeClass: "public", alternatives: [{ kind: "anonymous" }] },
     },
     secrets: { inputFields: [], outputFields: ["providers.connections.lastError", "config.apiKey"] },
     sideEffect: "read",

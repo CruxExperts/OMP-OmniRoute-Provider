@@ -62,7 +62,7 @@ test("pinned livez exports implement distinct GET and HEAD response contracts wi
       expect(contract.request.body).toBeNull();
       expect(contract.request.pathSchema).toEqual({ type: "object", properties: {}, additionalProperties: false });
       expect(contract.request.querySchema).toEqual({ type: "object", properties: {}, additionalProperties: false });
-      expect(contract.auth.sourcePolicy).toEqual({ status: "qualified", source: "omniroute-v3.8.53", routeClass: "public", alternatives: [{ kind: "anonymous" }] });
+      expect(contract.auth.sourcePolicy).toEqual({ status: "qualified", source: "omniroute-v3.8.54", routeClass: "public", alternatives: [{ kind: "anonymous" }] });
       expect(contract.auth.domain).toBe("public");
       expect(contract.sideEffect).toBe("read");
       expect(contract.confirmation.required).toBe(false);

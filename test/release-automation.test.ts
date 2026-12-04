@@ -137,7 +137,7 @@ async function fixtureRepo(options: { secondInvokable?: boolean; missingQualific
   const marketplace = { id: "cruxomni-omp-client", version: "0.1.1" };
   const invokableId = "GET /api/fixture";
   const capsule = "synthetic signed-source record for validation only\n";
-  const derivation = { record: "provenance/derivations/omniroute-3.8.53-startup/manifest.json", sha256: createHash("sha256").update(capsule).digest("hex") };
+  const derivation = { record: "provenance/derivations/omniroute-3.8.54-startup/manifest.json", sha256: createHash("sha256").update(capsule).digest("hex") };
   const identity = options.derivedMismatch ? { sourceDerivation: derivation, effectiveTreeSha256: hashA } : {};
   const proof = qualificationOperation(invokableId);
   const invokable = {
@@ -290,9 +290,9 @@ async function qualificationFor(output: string, root: string, skipGateHash = fal
       sourceRevision: manifest.sourceRevision,
       archiveSha256: packageArchiveSha256,
       auxiliary: { archiveSha256: "a62dcc8a1260148fde067d36acc601a20532a34626e3b862b5f9eea140d97060", inventorySha256: hashA, fileCount: 1 },
-      sourceArchiveSha256: "2fcdb68b59e67abefa207841605b7fbd4569df596b9c900aeb93905ae325fc3b",
-      sourceDerivationSha256: "86871fcc5eaf071d04a5c30294a6a9514e750265bfb8f4299e42337f0e6f7a6d",
-      sourceTreeSha256: "c0a2edc3c7dc81e4627645f72022e3df4f879f5054763534d1a84a478d0df851",
+      sourceArchiveSha256: "263fc515823b2e99e7694e4ae5294ce4c284da774ce8471061744cff7fffbca0",
+      sourceDerivationSha256: "f2b898a24644ee6f08fb08d06a1246bba31aeaa85577af233aa4097fe1d39f07",
+      sourceTreeSha256: "1cbc191d385292ab32db2ff56cfce3cfcefc4843096fd0c531649dcbb429e8e4",
       producer: { ...producer, jobName: id },
       host: targetHosts[id],
       ...(id === "linux-x64-musl" || id === "linux-arm64-musl"

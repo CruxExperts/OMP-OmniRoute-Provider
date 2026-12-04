@@ -27,7 +27,7 @@ export type OperationSourceAuthorizationPolicy =
   | { readonly status: "unknown" }
   | {
       readonly status: "qualified";
-      readonly source: "omniroute-v3.8.53";
+      readonly source: "omniroute-v3.8.54";
       readonly routeClass: "management";
       readonly localOnly: boolean;
       readonly handlerGuard: "none" | "requireManagementAuth" | "isAuthenticated";
@@ -36,21 +36,21 @@ export type OperationSourceAuthorizationPolicy =
     }
   | {
       readonly status: "qualified";
-      readonly source: "omniroute-v3.8.53";
+      readonly source: "omniroute-v3.8.54";
       readonly routeClass: "client-api";
       readonly localOnly: boolean;
       readonly alternatives: readonly ClientApiAuthorizationAlternative[];
     }
   | {
       readonly status: "qualified";
-      readonly source: "omniroute-v3.8.53";
+      readonly source: "omniroute-v3.8.54";
       readonly routeClass: "public";
       readonly alternatives: readonly [{ readonly kind: "anonymous" }];
       readonly optionalSessionCookie?: "dashboard-session";
     }
   | {
       readonly status: "qualified";
-      readonly source: "omniroute-v3.8.53";
+      readonly source: "omniroute-v3.8.54";
       readonly routeClass: "local";
       readonly localOnly: true;
       readonly alternatives: readonly [{ readonly kind: "trusted-local"; readonly loopbackOnly: true }];
@@ -416,7 +416,7 @@ function assertSourceAuthorizationPolicy(descriptor: OperationDescriptor): void 
     exactKeys(policy, ["status"], operationId);
     return;
   }
-  if (policy.status !== "qualified" || policy.source !== "omniroute-v3.8.53" || !Array.isArray(policy.alternatives)) {
+  if (policy.status !== "qualified" || policy.source !== "omniroute-v3.8.54" || !Array.isArray(policy.alternatives)) {
     throw new RegistryError("invalid-inventory", "authorization policy is not source-qualified", operationId);
   }
   if (policy.alternatives.length === 0) throw new RegistryError("invalid-inventory", "authorization policy has no alternatives", operationId);
@@ -970,8 +970,8 @@ function buildQuery(query: JsonObject, parameters: readonly OperationParameterDe
 export interface SourceOutputIdentity { readonly operationId: string; readonly sha256: string; readonly gitBlobSha: string }
 function isLoginDiscoveryBooleanField(identity: SourceOutputIdentity | undefined, key: string, parentPath: readonly string[]): boolean {
   return identity?.operationId === "GET /api/settings/require-login"
-    && identity.sha256 === "f24b9fe0702ce4ead3abc2cda77a2013d9ad3df47e034cd8e4e4dfff00aa1e31"
-    && identity.gitBlobSha === "336aebcdafb778fe56e880c9d72a6ffe90e7dba4"
+    && identity.sha256 === "8275bf8dcf185c5cfc93bdd910638b714bcd3252631118742e8cb193bed7308d"
+    && identity.gitBlobSha === "9e8bbd1eb31e1a8659d90846f87340f7b00c5b3f"
     && parentPath.length === 0 && (key === "hasPassword" || key === "oidcDisablePasswordLogin");
 }
 function isCompressionNumericMetric(identity: SourceOutputIdentity | undefined, key: string, value: unknown, parentPath: readonly string[]): boolean {

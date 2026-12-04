@@ -56,8 +56,10 @@ Graph secrets and group mappings are excluded. Availability requires matching
 source, HTTP and native lifecycle evidence. These isolated observations do not
 certify an identity-provider login, account action, or production deployment.
 
-The source-qualified `GET /api/settings/require-login` view exposes only authentication,
-login and OIDC booleans and a bounded runtime version. Ordinary public dispatch
+The candidate `GET /api/settings/require-login` view exposes authentication,
+login and OIDC flags and a bounded runtime version. OmniRoute 3.8.54 returns
+`settingsUnavailable: true` when it cannot read storage. The client preserves
+that flag so the fallback password status can be distinguished from a measured one. Ordinary public dispatch
 sends neither a dashboard cookie nor an API key; a separately exercised source
 branch accepts an optional session cookie, but this client view does not authorize
 forwarding one. The settings read may initialize storage or persist onboarding,

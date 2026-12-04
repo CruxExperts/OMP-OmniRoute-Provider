@@ -142,7 +142,7 @@ test("optional status cookie is endpoint-bound, ephemeral and never forwarded to
   const secret = "fixture-dashboard-cookie-secret";
   const status = authStatusDescriptor();
   const other = { ...status, operationId: "GET /fixture/public", pathTemplate: "/fixture/public",
-    auth: { ...status.auth, sourcePolicy: { status: "qualified" as const, source: "omniroute-v3.8.53" as const, routeClass: "public" as const, alternatives: [{ kind: "anonymous" as const }] as const } } };
+    auth: { ...status.auth, sourcePolicy: { status: "qualified" as const, source: "omniroute-v3.8.54" as const, routeClass: "public" as const, alternatives: [{ kind: "anonymous" as const }] as const } } };
   const seen: AdminOperationAuthBinding[] = [];
   const executor = createAdminExecutor({ registry: statusExecutorRegistry([status, other]), dispatch: async (request, context) => {
     if (request.operationId === AUTH_STATUS_ID) await executor.authorize(request, context.auth);

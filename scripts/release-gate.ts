@@ -510,7 +510,7 @@ function effectiveSource(value: Record<string, unknown>, label: string): Effecti
   if (derivation === undefined && tree === undefined) return { derivation: null, tree: undefined };
   const record = objectValue(derivation, `${label} sourceDerivation`);
   if (Object.keys(record).sort().join(",") !== "record,sha256"
-    || record.record !== "provenance/derivations/omniroute-3.8.53-startup/manifest.json"
+    || record.record !== "provenance/derivations/omniroute-3.8.54-startup/manifest.json"
     || typeof record.sha256 !== "string" || !sha256Pattern.test(record.sha256)
     || typeof tree !== "string" || !sha256Pattern.test(tree)) throw new Error(`${label} effective source identity is invalid`);
   return { derivation: { record: record.record, sha256: record.sha256 }, tree };

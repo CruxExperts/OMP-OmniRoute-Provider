@@ -1,7 +1,7 @@
 import type { OMAAccessTokenScope } from "./registry.ts";
 
-// Mirrors pinned OmniRoute v3.8.53 `src/server/authz/accessScopes.ts`.
-// Commit 191dce8d534ceb56c28a08e71381284a9a87838f; SHA-256 8cfacb4aeba07b3b9b7817792bccdf7e5b6d686404c128ddaf39ff9009888b58.
+// Mirrors pinned OmniRoute v3.8.54 `src/server/authz/accessScopes.ts`.
+// Commit 1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e; SHA-256 c2fc9d95a75029e8fc1dd4772119fc796a6570ea379e17e366625e516ae070b4.
 //
 // MIT License
 // Copyright (c) 2026 diegosouzapw
@@ -33,9 +33,11 @@ const ADMIN_SCOPE_PREFIXES: readonly string[] = [
   "/api/mcp",
 ];
 const ADMIN_MUTATION_PREFIXES: readonly string[] = [
+  "/api/resilience",
   "/api/providers",
   "/api/cli-tools/apply",
   "/api/keys",
+  "/api/key-templates",
 ];
 const ADMIN_MUTATION_EXACT_PATHS: readonly string[] = ["/api/settings", "/api/settings/require-login", "/api/settings/system-prompt"];
 

@@ -113,7 +113,7 @@ function record(value: unknown): value is Record<string, unknown> { return typeo
 function sha(value: unknown, length: number): value is string { return typeof value === "string" && new RegExp(`^[a-f0-9]{${length}}$`).test(value); }
 function validDerivation(value: unknown): value is QualificationSourceDerivation {
   return record(value) && Object.keys(value).sort().join(",") === "record,sha256"
-    && value.record === "provenance/derivations/omniroute-3.8.53-startup/manifest.json" && sha(value.sha256, 64);
+    && value.record === "provenance/derivations/omniroute-3.8.54-startup/manifest.json" && sha(value.sha256, 64);
 }
 function freeze<T>(value: T): T {
   if (value && typeof value === "object" && !Object.isFrozen(value)) {

@@ -14,7 +14,7 @@ export const ssoConfigView: JsonSchema = { type: "object", properties: { enabled
 export function ssoConfigContract(): OperationSourceContract {
   const template = operationContractTemplate(SSO_CONFIG_ID) as unknown as OperationSourceContract;
   return { ...template, request: { ...template.request, pathSchema: empty, querySchema: empty, pathParameters: [], parameters: [], body: null },
-    auth: { ...template.auth, domain: "public", sourcePolicy: { status: "qualified", source: "omniroute-v3.8.53", routeClass: "public", alternatives: [{ kind: "anonymous" }] } },
+    auth: { ...template.auth, domain: "public", sourcePolicy: { status: "qualified", source: "omniroute-v3.8.54", routeClass: "public", alternatives: [{ kind: "anonymous" }] } },
     response: { ...template.response, mediaType: "application/json", schema: ssoConfigView, variants: template.response.variants.map(variant => variant.statusCode === "200" ? { ...variant, content: [{ mediaType: "application/json", schema: ssoConfigView, sourceFile: "src/app/api/auth/sso/config/route.ts" }] } : variant) },
     secrets: { inputFields: [], outputFields: ["graphClientSecret", "groupMappings", "defaultKeyGroupId"] }, sideEffect: "lifecycle", pagination: { mode: "none", parameters: [] }, streaming: { mode: "json", framing: "application/json" },
     confirmation: { required: true, reason: "A cold settings read can initialize storage and persist onboarding settings; the response does not settle lifecycle effects." }, retry: { allowed: false, maxAttempts: 1, statusCodes: [] }, reconciliation: null,
@@ -43,6 +43,8 @@ export class SsoConfigFixture {
       const storage = loadPinnedModule("src/lib/db/settings.ts", s => {
         switch (s) {
           case "./core": return { getDbInstance: () => { this.reads++; if (this.fail) throw new Error("fixture-private backend failure"); return this.db; } };
+          case "@/shared/constants/newConnectionProxy.mjs": return loadPinnedModule("src/shared/constants/newConnectionProxy.mjs", deny);
+          case "@/shared/constants/bankedResetAutoApply": return loadPinnedModule("src/shared/constants/bankedResetAutoApply.ts", deny);
           case "./settings/shared": return shared;
           case "@omniroute/open-sse/config/providerModels.ts": return { PROVIDER_ID_TO_ALIAS: {} };
           case "./encryption": return { decrypt: (value: string) => value, encrypt: deny };

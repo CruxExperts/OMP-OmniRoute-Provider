@@ -33,7 +33,7 @@ function fixtureOperation(body: JsonSchema | null = null): OperationDescriptor {
     auth: {
       domain: "public",
       specificationAlternatives: [],
-      sourcePolicy: { status: "qualified", source: "omniroute-v3.8.53", routeClass: "public", alternatives: [{ kind: "anonymous" }] },
+      sourcePolicy: { status: "qualified", source: "omniroute-v3.8.54", routeClass: "public", alternatives: [{ kind: "anonymous" }] },
     },
     secrets: { inputFields: [], outputFields: [] },
     sideEffect: "mutation", confirmation: { required: true, reason: "Synthetic fixture mutation." },
@@ -238,7 +238,7 @@ test("unknown and source-justified non-invokable IDs fail closed", () => {
 test("legacy isAuthenticated policy accepts only source-supported management alternatives", () => {
   const base = fixtureOperation();
   const policy = {
-    status: "qualified", source: "omniroute-v3.8.53", routeClass: "management", localOnly: false,
+    status: "qualified", source: "omniroute-v3.8.54", routeClass: "management", localOnly: false,
     handlerGuard: "isAuthenticated", bootstrap: "none", alternatives: [
       { kind: "management-api-key", anyOf: ["manage", "admin"] },
       { kind: "dashboard-session" },
@@ -278,7 +278,7 @@ test("source-only approvals and changed authentication or reconciliation contrac
     domain: "management",
     sourcePolicy: {
       status: "qualified",
-      source: "omniroute-v3.8.53",
+      source: "omniroute-v3.8.54",
       routeClass: "management",
       localOnly: false,
       handlerGuard: "none",
@@ -381,7 +381,7 @@ test("derived eligibility requires the same source and tree throughout the runti
   const authority = fixtureRegistry([descriptor]);
   const qualified = authority.getOperation(descriptor.operationId)!;
   const receipt = qualified.qualification!;
-  const derivation = { record: "provenance/derivations/omniroute-3.8.53-startup/manifest.json", sha256: "a".repeat(64) };
+  const derivation = { record: "provenance/derivations/omniroute-3.8.54-startup/manifest.json", sha256: "a".repeat(64) };
   const identity = { sourceDerivation: derivation, effectiveTreeSha256: "b".repeat(64) };
   const derivedReceipt = { ...receipt, binding: { ...receipt.binding, ...identity } };
   const { handlerSha256, handlerGitBlobSha, sideEffectSha256, ...binding } = derivedReceipt.binding;
@@ -421,7 +421,7 @@ test("database lifecycle requirement cannot be removed or mismatched at runtime"
   const authority = fixtureRegistry([descriptor]);
   const qualified = authority.getOperation(descriptor.operationId)!;
   const receipt = qualified.qualification!;
-  const derivation = { record: "provenance/derivations/omniroute-3.8.53-startup/manifest.json", sha256: "a".repeat(64) };
+  const derivation = { record: "provenance/derivations/omniroute-3.8.54-startup/manifest.json", sha256: "a".repeat(64) };
   const identity = { sourceDerivation: derivation, effectiveTreeSha256: "b".repeat(64), databaseInitializationRequired: true as const };
   const lifecycleSha256 = "c".repeat(64);
   const derivedReceipt = { ...receipt, lifecycleSha256, binding: { ...receipt.binding, ...identity } };

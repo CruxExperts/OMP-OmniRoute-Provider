@@ -3,14 +3,14 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { operationContractTemplate } from "../../scripts/generate-contracts.ts";
 import type { OperationSourceContract } from "../../src/admin/eligibility.ts";
 import { getOperation, type JsonSchema, type OperationDescriptor } from "../../src/admin/registry.ts";
-import { loadPinnedModule, readPinnedSource, withPinnedSourceSnapshot } from "./pinned-handler.fixture.ts";
+import { loadPinnedFeatureFlagDefinitions, loadPinnedModule, readPinnedSource, withPinnedSourceSnapshot } from "./pinned-handler.fixture.ts";
 
 export const REQUIRE_LOGIN_ID = "GET /api/settings/require-login";
 const empty: JsonSchema = { type: "object", properties: {}, additionalProperties: false };
 const boolean: JsonSchema = { type: "boolean" };
 export const requireLoginView: JsonSchema = {
   type: "object", properties: {
-    authenticated: boolean, requireLogin: boolean, hasPassword: boolean, setupComplete: boolean,
+    authenticated: boolean, requireLogin: boolean, hasPassword: boolean, settingsUnavailable: { const: true, type: "boolean" }, setupComplete: boolean,
     oidcEnabled: boolean, oidcDisablePasswordLogin: boolean,
     nodeVersion: { type: "string", maxLength: 100, pattern: "^(?:v[0-9]+\\.[0-9]+\\.[0-9]+|bun-[0-9]+\\.[0-9]+\\.[0-9]+ \\(Node\\.js API [0-9]+\\.[0-9]+\\.[0-9]+\\))$" },
     nodeCompatible: boolean,
@@ -21,7 +21,7 @@ export const requireLoginView: JsonSchema = {
 export function requireLoginContract(): OperationSourceContract {
   const template = operationContractTemplate(REQUIRE_LOGIN_ID) as unknown as OperationSourceContract;
   return { ...template, request: { ...template.request, pathSchema: empty, querySchema: empty, pathParameters: [], parameters: [], body: null },
-    auth: { ...template.auth, domain: "public", sourcePolicy: { status: "qualified", source: "omniroute-v3.8.53", routeClass: "public", alternatives: [{ kind: "anonymous" }] } },
+    auth: { ...template.auth, domain: "public", sourcePolicy: { status: "qualified", source: "omniroute-v3.8.54", routeClass: "public", alternatives: [{ kind: "anonymous" }] } },
     response: { ...template.response, mediaType: "application/json", schema: requireLoginView, variants: template.response.variants.map(variant => variant.statusCode === "200" ? { ...variant, content: [{ mediaType: "application/json", schema: requireLoginView, sourceFile: "src/app/api/settings/require-login/route.ts" }] } : variant) },
     secrets: { inputFields: [], outputFields: ["password", "oidcClientSecret"] }, sideEffect: "lifecycle", pagination: { mode: "none", parameters: [] }, streaming: { mode: "json", framing: "application/json" },
     confirmation: { required: true, reason: "Cold settings reads may initialize storage or persist onboarding; the response cannot settle those effects." }, retry: { allowed: false, maxAttempts: 1, statusCodes: [] }, reconciliation: null,
@@ -29,7 +29,7 @@ export function requireLoginContract(): OperationSourceContract {
 }
 export function requireLoginDescriptor(): OperationDescriptor {
   const original = getOperation(REQUIRE_LOGIN_ID);
-  if (!original || original.source.sha256 !== "f24b9fe0702ce4ead3abc2cda77a2013d9ad3df47e034cd8e4e4dfff00aa1e31" || original.source.gitBlobSha !== "336aebcdafb778fe56e880c9d72a6ffe90e7dba4") throw new Error("Unexpected require-login source identity");
+  if (!original || original.source.sha256 !== "8275bf8dcf185c5cfc93bdd910638b714bcd3252631118742e8cb193bed7308d" || original.source.gitBlobSha !== "9e8bbd1eb31e1a8659d90846f87340f7b00c5b3f") throw new Error("Unexpected require-login source identity");
   const contract = requireLoginContract();
   return { ...original, ...contract, mediaType: { request: null, response: contract.response.mediaType }, coverage: { status: "invokable", adapterId: "typed.fixture.require-login", reason: null } };
 }
@@ -70,7 +70,7 @@ export class RequireLoginFixture {
       const deny = (s: string): never => { throw new Error(`Unexpected require-login fixture import: ${s}`); };
       const db = () => { this.reads++; if (this.fail) throw new Error("fixture-private backend failure"); return this.db; };
       const clock = new Proxy(Date, { get: (target, property, receiver) => property === "now" ? () => this.now : Reflect.get(target, property, receiver) });
-      const definitions = loadPinnedModule("src/shared/constants/featureFlagDefinitions.ts", deny);
+      const definitions = loadPinnedFeatureFlagDefinitions();
       const flagDb = loadPinnedModule("src/lib/db/featureFlags.ts", s => s === "./core" ? { getDbInstance: db } : s === "@/shared/constants/featureFlagDefinitions" ? definitions : s === "./models/modelCatalogWriteSignals" ? {} : deny(s), { date: clock });
       const localBridgeKey = Symbol("fixture-feature-flag-resolver");
       const bridge = loadPinnedModule("src/shared/utils/featureFlagResolverBridge.ts", s => s === "@/shared/utils/processSingleton" ? { sharedSymbol: () => localBridgeKey } : deny(s));
@@ -80,6 +80,8 @@ export class RequireLoginFixture {
       const storage = loadPinnedModule("src/lib/db/settings.ts", s => {
         switch (s) {
           case "./core": return { getDbInstance: db };
+          case "@/shared/constants/newConnectionProxy.mjs": return loadPinnedModule("src/shared/constants/newConnectionProxy.mjs", deny);
+          case "@/shared/constants/bankedResetAutoApply": return loadPinnedModule("src/shared/constants/bankedResetAutoApply.ts", deny);
           case "./settings/shared": return shared;
           case "@omniroute/open-sse/config/providerModels.ts": return { PROVIDER_ID_TO_ALIAS: {} };
           case "./encryption": return { decrypt: (value: string) => value, encrypt: deny };
