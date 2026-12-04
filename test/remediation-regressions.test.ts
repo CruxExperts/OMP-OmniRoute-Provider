@@ -486,3 +486,68 @@ test("operator-required dispatch is terminal and is never reported as applied", 
   expect(harness.executor.getPlan(plan.planId)?.state).toBe("operator-required");
   await expect(harness.executor.apply(plan.planId, { confirmed: true })).rejects.toMatchObject({ code: "plan-already-applied" });
 });
+
+test("thinking probes are bounded and cannot be confused with the real user request", async () => {
+  let active = true;
+  let realStarted = false;
+  const calls: Array<{ authorization: string | null; redirect: RequestRedirect | undefined }> = [];
+  const baseFetch: typeof fetch = Object.assign(async (_input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => {
+    calls.push({ authorization: new Headers(init?.headers).get("authorization"), redirect: init?.redirect });
+    return new Response("ok");
+  }, { preconnect: globalThis.fetch.preconnect });
+  const body = { model: "fixture-model", messages: [{ role: "user", content: "What is 17 times 23? Answer with only the number.\n" }], stream: true, stream_options: { include_usage: true }, store: false, max_completion_tokens: 1024, reasoning_effort: "high" };
+  const guarded = createSingleDispatchFetch("https://gateway.example", "openai-completions", baseFetch, () => active, "bound-secret", { realStarted: () => realStarted, modelId: "fixture-model" });
+  const send = (value: unknown, extra: RequestInit = {}) => guarded("https://gateway.example/v1/chat/completions", { method: "POST", body: JSON.stringify(value), headers: { authorization: "Bearer attacker" }, ...extra });
+  await expect(send({ ...body, messages: [{ role: "user", content: "ordinary user message" }] })).rejects.toMatchObject({ code: "inference-probe-rejected" });
+  await expect(send({ ...body, tools: [{ secret: "private" }] })).rejects.toMatchObject({ code: "inference-probe-rejected" });
+  await expect(send({ ...body, reasoning: { effort: "high", private: "secret" } })).rejects.toMatchObject({ code: "inference-probe-rejected" });
+  await expect(send({ ...body, model: "other" })).rejects.toMatchObject({ code: "inference-probe-rejected" });
+  active = false;
+  await expect(send(body)).rejects.toMatchObject({ code: "inference-binding-invalid" });
+  active = true;
+  const cancelled = new AbortController(); cancelled.abort();
+  await expect(send(body, { signal: cancelled.signal })).rejects.toMatchObject({ code: "aborted" });
+  await send(body);
+  expect(calls).toEqual([{ authorization: "Bearer bound-secret", redirect: "manual" }]);
+  realStarted = true;
+  await send(body); // A real user can send exactly the probe text and token limit.
+  await expect(send(body)).rejects.toMatchObject({ code: "inference-replay-suppressed" });
+  expect(calls).toHaveLength(2);
+});
+
+test("thinking probe limit and redirects fail closed", async () => {
+  let calls = 0;
+  const fetcher: typeof fetch = Object.assign(async () => { calls++; return new Response("ok"); }, { preconnect: globalThis.fetch.preconnect });
+  const budget = { count: 0 };
+  const makeGuard = () => createSingleDispatchFetch("https://gateway.example", "openai-completions", fetcher, undefined, "key", { realStarted: () => false, modelId: "fixture", budget });
+  let guarded = makeGuard();
+  const init = { method: "POST", body: JSON.stringify({ model: "fixture", stream: true, max_tokens: 1024, messages: [{ role: "user", content: "What is 17 times 23? Answer with only the number.\n" }] }) };
+  for (let index = 0; index < 40; index++) {
+    if (index === 20) guarded = makeGuard(); // A reconnect must not reset the turn budget.
+    await guarded("https://gateway.example/v1/chat/completions", init);
+  }
+  await expect(guarded("https://gateway.example/v1/chat/completions", init)).rejects.toMatchObject({ code: "inference-probe-limit" });
+  expect(calls).toBe(40);
+  const redirectFetch: typeof fetch = Object.assign(async () => new Response(null, { status: 302 }), { preconnect: globalThis.fetch.preconnect });
+  const redirect = createSingleDispatchFetch("https://gateway.example", "openai-completions", redirectFetch, undefined, "key", { realStarted: () => false, modelId: "fixture" });
+  await expect(redirect("https://gateway.example/v1/chat/completions", init)).rejects.toMatchObject({ code: "inference-redirect" });
+});
+
+test("Responses thinking probes accept only the pinned synthetic input and max effort", async () => {
+  const sent: string[] = [];
+  const fetcher: typeof fetch = Object.assign(async (_input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => { sent.push(String(init?.body)); return new Response("ok"); }, { preconnect: globalThis.fetch.preconnect });
+  let realStarted = false;
+  const guarded = createSingleDispatchFetch("https://gateway.example", "openai-responses", fetcher, undefined, "key", { realStarted: () => realStarted, modelId: "fixture" });
+  const body = { model: "fixture", stream: true, store: false, max_output_tokens: 1024, input: [{ role: "user", content: [{ type: "input_text", text: "What is 17 times 23? Answer with only the number.\n" }] }], include: ["reasoning.encrypted_content"], reasoning: { effort: "max", summary: "auto" } };
+  const send = (value: unknown) => guarded("https://gateway.example/v1/responses", { method: "POST", body: JSON.stringify(value) });
+  await send(body);
+  const { reasoning: _reasoning, include: _include, ...plain } = body;
+  await send(plain);
+  await expect(send({ ...body, instructions: "secret" })).rejects.toMatchObject({ code: "inference-probe-rejected" });
+  await expect(send({ ...body, input: [{ role: "user", content: [{ type: "input_text", text: "other" }] }] })).rejects.toMatchObject({ code: "inference-probe-rejected" });
+  await expect(send({ ...body, reasoning: { effort: "max", summary: "private" } })).rejects.toMatchObject({ code: "inference-probe-rejected" });
+  realStarted = true;
+  await send(body);
+  await expect(send(body)).rejects.toMatchObject({ code: "inference-replay-suppressed" });
+  expect(sent).toHaveLength(3);
+});

@@ -175,3 +175,21 @@ test("receiving drains independently while the host consumer is paused", async (
   expect(events.map(event => event.type)).toEqual(["start", "text_start", "text_delta", "text_end", "done"]);
   expect((await stream.result()).content).toEqual([{ type: "text", text: Array.from({ length: 1000 }, (_, i) => `${i + 1}: received chunk\n`).join("") }]);
 });
+
+test("forwards caller payload replacement to the real inference request", async () => {
+  const seen: unknown[] = [];
+  let hooks = 0;
+  const fetcher = fetchMock(async (_input, init) => { seen.push(JSON.parse(String(init?.body))); return success(); });
+  const generation = new AbortController();
+  const stream = createBoundInferenceStream({ expectedEndpoint: endpoint, expectedGeneration: 1,
+    currentBinding: () => ({ endpoint, credential: "key", generation: 1 }), currentModelApi: () => "openai-completions",
+    currentSignal: () => generation.signal, stopped: () => false, reconnectSettings: () => ({ maxAttempts: 1, delayMs: 1 }) });
+  const result = await stream(model, context, { fetch: fetcher, onPayload: async value => {
+    hooks++;
+    return { ...(value as Record<string, unknown>), temperature: 0.125 };
+  } }).result();
+  expect(result.stopReason).toBe("stop");
+  expect(hooks).toBe(1);
+  expect(seen).toHaveLength(1);
+  expect(seen[0]).toMatchObject({ temperature: 0.125 });
+});

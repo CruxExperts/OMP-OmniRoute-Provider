@@ -129,19 +129,92 @@ function materializeNativeModel(model: Model<Api>, api: EndpointApi, baseUrl: st
   return nativeModel;
 }
 
+const THINKING_PROBE_PROMPT = "What is 17 times 23? Answer with only the number.\n";
+const MAX_THINKING_PROBES = 40;
+
+/** The pinned host probes with its private payload callback, before the real callback. */
+function isThinkingProbe(init: RequestInit | undefined, modelId: string, api: EndpointApi): boolean {
+  if (typeof init?.body !== "string" || init.body.length > 8192) return false;
+  try {
+    const body: unknown = JSON.parse(init.body);
+    if (!body || typeof body !== "object" || Array.isArray(body)) return false;
+    const value = body as Record<string, unknown>;
+    if (value.model !== modelId || value.stream !== true) return false;
+    if (api === "openai-responses") {
+      const allowed = new Set(["model", "input", "stream", "store", "max_output_tokens", "include", "reasoning"]);
+      if (!Object.keys(value).every(key => allowed.has(key)) || (value.store !== undefined && value.store !== false)
+        || value.max_output_tokens !== 1024 || !Array.isArray(value.input) || value.input.length !== 1) return false;
+      const message = value.input[0];
+      if (!message || typeof message !== "object" || Array.isArray(message) || Object.keys(message).sort().join(",") !== "content,role"
+        || message.role !== "user" || !Array.isArray(message.content) || message.content.length !== 1) return false;
+      const text = message.content[0];
+      if (!text || typeof text !== "object" || Array.isArray(text) || Object.keys(text).sort().join(",") !== "text,type"
+        || text.type !== "input_text" || text.text !== THINKING_PROBE_PROMPT) return false;
+      if (value.include !== undefined && (!Array.isArray(value.include) || value.include.length !== 1 || value.include[0] !== "reasoning.encrypted_content")) return false;
+      if (value.reasoning !== undefined) {
+        if (!value.reasoning || typeof value.reasoning !== "object" || Array.isArray(value.reasoning)) return false;
+        const reasoning = value.reasoning as Record<string, unknown>;
+        if (Object.keys(reasoning).some(key => key !== "effort" && key !== "summary")
+          || typeof reasoning.effort !== "string" || !["minimal", "low", "medium", "high", "xhigh", "max"].includes(reasoning.effort)
+          || (reasoning.summary !== undefined && reasoning.summary !== "auto")) return false;
+      }
+      return true;
+    }
+    if (!Array.isArray(value.messages) || value.messages.length !== 1) return false;
+    const message: unknown = value.messages[0];
+    if (!message || typeof message !== "object" || Array.isArray(message)) return false;
+    const row = message as Record<string, unknown>;
+    if (Object.keys(row).sort().join(",") !== "content,role" || row.role !== "user" || row.content !== THINKING_PROBE_PROMPT) return false;
+    const tokenFields = [value.max_tokens, value.max_completion_tokens].filter(item => item !== undefined);
+    if (tokenFields.length !== 1 || (tokenFields[0] !== 1024 && tokenFields[0] !== 128)) return false;
+    const allowed = new Set(["model", "messages", "stream", "stream_options", "store", "max_tokens", "max_completion_tokens", "reasoning_effort", "reasoning", "thinking", "enable_thinking", "chat_template_kwargs"]);
+    if (!Object.keys(value).every(key => allowed.has(key)) || (value.store !== undefined && value.store !== false)) return false;
+    const effort = (item: unknown): boolean => typeof item === "string" && ["none", "minimal", "low", "medium", "high", "xhigh", "max"].includes(item);
+    const fields = (item: unknown, keys: readonly string[]): Record<string, unknown> | undefined => {
+      if (!item || typeof item !== "object" || Array.isArray(item)) return undefined;
+      const object = item as Record<string, unknown>;
+      return Object.keys(object).every(key => keys.includes(key)) ? object : undefined;
+    };
+    if (value.reasoning_effort !== undefined && !effort(value.reasoning_effort)) return false;
+    if (value.enable_thinking !== undefined && typeof value.enable_thinking !== "boolean") return false;
+    if (value.stream_options !== undefined) {
+      const options = fields(value.stream_options, ["include_usage"]);
+      if (!options || typeof options.include_usage !== "boolean") return false;
+    }
+    if (value.reasoning !== undefined) {
+      const reasoning = fields(value.reasoning, ["effort", "enabled"]);
+      if (!reasoning || (reasoning.effort !== undefined && !effort(reasoning.effort)) || (reasoning.enabled !== undefined && typeof reasoning.enabled !== "boolean")) return false;
+    }
+    if (value.thinking !== undefined) {
+      const thinking = fields(value.thinking, ["type"]);
+      if (!thinking || (thinking.type !== "enabled" && thinking.type !== "disabled")) return false;
+    }
+    if (value.chat_template_kwargs !== undefined) {
+      const options = fields(value.chat_template_kwargs, ["enable_thinking", "thinking", "reasoning_effort"]);
+      if (!options || (options.enable_thinking !== undefined && typeof options.enable_thinking !== "boolean") || (options.thinking !== undefined && typeof options.thinking !== "boolean") || (options.reasoning_effort !== undefined && !effort(options.reasoning_effort))) return false;
+    }
+    return true;
+  } catch { return false; }
+}
+
 export function createSingleDispatchFetch(
   endpoint: string,
   api: EndpointApi,
   baseFetch: typeof fetch = globalThis.fetch,
   canDispatch?: () => boolean,
   boundCredential?: string,
+  probe?: { realStarted(): boolean; modelId: string; budget?: { count: number } },
 ): typeof fetch {
   const root = endpointApiRoot(endpoint);
   const targetPath = `${root.pathname}${api === "openai-responses" ? "responses" : "chat/completions"}`;
   let attempts = 0;
+  const probeBudget = probe?.budget ?? { count: 0 };
   const guarded: typeof fetch = Object.assign(async (input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => {
-    attempts++;
-    if (attempts > 1) throw inferenceError("inference replay suppressed", "inference-replay-suppressed");
+    const isProbe = probe !== undefined && !probe.realStarted();
+    if (isProbe) {
+      if (!isThinkingProbe(init, probe.modelId, api)) throw inferenceError("unrecognized inference probe", "inference-probe-rejected");
+      if (++probeBudget.count > MAX_THINKING_PROBES) throw inferenceError("inference probe limit exceeded", "inference-probe-limit");
+    } else if (++attempts > 1) throw inferenceError("inference replay suppressed", "inference-replay-suppressed");
     const rawUrl = input instanceof Request ? input.url : String(input);
     if (hasUrlUserInfo(rawUrl)) throw inferenceError("inference target contains URL credentials", "inference-target-mismatch");
     let url: URL;
@@ -205,6 +278,7 @@ export function createBoundInferenceStream(options: BoundInferenceOptions) {
     };
     const settings = options.reconnectSettings?.() ?? { maxAttempts: 5, delayMs: 30000 };
     const outer = createAssistantMessageEventStream();
+    const probeBudget = { count: 0 };
     const composed = composeAbortSignals(streamOptions?.signal, generationSignal);
     void (async () => {
       try {
@@ -212,12 +286,14 @@ export function createBoundInferenceStream(options: BoundInferenceOptions) {
           if (!isCurrent() || composed.signal.aborted) throw inferenceError("OmniRoute inference binding is no longer active", "inference-binding-invalid");
           const attemptSignal = composeAbortSignals(composed.signal);
           let status: number | undefined;
+          let realStarted = false;
           let transportMessage: string | undefined;
           const baseFetch = streamOptions?.fetch ?? globalThis.fetch;
           const observedFetch: typeof fetch = Object.assign(async (input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => {
+            const realRequest = realStarted;
             try {
               const response = await baseFetch(input, init);
-              if (!response.ok) status = response.status;
+              if (realRequest && !response.ok) status = response.status;
               return response;
             } catch (error) {
               const details: string[] = [];
@@ -226,7 +302,7 @@ export function createBoundInferenceStream(options: BoundInferenceOptions) {
                 if ("code" in cause && typeof cause.code === "string") details.push(cause.code);
                 cause = "cause" in cause ? cause.cause : undefined;
               }
-              transportMessage = details.join(" ");
+              if (realRequest) transportMessage = details.join(" ");
               throw error;
             }
           }, { preconnect: baseFetch.preconnect });
@@ -235,7 +311,12 @@ export function createBoundInferenceStream(options: BoundInferenceOptions) {
           try {
             const inner = streamSimple(nativeModel, context, {
               ...streamOptions, signal: attemptSignal.signal, apiKey: binding.credential,
-              fetch: createSingleDispatchFetch(binding.endpoint, nativeApi, observedFetch, isCurrent, binding.credential),
+              onPayload: async (...args) => {
+                const replacement = await streamOptions?.onPayload?.(...args);
+                realStarted = true;
+                return replacement;
+              },
+              fetch: createSingleDispatchFetch(binding.endpoint, nativeApi, observedFetch, isCurrent, binding.credential, { realStarted: () => realStarted, modelId: nativeModel.requestModelId ?? nativeModel.id, budget: probeBudget }),
               statefulResponses: false, preferWebsockets: false, maxHttpAttempts: 1, acceptEmptyResponse: true,
             });
             for await (const event of inner) {

@@ -9,6 +9,11 @@ All notable changes to OMP OmniRoute Provider are recorded here.
   terminal and retain the OMP 18 input widget on hosts that provide it.
 - Retry interrupted TLS handshakes during inference within the configured
   reconnect limit, using the same HTTPS gateway and active credentials.
+- Allow OMP's reasoning-capability checks to finish when a gateway rejects
+  reasoning fields. OMP can then send the user's Chat Completions request
+  without those fields. The provider checks the destination and active
+  credentials on every request and caps the host's synthetic checks at 40 per
+  turn across reconnects. These checks can incur gateway usage charges.
 - Add `/omniroute usage [page]` for the active key's usage and limits on
   gateways that expose the self-service status route. Page through the limits
   when the full list would exceed OMP's notification length.
