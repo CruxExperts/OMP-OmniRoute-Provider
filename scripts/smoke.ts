@@ -798,6 +798,7 @@ type CommandOptions = {
   windowsDiagnostic?: (event: JsonObject) => void;
   beforeStagingTermination?: () => Promise<void>;
   beforeResearchStop?: () => Promise<void>;
+  windowsSetupFrame?: { endpoint: string; observe: (observation: NativeSetupFrameObservation) => void };
 };
 
 export type DialogueStep = { when: RegExp | (() => RegExp); text: string | ((match: RegExpExecArray) => string); afterMs?: number; captureDuringDispatch?: boolean };
@@ -1198,12 +1199,13 @@ async function runPtyCommand(binary: string, options: CommandOptions): Promise<C
   let timedOut = false;
   let stagingObservation: Promise<void> | undefined;
   const decoder = new TextDecoder();
-  const writeInput = async (term: Bun.Terminal, text: string): Promise<void> => {
+  const writeInput = async (term: Bun.Terminal, text: string, beforeEnter?: () => Promise<void>): Promise<void> => {
     if (!text.endsWith("\n")) {
       term.write(text);
       return;
     }
     term.write(text.slice(0, -1));
+    if (beforeEnter) await beforeEnter();
     await new Promise<void>((resolveWrite, rejectWrite) => {
       setTimeout(() => {
         if (term.closed) {
@@ -1221,7 +1223,28 @@ async function runPtyCommand(binary: string, options: CommandOptions): Promise<C
   };
   let child: Bun.Subprocess | undefined;
   let dialogueScheduler: ReturnType<typeof createDialogueScheduler> | undefined;
+  let setupStage: string | undefined;
+  let frameTimer: ReturnType<typeof setTimeout> | undefined;
+  let framePoll: Promise<void> | undefined;
+  const frameAbort = new AbortController();
+  const pollFrame = (): void => {
+    if (!options.windowsSetupFrame || frameAbort.signal.aborted || framePoll) return;
+    const completed = dialogueScheduler?.completed ?? -1;
+    const stage = setupStage;
+    if (!((completed === 3 && stage === "endpoint-requested") || (completed === 4 && stage === "credential-requested"))) return;
+    framePoll = (async () => {
+      const frame = await readNativeSetupFrame(options.windowsSetupFrame!.endpoint, frameAbort.signal, "text");
+      const doc = await readNativeSetupFrame(options.windowsSetupFrame!.endpoint, frameAbort.signal, "doc");
+      if (frameAbort.signal.aborted || setupStage !== stage || dialogueScheduler?.completed !== completed) return;
+      const observation = nativeSetupFrameObservation(frame, doc, completed, stage);
+      if (!observation) return;
+      options.windowsSetupFrame!.observe(observation);
+      if (observation.accepted) dialogueScheduler.observe(observation.prompt === "endpoint" ? "OmniRoute base URL" : "OmniRoute API key");
+    })().catch(() => undefined).finally(() => { framePoll = undefined; });
+  };
   const diagnostics = options.windowsDiagnostic ? createWindowsDiagnosticCollector(event => {
+    if (event.kind === "login-prompt") setupStage = String(event.stage);
+
     options.windowsDiagnostic?.(event);
     if (event.kind === "staging" && event.outcome === "error" && !stagingObservation) {
       dialogueScheduler?.cancel();
@@ -1262,7 +1285,14 @@ async function runPtyCommand(binary: string, options: CommandOptions): Promise<C
       }
       if (text === "\r" && options.diagnosticDispatch) await options.diagnosticDispatch("rendered").catch(() => undefined);
       if (terminal.closed) throw new Error("terminal closed before dialogue input was written");
-      await writeInput(terminal, nativePtyDialogueText(text));
+      await writeInput(terminal, nativePtyDialogueText(text), options.windowsSetupFrame && _index === 4 ? async () => {
+        // The source exposes no secret-mode property in the document. Observe
+        // the actual painted mask after typing, before submitting the field.
+        try { await delay(100, undefined, { signal: frameAbort.signal }); } catch { return; }
+        await framePoll;
+        pollFrame();
+        await framePoll;
+      } : undefined);
       if (text === "\r" && options.diagnosticDispatch) await options.diagnosticDispatch("dispatched").catch(() => undefined);
       options.onDialogueProgress?.(_index + 1, false);
     }, () => child?.kill("SIGTERM"));
@@ -1288,6 +1318,7 @@ async function runPtyCommand(binary: string, options: CommandOptions): Promise<C
   } else if (!options.dialogue && options.input) {
     void writeInput(terminal, options.input).catch(() => child?.kill("SIGTERM"));
   }
+  if (options.windowsSetupFrame) frameTimer = setInterval(pollFrame, 150);
   let timeoutObservation: Promise<void> | undefined;
   const timeoutStarted = performance.now();
   const timeout = setTimeout(() => {
@@ -1317,6 +1348,9 @@ async function runPtyCommand(binary: string, options: CommandOptions): Promise<C
   }, options.timeoutMs ?? commandTimeoutMs);
   const code = await child.exited;
   clearTimeout(timeout);
+  if (frameTimer) clearInterval(frameTimer);
+  frameAbort.abort();
+  await framePoll;
   await timeoutObservation;
   await stagingObservation;
   dialogueScheduler?.cancel();
@@ -1561,6 +1595,97 @@ export function nativeSetupProgress(completed: number, timedOut: boolean, script
   return { completed, total: stages.length, lastCompletedStage: completed === 0 ? "none" : stages[completed - 1]!, nextStage: stages[completed] ?? "complete", timedOut };
 }
 
+export type NativeSetupFrameObservation = {
+  prompt: "endpoint" | "credential"; textAvailable: boolean; docAvailable: boolean;
+  label: boolean; liveField: boolean; answered: boolean; controls: boolean; cursor: boolean;
+  region: "main" | "dock" | "layer" | "none" | "ambiguous"; masked: boolean; accepted: boolean;
+};
+
+/** Return only fixed flags; both the rendered text and the live semantic field must agree. */
+export function nativeSetupFrameObservation(value: unknown, document: unknown, completed: number, stage: string | undefined): NativeSetupFrameObservation | undefined {
+  const prompt = completed === 3 && stage === "endpoint-requested" ? "endpoint"
+    : completed === 4 && stage === "credential-requested" ? "credential" : undefined;
+  if (!prompt) return undefined;
+  const record = (item: unknown): item is Record<string, unknown> => Boolean(item && typeof item === "object" && !Array.isArray(item));
+  const frame = record(value) ? value : {};
+  const textAvailable = frame.ok === true && Array.isArray(frame.lines) && frame.lines.length <= 100
+    && frame.lines.every(line => typeof line === "string" && line.length <= 2048);
+  const lines = textAvailable ? frame.lines as string[] : [];
+  const labelPattern = prompt === "endpoint" ? /^\s*│?\s*OmniRoute base URL(?:\s*\(|\s*[:│]|\s*$)/i
+    : /^\s*│?\s*OmniRoute API key(?:\s*[:│]|\s*$)/i;
+  let row = -1;
+  for (let index = 0; index < lines.length; index++) if (labelPattern.test(lines[index]!)) row = index;
+  const label = row >= 0;
+  const footer = label ? lines.findIndex((line, index) => index >= row && index <= row + 10 && /⎋ to cancel,\s*⏎ to submit/i.test(line)) : -1;
+  const controls = footer >= 0;
+  const cursor = record(frame.cursor) && frame.cursor.visible === true
+    && Number.isSafeInteger(frame.cursor.x) && Number.isSafeInteger(frame.cursor.y);
+  const masked = prompt === "credential" && controls && /(?:\*{3,}|•{3,})/.test(lines.slice(row, footer + 1).join("\n"));
+  const doc = record(document) && document.ok === true && record(document.doc) ? document.doc : undefined;
+  const regions = ["main", "dock", "layer"] as const;
+  const docAvailable = Boolean(doc && regions.every(name => Array.isArray(doc[name])));
+  let liveCount = 0, answered = false, count = 0;
+  let region: NativeSetupFrameObservation["region"] = "none";
+  const children = (node: Record<string, unknown>): unknown[] => Array.isArray(node.c) ? node.c : [];
+  const role = (node: Record<string, unknown>): unknown => record(node.p) ? node.p.role : undefined;
+  const descendants = (root: unknown, predicate: (node: Record<string, unknown>) => boolean): boolean => {
+    if (!record(root) || ++count > 4096 || (record(root.p) && root.p.hidden === true)) return false;
+    return predicate(root) || children(root).some(child => descendants(child, predicate));
+  };
+  const matchesLabel = (node: Record<string, unknown>): boolean => {
+    if (role(node) !== "omp.login.label" || !record(node.p)) return false;
+    const text = node.p.text;
+    return typeof text === "string" && (prompt === "endpoint" ? /^OmniRoute base URL(?:\s*\(|\s*$)/i : /^OmniRoute API key\s*$/i).test(text);
+  };
+  const visit = (root: unknown, location: "main" | "dock" | "layer", inLogin: boolean): void => {
+    if (!record(root) || ++count > 4096 || (record(root.p) && root.p.hidden === true)) return;
+    const withinLogin = inLogin || role(root) === "omp.overlay.login";
+    if (withinLogin && role(root) === "omp.login.answer" && descendants(root, node => {
+      if (!record(node.p)) return false;
+      return typeof node.p.text === "string" && (prompt === "endpoint" ? /^OmniRoute base URL/i : /^OmniRoute API key/i).test(node.p.text);
+    })) answered = true;
+    if (withinLogin && role(root) === "omp.login.prompt" && descendants(root, matchesLabel)
+      && descendants(root, node => role(node) === "omp.form.field" && descendants(node, child => child.k === "input"))) {
+      liveCount++;
+      region = liveCount === 1 ? location : "ambiguous";
+    }
+    for (const child of children(root)) visit(child, location, withinLogin);
+  };
+  if (docAvailable) for (const name of regions) for (const node of doc![name] as unknown[]) visit(node, name, false);
+  const liveField = liveCount === 1 && count <= 4096;
+  return { prompt, textAvailable, docAvailable, label, liveField, answered, controls, cursor: Boolean(cursor), region, masked, accepted: label && controls && liveField };
+}
+
+async function readNativeSetupFrame(endpoint: string, signal: AbortSignal, operation: "text" | "doc"): Promise<unknown> {
+  if (signal.aborted) return undefined;
+  return await new Promise(resolveFrame => {
+    const socket = createConnection(endpoint);
+    let buffer = "";
+    let done = false;
+    const finish = (value?: unknown) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      signal.removeEventListener("abort", abort);
+      socket.destroy();
+      resolveFrame(value);
+    };
+    const abort = () => finish();
+    const timer = setTimeout(() => finish(), 750);
+    signal.addEventListener("abort", abort, { once: true });
+    socket.on("error", () => finish());
+    socket.on("close", () => finish());
+    socket.on("connect", () => socket.write(`${JSON.stringify({ op: operation })}\n`));
+    socket.on("data", chunk => {
+      buffer += chunk.toString();
+      if (Buffer.byteLength(buffer) > 65_536) return finish();
+      const end = buffer.indexOf("\n");
+      if (end < 0) return;
+      try { finish(JSON.parse(buffer.slice(0, end))); } catch { finish(); }
+    });
+  });
+}
+
 export function nativeSetupLoginStep(scripted: boolean): DialogueStep {
   return { when: nativePromptPattern, text: scripted ? "__OBSERVE_ONLY__" : "/login\n", afterMs: scripted ? 0 : 4_000, captureDuringDispatch: !scripted };
 }
@@ -1597,8 +1722,10 @@ async function nativePromptSetup(
     },
     { when: nativeSetupActivatedPattern, text: "__SIGTERM__", afterMs: 0 },
   ];
-  const endpoint = research?.instrumented ? (process.platform === "win32" ? `\\\\.\\pipe\\cruxomni-smoke-${randomUUID()}` : join(tmpdir(), `cruxomni-${randomUUID()}.sock`)) : undefined;
-  const traceClient = endpoint ? new ResearchTraceClient(endpoint) : undefined;
+  const endpoint = (process.platform === "win32" && !scripted) || research?.instrumented ? (process.platform === "win32" ? `\\\\.\\pipe\\cruxomni-smoke-${randomUUID()}` : join(tmpdir(), `cruxomni-${randomUUID()}.sock`)) : undefined;
+  const traceClient = endpoint && research?.instrumented ? new ResearchTraceClient(endpoint) : undefined;
+  const frameEvidence = { endpoint: false, credential: false, masked: false };
+  const frameFlags: Partial<Record<"endpoint" | "credential", NativeSetupFrameObservation>> = {};
   const traceSamples: JsonObject[] = [];
   const sampleTrace = async (phase: string): Promise<void> => {
     if (!traceClient || !research) return;
@@ -1610,12 +1737,18 @@ async function nativePromptSetup(
   try {
     result = await runPtyCommand(binary, {
       cwd,
-      env: { ...environment, ...(endpoint ? { OMP_TUI_DEBUG: endpoint, OMP_RESEARCH_INPUT_TRACE: "1" } : {}), ...(process.platform === "win32" ? { OMP_SMOKE_LOGIN_DIAGNOSTICS: "1" } : {}) },
+      env: { ...environment, ...(endpoint ? { OMP_TUI_DEBUG: endpoint, ...(research?.instrumented ? { OMP_RESEARCH_INPUT_TRACE: "1" } : {}) } : {}), ...(process.platform === "win32" ? { OMP_SMOKE_LOGIN_DIAGNOSTICS: "1" } : {}) },
       // Original 15 helpers, activation's 11, and a possible separate manual
       // refresh's two; each Windows ACL helper is bounded to 30 seconds.
       timeoutMs: 75_000 + (process.platform === "win32" ? 28 * 30_000 : 0),
       dialogue,
-      ...(observeProgress ? { onDialogueProgress: (completed: number, timedOut: boolean) => observeProgress(nativeSetupProgress(completed, timedOut, scripted)) } : {}),
+      ...(process.platform === "win32" && !scripted && endpoint ? { windowsSetupFrame: { endpoint, observe: (observation: NativeSetupFrameObservation) => {
+        frameFlags[observation.prompt] = observation;
+        if (observation.accepted) frameEvidence[observation.prompt] = true;
+        frameEvidence.masked ||= observation.accepted && observation.masked;
+        if (observeProgress) observeProgress({ ...nativeSetupProgress(observation.prompt === "endpoint" ? 3 : 4, false, scripted), frameFlags: { ...frameFlags } });
+      } } } : {}),
+      ...(observeProgress ? { onDialogueProgress: (completed: number, timedOut: boolean) => observeProgress({ ...nativeSetupProgress(completed, timedOut, scripted), frameFlags: { ...frameFlags } }) } : {}),
       ...(process.platform === "win32" ? { windowsDiagnostic: (event: JsonObject) => {
         if (event.kind === "staging" && event.outcome === "error") {
           stagingFailed = true;
@@ -1645,7 +1778,8 @@ async function nativePromptSetup(
       selectorHeadingRendered: /Select provider to login/i.test(screen),
       searchHintRendered: /Type to search/i.test(screen),
       switchConfirmationRendered: nativeEnvironmentSwitchConfirmationPattern.test(screen),
-      endpointPromptRendered: /OmniRoute base URL/i.test(screen),
+      endpointPromptRendered: /OmniRoute base URL/i.test(screen) || frameEvidence.endpoint,
+      frameFlags: { ...frameFlags },
     });
   }
   if (stagingFailed) throw new Error("native provider setup failed while staging configuration");
@@ -1662,8 +1796,8 @@ async function nativePromptSetup(
   if (oldConnectionRequests.length === 0 || oldConnectionRequests.some(request => request.authorization !== `Bearer ${oldEnvKey}`)) {
     throw new Error("native /login did not use the configured environment URL with its old fixture key before switching");
   }
-  if (!/omniroute/i.test(output) || !/base url|api key/i.test(output)) throw new Error("native setup output did not identify the OmniRoute selector/prompts");
-  const masked = /\*{3,}|•{3,}|secret|masked|hidden/i.test(output);
+  if (!/omniroute/i.test(output) || (!/base url|api key/i.test(output) && !frameEvidence.endpoint && !frameEvidence.credential)) throw new Error("native setup output did not identify the OmniRoute selector/prompts");
+  const masked = /\*{3,}|•{3,}|secret|masked|hidden/i.test(output) || frameEvidence.masked;
   if (!masked) throw new Error("native API-key prompt did not expose a masked/secret indicator");
   return { masked, postSwitchEnvironmentRequestIndex };
 }

@@ -84,6 +84,12 @@ the endpoint or secret field. It records only fixed stage names and elapsed
 time. Setup acceptance still requires the native UI and the gateway checks.
 [Windows endpoint-prompt observations](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47423474025)
 
+On both Windows architectures, the stock host accepted the confirmation and
+the provider requested the endpoint within half a second. The captured terminal
+output contained no endpoint label, and neither run reached a gateway request.
+That leaves interactive login unqualified on Windows.
+[Windows callback evidence](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47427902054)
+
 ## Qualify the operation inventory
 
 At commit `5e186e8`, the previous backend inventory contained 1,292 operations. Of these, 55 had passing evidence, 16 had source-justified exclusions, and 1,221 required qualification. Derive the new work queue from the regenerated 3.8.54 inventory. Previously accepted operations also need current source bindings.

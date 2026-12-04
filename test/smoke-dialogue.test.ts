@@ -37,6 +37,7 @@ import {
   nativeLoginCommandCompletedPattern,
   nativePtyDialogueText,
   nativeSetupActivatedPattern,
+  nativeSetupFrameObservation,
   nativeSetupLoginStep,
   nativeSetupProgress,
   normalizeTerminalOutput,
@@ -299,6 +300,45 @@ test("smoke cleanup attempts every resource and preserves the operation failure"
   expect(order).toEqual(["fixture", "package", "root"]);
   await expect(cleanupSmokeResources([() => { throw cleanupError; }])).rejects.toThrow("smoke cleanup failed");
   await expect(cleanupSmokeResources([() => undefined], primary)).resolves.toBeUndefined();
+});
+
+test("Windows frame fallback requires a presented label and live field at the matching stage", () => {
+  const endpoint = { ok: true, lines: ["│ OmniRoute base URL (enter gateway)", "│ https://private.example", "│ (⎋ to cancel, ⏎ to submit)", "private trailing data"] };
+  const live = (label: string) => ({ ok: true, doc: { main: [], dock: [], layer: [{ k: "overlay", p: { role: "omp.overlay.login" }, c: [{ k: "col", p: { role: "omp.login.prompt" }, c: [{ k: "text", p: { role: "omp.login.label", text: label } }, { k: "col", p: { role: "omp.form.field" }, c: [{ k: "input", p: { text: "private" } }] }] }] }] } });
+  const doc = live("OmniRoute base URL (enter gateway)");
+  expect(nativeSetupFrameObservation(endpoint, doc, 3, "endpoint-requested")).toMatchObject({ prompt: "endpoint", label: true, liveField: true, controls: true, cursor: false, accepted: true });
+  for (const region of ["main", "dock", "layer"] as const) {
+    const rooted = { ok: true, doc: { main: [], dock: [], layer: [], [region]: doc.doc.layer } };
+    expect(nativeSetupFrameObservation(endpoint, rooted, 3, "endpoint-requested")).toMatchObject({ region, accepted: true });
+  }
+  const ambiguous = { ok: true, doc: { main: [], dock: doc.doc.layer, layer: doc.doc.layer } };
+  expect(nativeSetupFrameObservation(endpoint, ambiguous, 3, "endpoint-requested")).toMatchObject({ region: "ambiguous", accepted: false });
+  const outsideLogin = { ok: true, doc: { main: [], dock: doc.doc.layer[0]!.c, layer: [] } };
+  expect(nativeSetupFrameObservation(endpoint, outsideLogin, 3, "endpoint-requested")?.accepted).toBe(false);
+  expect(nativeSetupFrameObservation(endpoint, doc, 2, "endpoint-requested")).toBeUndefined();
+  expect(nativeSetupFrameObservation(endpoint, doc, 3, "credential-requested")).toBeUndefined();
+  expect(nativeSetupFrameObservation({ ...endpoint, lines: ["│ https://llm.example.com", "│ (⎋ to cancel, ⏎ to submit)"] }, doc, 3, "endpoint-requested")?.accepted).toBe(false);
+  expect(nativeSetupFrameObservation({ ...endpoint, lines: [endpoint.lines[0], endpoint.lines[1], "│ ⏎ to dismiss"] }, doc, 3, "endpoint-requested")?.accepted).toBe(false);
+  const credential = { ok: true, lines: ["│ OmniRoute API key", "│ ••••••", "│ (⎋ to cancel, ⏎ to submit)"] };
+  const evidence = nativeSetupFrameObservation(credential, live("OmniRoute API key"), 4, "credential-requested");
+  expect(evidence).toMatchObject({ prompt: "credential", masked: true, accepted: true });
+  expect(JSON.stringify(evidence)).not.toContain("•••");
+  expect(JSON.stringify(evidence)).not.toContain("private");
+  expect(nativeSetupFrameObservation(credential, live("OmniRoute API key"), 5, "credential-requested")).toBeUndefined();
+});
+
+test("Windows callback or previously answered prompt alone never advances the dialogue", async () => {
+  const sent: string[] = [];
+  const scheduler = createDialogueScheduler([{ when: /OmniRoute base URL/i, text: "fixture", afterMs: 0 }], async (_step, _index, text) => { sent.push(text); });
+  const frame = { ok: true, lines: ["│ OmniRoute base URL (enter gateway)", "│ answered", "│ (⎋ to cancel, ⏎ to submit)"] };
+  const answered = { ok: true, doc: { main: [], dock: [{ k: "overlay", p: { role: "omp.overlay.login" }, c: [{ k: "row", p: { role: "omp.login.answer" }, c: [{ k: "text", p: { text: "OmniRoute base URL (enter gateway)" } }] }] }], layer: [] } };
+  const observation = nativeSetupFrameObservation(frame, answered, 3, "endpoint-requested");
+  expect(observation).toMatchObject({ answered: true, liveField: false, accepted: false });
+  if (observation?.accepted) scheduler.observe("OmniRoute base URL");
+  await Bun.sleep(5);
+  expect(sent).toEqual([]);
+  expect(nativeSetupFrameObservation(frame, { ok: false }, 3, "endpoint-requested")?.accepted).toBe(false);
+  scheduler.cancel();
 });
 
 test("native setup progress records fixed stage labels without terminal data", () => {
