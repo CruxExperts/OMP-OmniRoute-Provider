@@ -117,6 +117,13 @@ before sending any administrative request. The Windows package checks and
 the eight-platform release matrix remain open.
 [Windows stock-host login and administration results](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47434895137)
 
+Both Windows runners subsequently confirmed the administration prompt for the
+expected endpoint and made two fixture reads. They reached step 6 of 19, then
+stopped while waiting for the plan-created notification. Neither runner sent
+a POST or DELETE request. The OMP host uses a status notification for plan
+creation and a warning containing the redacted preview when applying a plan.
+[Windows administration plan observations](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47439803110)
+
 ## Qualify the operation inventory
 
 At commit `5e186e8`, the previous backend inventory contained 1,292 operations. Of these, 55 had passing evidence, 16 had source-justified exclusions, and 1,221 required qualification. Derive the new work queue from the regenerated 3.8.54 inventory. Previously accepted operations also need current source bindings.

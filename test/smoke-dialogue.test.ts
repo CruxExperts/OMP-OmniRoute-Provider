@@ -21,6 +21,8 @@ import {
   nativeAdminApplyOutcomeStep,
   nativeAdminFailureSnapshot,
   nativeAdminFrameObservation,
+  nativeAdminPlanIdObservation,
+  nativeAdminPreviewObservation,
   nativeAdminEnableConfirmationPattern,
   nativeAdminEmptyMappingReadPattern,
   nativeAdminMappingReadPattern,
@@ -1018,4 +1020,40 @@ test("Windows admin frame binds the painted selector and reviewed fixture plan",
   expect(nativeAdminFrameObservation(del.text, del.doc, 15, { endpoint, plan: { ...del.expected.plan, resolvedPath: "/api/model-combo-mappings/row-2" } })?.accepted).toBe(false);
   expect(nativeAdminFrameObservation(post.text, post.doc, 15, post.expected)?.accepted).toBe(false);
   expect(nativeAdminFrameObservation(post.text, { ok: true, doc: { main: [], dock: [post.picker, post.picker], layer: [] } }, 8, post.expected)?.accepted).toBe(false);
+});
+
+
+test("Windows plan review binds presented IDs, live input and the actual warning preview", () => {
+  const first = `p-${"a".repeat(32)}`, second = `p-${"b".repeat(32)}`;
+  const history = (lines: string[]) => ({ ok: true, lines });
+  expect(nativeAdminPlanIdObservation(history([`plan ${first} created`])).id).toBe(first);
+  expect(nativeAdminPlanIdObservation(history([`plan ${first} created`]), first).id).toBeUndefined();
+  expect(nativeAdminPlanIdObservation(history([`plan ${first} created`, `plan ${second} created`]), first).id).toBe(second);
+  expect(nativeAdminPlanIdObservation(history([`plan ${first} created`, `plan ${second} created`])).id).toBeUndefined();
+  const endpoint = "http://fixture.invalid", title = `Type APPLY to confirm plan ${first}`;
+  const candidate = { operation: "POST /api/model-combo-mappings", method: "POST", path: "/api/model-combo-mappings", resolvedPath: "/api/model-combo-mappings", change: { path: {}, query: {}, body: { pattern: "fixture" } } };
+  const preview = { target: { endpoint }, ...candidate, planDigest: "c".repeat(64), privateExtra: "private-example" };
+  const notice = `Exact administration target and redacted change: ${JSON.stringify(preview)} This preview will be re-read for drift before dispatch.`;
+  const warning = { k: "row", p: { role: "omp.notice.warning" }, c: [{ k: "text", p: { spans: [{ t: notice }] } }] };
+  const input = { k: "col", p: { role: "omp.overlay.hook-input" }, c: [{ k: "text", p: { role: "omp.hook-input.title", spans: [{ t: title }] } }, { k: "input", p: {} }] };
+  const doc = { ok: true, doc: { main: [warning], dock: [input], layer: [] } };
+  const frame = history([title]);
+  const shown = history([notice]);
+  const expected = { endpoint, candidate };
+  const result = nativeAdminPreviewObservation(frame, shown, doc, first, expected);
+  expect(result.plan?.digest).toBe("c".repeat(64));
+  expect(JSON.stringify(result.flags)).not.toContain("private-example");
+  expect(nativeAdminPreviewObservation(frame, shown, doc, second, expected).plan).toBeUndefined();
+  expect(nativeAdminPreviewObservation(frame, history([]), doc, first, expected).plan).toBeUndefined();
+  expect(nativeAdminPreviewObservation(frame, shown, doc, first, { ...expected, endpoint: "wrong" }).plan).toBeUndefined();
+  expect(nativeAdminPreviewObservation(frame, shown, doc, first, { ...expected, candidate: { ...candidate, change: { body: { pattern: "other" } } } }).plan).toBeUndefined();
+  expect(nativeAdminPreviewObservation(frame, shown, { ok: true, doc: { main: [warning], dock: [], layer: [] } }, first, expected).plan).toBeUndefined();
+  const deleteCandidate = { operation: "DELETE /api/model-combo-mappings/{id}", method: "DELETE", path: "/api/model-combo-mappings/{id}", resolvedPath: "/api/model-combo-mappings/row-one", change: { path: { id: "row-one" }, query: {} } };
+  const deleteTitle = `Type APPLY to confirm plan ${second}`;
+  const deleteNotice = `Exact administration target and redacted change: ${JSON.stringify({ target: { endpoint }, ...deleteCandidate, planDigest: "d".repeat(64) })} This preview will be re-read for drift before dispatch.`;
+  const deleteDoc = { ok: true, doc: { main: [{ k: "row", p: { role: "omp.notice.warning" }, c: [{ k: "text", p: { spans: [{ t: deleteNotice }] } }] }], dock: [{ k: "col", p: { role: "omp.overlay.hook-input" }, c: [{ k: "text", p: { role: "omp.hook-input.title", spans: [{ t: deleteTitle }] } }, { k: "input" }] }], layer: [] } };
+  const deleteFrame = history([deleteTitle]);
+  expect(nativeAdminPreviewObservation(deleteFrame, history([deleteNotice]), deleteDoc, second, { endpoint, candidate: deleteCandidate }).plan?.digest).toBe("d".repeat(64));
+  expect(nativeAdminPreviewObservation(deleteFrame, history([deleteNotice]), deleteDoc, second, { endpoint, candidate: { ...deleteCandidate, resolvedPath: "/api/model-combo-mappings/row-two" } }).plan).toBeUndefined();
+  expect(nativeAdminPreviewObservation(deleteFrame, shown, doc, second, { endpoint, candidate: deleteCandidate }).plan).toBeUndefined();
 });
