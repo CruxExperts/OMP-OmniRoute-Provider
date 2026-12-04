@@ -144,6 +144,14 @@ versions. Release qualification still requires successful teardown and the
 full native receipts for each host.
 [Windows plan confirmation and cleanup results](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47445526241)
 
+On OMP 19.4.4, Windows x64 and ARM64 completed all 19 administration steps.
+Each gateway observed seven reads, one creation and one deletion. Subsequent
+reads confirmed the effects, and the client reported an unknown outcome for
+each mutation whose acknowledgement was interrupted. Both jobs then failed
+while removing the smoke workspace and qualification directory. Neither job
+advanced to the 19.4.3 regression run.
+[Windows administration results](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47448476871)
+
 ## Qualify the operation inventory
 
 At commit `5e186e8`, the previous backend inventory contained 1,292 operations. Of these, 55 had passing evidence, 16 had source-justified exclusions, and 1,221 required qualification. Derive the new work queue from the regenerated 3.8.54 inventory. Previously accepted operations also need current source bindings.

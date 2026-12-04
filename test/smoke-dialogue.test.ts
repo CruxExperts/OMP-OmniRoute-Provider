@@ -316,6 +316,19 @@ test("native administration completion diagnostics contain only validated fixed 
   expect(() => nativeAdminCompletedDiagnostic("19.4.3", { ...value, cleanupReadVerified: false })).toThrow();
 });
 
+test("Windows owned cleanup uses a bounded native fallback without leaking paths", async () => {
+  const failure = Object.assign(new Error("private path"), { code: "EPERM" });
+  const remove = (async () => { throw failure; }) as typeof import("node:fs/promises").rm;
+  const success = { status: "ok", stage: "removed", category: "root", kind: "unknown", winError: null, errno: null, entries: 3, readOnly: null, reparse: null } as const;
+  const calls: string[] = [];
+  await removeOwnedSmokeTree("owned-fixture", "win32", remove, async () => { throw Error("unexpected retry"); }, async path => { calls.push(path); return success; });
+  expect(calls).toEqual(["owned-fixture"]);
+  const blocked = { status: "error", stage: "scan", category: "workspace", kind: "reparse", winError: 32, errno: 13, entries: 1, readOnly: false, reparse: true } as const;
+  try { await removeOwnedSmokeTree("owned-fixture", "win32", remove, async () => {}, async () => blocked); throw Error("expected cleanup failure"); }
+  catch (error) { expect((error as NodeJS.ErrnoException).code).toBe("EPERM"); expect((error as Error).message).toContain("scan:workspace:reparse"); expect((error as Error).message).not.toContain("private path"); }
+  await expect(removeOwnedSmokeTree("owned-fixture", "win32", remove, async () => {}, async () => ({ ...success, category: "private-path" }) as any)).rejects.toThrow("invalid native cleanup observation");
+});
+
 test("owned Windows cleanup retries transient failures and preserves terminal errors", async () => {
   let calls = 0; const waits: number[] = [];
   const transient = Object.assign(new Error("private path"), { code: "EPERM" });
