@@ -124,8 +124,8 @@ a POST or DELETE request. The OMP host uses a status notification for plan
 creation and a warning containing the redacted preview when applying a plan.
 [Windows administration plan observations](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47439803110)
 
-The source exporter identified ten upstream dashboard files containing
-`/home/` inside repository-relative paths in the native settings receipt.
+The source exporter identified ten upstream dashboard files with a
+directory named `home` in their repository-relative paths in the native settings receipt.
 It verifies the exact receipt digest before accepting those paths. Package
 verification also checks the settings fixture and its staging patch against
 their reviewed hashes. The patch places the fixture beside the pinned
