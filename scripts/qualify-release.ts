@@ -8,6 +8,7 @@ import { promisify } from "node:util";
 import { pathToFileURL } from "node:url";
 import { isMuslTarget, muslRuntimeProvenanceSha256, muslTargetProvenance, sortMuslInventory, validateMuslRuntimeEvidence, type MuslInventoryEntry } from "./musl-runtime.ts";
 import { GITHUB_REPOSITORY, REPOSITORY_SLUG } from "../src/identity.ts";
+import { reviewedOmpHostRelease } from "./omp-host-release.ts";
 
 const execFileAsync = promisify(execFile);
 const root = resolve(import.meta.dir, "..");
@@ -20,12 +21,9 @@ if (!Array.isArray(upstreamProvenance.upstreams)) throw new Error("Missing pinne
 const ompPins = upstreamProvenance.upstreams.filter(value => object(value, "upstream").id === "omp");
 if (ompPins.length !== 1) throw new Error("Expected exactly one pinned OMP upstream");
 const ompPin = object(ompPins[0], "OMP upstream");
-const ompRelease = object(ompPin.release, "OMP release");
-const pinnedOmpVersion = nonempty(ompRelease.version, "OMP version");
-const pinnedOmpTag = nonempty(ompRelease.tag, "OMP tag");
-if (!/^\d+\.\d+\.\d+$/.test(pinnedOmpVersion) || pinnedOmpTag !== `v${pinnedOmpVersion}`) throw new Error("Invalid pinned OMP release identity");
+const { version: pinnedOmpVersion, tag: pinnedOmpTag } = reviewedOmpHostRelease(ompPin);
 const maxArchiveBytes = 512 * 1024 * 1024;
-const maxOmpBytes = 256 * 1024 * 1024;
+const maxOmpBytes = 512 * 1024 * 1024;
 const approvedAuxiliarySha256 = "a62dcc8a1260148fde067d36acc601a20532a34626e3b862b5f9eea140d97060";
 const approvedAuxiliaryBytes = 122422;
 const approvedSourceSha256 = "2fcdb68b59e67abefa207841605b7fbd4569df596b9c900aeb93905ae325fc3b";
@@ -181,11 +179,12 @@ async function producerMetadata(jobName: string): Promise<JsonRecord> {
   return { repository, runId, workflowPath, workflowName, workflowSha256, jobName };
 }
 
-async function fetchPinned(url: string, maximumBytes: number): Promise<Buffer> {
+export async function fetchPinned(url: string, maximumBytes: number, exactBytes?: number): Promise<Buffer> {
   const response = await fetch(url, { signal: AbortSignal.timeout(120_000), redirect: "follow" });
   if (!response.ok) throw new Error(`pinned upstream download failed with HTTP ${response.status}`);
   const length = Number(response.headers.get("content-length"));
   if (Number.isFinite(length) && length > maximumBytes) throw new Error("pinned upstream response exceeds its byte limit");
+  if (response.headers.has("content-length") && exactBytes !== undefined && length !== exactBytes) throw new Error("pinned upstream response differs from its exact size");
   if (!response.body) throw new Error("pinned upstream response has no body");
   const reader = response.body.getReader();
   const chunks: Buffer[] = [];
@@ -205,6 +204,7 @@ async function fetchPinned(url: string, maximumBytes: number): Promise<Buffer> {
     reader.releaseLock();
   }
   if (total === 0) throw new Error("pinned upstream response is empty");
+  if (exactBytes !== undefined && total !== exactBytes) throw new Error("pinned upstream response differs from its exact size");
   return Buffer.concat(chunks, total);
 }
 
@@ -215,6 +215,8 @@ async function downloadOmp(target: TargetId, destination: string): Promise<strin
   if (matches.length !== 1) throw new Error(`provenance must contain one pinned OMP ${pinnedOmpVersion} asset for ${target}`);
   const asset = matches[0]!;
   const binaryDigest = digest(asset.sha256, `${target} OMP binary digest`);
+  const binarySize = asset.size_bytes;
+  if (typeof binarySize !== "number" || !Number.isSafeInteger(binarySize) || binarySize < 1 || binarySize > maxOmpBytes) throw new Error(`${target} OMP binary size is outside the allowed range`);
   const checksumDigest = digest(asset.checksums_sha256, `${target} OMP checksum-file digest`);
   const checksumsUrl = nonempty(asset.checksums_url, `${target} OMP checksums URL`);
   if (new URL(checksumsUrl).hostname !== "github.com" || new URL(checksumsUrl).protocol !== "https:") throw new Error("OMP checksum URL must use HTTPS GitHub releases");
@@ -226,7 +228,7 @@ async function downloadOmp(target: TargetId, destination: string): Promise<strin
   if (listed.length !== 1 || listed[0]!.trim().split(/\s+/)[0] !== binaryDigest) throw new Error("OMP upstream checksum file does not name the exact provenance binary digest");
   const assetUrl = new URL(nonempty(asset.url, `${target} OMP asset URL`));
   if (assetUrl.protocol !== "https:" || assetUrl.hostname !== "github.com") throw new Error("OMP asset URL must use HTTPS GitHub releases");
-  const binary = await fetchPinned(assetUrl.toString(), maxOmpBytes);
+  const binary = await fetchPinned(assetUrl.toString(), binarySize, binarySize);
   if (await sha256(binary) !== binaryDigest) throw new Error("downloaded OMP binary differs from the provenance digest");
   const path = join(destination, expectedHost.asset);
   await writeFile(path, binary, { flag: "wx", mode: process.platform === "win32" ? undefined : 0o755 });

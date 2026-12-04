@@ -156,6 +156,9 @@ administration and removal. See the [release procedure](release.md) for the
 separate cross-platform and operation requirements.
 
 The candidate continues to compile against the existing OMP 18.12.5 SDK.
+The native release runner selects the reviewed 19.4.3 host for all eight
+platforms. It verifies each executable against its exact published byte length,
+release checksum and pinned digest before running the package smoke.
 The host test matrix and the immutable development source pin describe separate
 checks. OmniRoute 3.8.54 adds current-key usage and limits, available through
 `/omniroute usage` on a configured gateway. `/omniroute sessions` shows up to

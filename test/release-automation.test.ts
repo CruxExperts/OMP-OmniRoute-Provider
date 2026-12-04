@@ -5,10 +5,11 @@ import { lstat, mkdtemp, mkdir, readFile, readdir, rm, writeFile } from "node:fs
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { exportRelease } from "../scripts/export-release.ts";
-import { cleanupNativeQualification, createQualificationSourceSnapshot, DockerCommandError, nativeSmokeTimeoutMs, prepareQualificationDependencyMount, runBoundedQualificationCommand, runOwnedMuslDockerTask, validateNativeSmokeOutput, writeNativeQualificationEvidence, type OwnedMuslDockerResources } from "../scripts/qualify-release.ts";
+import { cleanupNativeQualification, createQualificationSourceSnapshot, DockerCommandError, fetchPinned, nativeSmokeTimeoutMs, prepareQualificationDependencyMount, runBoundedQualificationCommand, runOwnedMuslDockerTask, validateNativeSmokeOutput, writeNativeQualificationEvidence, type OwnedMuslDockerResources } from "../scripts/qualify-release.ts";
 import { validateMuslRuntimeEvidence } from "../scripts/musl-runtime.ts";
 import { createReleaseApprovalReceipt, publishApprovedRelease, readAcpEvidenceArchive, recoverPublication, validateAcpNativeReceipt, validateAcpRunMetadata, validateAcpStage, verifyAcpArchiveDigest, verifyQualificationRunMetadata, verifyReleaseApproval, verifyReleaseEnvironmentMetadata, type AcpNativeInputs } from "../scripts/release-gate.ts";
 import { cleanEnvironment, nativeAdminIoTimeoutMs, nativeInferenceTimeoutMs } from "../scripts/smoke.ts";
+import { reviewedOmpHostRelease } from "../scripts/omp-host-release.ts";
 import { checkVersion, planVersion, setVersion } from "../scripts/version.ts";
 import type { PackageVerificationResult } from "../scripts/verify-package.ts";
 
@@ -209,7 +210,7 @@ async function syntheticNativeSmoke(id: typeof qualificationTargetIds[number], a
   const pins = JSON.parse(await readFile(join(import.meta.dir, "../provenance/upstreams.json"), "utf8")) as {
     upstreams: Array<{ id: string; release: { version: string; tag: string } }>;
   };
-  const omp = pins.upstreams.find(item => item.id === "omp")!.release;
+  const omp = reviewedOmpHostRelease(pins.upstreams.find(item => item.id === "omp")!);
   const assetNames: Record<typeof qualificationTargetIds[number], string> = {
     "linux-x64-glibc": "omp-linux-x64", "linux-arm64-glibc": "omp-linux-arm64",
     "linux-x64-musl": "omp-linux-musl-x64", "linux-arm64-musl": "omp-linux-musl-arm64",
@@ -357,6 +358,44 @@ afterEach(async () => {
 });
 
 describe("release automation", () => {
+  it("selects the reviewed host only when the retained SDK source pin matches", () => {
+    const pin = { release: { tag: "v18.12.5", version: "18.12.5" }, compatibility_review: { source_tag: "v18.12.5", latest_tag: "v19.4.3", decision: "retain-source-pin" } };
+    expect(reviewedOmpHostRelease(pin)).toEqual({ tag: "v19.4.3", version: "19.4.3" });
+    expect(() => reviewedOmpHostRelease({ ...pin, compatibility_review: { ...pin.compatibility_review, source_tag: "v18.12.6" } })).toThrow("retained source pin");
+    expect(() => reviewedOmpHostRelease({ ...pin, compatibility_review: { ...pin.compatibility_review, decision: "unreviewed" } })).toThrow("retained source pin");
+  });
+
+  it("records exact sizes and checksums for every reviewed native host", async () => {
+    const provenance = JSON.parse(await readFile(join(import.meta.dir, "../provenance/release-artifacts.json"), "utf8")) as { artifacts: Array<{ release_tag: string; url: string; size_bytes?: number; sha256: string; checksums_sha256: string }> };
+    const sizes: Record<string, number> = {
+      "omp-linux-x64": 316278960, "omp-linux-arm64": 313379832,
+      "omp-linux-musl-x64": 309868056, "omp-linux-musl-arm64": 305601752,
+      "omp-darwin-x64": 305754784, "omp-darwin-arm64": 292340016,
+      "omp-windows-x64.exe": 321171712, "omp-windows-arm64.exe": 303284992,
+    };
+    for (const [name, size] of Object.entries(sizes)) {
+      const matches = provenance.artifacts.filter(asset => asset.release_tag === "v19.4.3" && asset.url.endsWith(`/${name}`));
+      expect(matches).toHaveLength(1);
+      expect(matches[0]!.size_bytes).toBe(size);
+      expect(matches[0]!.sha256).toMatch(/^[0-9a-f]{64}$/);
+      expect(matches[0]!.checksums_sha256).toBe("a523de731a88506b2386c972c62e023a36611eab3613d18b3a956a3b85bc7175");
+    }
+  });
+
+  it("requires the exact pinned size even without a content-length header", async () => {
+    const fetchMock = spyOn(globalThis, "fetch");
+    try {
+      fetchMock.mockImplementation(Object.assign(async () => new Response("abc"), { preconnect: fetch.preconnect }));
+      expect((await fetchPinned("https://example.invalid/asset", 3, 3)).toString()).toBe("abc");
+      await expect(fetchPinned("https://example.invalid/asset", 4, 4)).rejects.toThrow("exact size");
+      await expect(fetchPinned("https://example.invalid/asset", 2, 2)).rejects.toThrow("byte limit");
+      fetchMock.mockImplementation(Object.assign(async () => new Response("abc", { headers: { "content-length": "4" } }), { preconnect: fetch.preconnect }));
+      await expect(fetchPinned("https://example.invalid/asset", 4, 3)).rejects.toThrow("exact size");
+    } finally {
+      fetchMock.mockRestore();
+    }
+  });
+
   it("rejects forged or incomplete native ACP metadata and input drift", () => {
     const runId = "12345";
     const repository = "CruxExperts/OMP-OmniRoute-Provider";
@@ -1202,7 +1241,7 @@ describe("release automation", () => {
     const workflow = await readFile(join(import.meta.dir, "../.github/workflows/qualification.yml"), "utf8");
     const provenance = JSON.parse(await readFile(join(import.meta.dir, "../provenance/release-artifacts.json"), "utf8")) as { artifacts: Array<{ upstream: string; release_tag: string; url: string; sha256: string; peeled_commit: string }> };
     const pins = JSON.parse(await readFile(join(import.meta.dir, "../provenance/upstreams.json"), "utf8")) as { upstreams: Array<{ id: string; release: { version: string; tag: string } }> };
-    const omp = pins.upstreams.find(item => item.id === "omp")!.release;
+    const omp = reviewedOmpHostRelease(pins.upstreams.find(item => item.id === "omp")!);
     const pinnedLinuxAsset = provenance.artifacts.find(item => item.upstream === "omp" && item.release_tag === omp.tag && item.url.endsWith("/omp-linux-x64"))!;
     expect(workflow).toContain("name: release-qualification");
     expect(workflow).toContain("workflow_dispatch:");

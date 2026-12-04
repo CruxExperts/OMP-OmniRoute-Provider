@@ -13,6 +13,7 @@ import { isDeepStrictEqual, stripVTControlCharacters } from "node:util";
 import { DISPLAY_NAME, PROVIDER_LIST_NAME } from "../src/identity.ts";
 import { verifyPackage, type PackageVerificationResult } from "./verify-package.ts";
 import { ResearchTraceClient } from "./windows-research-trace-client.ts";
+import { reviewedOmpHostRelease } from "./omp-host-release.ts";
 
 type JsonObject = Record<string, unknown>;
 type CommandResult = { code: number | null; signal: NodeJS.Signals | null; stdout: string; stderr: string; dialogueCompleted: number };
@@ -2384,8 +2385,7 @@ export async function runSmoke(): Promise<SmokeResult> {
     throw new Error(`native smoke target mismatch: expected ${expectedTarget}, observed ${platform.targetId}`);
   }
   const provenance = objectValue(JSON.parse(await readFile(resolve(packageRoot, "provenance/upstreams.json"), "utf8")), "provenance");
-  const latestOmpRelease = objectValue(expectedOmpRecord(provenance).release, "provenance OMP release");
-  const latestOmpVersion = stringValue(latestOmpRelease.version, "provenance OMP release version");
+  const latestOmpVersion = reviewedOmpHostRelease(expectedOmpRecord(provenance)).version;
   const compatibility = await hostCompatibilityContract();
   if (!compatibility.tested.includes(latestOmpVersion)) throw new Error(`pinned latest OMP ${latestOmpVersion} must be included in the tested host matrix`);
   const releaseArtifacts = objectValue(JSON.parse(await readFile(resolve(packageRoot, "provenance/release-artifacts.json"), "utf8")), "release artifacts");
