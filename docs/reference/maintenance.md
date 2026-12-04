@@ -165,7 +165,11 @@ checks. OmniRoute 3.8.54 adds current-key usage and limits, available through
 ten recent sessions for the active key. An optional page number selects another
 group of ten. `/omniroute session <id>` reads a single session's recent
 request outcomes and latency. These reads require the gateway's `self:usage`
-permission. The signed 3.8.54 source inventory spans 1,326 operations and
+permission. The current-key session integration test sends both commands through
+the pinned framework handlers, scope checks and SQLite reads. It covers a second
+key's session, a missing scope, an invalid key and an empty page.
+
+The signed 3.8.54 source inventory spans 1,326 operations and
 contains 16 source-justified exclusions. Release qualification requires fresh
 operation evidence for this source. The 55 previously qualified operations
 remain recorded under the 3.8.53 baseline.
