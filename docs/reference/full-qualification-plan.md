@@ -37,6 +37,12 @@ input hashes and a native ACP run covering its signed source.
 2. Regenerate the handler and OpenAPI inventories. Reconcile added, removed and changed methods, import closures, framework authorization, database migrations and the signed effective source. Record the release input hashes. Inspect changed OMP and gateway functionality against the provider's discovery, setup, inference, streaming, tool continuation and administration entry points.
 3. Select OMP 19.4.3 for native qualification independently of the 18.12.5 development SDK. Check the release asset names, sizes and checksums for each target. Retain regression coverage for the supported OMP 18 hosts.
 
+OMP 19.4.4 was published on December 4 after the 19.4.3 checkpoint. Its
+relay fixes include handling interrupted TLS handshakes and probing plain
+requests when a gateway rejects reasoning fields. Check both paths on the
+native host before extending the declared compatibility range. Retain
+19.4.3 in the regression matrix. [Upstream release notes](https://github.com/can1357/oh-my-pi/releases/tag/v19.4.4)
+
 ## Qualify the operation inventory
 
 At commit `5e186e8`, the previous backend inventory contained 1,292 operations. Of these, 55 had passing evidence, 16 had source-justified exclusions, and 1,221 required qualification. Derive the new work queue from the regenerated 3.8.54 inventory. Previously accepted operations also need current source bindings.

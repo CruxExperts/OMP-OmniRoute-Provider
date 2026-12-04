@@ -32,9 +32,10 @@ export function parseReconnectSettings(settings: Record<string, unknown>): Recon
   return { maxAttempts: integer(settings.reconnectMaxAttempts, 20, 5), delayMs: integer(settings.reconnectDelayMs, 300000, 30000) };
 }
 
-function retryableFailure(status: number | undefined, message: string | undefined): boolean {
+function retryableFailure(status: number | undefined, message: string | undefined, transportMessage?: string): boolean {
   if (status !== undefined) return status === 408 || status === 500 || status === 502 || status === 503 || status === 504;
-  return /(?:ECONNREFUSED|ConnectionRefused|ECONNRESET|ETIMEDOUT|UND_ERR_(?:SOCKET|CONNECT_TIMEOUT|HEADERS_TIMEOUT|BODY_TIMEOUT)|EPIPE|ENOTFOUND|EAI_AGAIN|socket (?:closed|hang up)|connection (?:refused|reset|closed|failed)|fetch failed|network[_ ]error|unexpected (?:eof|end)|stream (?:closed before|ended without)|terminated)/i.test(message ?? "");
+  if (transportMessage && /\bEPROTO\b|\bTLS handshake failed\b/i.test(transportMessage)) return true;
+  return /(?:ECONNREFUSED|ConnectionRefused|ECONNRESET|ETIMEDOUT|UND_ERR_(?:SOCKET|CONNECT_TIMEOUT|HEADERS_TIMEOUT|BODY_TIMEOUT)|EPIPE|ENOTFOUND|EAI_AGAIN|socket (?:closed|hang up)|connection (?:refused|reset|closed|failed)|fetch failed|network[_ ]error|unexpected (?:eof|end)|stream (?:closed before|ended without)|terminated)/i.test(transportMessage || message || "");
 }
 
 function reconnectWait(ms: number, signal: AbortSignal): Promise<void> {
@@ -244,7 +245,7 @@ export function createBoundInferenceStream(options: BoundInferenceOptions) {
           } catch (error) {
             attemptSignal.cleanup();
             const message = error instanceof Error ? error.message : "";
-            if (!composed.signal.aborted && isCurrent() && retryableFailure(status, transportMessage || message)) {
+            if (!composed.signal.aborted && isCurrent() && retryableFailure(status, message, transportMessage)) {
               if (attempt < settings.maxAttempts) {
                 await reconnectWait(settings.delayMs, composed.signal);
                 continue;
@@ -283,7 +284,7 @@ export function createBoundInferenceStream(options: BoundInferenceOptions) {
             outer.push(terminal);
             return;
           }
-          const recoverable = !composed.signal.aborted && isCurrent() && retryableFailure(status ?? terminal.error.errorStatus, transportMessage || terminal.error.errorMessage);
+          const recoverable = !composed.signal.aborted && isCurrent() && retryableFailure(status ?? terminal.error.errorStatus, terminal.error.errorMessage, transportMessage);
           if (recoverable && attempt < settings.maxAttempts) {
             try { await reconnectWait(settings.delayMs, composed.signal); } catch { /* handled below */ }
             if (!composed.signal.aborted && isCurrent()) continue;

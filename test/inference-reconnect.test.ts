@@ -44,6 +44,21 @@ test("transient failures retry with fresh requests and bounded exhaustion", asyn
   expect(exhausted.errorMessage).toContain("attempts exhausted (3)");
 });
 
+test.each([
+  Object.assign(new Error("connection interrupted"), { code: "EPROTO" }),
+  new Error("The TLS handshake failed"),
+])("retries a dropped TLS handshake using the current HTTPS binding", async failure => {
+  const urls: string[] = [];
+  const fetcher = fetchMock(async input => {
+    urls.push(String(input instanceof Request ? input.url : input));
+    if (urls.length === 1) throw failure;
+    return success();
+  });
+  const result = await fixture(fetcher, { maxAttempts: 2, delayMs: 1 }).run().result();
+  expect(result.stopReason).toBe("stop");
+  expect(urls).toEqual(Array(2).fill(endpoint + "/v1/chat/completions"));
+});
+
 test("permanent failures and cancellation do not retry", async () => {
   let calls = 0;
   const permanent = await fixture(fetchMock(async () => { calls++; return new Response("unauthorized", { status: 401 }); })).run().result();

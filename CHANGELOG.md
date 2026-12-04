@@ -7,6 +7,8 @@ All notable changes to OMP OmniRoute Provider are recorded here.
 - Restore extension loading on OMP 19.4.3 and use its native dialogs for
   guided setup and administration. Keep credential entry in the interactive
   terminal and retain the OMP 18 input widget on hosts that provide it.
+- Retry interrupted TLS handshakes during inference within the configured
+  reconnect limit, using the same HTTPS gateway and active credentials.
 - Add `/omniroute usage [page]` for the active key's usage and limits on
   gateways that expose the self-service status route. Page through the limits
   when the full list would exceed OMP's notification length.
