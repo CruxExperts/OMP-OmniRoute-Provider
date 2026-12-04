@@ -2,7 +2,7 @@ import { afterAll, afterEach, describe, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { copyFile, mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readdir, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { operationEvidenceBinding, outcomeArtifactPath, testCaseSourceHash, testOutcomeHash, validateComboMetricsContract, validateComboMetricsLifecycleObservation } from "../scripts/generate-contracts.ts";
@@ -259,8 +259,11 @@ test("metrics outcome hashes reject nonsemantic and drifted receipts", async () 
   try {
     await mkdir(join(fixtureRoot, "scripts"));
     await mkdir(join(fixtureRoot, "provenance", "qualification"), { recursive: true });
-    for (const name of ["generate-contracts.ts", "healthz-response.ts", "ingress-cohort-evidence.ts", "openapi-annotations.ts", "route-source-store.ts"]) {
-      await copyFile(join(packageRoot, "scripts", name), join(fixtureRoot, "scripts", name));
+    // The generator resolves fixture data relative to its own copied module.
+    for (const entry of await readdir(join(packageRoot, "scripts"), { withFileTypes: true })) {
+      if (entry.isFile() && entry.name.endsWith(".ts")) {
+        await copyFile(join(packageRoot, "scripts", entry.name), join(fixtureRoot, "scripts", entry.name));
+      }
     }
     await symlink(join(packageRoot, "src"), join(fixtureRoot, "src"), "junction");
     await symlink(join(packageRoot, "node_modules"), join(fixtureRoot, "node_modules"), "junction");
