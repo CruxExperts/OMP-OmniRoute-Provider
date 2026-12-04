@@ -799,6 +799,7 @@ type CommandOptions = {
   beforeStagingTermination?: () => Promise<void>;
   beforeResearchStop?: () => Promise<void>;
   windowsSetupFrame?: { endpoint: string; observe: (observation: NativeSetupFrameObservation) => void };
+  windowsAdminFrame?: { endpoint: string; marker: string; expected: () => NativeAdminExpected; observe: (observation: NativeAdminFrameObservation) => void };
 };
 
 export type DialogueStep = { when: RegExp | (() => RegExp); text: string | ((match: RegExpExecArray) => string); afterMs?: number; captureDuringDispatch?: boolean };
@@ -1224,26 +1225,39 @@ async function runPtyCommand(binary: string, options: CommandOptions): Promise<C
   let child: Bun.Subprocess | undefined;
   let dialogueScheduler: ReturnType<typeof createDialogueScheduler> | undefined;
   let setupStage: string | undefined;
+  let adminConfirmationPending = false;
   let frameTimer: ReturnType<typeof setTimeout> | undefined;
   let framePoll: Promise<void> | undefined;
   const frameAbort = new AbortController();
   const pollFrame = (): void => {
-    if (!options.windowsSetupFrame || frameAbort.signal.aborted || framePoll) return;
+    if (frameAbort.signal.aborted || framePoll) return;
     const completed = dialogueScheduler?.completed ?? -1;
     const stage = setupStage;
-    if (!((completed === 3 && stage === "endpoint-requested") || (completed === 4 && stage === "credential-requested"))) return;
+    const setup = options.windowsSetupFrame && ((completed === 3 && stage === "endpoint-requested") || (completed === 4 && stage === "credential-requested"));
+    const admin = options.windowsAdminFrame && ((completed === 1 && adminConfirmationPending) || completed === 8 || completed === 15);
+    const target = setup ? options.windowsSetupFrame : admin ? options.windowsAdminFrame : undefined;
+    if (!target) return;
+    const confirmationPending = adminConfirmationPending;
     framePoll = (async () => {
-      const frame = await readNativeSetupFrame(options.windowsSetupFrame!.endpoint, frameAbort.signal, "text");
-      const doc = await readNativeSetupFrame(options.windowsSetupFrame!.endpoint, frameAbort.signal, "doc");
-      if (frameAbort.signal.aborted || setupStage !== stage || dialogueScheduler?.completed !== completed) return;
-      const observation = nativeSetupFrameObservation(frame, doc, completed, stage);
-      if (!observation) return;
-      options.windowsSetupFrame!.observe(observation);
-      if (observation.accepted) dialogueScheduler.observe(observation.prompt === "endpoint" ? "OmniRoute base URL" : "OmniRoute API key");
+      const frame = await readNativeSetupFrame(target.endpoint, frameAbort.signal, "text");
+      const doc = await readNativeSetupFrame(target.endpoint, frameAbort.signal, "doc");
+      if (frameAbort.signal.aborted || dialogueScheduler?.completed !== completed) return;
+      if (setup && options.windowsSetupFrame && setupStage === stage) {
+        const observation = nativeSetupFrameObservation(frame, doc, completed, stage);
+        if (!observation) return;
+        options.windowsSetupFrame.observe(observation);
+        if (observation.accepted) dialogueScheduler.observe(observation.prompt === "endpoint" ? "OmniRoute base URL" : "OmniRoute API key");
+      } else if (admin && options.windowsAdminFrame && (completed !== 1 || (confirmationPending && adminConfirmationPending))) {
+        const observation = nativeAdminFrameObservation(frame, doc, completed, options.windowsAdminFrame.expected());
+        if (!observation) return;
+        options.windowsAdminFrame.observe(observation);
+        if (observation.accepted) dialogueScheduler.observe(options.windowsAdminFrame.marker);
+      }
     })().catch(() => undefined).finally(() => { framePoll = undefined; });
   };
   const diagnostics = options.windowsDiagnostic ? createWindowsDiagnosticCollector(event => {
     if (event.kind === "login-prompt") setupStage = String(event.stage);
+    if (event.kind === "admin" && event.phase === "confirmation") adminConfirmationPending = event.outcome === "start";
 
     options.windowsDiagnostic?.(event);
     if (event.kind === "staging" && event.outcome === "error" && !stagingObservation) {
@@ -1318,7 +1332,7 @@ async function runPtyCommand(binary: string, options: CommandOptions): Promise<C
   } else if (!options.dialogue && options.input) {
     void writeInput(terminal, options.input).catch(() => child?.kill("SIGTERM"));
   }
-  if (options.windowsSetupFrame) frameTimer = setInterval(pollFrame, 150);
+  if (options.windowsSetupFrame || options.windowsAdminFrame) frameTimer = setInterval(pollFrame, 150);
   let timeoutObservation: Promise<void> | undefined;
   const timeoutStarted = performance.now();
   const timeout = setTimeout(() => {
@@ -1656,6 +1670,65 @@ export function nativeSetupFrameObservation(value: unknown, document: unknown, c
   return { prompt, textAvailable, docAvailable, label, liveField, answered, controls, cursor: Boolean(cursor), region, masked, accepted: label && controls && liveField };
 }
 
+export type NativeAdminFrameObservation = {
+  prompt: "enable" | "apply"; textAvailable: boolean; docAvailable: boolean;
+  visibleQuestion: boolean; visibleYes: boolean; visibleNo: boolean; picker: boolean;
+  selectedYes: boolean; paintedYes: boolean; binding: boolean; accepted: boolean;
+};
+
+export type NativeAdminExpected = { endpoint: string; plan?: { digest: string; operation: string; method: string; path: string; resolvedPath: string; change: unknown } };
+
+/** A callback alone cannot authorize input: a displayed selector and its live selected item must agree. */
+export function nativeAdminFrameObservation(value: unknown, document: unknown, completed: number, expected: NativeAdminExpected): NativeAdminFrameObservation | undefined {
+  const prompt = completed === 1 ? "enable" : completed === 8 || completed === 15 ? "apply" : undefined;
+  if (!prompt) return undefined;
+  const record = (item: unknown): item is Record<string, unknown> => Boolean(item && typeof item === "object" && !Array.isArray(item));
+  const frame = record(value) ? value : {};
+  const textAvailable = frame.ok === true && Array.isArray(frame.lines) && frame.lines.length <= 100 && frame.lines.every(line => typeof line === "string" && line.length <= 2048);
+  const lines = textAvailable ? frame.lines as string[] : [];
+  const question = prompt === "enable" ? "Enable OmniRoute administration" : "Confirm this exact target, side effect, and irreversible consequence?";
+  let index = -1;
+  for (let i = 0; i < lines.length; i++) if (lines[i]!.includes(question)) index = i;
+  const visible = index < 0 ? "" : lines.slice(index, index + 15).join("\n");
+  const visibleQuestion = index >= 0;
+  const visibleYes = /(?:^|\n)\s*(?:│\s*)?(?:❯\s*)?Yes(?=│|\s|$)/i.test(visible);
+  const visibleNo = /(?:^|\n)\s*(?:│\s*)?(?:❯\s*)?No(?=│|\s|$)/i.test(visible);
+  const paintedYes = /(?:^|\n)\s*(?:│\s*)?❯\s*Yes(?=│|\s|$)/.test(visible) && !/(?:^|\n)\s*(?:│\s*)?❯\s*No(?=│|\s|$)/.test(visible);
+  const doc = record(document) && document.ok === true && record(document.doc) ? document.doc : undefined;
+  const roots = ["main", "dock", "layer"] as const;
+  const docAvailable = Boolean(doc && roots.every(name => Array.isArray(doc[name])));
+  let total = 0, matching = 0, selectedYes = false, binding = false;
+  const visit = (node: unknown): void => {
+    if (!record(node) || ++total > 4096 || (record(node.p) && node.p.hidden === true)) return;
+    const props = record(node.p) ? node.p : {};
+    const expectedTitle = prompt === "enable" ? "Enable OmniRoute administration" : "Apply administration plan";
+    const expectedDetail = prompt === "enable" ? "Persist non-secret adminEnabled for this profile?" : "Confirm this exact target, side effect, and irreversible consequence?";
+    const expectedOperation = completed === 8 ? '"operation": "POST /api/model-combo-mappings"' : '"operation": "DELETE /api/model-combo-mappings/{id}"';
+    if (node.k === "picker" && props.title === expectedTitle && typeof props.subtitle === "string" && props.subtitle.includes(expectedDetail) && (prompt === "enable" || props.subtitle.includes(expectedOperation)) && Array.isArray(props.items)
+      && props.items.length === 2 && props.items.every(record)
+      && props.items[0]!.id === "0" && props.items[0]!.label === "Yes" && props.items[0]!.disabled !== true
+      && props.items[1]!.id === "1" && props.items[1]!.label === "No" && props.items[1]!.disabled !== true) {
+      matching++;
+      selectedYes = props.selected === "0";
+      if (prompt === "enable") binding = props.subtitle === `Exact endpoint: ${expected.endpoint}\nPersist non-secret adminEnabled for this profile?`;
+      else {
+        try {
+          const preview = JSON.parse(props.subtitle.slice(0, props.subtitle.lastIndexOf("\n\nConfirm this exact target")));
+          const plan = expected.plan;
+          binding = Boolean(plan && record(preview) && record(preview.target) && preview.target.endpoint === expected.endpoint
+            && preview.planDigest === plan.digest && preview.operation === plan.operation && preview.method === plan.method
+            && preview.path === plan.path && preview.resolvedPath === plan.resolvedPath && isDeepStrictEqual(preview.change, plan.change));
+        } catch { binding = false; }
+      }
+    }
+    if (Array.isArray(node.c)) for (const child of node.c) visit(child);
+  };
+  if (docAvailable) for (const name of roots) for (const node of doc![name] as unknown[]) visit(node);
+  const picker = matching === 1 && total <= 4096;
+  return { prompt, textAvailable, docAvailable, visibleQuestion, visibleYes, visibleNo, picker, selectedYes: picker && selectedYes, paintedYes, binding: picker && binding,
+    accepted: visibleQuestion && visibleYes && visibleNo && paintedYes && picker && selectedYes && binding };
+}
+
 async function readNativeSetupFrame(endpoint: string, signal: AbortSignal, operation: "text" | "doc"): Promise<unknown> {
   if (signal.aborted) return undefined;
   return await new Promise(resolveFrame => {
@@ -1868,46 +1941,68 @@ async function nativeAdministrationIo(
   const deleteId = "DELETE /api/model-combo-mappings/{id}";
   let createdId: string | undefined;
   const planIds: string[] = [];
+  let reviewedPlan: NativeAdminExpected["plan"];
+  const endpoint = process.platform === "win32" ? `\\\\.\\pipe\\cruxomni-admin-${randomUUID()}` : undefined;
+  const marker = `admin-confirmed-${randomUUID()}`;
+  const planPattern = /plan ([a-z0-9-]+) created\s*(\{[\s\S]*?"confirmationRequired"\s*:\s*true\s*\})/i;
   const input = (body: JsonObject): string => `${JSON.stringify(body)}\n`;
   const planCommand = (match: RegExpExecArray): string => {
     const id = match[1];
     if (!id || !/^[a-z0-9-]+$/.test(id)) throw new Error("native administration plan ID was not captured");
     if (planIds.length >= 2 || planIds.includes(id)) throw new Error("native administration did not create two distinct plans");
+    if (endpoint) {
+      let preview: any;
+      try { preview = JSON.parse(match[2] ?? ""); } catch { throw new Error("native administration preview was not captured"); }
+      const post = planIds.length === 0;
+      const operation = post ? postId : deleteId;
+      const resolvedPath = post ? adminMappingPath : `${adminMappingPath}/${createdId}`;
+      const change = post ? { path: {}, query: {}, body: adminMappingBody } : { path: { id: createdId }, query: {} };
+      if (!preview || preview.target?.endpoint !== fixture.url || preview.operation !== operation || preview.method !== (post ? "POST" : "DELETE")
+        || preview.path !== (post ? adminMappingPath : `${adminMappingPath}/{id}`) || preview.resolvedPath !== resolvedPath
+        || !isDeepStrictEqual(preview.change, change) || typeof preview.planDigest !== "string" || !/^[a-f0-9]{64}$/.test(preview.planDigest)) {
+        throw new Error("native administration preview did not match the fixture plan");
+      }
+      reviewedPlan = { digest: preview.planDigest, operation, method: preview.method, path: preview.path, resolvedPath, change };
+    }
     planIds.push(id);
     return `/omniroute-admin apply ${id}\n`;
   };
   const dialogue: DialogueStep[] = [
     nativeAdminInitialStep,
-    { when: nativeAdminEnableConfirmationPattern, text: "\n", afterMs: 250 },
+    { when: endpoint ? new RegExp(escapeRegExp(marker)) : nativeAdminEnableConfirmationPattern, text: "\n", afterMs: 250 },
     { when: /administration enabled for exact endpoint/i, text: `/omniroute-admin ${readId}\n`, afterMs: 500 },
     { when: /Validated JSON input for GET \/api\/model-combo-mappings/i, text: "{}\n", afterMs: 250 },
     { when: nativeAdminEmptyMappingReadPattern, text: `/omniroute-admin ${postId}\n`, afterMs: 500 },
     { when: /Validated JSON input for POST \/api\/model-combo-mappings/i, text: input({ body: adminMappingBody }), afterMs: 250 },
-    { when: /plan ([a-z0-9-]+) created/i, text: planCommand, afterMs: 500 },
-    { when: /Type APPLY to confirm plan/i, text: "APPLY\n", afterMs: 250 },
-    { when: nativeAdminApplyConfirmationPattern, text: "\n", afterMs: 250, captureDuringDispatch: true },
+    { when: endpoint ? planPattern : /plan ([a-z0-9-]+) created/i, text: planCommand, afterMs: 500 },
+    { when: () => new RegExp(`Type APPLY to confirm plan ${escapeRegExp(planIds.at(-1) ?? "__missing__")}\\b`, "i"), text: "APPLY\n", afterMs: 250 },
+    { when: endpoint ? new RegExp(escapeRegExp(marker)) : nativeAdminApplyConfirmationPattern, text: "\n", afterMs: 250, captureDuringDispatch: true },
     nativeAdminApplyOutcomeStep(() => planIds[0], readId),
     { when: /Validated JSON input for GET \/api\/model-combo-mappings/i, text: "{}\n", afterMs: 250 },
     { when: nativeAdminMappingReadPattern, text: match => { createdId = match[1]; if (!createdId) throw new Error("native mapping ID was not captured"); return `/omniroute-admin ${deleteId}\n`; }, afterMs: 500 },
     { when: /Validated JSON input for DELETE \/api\/model-combo-mappings\/\{id\}/i, text: () => { if (!createdId) throw new Error("native mapping ID was not captured"); return input({ path: { id: createdId } }); }, afterMs: 250 },
-    { when: () => nativeAdminNewPlanPattern(planIds[0] ?? "__missing__"), text: planCommand, afterMs: 500 },
-    { when: /Type APPLY to confirm plan/i, text: "APPLY\n", afterMs: 250 },
-    { when: nativeAdminApplyConfirmationPattern, text: "\n", afterMs: 250, captureDuringDispatch: true },
+    { when: () => endpoint ? planPattern : nativeAdminNewPlanPattern(planIds[0] ?? "__missing__"), text: planCommand, afterMs: 500 },
+    { when: () => new RegExp(`Type APPLY to confirm plan ${escapeRegExp(planIds.at(-1) ?? "__missing__")}\\b`, "i"), text: "APPLY\n", afterMs: 250 },
+    { when: endpoint ? new RegExp(escapeRegExp(marker)) : nativeAdminApplyConfirmationPattern, text: "\n", afterMs: 250, captureDuringDispatch: true },
     nativeAdminApplyOutcomeStep(() => planIds[1], readId),
     { when: /Validated JSON input for GET \/api\/model-combo-mappings/i, text: "{}\n", afterMs: 250 },
     { when: nativeAdminEmptyMappingReadPattern, text: "__SIGTERM__", afterMs: 500 },
   ];
   fixture.setMappingAcknowledgementLoss(true);
+  const frameFlags: Partial<Record<"enable" | "apply", NativeAdminFrameObservation>> = {};
   let result: CommandResult;
   try {
-    result = await runPtyCommand(binary, { cwd, env: { ...environment, OMP_OMNIROUTE_ADMIN_API_KEY: adminKey, ...(windowsDiagnostic ? { OMP_SMOKE_LOGIN_DIAGNOSTICS: "1" } : {}) }, argv: ["/omniroute-admin status"], timeoutMs: nativeAdminIoTimeoutMs(process.platform), dialogue, ...(windowsDiagnostic ? { windowsDiagnostic } : {}) });
+    result = await runPtyCommand(binary, { cwd, env: { ...environment, OMP_OMNIROUTE_ADMIN_API_KEY: adminKey, ...(endpoint ? { OMP_TUI_DEBUG: endpoint, OMP_SMOKE_LOGIN_DIAGNOSTICS: "1" } : {}), ...(windowsDiagnostic ? { OMP_SMOKE_LOGIN_DIAGNOSTICS: "1" } : {}) }, argv: ["/omniroute-admin status"], timeoutMs: nativeAdminIoTimeoutMs(process.platform), dialogue, ...(windowsDiagnostic || endpoint ? { windowsDiagnostic: (event: JsonObject) => windowsDiagnostic?.(event) } : {}), ...(endpoint ? { windowsAdminFrame: { endpoint, marker, expected: () => ({ endpoint: fixture.url, ...(reviewedPlan ? { plan: reviewedPlan } : {}) }), observe: (observation: NativeAdminFrameObservation) => {
+      frameFlags[observation.prompt] = observation;
+      selectorDiagnostic?.({ phase: observation.prompt === "enable" ? "awaiting-enable-confirmation" : "awaiting-apply-confirmation", frameFlags: { ...frameFlags } });
+    } } } : {}) });
   } finally {
     fixture.setMappingAcknowledgementLoss(false);
   }
   const output = normalizeTerminalOutput(`${result.stdout}\n${result.stderr}`);
   if ([runtimeKey, adminKey, metadataKey].some(secret => output.includes(secret))) throw new Error("native administration I/O leaked fixture credentials");
   if (result.dialogueCompleted !== dialogue.length || (result.signal !== "SIGTERM" && result.code !== 143)) {
-    selectorDiagnostic?.(nativeAdminFailureSnapshot(output, result.dialogueCompleted, planIds.at(-1), fixture.requests.slice(start)));
+    selectorDiagnostic?.({ ...nativeAdminFailureSnapshot(output, result.dialogueCompleted, planIds.at(-1), fixture.requests.slice(start)), frameFlags: { ...frameFlags } });
     throw new Error(`native administration I/O did not complete the baseline, two confirmed mutation attempts, runtime reads, and cleanup (dialogue ${result.dialogueCompleted}/${dialogue.length}, exit ${result.code ?? "unknown"})`);
   }
   if (/operation failed|administration apply failed|administration plan was not applied|unknown or non-invokable|administration plan applied:/i.test(output)) {

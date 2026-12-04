@@ -20,6 +20,7 @@ import {
   nativeAdminApplyNotification,
   nativeAdminApplyOutcomeStep,
   nativeAdminFailureSnapshot,
+  nativeAdminFrameObservation,
   nativeAdminEnableConfirmationPattern,
   nativeAdminEmptyMappingReadPattern,
   nativeAdminMappingReadPattern,
@@ -984,4 +985,37 @@ test("research ACL events correlate invocations and use the sample's monotonic c
     else state[key] = previousSink;
     await rm(directory, { recursive: true, force: true });
   }
+});
+
+
+test("Windows admin frame binds the painted selector and reviewed fixture plan", () => {
+  const endpoint = "http://127.0.0.1:32123";
+  const make = (kind: "enable" | "post" | "delete") => {
+    const enable = kind === "enable";
+    const title = enable ? "Enable OmniRoute administration" : "Apply administration plan";
+    const question = enable ? title : "Confirm this exact target, side effect, and irreversible consequence?";
+    const operation = kind === "post" ? "POST /api/model-combo-mappings" : "DELETE /api/model-combo-mappings/{id}";
+    const plan = { digest: "a".repeat(64), operation, method: kind === "post" ? "POST" : "DELETE", path: kind === "post" ? "/api/model-combo-mappings" : "/api/model-combo-mappings/{id}", resolvedPath: kind === "post" ? "/api/model-combo-mappings" : "/api/model-combo-mappings/row-1", change: kind === "post" ? { body: { pattern: "fixture" } } : { path: { id: "row-1" } } };
+    const detail = enable ? `Exact endpoint: ${endpoint}\nPersist non-secret adminEnabled for this profile?` : `${JSON.stringify({ target: { endpoint }, operation: plan.operation, method: plan.method, path: plan.path, resolvedPath: plan.resolvedPath, planDigest: plan.digest, change: plan.change }, null, 2)}\n\n${question}`;
+    const picker = { k: "picker", p: { title, subtitle: detail, items: [{ id: "0", label: "Yes" }, { id: "1", label: "No" }], selected: "0" } };
+    return { text: { ok: true, lines: [question, "│ ❯ Yes │", "│   No  │"] }, doc: { ok: true, doc: { main: [], dock: [picker], layer: [] } }, picker, expected: { endpoint, plan } };
+  };
+  const enable = make("enable");
+  expect(nativeAdminFrameObservation(enable.text, enable.doc, 1, enable.expected)?.accepted).toBe(true);
+  expect(nativeAdminFrameObservation(enable.text, enable.doc, 0, enable.expected)).toBeUndefined();
+  expect(nativeAdminFrameObservation(enable.text, enable.doc, 1, { endpoint: "http://wrong" })?.accepted).toBe(false);
+  expect(nativeAdminFrameObservation({ ok: true, lines: [enable.text.lines[0], "│ Yes │", "│ ❯ No │"] }, enable.doc, 1, enable.expected)?.accepted).toBe(false);
+  expect(nativeAdminFrameObservation({ ok: true, lines: [enable.text.lines[0], "│ Yes │", "│ No │"] }, enable.doc, 1, enable.expected)?.accepted).toBe(false);
+  enable.picker.p.selected = "1";
+  expect(nativeAdminFrameObservation(enable.text, enable.doc, 1, enable.expected)?.accepted).toBe(false);
+  expect(JSON.stringify(nativeAdminFrameObservation(enable.text, enable.doc, 1, enable.expected))).not.toContain(endpoint);
+  const post = make("post");
+  const del = make("delete");
+  expect(nativeAdminFrameObservation(post.text, post.doc, 8, post.expected)?.accepted).toBe(true);
+  expect(nativeAdminFrameObservation(del.text, del.doc, 15, del.expected)?.accepted).toBe(true);
+  for (const plan of [ { ...post.expected.plan, digest: "b".repeat(64) }, { ...post.expected.plan, change: { body: { pattern: "other" } } }, { ...post.expected.plan, resolvedPath: "/other" } ])
+    expect(nativeAdminFrameObservation(post.text, post.doc, 8, { endpoint, plan })?.accepted).toBe(false);
+  expect(nativeAdminFrameObservation(del.text, del.doc, 15, { endpoint, plan: { ...del.expected.plan, resolvedPath: "/api/model-combo-mappings/row-2" } })?.accepted).toBe(false);
+  expect(nativeAdminFrameObservation(post.text, post.doc, 15, post.expected)?.accepted).toBe(false);
+  expect(nativeAdminFrameObservation(post.text, { ok: true, doc: { main: [], dock: [post.picker, post.picker], layer: [] } }, 8, post.expected)?.accepted).toBe(false);
 });

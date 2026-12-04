@@ -99,6 +99,14 @@ checks the exact source of the preflight route-template expression. Credential
 values and unknown model identifiers remain subject to scanning.
 [Package exporter diagnostic](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47433691858)
 
+On OMP 19.4.4, Windows x64 and ARM64 then completed all seven interactive
+login steps. Both runs observed the live endpoint and credential fields in
+the dock, a masked key before submission, activation, and successful key
+verification and model requests. Administration stopped at its enable prompt
+before sending any administrative request. The Windows package checks and
+the eight-platform release matrix remain open.
+[Windows stock-host login and administration results](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47434895137)
+
 ## Qualify the operation inventory
 
 At commit `5e186e8`, the previous backend inventory contained 1,292 operations. Of these, 55 had passing evidence, 16 had source-justified exclusions, and 1,221 required qualification. Derive the new work queue from the regenerated 3.8.54 inventory. Previously accepted operations also need current source bindings.
