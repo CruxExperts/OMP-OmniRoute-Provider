@@ -15,6 +15,15 @@ import { degradationDescriptor } from "./fixtures/pinned-degradation.fixture.ts"
 import { A2A_STATUS_ID, a2aStatusDescriptor } from "./fixtures/a2a-status.fixture.ts";
 import { AUTH_CSRF_ID, authCsrfDescriptor } from "./fixtures/auth-csrf.fixture.ts";
 
+// Copy the reader's actual runtime closure so each synthetic document loads
+// independently without replacing source-owned preflight policy data.
+async function copyEligibilityReader(root: string): Promise<string> {
+  const directory = join(root, "src/admin");
+  await Promise.all(["eligibility.ts", "preflight-operations.ts", "preflight-operations.json"].map(name =>
+    copyFile(new URL(`../src/admin/${name}`, import.meta.url), join(directory, name))));
+  return join(directory, "eligibility.ts");
+}
+
 const EMPTY: JsonSchema = { type: "object", properties: {}, additionalProperties: false };
 function fixtureOperation(body: JsonSchema | null = null): OperationDescriptor {
   const source = getOperation("GET /api/health");
@@ -352,8 +361,7 @@ test("liveness eligibility requires matching ingress evidence in the document an
       await mkdir(join(root, "contracts"));
       await mkdir(join(root, "provenance"));
       await writeFile(join(root, "provenance/upstreams.json"), JSON.stringify({ upstreams: [upstream] }));
-      const readerPath = join(root, "src/admin/eligibility.ts");
-      await copyFile(new URL("../src/admin/eligibility.ts", import.meta.url), readerPath);
+      const readerPath = await copyEligibilityReader(root);
       await writeFile(join(root, "contracts/release-eligibility.json"), JSON.stringify({
         schemaVersion: 3, recordKind: "omniroute-release-eligibility", release: { commit: receipt.releaseCommit },
         default: { status: "unavailable", reason: "Synthetic unit document." }, ...sourceIdentity, operations: [record],
@@ -400,8 +408,7 @@ test("derived eligibility requires the same source and tree throughout the runti
       await mkdir(join(root, "contracts"));
       await mkdir(join(root, "provenance"));
       await writeFile(join(root, "provenance/upstreams.json"), JSON.stringify({ upstreams: [{ id: "omniroute", qualification_source: { kind: "signed-derivation", ...derivation } }] }));
-      const readerPath = join(root, "src/admin/eligibility.ts");
-      await copyFile(new URL("../src/admin/eligibility.ts", import.meta.url), readerPath);
+      const readerPath = await copyEligibilityReader(root);
       await writeFile(join(root, "contracts/release-eligibility.json"), JSON.stringify({ schemaVersion: 3, recordKind: "omniroute-release-eligibility", release: { commit: receipt.releaseCommit }, default: { status: "unavailable", reason: "Synthetic unit document." }, ...rootIdentity, operations: [record] }));
       // Each document needs a distinct module instance to exercise its load boundary.
       const reader = await import(pathToFileURL(readerPath).href) as typeof EligibilityReader;
@@ -442,8 +449,7 @@ test("database lifecycle requirement cannot be removed or mismatched at runtime"
       await mkdir(join(root, "contracts"));
       await mkdir(join(root, "provenance"));
       await writeFile(join(root, "provenance/upstreams.json"), JSON.stringify({ upstreams: [{ id: "omniroute", qualification_source: { kind: "signed-derivation", ...derivation } }] }));
-      const readerPath = join(root, "src/admin/eligibility.ts");
-      await copyFile(new URL("../src/admin/eligibility.ts", import.meta.url), readerPath);
+      const readerPath = await copyEligibilityReader(root);
       await writeFile(join(root, "contracts/release-eligibility.json"), JSON.stringify({ schemaVersion: 3, recordKind: "omniroute-release-eligibility", release: { commit: receipt.releaseCommit }, default: { status: "unavailable", reason: "Synthetic unit document." }, sourceDerivation: derivation, effectiveTreeSha256: identity.effectiveTreeSha256, operations: [candidate] }));
       // The runtime-selected copy gives each synthetic document an isolated module cache.
       const reader = await import(pathToFileURL(readerPath).href) as typeof EligibilityReader;
@@ -492,8 +498,7 @@ test("A2A eligibility joins only exact lifecycle evidence and rejects foreign ev
       await mkdir(join(root, "contracts"));
       await mkdir(join(root, "provenance"));
       await writeFile(join(root, "provenance/upstreams.json"), JSON.stringify({ upstreams: [{ id: "omniroute", qualification_source: { kind: "signed-derivation", ...derivation } }] }));
-      const readerPath = join(root, "src/admin/eligibility.ts");
-      await copyFile(new URL("../src/admin/eligibility.ts", import.meta.url), readerPath);
+      const readerPath = await copyEligibilityReader(root);
       await writeFile(join(root, "contracts/release-eligibility.json"), JSON.stringify({ schemaVersion: 3, recordKind: "omniroute-release-eligibility", release: { commit: receipt.releaseCommit }, default: { status: "unavailable", reason: "Synthetic unit document." }, sourceDerivation: derivation, effectiveTreeSha256: binding.effectiveTreeSha256, operations: [candidate] }));
       const reader = await import(pathToFileURL(readerPath).href) as typeof EligibilityReader;
       const parsed = reader.eligibilityFor(candidate.operationId, reader.createEligibilityIndex());
@@ -543,8 +548,7 @@ test("CSRF eligibility requires its own effect, lifecycle and ingress proofs", a
       await mkdir(join(root, "contracts"));
       await mkdir(join(root, "provenance"));
       await writeFile(join(root, "provenance/upstreams.json"), JSON.stringify({ upstreams: [{ id: "omniroute", qualification_source: { kind: "signed-derivation", ...derivation } }] }));
-      const readerPath = join(root, "src/admin/eligibility.ts");
-      await copyFile(new URL("../src/admin/eligibility.ts", import.meta.url), readerPath);
+      const readerPath = await copyEligibilityReader(root);
       await writeFile(join(root, "contracts/release-eligibility.json"), JSON.stringify({ schemaVersion: 3, recordKind: "omniroute-release-eligibility", release: { commit: receipt.releaseCommit }, default: { status: "unavailable", reason: "Synthetic unit document." }, sourceDerivation: derivation, effectiveTreeSha256: binding.effectiveTreeSha256, operations: [candidate] }));
       // A distinct module instance reads each synthetic eligibility document.
       const reader = await import(pathToFileURL(readerPath).href) as typeof EligibilityReader;
@@ -642,8 +646,7 @@ test("archived qualification records cannot enable the new mutation contract", a
       await mkdir(join(root, "contracts"));
       await mkdir(join(root, "provenance"));
       await writeFile(join(root, "provenance/upstreams.json"), JSON.stringify({ upstreams: [upstream] }));
-      const readerPath = join(root, "src/admin/eligibility.ts");
-      await copyFile(new URL("../src/admin/eligibility.ts", import.meta.url), readerPath);
+      const readerPath = await copyEligibilityReader(root);
       await writeFile(join(root, "contracts/release-eligibility.json"), JSON.stringify({
         schemaVersion, recordKind: "omniroute-release-eligibility",
         release: { commit: receipt.releaseCommit },
