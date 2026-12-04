@@ -1,3 +1,5 @@
+import { healthzResponse } from "./healthz-response.ts";
+import { validateIngressCohortReceipt } from "./ingress-cohort-evidence.ts";
 import { reviewedOpenApiAnnotation } from "./openapi-annotations.ts";
 import { validateOptionsAnomaliesObservation } from "../src/admin/options-ingress.ts";
 import { readRouteSources, verifyQualificationSource } from "./route-source-store.ts";
@@ -466,6 +468,10 @@ export function validateHealthIngressEvidence(value: unknown, binding: Operation
     throw new Error(`${label} artifact digest mismatch`);
   }
   const artifact = requireRecord(JSON.parse(bytes.toString("utf8")) as unknown, label);
+  if (operationId === "GET /healthz" || operationId === "HEAD /healthz") {
+    validateIngressCohortReceipt(artifact, binding, operationId, packageRoot);
+    return;
+  }
   const independentlyValidatedMedia = new Set<string>();
   if (specializedStatuses.length) {
     const [method, path] = operationId.split(" ");
@@ -2717,6 +2723,16 @@ export function validateResponseContract(value: unknown, baseValue: unknown, ope
 
   const base = requireRecord(baseValue, `${operationId}.base.response`);
   const baseVariants = requireArray(base.variants, `${operationId}.base.response.variants`);
+  if (operationId === "GET /healthz" || operationId === "HEAD /healthz") {
+    const method = operationId === "GET /healthz" ? "GET" : "HEAD";
+    if (!isRecord(source) || source.file !== "src/app/healthz/route.ts"
+      || source.sha256 !== "616e3aa0c9d025311d2731dc3f708dff0651fd76ab0046b7daebb89e2055b52b"
+      || source.gitBlobSha !== "5ac54700fd830c192ce62274d0963888f96e2989" || baseVariants.length !== 0
+      || canonicalJson(toJson(response, "healthz response")) !== canonicalJson(toJson(healthzResponse(method), "expected healthz response"))) {
+      throw new Error(`${operationId} requires the exact source-bound lifecycle response`);
+    }
+    return;
+  }
   if (operationId === "OPTIONS /api/gamification/anomalies") {
     const expected = { statusCodes: ["204", "503"], mediaType: null, schema: null, variants: [
       { statusCode: "204", content: [], headers: {}, body: "empty" },

@@ -1,3 +1,4 @@
+import { verifyFreshIngressCohorts } from "./ingress-cohort-verify.ts";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { operationEvidenceBinding, outcomeArtifactPath, testCaseSourceHash, testOutcomeHash } from "./generate-contracts.ts";
@@ -25,6 +26,7 @@ export function verifyFreshQualification(): { verifiedOperations: number } {
     const freshOutcome = testOutcomeHash(entry.operationId, test.id, currentCase, binding, entry.contract, outcomeArtifactPath(entry.operationId));
     if (freshOutcome !== referenceOutcome) throw new Error(`Fresh outcome differs from reviewed qualification: ${entry.operationId}`);
   }
+  verifyFreshIngressCohorts(eligibility.operations, root);
   return { verifiedOperations: eligibility.operations.length };
 }
 if (import.meta.main) console.log(JSON.stringify(verifyFreshQualification()));

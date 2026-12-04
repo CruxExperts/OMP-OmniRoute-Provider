@@ -78,6 +78,16 @@ The `1.0.0` milestone backlog is prepared in `.github/1.0.0-backlog.json`, with
 separate work items and acceptance criteria. It has not been imported into GitHub.
 Import must reuse matching issues and milestone entries rather than duplicate them.
 
+## Gateway health checks
+
+OmniRoute 3.8.54 serves public GET and HEAD requests at `/healthz`.
+Both return HTTP 200 when ready and 503 while starting or stopping.
+GET samples process-local event-loop lag and can initialize or reset its
+histogram and emit a warning. HEAD returns headers without sampling lag.
+The isolated qualification fixture sets each lifecycle state explicitly.
+Testing a service's actual startup and shutdown requires observing the
+running service through those transitions.
+
 ## Reviews and branch settings
 
 The description, topics, and social-preview asset are recorded in

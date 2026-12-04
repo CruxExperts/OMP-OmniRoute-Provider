@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "id": "public-lifecycle",
+  "lane": "lifecycle-read",
+  "sourceCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
+  "sources": {
+    "src/app/healthz/route.ts": [
+      "616e3aa0c9d025311d2731dc3f708dff0651fd76ab0046b7daebb89e2055b52b",
+      "5ac54700fd830c192ce62274d0963888f96e2989"
+    ],
+    "src/lib/serverLifecycle.ts": [
+      "70638d30da3a48c7f72ddc92a5a9ef45ab30be9359feeb878a12881c19681dd3",
+      "1f09509c8c258b170e06245e87cd7cf4f03abf8c"
+    ],
+    "src/lib/healthzLag.ts": [
+      "16ddabc3fe57e8c8af7fb4d3361397bc5df3f09f6d3e6361b9aeb3180eedb27f",
+      "4f88f9f38318576203e393f71cea36585f81dfa8"
+    ]
+  },
+  "operations": [
+    {
+      "method": "GET",
+      "path": "/healthz",
+      "source": "src/app/healthz/route.ts"
+    },
+    {
+      "method": "HEAD",
+      "path": "/healthz",
+      "source": "src/app/healthz/route.ts"
+    }
+  ],
+  "phases": {
+    "starting": {
+      "status": 503,
+      "body": "starting\n"
+    },
+    "ready": {
+      "status": 200,
+      "body": "ok\n"
+    },
+    "stopping": {
+      "status": 503,
+      "body": "stopping\n"
+    }
+  }
+}
