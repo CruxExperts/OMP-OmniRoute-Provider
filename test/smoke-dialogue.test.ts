@@ -502,6 +502,10 @@ test("native login confirms an affirmative switch away from environment credenti
     "yes/no",
   ].join("\n");
   expect(nativeEnvironmentSwitchConfirmationPattern.test(prompt)).toBe(true);
+  const compact = "│ " + prompt.split("\n")[0] + "│\n│ (⎋ to cancel, ⏎ to submit)│";
+  expect(nativeEnvironmentSwitchConfirmationPattern.test(compact)).toBe(true);
+  expect(nativeEnvironmentSwitchConfirmationPattern.test(compact.replace("⏎ to submit", "⏎ to dismiss"))).toBe(false);
+  expect(nativeEnvironmentSwitchConfirmationPattern.test(compact.replace("native OmniRoute", "another"))).toBe(false);
   const nativePrompt = [
     "│ Use a native OmniRoute profile connection instead of the environment connection?\x1b[149X│",
     "│ This OMP profile will use the endpoint and runtime key you enter. Environment variables remain unchanged; a missing native credential will fail closed.      │",

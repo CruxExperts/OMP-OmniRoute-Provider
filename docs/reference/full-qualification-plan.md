@@ -56,6 +56,13 @@ checks the selected provider and the subsequent credential prompts. The
 separate cancellation test covers command autocomplete.
 [Windows x64 and ARM64 selector output](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47415212474)
 
+The next Windows run reached the branded provider and displayed the question
+about switching from environment credentials on both architectures. The compact
+dialog displayed the question and keyboard controls. The setup test recognizes
+that rendering before typing an affirmative response. Subsequent requests
+must still use the expected endpoint and credentials.
+[Windows credential-switch observations](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47419721578)
+
 ## Qualify the operation inventory
 
 At commit `5e186e8`, the previous backend inventory contained 1,292 operations. Of these, 55 had passing evidence, 16 had source-justified exclusions, and 1,221 required qualification. Derive the new work queue from the regenerated 3.8.54 inventory. Previously accepted operations also need current source bindings.

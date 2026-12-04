@@ -915,7 +915,13 @@ export const nativeAdminInitialStep: DialogueStep = {
   afterMs: 0,
   captureDuringDispatch: true,
 };
-export const nativeEnvironmentSwitchConfirmationPattern = /Use a native OmniRoute profile connection instead of the environment connection\?[\s\S]{0,1500}This OMP profile will use the endpoint and runtime key you enter\.\s*Environment variables remain unchanged; a missing native credential will fail closed\.[\s\S]{0,500}\byes\/no(?:│|[ \t\r\n]|$)/i;
+// The Windows host can repaint only the question and its keyboard controls.
+const switchQuestion = /Use a native OmniRoute profile connection instead of the environment connection\?/;
+const compactSwitchControls = /[ \t]*│[ \t]*\n[ \t]*│[ \t]*\(⎋ to cancel, ⏎ to submit\)[ \t]*│/;
+const detailedSwitchPrompt = /[\s\S]{0,1500}This OMP profile will use the endpoint and runtime key you enter\.\s*Environment variables remain unchanged; a missing native credential will fail closed\.[\s\S]{0,500}\byes\/no(?:│|[ \t\r\n]|$)/;
+export const nativeEnvironmentSwitchConfirmationPattern = new RegExp(
+  switchQuestion.source + "(?:" + detailedSwitchPrompt.source + "|" + compactSwitchControls.source + ")", "i",
+);
 const nativeAdminLabelPattern = (label: "Yes" | "No") => `\\b${label}(?=│|[ \\t\\r\\n]|$)`;
 const nativeAdminYesLabel = nativeAdminLabelPattern("Yes");
 const nativeAdminNoLabel = nativeAdminLabelPattern("No");
