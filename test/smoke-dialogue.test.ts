@@ -9,6 +9,7 @@ import { assertSafetyReadRequest, assertSafetyReadResponse, mapRelationInput, pr
 import { canonicalizeJson, getOperationRegistry } from "../src/admin/registry.ts";
 import {
   applyWindowsResearchOverlay,
+  assertExtensionCommands,
   availableOperationMenuPattern,
   createDialogueScheduler,
   createWindowsDiagnosticCollector,
@@ -41,6 +42,25 @@ import {
   terminateAfterStagingObservation,
   writeNativeLoginDiagnostic,
 } from "../scripts/smoke.ts";
+
+test("RPC extension load requires the actual response and all extension commands", () => {
+  const commands = ["omniroute", "cruxomni", "omniroute-admin", "cruxomni-admin", "omniroute-pricing", "cruxomni-pricing"].map(name => ({ name, source: "extension" }));
+  const event = (rows: unknown) => JSON.stringify({ type: "response", id: "omniroute-load-check", command: "get_available_commands", success: true, data: { commands: rows } });
+  expect(() => assertExtensionCommands(event(commands), "")).not.toThrow();
+  expect(() => assertExtensionCommands(event(commands), "Failed to load extension: private error")).toThrow("loader failure");
+  expect(() => assertExtensionCommands(event(commands.slice(1)), "")).toThrow("omniroute");
+  expect(() => assertExtensionCommands(event(commands.map(command => ({ ...command, source: "builtin" }))), "")).toThrow("omniroute");
+  expect(() => assertExtensionCommands(JSON.stringify({ type: "available_commands_update", commands }), "")).toThrow("command list");
+});
+
+test("OMP 19 support selects only the tested release", async () => {
+  const manifest = JSON.parse(await readFile(join(import.meta.dir, "../package.json"), "utf8"));
+  const range: string = manifest.omp.compatibility.host;
+  expect(manifest.omp.compatibility.tested).toContain("19.4.3");
+  expect(Bun.semver.satisfies("19.4.3", range)).toBe(true);
+  for (const version of ["19.4.2", "19.4.4", "19.5.0", "20.0.0"]) expect(Bun.semver.satisfies(version, range)).toBe(false);
+  for (const name of ["pi-ai", "pi-catalog", "pi-coding-agent", "pi-tui", "pi-utils"]) expect(manifest.peerDependencies[`@oh-my-pi/${name}`]).toBe(range);
+});
 
 test("persisted inference allows five Windows ACL reads without changing other deadlines", () => {
   expect(nativeInferenceTimeoutMs("win32", true)).toBe(170_000);

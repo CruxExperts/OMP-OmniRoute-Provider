@@ -9,6 +9,18 @@
   },
   "artifacts": [
     {
+      "id": "omp-linux-x64-19.4.3",
+      "upstream": "omp",
+      "kind": "release_asset",
+      "release_tag": "v19.4.3",
+      "peeled_commit": "95ebe3e61da61c2d6e1bfaee8e95f604db5312f0",
+      "url": "https://github.com/can1357/oh-my-pi/releases/download/v19.4.3/omp-linux-x64",
+      "sha256": "ea713a087e5627cc4aecfba4385e6a47c8f428df85cf1ba61a8ec103e2f7388d",
+      "checksums_url": "https://github.com/can1357/oh-my-pi/releases/download/v19.4.3/SHA256SUMS.txt",
+      "checksums_sha256": "a523de731a88506b2386c972c62e023a36611eab3613d18b3a956a3b85bc7175",
+      "status": "verified_existing_installation"
+    },
+    {
       "id": "omp-linux-x64-18.2.3",
       "upstream": "omp",
       "kind": "release_asset",

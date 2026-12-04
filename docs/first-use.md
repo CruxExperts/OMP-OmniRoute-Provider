@@ -28,6 +28,11 @@ interactive terminal to confirm the pending endpoint and revalidate the saved
 native key, or sign in again. Recovery never assumes the saved key was the
 original candidate.
 
+With a confirmed runtime connection, `/omniroute usage` reads today's and this
+week's UTC usage, the key's budget, and its limits. It uses the active runtime
+key. OmniRoute v3.8.54 exposes this information at `GET /v1/me/status`.
+Older gateways that lack the route report that usage is unavailable.
+
 Use `/omniroute` to check the connection and `/omniroute refresh` after server-side
 model changes. The live server model list determines which models can run.
 Status and setup summary identify whether the native profile, environment, or

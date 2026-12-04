@@ -5,6 +5,16 @@
 Check that the package is installed and enabled in the OMP profile you actually
 started. For development checkout links, restart OMP after changing the link.
 
+## Startup reports `Export named 'Input' not found`
+
+Provider v1.0.4 imports a terminal input widget that OMP 19.4.3 removed. The
+extension stops loading before it can connect to OmniRoute. Changing the gateway
+URL or rotating credentials cannot repair this loader error. Check the installed
+provider version and compare it with the tested hosts in the
+[installation guide](installation.md). For v1.0.4, OMP 18.16.0 is a tested host.
+On a repaired installation, restart OMP and confirm that `/omniroute` appears
+in the command picker before troubleshooting the gateway.
+
 ## `/omniroute setup` says setup is unavailable
 
 The wizard is interactive-only. Run it in an OMP TUI session, not a headless

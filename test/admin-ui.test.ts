@@ -230,7 +230,7 @@ test("apply command remains human-only when the confirmation form is cancelled",
   };
   const handler = createAdminCommandHandler({ executor: executor as never, endpoint: "http://127.0.0.1:20128" });
   const context = {
-    hasUI: true,
+    mode: "tui", hasUI: true,
     ui: {
       custom: async () => undefined,
       confirm: async () => true,
@@ -294,7 +294,7 @@ test("apply confirmation renders the observed target and visibility limits with 
   };
   const handler = createAdminCommandHandler({ executor: executor as never, registry, endpoint: "http://127.0.0.1:20128" });
   const context = {
-    hasUI: true,
+    mode: "tui", hasUI: true,
     ui: {
       custom: async () => "APPLY",
       confirm: async (_title: string, body: string) => { messages.push(body); return true; },
@@ -330,7 +330,7 @@ test("confirmed lifecycle result displays only projected login booleans and reta
   const plan = await executor.plan(REQUIRE_LOGIN_ID, {});
   const messages: string[] = [];
   const handler = createAdminCommandHandler({ executor, registry, endpoint });
-  const context = { hasUI: true, ui: { custom: async () => "APPLY", confirm: async () => true, notify: (message: string) => { messages.push(message); } } };
+  const context = { mode: "tui", hasUI: true, ui: { custom: async () => "APPLY", confirm: async () => true, notify: (message: string) => { messages.push(message); } } };
   await handler(`apply ${plan.planId}`, context as never);
   const display = messages.join("\n");
   expect(display).toContain("administration outcome is unknown; reconcile before retrying");
@@ -363,7 +363,7 @@ test("browse executes only ordinary reads and displays the executor-projected re
   });
 
   await handler(descriptor.operationId, {
-    hasUI: true,
+    mode: "tui", hasUI: true,
     ui: {
       custom: async () => answers.shift(),
       confirm: async () => { confirmations += 1; return true; },
@@ -390,7 +390,7 @@ test("search selects a matching category and operation through the native choose
   const handler = createAdminCommandHandler({ executor, registry });
 
   await handler("/api/combos", {
-    hasUI: true,
+    mode: "tui", hasUI: true,
     ui: {
       select: async (title: string, options: Array<string | { label: string; description?: string }>) => {
         chooserCalls.push({ title, options });
@@ -421,7 +421,7 @@ test("native operation chooser exposes the complete matching category beyond 40 
   const handler = createAdminCommandHandler({ executor, registry });
 
   await handler("", {
-    hasUI: true,
+    mode: "tui", hasUI: true,
     ui: {
       select: async (title: string, options: Array<string | { label: string; description?: string }>) => {
         const labels = options.map(option => typeof option === "string" ? option : option.label);
@@ -450,7 +450,7 @@ test("search cancellation stops before input collection or dispatch", async () =
   const handler = createAdminCommandHandler({ executor, registry });
 
   await handler("/api/combos", {
-    hasUI: true,
+    mode: "tui", hasUI: true,
     ui: {
       select: async () => undefined,
       custom: async () => { inputPrompts += 1; return "{}"; },
@@ -472,7 +472,7 @@ test("exact unqualified operation IDs remain blocked without prompting", async (
   const handler = createAdminCommandHandler({ executor, registry });
 
   await handler(descriptor.operationId, {
-    hasUI: true,
+    mode: "tui", hasUI: true,
     ui: {
       select: async () => { throw new Error("exact operation ID must not open a chooser"); },
       custom: async () => { inputPrompts += 1; return "{}"; },
@@ -493,7 +493,7 @@ test("search rejects control characters before opening a chooser", async () => {
   const handler = createAdminCommandHandler({ executor: createAdminExecutor({ registry, dispatch: async () => ({ status: "ok" }) }), registry });
 
   await handler("/api/combos\u001b[31m", {
-    hasUI: true,
+    mode: "tui", hasUI: true,
     ui: {
       select: async () => { selectorCalls += 1; return undefined; },
       custom: async () => "{}",
@@ -513,7 +513,7 @@ test("chooser descriptions render descriptor control characters as visible escap
   const handler = createAdminCommandHandler({ executor: createAdminExecutor({ registry, dispatch: async () => ({ status: "ok" }) }), registry });
 
   await handler("/api/combos", {
-    hasUI: true,
+    mode: "tui", hasUI: true,
     ui: {
       select: async (title: string, options: Array<string | { label: string; description?: string }>) => {
         if (title !== "Administration category") {
@@ -551,7 +551,7 @@ test("fresh enablement confirms the exact endpoint before persisting or binding"
     },
   });
   const context = {
-    hasUI: true,
+    mode: "tui", hasUI: true,
     ui: {
       custom: async () => "http://127.0.0.1:20128",
       confirm: async (_title: string, detail: string) => {

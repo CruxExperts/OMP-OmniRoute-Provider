@@ -33,7 +33,7 @@ the same private channel.
 ## Supported security surface
 
 Security fixes target the currently documented package release, OMP hosts in
-the declared `>=18.12.2 <19` range, and the functional OmniRoute HTTP boundary it
+the declared `>=18.12.2 <19 || 19.4.3` range, and the functional OmniRoute HTTP boundary it
 consumes. The minimum and latest stable OMP hosts receive lifecycle smoke
 coverage; a new major version remains unsupported until that evidence passes.
 The declared minimum is OMP 18.12.2. Release acceptance requires fresh native
@@ -46,8 +46,8 @@ does not install, build, or pin OmniRoute's application dependency graph.
 The extension handles three intentionally separate credential domains:
 
 1. **Runtime inference** — the native OMP key or the atomic pair
-   `OMP_OMNIROUTE_API_KEY` plus `OMP_OMNIROUTE_BASE_URL`, used only for
-   `/v1/models` and inference transport.
+   `OMP_OMNIROUTE_API_KEY` plus `OMP_OMNIROUTE_BASE_URL`, used for model discovery, inference, and an explicit current-key usage request
+   at `/v1/me/status` on the same gateway.
 2. **Metadata** — `OMP_OMNIROUTE_METADATA_API_KEY`, used only for optional
    same-deployment catalog enrichment.
 3. **Administration** — a separate API key or cookie kept in memory for the

@@ -13,6 +13,12 @@ Restart OMP, run `/omniroute`, and refresh discovery. The GitHub release does no
 OmniRoute server. Existing environment variable names and native runtime
 credential storage remain the configuration owners.
 
+When upgrading from provider v1.0.4 to a build with OMP 19.4.3 support,
+keep the existing endpoint and native credentials. After restarting OMP,
+verify that `/omniroute` is registered and lists your discovered models. If the
+extension fails to load with a missing `Input` export, check which provider
+version the active profile actually loaded. See [troubleshooting](troubleshooting.md).
+
 An interrupted pending connection remains inactive after restart. Use
 `/omniroute recover` in an interactive OMP terminal to confirm and revalidate
 the saved native key, or sign in again. A native profile ignores runtime

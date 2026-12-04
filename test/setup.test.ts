@@ -10,6 +10,40 @@ import { commitPendingConfig, getConfigPath, loadConfig, setAgentDirResolverForT
 import { OptionalCredentials } from "../src/credentials.ts";
 import { createSetupWizard, setupConnection, type SetupServices } from "../src/setup.ts";
 import { TransportError } from "../src/transport.ts";
+import { nativePrompt, promptText } from "../src/prompt.ts";
+
+test("native host prompts mask secrets and escape editable defaults", async () => {
+  const calls: unknown[][] = [];
+  const ui = {
+    async input(...args: [string, string?, { secret?: boolean }?]) { calls.push(args); return "  secret  "; },
+    async formDialog(markup: string) { calls.push([markup]); return { data: { value: " https://example.test/ " } }; },
+  };
+  expect(await nativePrompt(ui, "Key", true, "must-not-prefill", [])).toBe("secret");
+  expect(calls[0]).toEqual(["Key", undefined, { secret: true }]);
+  expect(await nativePrompt(ui, "Gateway <URL>", false, 'https://example.test/?a="&b=1', ["Use <gateway>"])).toBe("https://example.test/");
+  expect(calls[1]?.[0]).toContain('value="https://example.test/?a=&quot;&amp;b=1"');
+  expect(calls[1]?.[0]).toContain("Gateway &lt;URL&gt;");
+  expect(calls[1]?.[0]).toContain("Use &lt;gateway&gt;");
+  expect(await nativePrompt({ input: async () => undefined }, "Key", true, "", [])).toBeUndefined();
+});
+
+test("native fallback retains the displayed default only on acceptance", async () => {
+  const calls: unknown[][] = [];
+  const input = async (...args: [string, string?, { secret?: boolean }?]) => { calls.push(args); return ""; };
+  expect(await nativePrompt({ input }, "Gateway", false, "https://example.test", [])).toBe("https://example.test");
+  expect(calls[0]).toEqual(["Gateway\nLeave empty to keep the current value.", "https://example.test", undefined]);
+  expect(await nativePrompt({ input: async () => undefined }, "Gateway", false, "https://example.test", [])).toBeUndefined();
+  expect(await nativePrompt({ input: async () => "  key  " }, "Key", true, "", [], false)).toBe("  key  ");
+});
+
+test("secret prompts refuse RPC and ACP even when UI is available", async () => {
+  for (const mode of ["rpc", "acp"]) {
+    let invoked = false;
+    const context = { mode, hasUI: true, ui: { custom() { invoked = true; }, input() { invoked = true; } } } as never;
+    expect(await promptText(context, "Key", true)).toBeUndefined();
+    expect(invoked).toBe(false);
+  }
+});
 
 let root: string | undefined;
 const savedEnvironment = { ...process.env };

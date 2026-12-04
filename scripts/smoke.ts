@@ -325,7 +325,7 @@ async function verifyNativeInstalledPackage(
   return files.length;
 }
 
-async function installPackedPackage(
+export async function installPackedPackage(
   binary: string,
   workspace: string,
   environment: NodeJS.ProcessEnv,
@@ -1074,6 +1074,41 @@ async function runCommand(command: string, args: string[], options: CommandOptio
       child.stdin.end();
     }
   });
+}
+
+/** Require the RPC response, rather than treating package installation as a successful extension load. */
+export function assertExtensionCommands(stdout: string, stderr: string): void {
+  if (/failed to load extension|error loading extension/i.test(`${stdout}\n${stderr}`)) throw new Error("OMP reported an extension loader failure");
+  let response: JsonObject | undefined;
+  for (const line of stdout.split(/\r?\n/)) {
+    try {
+      const value = objectValue(JSON.parse(line), "RPC event");
+      if (value.type === "response" && value.id === "omniroute-load-check" && value.command === "get_available_commands") response = value;
+    } catch { /* Ignore non-JSON diagnostics and unrelated RPC events. */ }
+  }
+  const data = response && recordOrUndefined(response.data);
+  if (response?.success !== true || !Array.isArray(data?.commands)) throw new Error("OMP did not return the extension command list");
+  const commands = data.commands.map(recordOrUndefined).filter((item): item is JsonObject => item !== undefined);
+  for (const name of ["omniroute", "cruxomni", "omniroute-admin", "cruxomni-admin", "omniroute-pricing", "cruxomni-pricing"]) {
+    if (!commands.some(command => command.name === name && command.source === "extension")) throw new Error(`OMP did not register extension command ${name}`);
+  }
+}
+
+function recordOrUndefined(value: unknown): JsonObject | undefined {
+  return value && typeof value === "object" && !Array.isArray(value) ? value as JsonObject : undefined;
+}
+
+export async function checkExtensionLoad(binary: string, cwd: string, env: NodeJS.ProcessEnv, extensionPath?: string): Promise<void> {
+  const result = await runCommand(binary, ["--mode", "rpc", "--no-session", "--no-skills", "--no-rules",
+    ...(extensionPath ? ["-e", extensionPath] : []), "--model", `${providerId}/${responsesModelId}`], {
+    cwd, env,
+    dialogue: [
+      { when: /"type"\s*:\s*"ready"/, text: `${JSON.stringify({ id: "omniroute-load-check", type: "get_available_commands" })}\n`, captureDuringDispatch: true },
+      { when: /"command"\s*:\s*"get_available_commands"/, text: "\n" },
+    ],
+  });
+  assertExtensionCommands(result.stdout, result.stderr);
+  if (result.code !== 0 || result.dialogueCompleted !== 2) throw new Error("OMP extension command check did not complete");
 }
 
 // Accept only the provider's fixed schema; terminal output is untrusted.
@@ -2177,7 +2212,7 @@ export interface SmokeResult {
 /** Research-only mutation of an already verified disposable installation. */
 export async function applyWindowsResearchOverlay(installedRoot: string, patchPath: string): Promise<JsonObject> {
   const files = [
-    { file: "src/index.ts", originalSha256: "0e958aed58b3599009a8f9a2b7652e45e02fa44cc027c34482891bff92b32c43" },
+    { file: "src/index.ts", originalSha256: "b9d7d67422bc4f4ab74690a382ddd3a494ccbf3d578c59dd264a6b622b4cc03e" },
     { file: "src/config.ts", originalSha256: "a7655f0f85e7d7b5241c307a0fbe7800ac40dca0ba6d0a2752bdb7670f190564" },
     { file: "src/private-path.ts", originalSha256: "9de094fc1cf0011909b6b7c2d126bbdd514642419a3a2193ea3f88fa78a0ae0e" },
   ];
@@ -2423,6 +2458,9 @@ export async function runSmoke(): Promise<SmokeResult> {
     // Only the disposable legacy-cache seeder uses the developer-link path.
     const installation = await installPackedPackage(binary, workspace, environment, profile, packageEvidence);
     await checkPluginState(binary, workspace, bindingEnvironment, "present");
+    fixture.setModelsStatus(200);
+    await checkExtensionLoad(binary, workspace, bindingEnvironment);
+    fixture.setModelsStatus(503);
     const legacyCache = await rejectLegacyNativeCacheModel(binary, workspace, bindingEnvironment, fixture);
     fixture.setModelsStatus(200);
 

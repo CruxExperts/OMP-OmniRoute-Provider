@@ -142,6 +142,26 @@ source, artifacts, notes, checksums, and release receipt described in the
 [release guide](release.md), then obtain approval for that payload. A tag push alone
 does not publish. Reconcile any partial npm or GitHub publication before retrying.
 
+## OMP 19.4.3 compatibility review
+
+The Linux x64 release binary has SHA-256
+`ea713a087e5627cc4aecfba4385e6a47c8f428df85cf1ba61a8ec103e2f7388d`.
+Provider v1.0.4 fails during extension import on this host because both setup
+and administration import the legacy `Input` export. The candidate uses native
+OMP 19 dialogs and retains the legacy widget on OMP 18. The host smoke installs
+the packed plugin into an isolated profile and requires the host to register
+the provider's six commands. On OMP 19.4.3 the native Linux run also exercised
+credential setup, cancellation, both streaming protocols, tool continuation,
+administration and removal. See the [release procedure](release.md) for the
+separate cross-platform and operation requirements.
+
+The candidate continues to compile against the existing OMP 18.12.5 SDK.
+The host test matrix and the immutable development source pin describe separate
+checks. OmniRoute 3.8.54 adds current-key usage and limits, available through
+`/omniroute usage` on a configured gateway. The signed administration inventory
+still derives from 3.8.53. Full 3.8.54 qualification requires comparing the new
+source archive and exercising its routes on a disposable backend.
+
 ## OMP 18.21.0 compatibility review
 
 The disposable native smoke reported `verified` for the Linux x64 glibc OMP
