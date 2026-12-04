@@ -26,3 +26,4 @@ provenance/** -text
 
 # Unified diffs use a single space to represent an empty context line.
 test/fixtures/ingress-cohorts/*.patch text eol=lf whitespace=-blank-at-eol
+test/fixtures/settings-read-native/owner.patch text eol=lf whitespace=-blank-at-eol

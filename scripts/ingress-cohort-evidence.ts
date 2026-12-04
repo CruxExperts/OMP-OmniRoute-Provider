@@ -1,3 +1,4 @@
+import { settingsReadIdentity } from "../src/admin/source-settings-read.ts";
 import { createHash } from "node:crypto";
 import { lstatSync, readFileSync, realpathSync } from "node:fs";
 import { relative, resolve, sep } from "node:path";
@@ -113,8 +114,12 @@ export function validateIngressCohortReceipt(value: unknown, binding: OperationE
   requireCondition(new Set(operations.map(op => `${op.method} ${op.path}`)).size === operations.length,
     "duplicate operation");
   const matches = operations.filter(op => `${op.method} ${op.path}` === operationId);
+  const settingsIdentity = settingsReadIdentity(operationId);
+  const reviewedLifecycle = settingsIdentity !== undefined && binding.sideEffect === "lifecycle"
+    && binding.databaseInitializationRequired === true
+    && same(settingsIdentity, [binding.handlerSha256, binding.handlerGitBlobSha]);
   requireCondition(matches.length === 1 && same(profile.sources[matches[0]!.source as string],
-    [binding.handlerSha256, binding.handlerGitBlobSha]) && binding.sideEffect === "read", "handler binding mismatch");
+    [binding.handlerSha256, binding.handlerGitBlobSha]) && (binding.sideEffect === "read" || reviewedLifecycle), "handler binding mismatch");
 
   const sidecar = JSON.parse(readFileSync(resolve(root, "test/pinned-ingress.test.ts.inputs.json"), "utf8")) as { files?: unknown };
   requireCondition(Array.isArray(sidecar.files) && sidecar.files.every(item => typeof item === "string"), "input manifest mismatch");

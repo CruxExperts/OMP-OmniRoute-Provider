@@ -1,3 +1,4 @@
+import { PAYLOAD_RULES_ID, payloadRuleCounts } from "./source-payload-rules.ts";
 import { isQualifiedCohortPreflight, matchesPreflightOperation, preflightOperation } from "./preflight-operations.ts";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -1243,6 +1244,12 @@ function projectJsonResponse(descriptor: OperationDescriptor, response: unknown,
   }
   assertJsonValue(response, "response");
   if (Buffer.byteLength(JSON.stringify(response), "utf8") > 8 * 1024 * 1024) throw new RegistryError("invalid-inventory", "response size limit exceeded", descriptor.operationId);
+  if (descriptor.operationId === PAYLOAD_RULES_ID) {
+    let counts: ReturnType<typeof payloadRuleCounts>;
+    try { counts = payloadRuleCounts({ operationId: descriptor.operationId, sha256: descriptor.source.sha256, gitBlobSha: descriptor.source.gitBlobSha }, response); }
+    catch { throw new RegistryError("invalid-input", "invalid payload rules response", descriptor.operationId); }
+    return projectNode(counts, descriptor.response.schema, descriptor, undefined, 0, privateTarget, []);
+  }
   if (descriptor.operationId === "GET /api/auth/csrf") {
     if (descriptor.source.sha256 !== "05ed2a77a15c322bdde3614a80b6057a788f99fcd221d90e2eb7a638561491a5" || descriptor.source.gitBlobSha !== "a18026b4474ea4b7259d6ae0accfbc32429fef61" || !isRecord(response) || Object.keys(response).sort().join(",") !== "expiresAt,token") throw new RegistryError("invalid-input", "invalid CSRF response", descriptor.operationId);
     const parts = typeof response.token === "string" ? /^v1\.([0-9]{1,12})\.[A-Za-z0-9_-]{43}$/.exec(response.token) : null;

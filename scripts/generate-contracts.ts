@@ -1,3 +1,5 @@
+import { settingsReadIdentity } from "../src/admin/source-settings-read.ts";
+import { validateSettingsReadNativeEvidence } from "./settings-read-native-evidence.ts";
 import { preflightResponse } from "./preflight-response.ts";
 import { preflightOperation } from "../src/admin/preflight-operations.ts";
 import { validatePreflightCohortReceipt } from "./ingress-preflight-evidence.ts";
@@ -119,7 +121,21 @@ function resolveTestModule(specifier: string, fromFile: string): string | undefi
   return absolute;
 }
 
+/** Isolated parse reuse: every call still reads and validates every input byte,
+ * resolves imports anew, and reruns any requested historical Git checks. */
+export function createTestCaseSourceHasher(): { hash(testId: string, unchangedSince?: string): string; readonly parsedSourceCount: number } {
+  const parsedImports = new Map<string, readonly string[]>();
+  return {
+    hash: (testId, unchangedSince) => testCaseSourceHashWithCache(testId, unchangedSince, parsedImports),
+    get parsedSourceCount() { return parsedImports.size; },
+  };
+}
+
 export function testCaseSourceHash(testId: string, unchangedSince?: string): string {
+  return createTestCaseSourceHasher().hash(testId, unchangedSince);
+}
+
+function testCaseSourceHashWithCache(testId: string, unchangedSince: string | undefined, parsedImports: Map<string, readonly string[]>): string {
   const entry = resolve(packageRoot, testId);
   const normalized = relative(packageRoot, entry).split(sep).join("/");
   if (normalized !== testId || !testId.startsWith("test/") || !existsSync(entry) || !statSync(entry).isFile()) {
@@ -136,10 +152,11 @@ export function testCaseSourceHash(testId: string, unchangedSince?: string): str
     const bytes = readFileSync(absolute);
     const path = relative(packageRoot, absolute).split(sep).join("/");
     const gitBlob = createHash("sha1").update(Buffer.concat([Buffer.from(`blob ${bytes.byteLength}\0`), bytes])).digest("hex");
+    const digest = createHash("sha256").update(bytes).digest("hex");
     receipts.set(path, {
       path,
       bytes: bytes.byteLength,
-      sha256: createHash("sha256").update(bytes).digest("hex"),
+      sha256: digest,
       gitBlobSha: gitBlob,
     });
     // Subprocesses and dynamic fixture files are not discoverable from imports.
@@ -167,19 +184,25 @@ export function testCaseSourceHash(testId: string, unchangedSince?: string): str
     }
     const extension = extname(absolute);
     if (!followImports || extension === ".json" || !TEST_SOURCE_EXTENSIONS.some(candidate => candidate === extension)) return;
-    const text = bytes.toString("utf8");
-    const kind = absolute.endsWith(".tsx") ? ts.ScriptKind.TSX
-      : absolute.endsWith(".jsx") ? ts.ScriptKind.JSX
-        : [".js", ".jsx", ".mjs", ".cjs"].includes(extension) ? ts.ScriptKind.JS : ts.ScriptKind.TS;
-    const parsed = ts.createSourceFile(absolute, text, ts.ScriptTarget.Latest, true, kind);
-    const diagnostics = ts.transpileModule(text, {
-      compilerOptions: { target: ts.ScriptTarget.Latest },
-      fileName: absolute,
-      reportDiagnostics: true,
-    }).diagnostics ?? [];
-    const parseError = diagnostics.find(diagnostic => diagnostic.category === ts.DiagnosticCategory.Error);
-    if (parseError) throw new Error(`cannot parse test evidence source ${path}: ${ts.flattenDiagnosticMessageText(parseError.messageText, "\n")}`);
-    for (const specifier of importSpecifiers(parsed)) {
+    const cacheKey = `${absolute}\0${digest}`;
+    let specifiers = parsedImports.get(cacheKey);
+    if (!specifiers) {
+      const text = bytes.toString("utf8");
+      const kind = absolute.endsWith(".tsx") ? ts.ScriptKind.TSX
+        : absolute.endsWith(".jsx") ? ts.ScriptKind.JSX
+          : [".js", ".jsx", ".mjs", ".cjs"].includes(extension) ? ts.ScriptKind.JS : ts.ScriptKind.TS;
+      const parsed = ts.createSourceFile(absolute, text, ts.ScriptTarget.Latest, true, kind);
+      const diagnostics = ts.transpileModule(text, {
+        compilerOptions: { target: ts.ScriptTarget.Latest },
+        fileName: absolute,
+        reportDiagnostics: true,
+      }).diagnostics ?? [];
+      const parseError = diagnostics.find(diagnostic => diagnostic.category === ts.DiagnosticCategory.Error);
+      if (parseError) throw new Error(`cannot parse test evidence source ${path}: ${ts.flattenDiagnosticMessageText(parseError.messageText, "\n")}`);
+      specifiers = importSpecifiers(parsed);
+      parsedImports.set(cacheKey, specifiers);
+    }
+    for (const specifier of specifiers) {
       const imported = resolveTestModule(specifier, absolute);
       if (imported) visit(imported);
     }
@@ -925,11 +948,72 @@ export function validateConcurrencyLifecycleObservation(value: unknown, independ
   if (canonicalJson(toJson(artifact, label)) !== canonicalJson(toJson(requireRecord(independent, `${label}.independent`), label))) throw new Error(`${label} independent observation mismatch`);
 }
 
-// Only expected producer results are cached; artifacts are always read and validated anew.
-const coreLifecycleIdentityCache = new Map<string, unknown>();
+/** In-memory scope only. The producer input key authenticates full input bytes. */
+export function createLifecycleIdentityBatch<T>(inputKey: () => string, produce: () => T): { get(): T; finish(): void } {
+  let state: "new" | "active" | "closed" = "new";
+  let initialKey: string | undefined;
+  let expected: T;
+  return {
+    get() {
+      if (state === "closed") throw new Error("lifecycle identity batch is closed");
+      if (state === "new") {
+        try { initialKey = inputKey(); expected = produce(); state = "active"; }
+        catch (error) { state = "closed"; throw error; }
+      }
+      return expected!;
+    },
+    finish() {
+      if (state === "closed") throw new Error("lifecycle identity batch is closed");
+      const prior = state;
+      state = "closed";
+      if (prior === "active" && inputKey() !== initialKey) throw new Error("core lifecycle evidence producer inputs changed during verification");
+    },
+  };
+}
 
-/** Join a research-only cold/warm observation to independently rerun producer identities. */
+function createCoreLifecycleIdentityBatch(): { get(): unknown; finish(): void } {
+  const label = "core lifecycle evidence";
+  const names = ["PINNED_INGRESS_ARCHIVE", "PINNED_INGRESS_NODE", "PINNED_INGRESS_DEPENDENCIES", "PINNED_INGRESS_BWRAP"] as const;
+  let initialPaths: string[] | undefined;
+  const paths = (): string[] => {
+    const current = names.map(name => {
+      const path = process.env[name];
+      if (!path || !path.startsWith("/")) throw new Error(`${label} requires absolute ${name}`);
+      return path;
+    });
+    if (initialPaths && JSON.stringify(current) !== JSON.stringify(initialPaths)) throw new Error(`${label} producer paths changed during verification`);
+    initialPaths ??= current;
+    return current;
+  };
+  const program = `import json, pathlib, sys
+ns = {'__name__': 'pinned_ingress_expected', '__file__': sys.argv[1]}
+exec(compile(pathlib.Path(sys.argv[1]).read_bytes(), sys.argv[1], 'exec'), ns)
+name = sys.argv[2]
+print(json.dumps(ns[name](*(pathlib.Path(p) for p in sys.argv[3:]))))`;
+  const invoke = (name: string): unknown => JSON.parse(execFileSync("python3", ["-c", program, resolve(packageRoot, "scripts/pinned-ingress.py"), name, ...paths()], { cwd: packageRoot, encoding: "utf8", maxBuffer: 2 * 1024 * 1024, timeout: 900_000 })) as unknown;
+  const freezeIdentity = (value: unknown): unknown => {
+    if (value && typeof value === "object") {
+      for (const child of Object.values(value)) freezeIdentity(child);
+      Object.freeze(value);
+    }
+    return value;
+  };
+  const batch = createLifecycleIdentityBatch(() => {
+    const key = invoke("expected_core_lifecycle_input_key");
+    if (typeof key !== "string" || !/^[a-f0-9]{64}$/.test(key)) throw new Error(`${label} invalid producer input key`);
+    return sha256(JSON.stringify([key, paths(), program]));
+  }, () => freezeIdentity(invoke("expected_core_lifecycle_identities")));
+  return { get: () => { paths(); return batch.get(); }, finish: () => { if (initialPaths) paths(); batch.finish(); } };
+}
+
+/** Single-entry calls always authenticate inputs before and after validation. */
 export function validateCoreLifecycleEvidence(value: unknown, binding: Pick<OperationEvidenceBinding, "sourceDerivation" | "effectiveTreeSha256">, effectValue?: unknown, requireMfa = false, requireSso = false, requireLogin = false, a2aValue?: unknown, requireHistory = false, requireVisibility = false, requireAnalytics = false, requireCompression = false, requireDiversity = false): void {
+  const batch = createCoreLifecycleIdentityBatch();
+  validateCoreLifecycleEvidenceInBatch(batch, value, binding, effectValue, requireMfa, requireSso, requireLogin, a2aValue, requireHistory, requireVisibility, requireAnalytics, requireCompression, requireDiversity);
+  batch.finish();
+}
+
+function validateCoreLifecycleEvidenceInBatch(batch: ReturnType<typeof createCoreLifecycleIdentityBatch>, value: unknown, binding: Pick<OperationEvidenceBinding, "sourceDerivation" | "effectiveTreeSha256">, effectValue?: unknown, requireMfa = false, requireSso = false, requireLogin = false, a2aValue?: unknown, requireHistory = false, requireVisibility = false, requireAnalytics = false, requireCompression = false, requireDiversity = false): void {
   const label = "core lifecycle evidence";
   const evidence = requireRecord(value, label);
   assertKeys(evidence, label, ["artifact", "sha256"]);
@@ -941,30 +1025,7 @@ export function validateCoreLifecycleEvidence(value: unknown, binding: Pick<Oper
   const bytes = readFileSync(file);
   if (createHash("sha256").update(bytes).digest("hex") !== evidence.sha256) throw new Error(`${label} digest mismatch`);
   const artifact = requireRecord(JSON.parse(bytes.toString("utf8")) as unknown, label);
-  const names = ["PINNED_INGRESS_ARCHIVE", "PINNED_INGRESS_NODE", "PINNED_INGRESS_DEPENDENCIES", "PINNED_INGRESS_BWRAP"] as const;
-  const paths = names.map(name => {
-    const path = process.env[name];
-    if (!path || !path.startsWith("/")) throw new Error(`${label} requires absolute ${name}`);
-    return path;
-  });
-  const program = `import json, pathlib, sys
-ns = {'__name__': 'pinned_ingress_expected', '__file__': sys.argv[1]}
-exec(compile(pathlib.Path(sys.argv[1]).read_bytes(), sys.argv[1], 'exec'), ns)
-name = sys.argv[2]
-print(json.dumps(ns[name](*(pathlib.Path(p) for p in sys.argv[3:]))))`;
-  const invoke = (name: string): unknown => JSON.parse(execFileSync("python3", ["-c", program, resolve(packageRoot, "scripts/pinned-ingress.py"), name, ...paths], { cwd: packageRoot, encoding: "utf8", maxBuffer: 2 * 1024 * 1024, timeout: 900_000 })) as unknown;
-  const inputKey = (): string => {
-    const key = invoke("expected_core_lifecycle_input_key");
-    if (typeof key !== "string" || !/^[a-f0-9]{64}$/.test(key)) throw new Error(`${label} invalid producer input key`);
-    return sha256(JSON.stringify([key, paths, program]));
-  };
-  const key = inputKey();
-  let expected = coreLifecycleIdentityCache.get(key);
-  if (expected === undefined) {
-    expected = invoke("expected_core_lifecycle_identities");
-    if (inputKey() !== key) throw new Error(`${label} producer inputs changed during verification`);
-    coreLifecycleIdentityCache.set(key, expected);
-  }
+  const expected = batch.get();
   validateCoreLifecycleObservation(artifact, binding, expected);
   if (requireMfa) {
     const independent = requireRecord(expected, `${label}.independent`);
@@ -2411,6 +2472,8 @@ function validateEligibility(
   operationId: string,
   route: RecordValue,
   binding: EvidenceBinding,
+  sourceHasher: ReturnType<typeof createTestCaseSourceHasher>,
+  lifecycleBatch: ReturnType<typeof createCoreLifecycleIdentityBatch>,
 ): boolean {
   if (operationId === "GET /api/analytics/compression" && record) {
     validateCompressionAnalyticsContract(record.contract);
@@ -2496,7 +2559,7 @@ function validateEligibility(
   const test = requireRecord(record.test, `${operationId}.eligibility.test`);
   const testId = requireString(test.id, `${operationId}.eligibility.test.id`);
   const caseSha256 = requireString(test.caseSha256, `${operationId}.eligibility.test.caseSha256`);
-  const expectedCaseSha256 = testCaseSourceHash(testId);
+  const expectedCaseSha256 = sourceHasher.hash(testId);
   if (caseSha256 !== expectedCaseSha256) throw new Error(`eligibility test case source closure drift: ${operationId}`);
   const observedOutcome = requireString(test.observedOutcome, `${operationId}.eligibility.test.observedOutcome`);
   const expectedOutcomeSha256 = testOutcomeHash(operationId, testId, caseSha256, expectedBinding, record.contract, observedOutcome);
@@ -2521,13 +2584,25 @@ function validateEligibility(
     validateHealthIngressEvidence(ingress, expectedBinding, operationId, specializedStatuses);
   }
   else if (record.ingressEvidence !== undefined) throw new Error(`ingress evidence is unsupported for ${operationId}`);
-  if (operationId === "GET /api/providers/deprecated" || operationId === "GET /api/auth/csrf" || comboMetrics || operationId === "GET /api/admin/concurrency") {
+  if (settingsReadIdentity(operationId)) {
+    if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error(`independent native settings evidence required: ${operationId}`);
+    const effect = requireRecord(record.effectEvidence, `${operationId}.effectEvidence`);
+    assertKeys(effect, `${operationId}.effectEvidence`, ["artifact", "sha256"]);
+    const path = requireString(effect.artifact, `${operationId}.effectEvidence.artifact`);
+    const digest = requireString(effect.sha256, `${operationId}.effectEvidence.sha256`);
+    if (!/^[a-f0-9]{64}$/.test(digest) || path !== `provenance/qualification/settings-read-native-${digest}.json`) throw new Error(`native settings evidence path mismatch: ${operationId}`);
+    const full = resolve(packageRoot, path), info = lstatSync(full);
+    if (!info.isFile() || info.isSymbolicLink() || info.size > 2 * 1024 * 1024 || !realpathSync(full).startsWith(`${realpathSync(packageRoot)}${sep}`)) throw new Error(`invalid native settings evidence: ${operationId}`);
+    const bytes = readFileSync(full);
+    if (createHash("sha256").update(bytes).digest("hex") !== digest) throw new Error(`native settings evidence digest mismatch: ${operationId}`);
+    validateSettingsReadNativeEvidence(JSON.parse(bytes.toString("utf8")), expectedBinding, operationId, packageRoot);
+  } else if (operationId === "GET /api/providers/deprecated" || operationId === "GET /api/auth/csrf" || comboMetrics || operationId === "GET /api/admin/concurrency") {
     if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error(`independent effect evidence required: ${operationId}`);
     const effect = requireRecord(record.effectEvidence, `${operationId}.effectEvidence`);
     const prefix = operationId === "GET /api/auth/csrf" ? "provenance/qualification/csrf-lifecycle-" : operationId === "GET /api/admin/concurrency" ? "provenance/qualification/concurrency-lifecycle-" : comboMetrics ? "provenance/qualification/combo-lifecycle-" : "provenance/qualification/deprecated-provider-sweep-";
     if (typeof effect.artifact !== "string" || !effect.artifact.startsWith(prefix)) throw new Error(`effect evidence domain mismatch: ${operationId}`);
   } else if (record.effectEvidence !== undefined) throw new Error(`effect evidence is unsupported for ${operationId}`);
-  if (binding.databaseInitializationRequired) validateCoreLifecycleEvidence(record.lifecycleEvidence, binding, operationId === "GET /api/auth/csrf" ? ["csrf", record.effectEvidence] : operationId === "GET /api/admin/concurrency" ? ["concurrency", record.effectEvidence] : comboMetrics ? ["comboMetrics", record.effectEvidence] : operationId === "GET /api/providers/deprecated" ? record.effectEvidence : undefined, operationId === "GET /api/auth/mfa/status", operationId === "GET /api/auth/sso/config", operationId === "GET /api/settings/require-login", operationId === "GET /api/a2a/status" ? record.a2aEvidence : undefined, operationId === "GET /api/a2a/tasks/history", operationId === "GET /api/admin/proxy-pool-visibility", operationId === "GET /api/analytics/auto-routing", operationId === "GET /api/analytics/compression", operationId === "GET /api/analytics/diversity");
+  if (binding.databaseInitializationRequired) validateCoreLifecycleEvidenceInBatch(lifecycleBatch, record.lifecycleEvidence, binding, operationId === "GET /api/auth/csrf" ? ["csrf", record.effectEvidence] : operationId === "GET /api/admin/concurrency" ? ["concurrency", record.effectEvidence] : comboMetrics ? ["comboMetrics", record.effectEvidence] : operationId === "GET /api/providers/deprecated" ? record.effectEvidence : undefined, operationId === "GET /api/auth/mfa/status", operationId === "GET /api/auth/sso/config", operationId === "GET /api/settings/require-login", operationId === "GET /api/a2a/status" ? record.a2aEvidence : undefined, operationId === "GET /api/a2a/tasks/history", operationId === "GET /api/admin/proxy-pool-visibility", operationId === "GET /api/analytics/auto-routing", operationId === "GET /api/analytics/compression", operationId === "GET /api/analytics/diversity");
   else if (record.lifecycleEvidence !== undefined) throw new Error(`lifecycle evidence is unsupported for ${operationId}`);
   const evidence = requireArray(record.evidence, `${operationId}.eligibility.evidence`);
   if (evidence.length === 0) throw new Error(`eligibility evidence is empty: ${operationId}`);
@@ -3168,6 +3243,16 @@ function validateOperationContract(value: unknown, base: RecordValue, operationI
   return contract;
 }
 
+/** Source-bound method disposition; the sibling GET remains independently classified. */
+export function retiredContextComboMethod(route: RecordValue, method: string): string | undefined {
+  if ((method !== "PUT" && method !== "POST")
+    || route.sourceFile !== "src/app/api/context/combos/default/route.ts"
+    || route.routeTemplate !== "/api/context/combos/default"
+    || route.sha256 !== "5142e03acbdfa65ceb5210a09a516110791a9bae9947c5de41d47f9aa8e902c7"
+    || route.gitBlobSha !== "40a6516fe4ce1c8d2a4ee5eba2ff0661557157ea") return undefined;
+  return "The pinned handler rejects this retired method with HTTP 410 after management authorization; use the compression settings operation instead.";
+}
+
 function makeOperation(
   manifest: RecordValue,
   route: RecordValue,
@@ -3177,6 +3262,8 @@ function makeOperation(
   centralIngress: CentralIngressContext,
   explicitContract?: unknown,
   requireContract = false,
+  sourceHasher = createTestCaseSourceHasher(),
+  lifecycleBatch = createCoreLifecycleIdentityBatch(),
 ): RecordValue {
   const sourceTemplate = requireString(route.routeTemplate, `${String(route.sourceFile)}.routeTemplate`);
   const path = sourceTemplate.replace(/\*([A-Za-z0-9._~-]+)/g, "{$1}");
@@ -3288,10 +3375,12 @@ function makeOperation(
       }
     }
   }
-  const routeClass = requireString(route.classification, `${String(route.sourceFile)}.classification`);
-  const reason = routeClass === "source-justified-non-invokable"
+  const sourceClass = requireString(route.classification, `${String(route.sourceFile)}.classification`);
+  const retiredReason = sourceClass === "external" ? retiredContextComboMethod(route, method) : undefined;
+  const routeClass = retiredReason ? "source-justified-non-invokable" : sourceClass;
+  const reason = retiredReason ?? (routeClass === "source-justified-non-invokable"
     ? requireString(route.classificationReason, `${String(route.sourceFile)}.classificationReason`)
-    : "No operation-specific source-bound request/auth/side-effect/response behavior test is recorded.";
+    : "No operation-specific source-bound request/auth/side-effect/response behavior test is recorded.");
   const responseRecord = requireRecord(response, `${operationId}.response`);
   const responseVariants = requireArray(responseRecord.variants, `${operationId}.response.variants`);
   const responseMediaType = responseRecord.mediaType === null ? null : requireString(responseRecord.mediaType, `${operationId}.response.mediaType`);
@@ -3362,7 +3451,7 @@ function makeOperation(
   const effectiveAuth = requireRecord(effective.auth, `${operationId}.auth`);
   const effectivePolicy = requireRecord(effectiveAuth.sourcePolicy, `${operationId}.auth.sourcePolicy`);
   const verified = routeClass === "external" && effectivePolicy.status === "qualified"
-    && validateEligibility(eligibilityRecord, operationId, route, binding);
+    && validateEligibility(eligibilityRecord, operationId, route, binding, sourceHasher, lifecycleBatch);
   effective.coverage = routeClass === "source-justified-non-invokable"
     ? { status: "non-invokable", adapterId: null, reason }
     : verified
@@ -3381,7 +3470,7 @@ function makeOperation(
       },
       ...(operationRequiresIngressEvidence(operationId) ? { ingressSha256: requireRecord(eligibilityRecord.ingressEvidence, `${operationId}.ingressEvidence`).sha256 } : {}),
       ...(binding.databaseInitializationRequired ? { lifecycleSha256: requireRecord(eligibilityRecord.lifecycleEvidence, `${operationId}.lifecycleEvidence`).sha256 } : {}),
-      ...(operationId === "GET /api/providers/deprecated" || operationId === "GET /api/auth/csrf" || operationId === "GET /api/admin/concurrency" || operationId === "GET /api/combos/metrics" || operationId === "DELETE /api/combos/metrics" ? { effectSha256: requireRecord(eligibilityRecord.effectEvidence, `${operationId}.effectEvidence`).sha256 } : {}),
+      ...(settingsReadIdentity(operationId) || operationId === "GET /api/providers/deprecated" || operationId === "GET /api/auth/csrf" || operationId === "GET /api/admin/concurrency" || operationId === "GET /api/combos/metrics" || operationId === "DELETE /api/combos/metrics" ? { effectSha256: requireRecord(eligibilityRecord.effectEvidence, `${operationId}.effectEvidence`).sha256 } : {}),
       ...(operationId === "GET /api/acp/agents" ? { nativeEvidenceSha256: requireRecord(eligibilityRecord.nativeEvidence, `${operationId}.nativeEvidence`).sha256 } : {}),
       ...(operationId === "GET /api/a2a/status" ? { a2aEvidenceSha256: requireRecord(eligibilityRecord.a2aEvidence, `${operationId}.a2aEvidence`).sha256 } : {}),
     };
@@ -3449,12 +3538,14 @@ export function generateOperations(manifestValue: unknown, eligibility = eligibi
   validateCentralResponseHintCoverage(routes, centralIngress);
   const operations: RecordValue[] = [];
   const seen = new Set<string>();
+  const sourceHasher = createTestCaseSourceHasher();
+  const lifecycleBatch = createCoreLifecycleIdentityBatch();
   for (const route of [...routes].sort((left, right) => compareText(String(left.sourceFile), String(right.sourceFile)))) {
     const exports = requireRecord(route.exports, `${String(route.sourceFile)}.exports`);
     for (const methodValue of requireArray(exports.resolved, `${String(route.sourceFile)}.exports.resolved`)) {
       const method = requireString(methodValue, "route export") as Method;
       if (!(METHODS as readonly string[]).includes(method)) throw new Error(`unsupported exported HTTP method ${method}`);
-      const operation = makeOperation(manifest, route, method, eligibility, frameworkContextSha256, centralIngress);
+      const operation = makeOperation(manifest, route, method, eligibility, frameworkContextSha256, centralIngress, undefined, false, sourceHasher, lifecycleBatch);
       if (seen.has(operation.operationId as string)) throw new Error(`multiple source handlers map to ${String(operation.operationId)}; resolve the route ambiguity explicitly`);
       seen.add(operation.operationId as string);
       operations.push(operation);
@@ -3479,6 +3570,7 @@ export function generateOperations(manifestValue: unknown, eligibility = eligibi
   const discrepancies = requireRecord(manifest.discrepancies, "manifest.discrepancies");
   const sourceFiles = requireArray(requireRecord(manifest.sourceCorpus, "manifest.sourceCorpus").files, "manifest.sourceCorpus.files");
   const eligibilityJson = toJson(JSON.parse(readFileSync(eligibilityPath, "utf8")), "release eligibility");
+  lifecycleBatch.finish();
   return {
     $schema: "./operations.schema.json",
     schemaVersion: 3,

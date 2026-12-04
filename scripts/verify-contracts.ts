@@ -2,7 +2,7 @@ import { assertQualificationManifest, readRouteSources, verifyQualificationSourc
 import { createHash } from "node:crypto";
 import { createReadStream, existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { dirname, resolve, sep } from "node:path";
-import { canonicalJson, generateContracts, normalizeNextRoutePath, sha256 } from "./generate-contracts.ts";
+import { canonicalJson, generateContracts, normalizeNextRoutePath, retiredContextComboMethod, sha256 } from "./generate-contracts.ts";
 
 type AnyRecord = Record<string, unknown>;
 type Receipt = { path: string; bytes: number; sha256: string; gitBlobSha: string };
@@ -261,7 +261,7 @@ function verifyFrameworkAndRoutes(manifest: AnyRecord, receipts: Map<string, Rec
     || coverage.specificationOnlyMethods !== specificationOnly.length) throw new Error("source/OpenAPI discrepancy counts drift");
   return byKey;
 }
-function verifyDescriptor(operation: AnyRecord, routeByKey: Map<string, AnyRecord>, pin: UpstreamPin, eligibility: Map<string, AnyRecord>): void {
+export function verifyDescriptor(operation: AnyRecord, routeByKey: Map<string, AnyRecord>, pin: UpstreamPin, eligibility: Map<string, AnyRecord>): void {
   const id = requireString(operation.operationId, "operation.operationId");
   const method = requireString(operation.method, `${id}.method`);
   const path = requireString(operation.pathTemplate, `${id}.pathTemplate`);
@@ -289,7 +289,8 @@ function verifyDescriptor(operation: AnyRecord, routeByKey: Map<string, AnyRecor
   } else if (status === "non-invokable") {
     if (record || qualification !== undefined || coverage.adapterId !== null) throw new Error(`non-invokable operation has eligibility or adapter: ${id}`);
     const reason = requireString(coverage.reason, `${id}.coverage.reason`);
-    if (reason !== route.classificationReason) throw new Error(`non-invokable reason drift: ${id}`);
+    const expectedReason = route.classification === "external" ? retiredContextComboMethod(route, method) : undefined;
+    if (reason !== (expectedReason ?? route.classificationReason)) throw new Error(`non-invokable reason drift: ${id}`);
   } else throw new Error(`unsupported coverage status ${status}: ${id}`);
 }
 function resolveSchemaPointer(document: unknown, pointer: string, label: string): unknown {

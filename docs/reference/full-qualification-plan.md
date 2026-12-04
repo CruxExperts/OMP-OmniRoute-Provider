@@ -50,6 +50,16 @@ The [pricing observations](../../provenance/qualification/ingress-0c78187e7128d3
 cover anonymous, invalid-credential and authorized requests. The client
 returns pricing fields for the providers and models in the pinned table.
 
+Four candidate settings reads now have direct, HTTP and cold/warm evidence:
+auto-disable accounts, combo defaults, system prompt and payload rules.
+Each returned 401 anonymously, 403 with invalid credentials and 200 with
+authorized access in the HTTP fixture. Cold route imports initialized SQLite
+before the handler ran. The client requires confirmation for this effect and
+projects only counts for payload rules. These reads await full inventory
+verification. Thinking-budget has direct observations but lacks a matched
+HTTP result. The retired POST and PUT methods on `/api/context/combos/default`
+return 410 after management authorization. GET remains functional.
+
 ## Reproduce the release inputs
 
 1. Verify the official OmniRoute 3.8.54 source archive against the release digest and tag commit. Compare its startup behavior to the signed 3.8.53 derivation. If the database probe still touches the production database path, port the existing test-only repair to the new source, test fresh database startup, and verify both the repair commit and detached manifest signatures.

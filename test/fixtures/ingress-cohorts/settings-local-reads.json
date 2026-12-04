@@ -1,0 +1,205 @@
+{
+  "schemaVersion": 1,
+  "id": "settings-local-reads",
+  "lane": "matched-json-read",
+  "sourceCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
+  "sources": {
+    "src/app/api/settings/auto-disable-accounts/route.ts": [
+      "38329005afbc8fd8dc573ba8b33b5a2dd6c229a7db939837d34805647632edf9",
+      "ccb3a4294b945105f2090494dc76c823f10a445d"
+    ],
+    "src/app/api/settings/combo-defaults/route.ts": [
+      "79c71ef6e7e13086ead073def9966ee9ded6fbcbac597e268cfddab0f9563cad",
+      "176e46bbfb7624ae31a478f62a1ca9963dda8a67"
+    ],
+    "src/app/api/settings/system-prompt/route.ts": [
+      "d5e611980c0edfcc2420e113c91f71bfd2205b68def868f2037bf08bd420ca65",
+      "01c958effbae7fd063e6293212c190ba1d93168e"
+    ],
+    "src/app/api/settings/payload-rules/route.ts": [
+      "08e631a81f9dd1a9e74381eba9f83fb2710f1a8e213df206b6ca26741332c53d",
+      "7a632e7e6a614aa54afb17ac4d89009acf905638"
+    ]
+  },
+  "operations": [
+    {
+      "method": "GET",
+      "path": "/api/settings/auto-disable-accounts",
+      "source": "src/app/api/settings/auto-disable-accounts/route.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/settings/combo-defaults",
+      "source": "src/app/api/settings/combo-defaults/route.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/settings/system-prompt",
+      "source": "src/app/api/settings/system-prompt/route.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/settings/payload-rules",
+      "source": "src/app/api/settings/payload-rules/route.ts"
+    }
+  ],
+  "readyStatus": 401,
+  "cases": [
+    {
+      "method": "GET",
+      "path": "/api/settings/auto-disable-accounts",
+      "credential": "anonymous",
+      "result": {
+        "status": 401,
+        "bodySha256": "a1b759bda580ba3b17132e0ad84635a9f4f3b8f83183ec2f3a23277088c01dfb",
+        "bytes": 65,
+        "contentType": "application/json",
+        "routeClass": "MANAGEMENT",
+        "correlated": true
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/settings/auto-disable-accounts",
+      "credential": "invalidCredential",
+      "result": {
+        "status": 403,
+        "bodySha256": "6cfb642a3dac806d6d489c2c99d71e2f584b3210fab149f50ca3052fa338ef1b",
+        "bytes": 66,
+        "contentType": "application/json",
+        "routeClass": "MANAGEMENT",
+        "correlated": true
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/settings/auto-disable-accounts",
+      "credential": "session",
+      "result": {
+        "status": 200,
+        "bodySha256": "29144504d23f4e926611ef6803bc152792ee59953b7bcb3e320e7c8ac4840f1d",
+        "bytes": 45,
+        "contentType": "application/json",
+        "routeClass": "MANAGEMENT",
+        "correlated": false
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/settings/combo-defaults",
+      "credential": "anonymous",
+      "result": {
+        "status": 401,
+        "bodySha256": "a1b759bda580ba3b17132e0ad84635a9f4f3b8f83183ec2f3a23277088c01dfb",
+        "bytes": 65,
+        "contentType": "application/json",
+        "routeClass": "MANAGEMENT",
+        "correlated": true
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/settings/combo-defaults",
+      "credential": "invalidCredential",
+      "result": {
+        "status": 403,
+        "bodySha256": "6cfb642a3dac806d6d489c2c99d71e2f584b3210fab149f50ca3052fa338ef1b",
+        "bytes": 66,
+        "contentType": "application/json",
+        "routeClass": "MANAGEMENT",
+        "correlated": true
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/settings/combo-defaults",
+      "credential": "session",
+      "result": {
+        "status": 200,
+        "bodySha256": "65b8e65a11c0e24930d2492967bb287e8f5713e30a5eb29f75f47ed9ce4fdf4f",
+        "bytes": 301,
+        "contentType": "application/json",
+        "routeClass": "MANAGEMENT",
+        "correlated": false
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/settings/system-prompt",
+      "credential": "anonymous",
+      "result": {
+        "status": 401,
+        "bodySha256": "a1b759bda580ba3b17132e0ad84635a9f4f3b8f83183ec2f3a23277088c01dfb",
+        "bytes": 65,
+        "contentType": "application/json",
+        "routeClass": "MANAGEMENT",
+        "correlated": true
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/settings/system-prompt",
+      "credential": "invalidCredential",
+      "result": {
+        "status": 403,
+        "bodySha256": "6cfb642a3dac806d6d489c2c99d71e2f584b3210fab149f50ca3052fa338ef1b",
+        "bytes": 66,
+        "contentType": "application/json",
+        "routeClass": "MANAGEMENT",
+        "correlated": true
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/settings/system-prompt",
+      "credential": "session",
+      "result": {
+        "status": 200,
+        "bodySha256": "350cb7f3a528cd47117dd44bdcc29b8a87409a0b55221e20c886ca5971a85a48",
+        "bytes": 53,
+        "contentType": "application/json",
+        "routeClass": "MANAGEMENT",
+        "correlated": false
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/settings/payload-rules",
+      "credential": "anonymous",
+      "result": {
+        "status": 401,
+        "bodySha256": "a1b759bda580ba3b17132e0ad84635a9f4f3b8f83183ec2f3a23277088c01dfb",
+        "bytes": 65,
+        "contentType": "application/json",
+        "routeClass": "MANAGEMENT",
+        "correlated": true
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/settings/payload-rules",
+      "credential": "invalidCredential",
+      "result": {
+        "status": 403,
+        "bodySha256": "6cfb642a3dac806d6d489c2c99d71e2f584b3210fab149f50ca3052fa338ef1b",
+        "bytes": 66,
+        "contentType": "application/json",
+        "routeClass": "MANAGEMENT",
+        "correlated": true
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/settings/payload-rules",
+      "credential": "session",
+      "result": {
+        "status": 200,
+        "bodySha256": "9acee07adec836e7ee53f523c6210f42048e9b259c190e4421b4309e5a060fbd",
+        "bytes": 56,
+        "contentType": "application/json",
+        "routeClass": "MANAGEMENT",
+        "correlated": false
+      }
+    }
+  ]
+}

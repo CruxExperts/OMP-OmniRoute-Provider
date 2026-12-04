@@ -12,6 +12,10 @@
     "local-pricing-defaults": {
       "manifestSha256": "e080f8fa3a6d52a0edfc4524bfb4f23b4cc72dc9728b90bce3d8265cc6593964",
       "lane": "matched-json-read"
+    },
+    "settings-local-reads": {
+      "manifestSha256": "229886fa533abe7befc76ac4754596511f8d98e0e221da1a2aeabdc575120e89",
+      "lane": "matched-json-read"
     }
   }
 }

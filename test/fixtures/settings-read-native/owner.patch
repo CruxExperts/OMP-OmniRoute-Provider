@@ -1,0 +1,74 @@
+--- a/scripts/pinned-ingress.py
++++ b/scripts/pinned-ingress.py
+@@ -1633,6 +1633,9 @@
+     put(app, 'src/app/api/auth/oidc/callback/pinnedLifecycleRoute.ts', replace_once(callback_source, 'from "next/headers"', 'from "./pinnedLifecycleCookies"').encode())
+     put(app, 'src/app/api/auth/oidc/callback/pinnedLifecycleCookies.ts', b'export async function cookies() { return globalThis.__pinnedOidcCookies; }\n')
+     shutil.copyfile(fixture, entry)
++    settings_read_entry = app / 'src/lib/db/pinnedSettingsReads.mjs'
++    require(not settings_read_entry.exists(), 'settings read fixture collides with source')
++    shutil.copyfile('/work/fixture/settings-read-lifecycle.mjs', settings_read_entry)
+     mfa_source = {name: (app / name).read_bytes() for name in (MFA_STATUS, MFA_DASHBOARD, MFA_STORAGE, MFA_SUPPORT)}
+     mfa_graph = mfa_status_closure(mfa_source)
+     native_mfa = mfa_graph['src/server/auth/fixtureDashboardMfaStatus.ts'].decode().replace('@/lib/db/fixtureDashboardMfaStatus', '@/lib/db/dashboardMfa')
+@@ -1681,6 +1684,16 @@
+         log = Path('/work/' + phase + '-lifecycle.private')
+         run_bounded(isolate + runner_arguments + [phase], log, deadline, env)
+         validate_lifecycle_log(log)
++    # Separate native databases and fresh processes keep each route's cold effects attributable.
++    for name in ('auto-disable-accounts', 'combo-defaults', 'thinking-budget', 'system-prompt', 'payload-rules'):
++        data_dir = Path('/work/settings-read-' + name)
++        data_dir.mkdir(mode=0o700)
++        for phase in ('cold', 'warm'):
++            worker_stage('coldLifecycle' if phase == 'cold' else 'warmLifecycle')
++            run_bounded(isolate + ['/runtime/node', '--import', 'tsx/esm', str(settings_read_entry), name, phase],
++                        Path('/work/settings-read-' + name + '-' + phase + '.private'), deadline,
++                        {**env, 'DATA_DIR': str(data_dir)})
++
+     auth_dir = Path('/work/auth-data')
+     auth_dir.mkdir(mode=0o700)
+     auth_env = {**env, 'DATA_DIR': str(auth_dir), 'JWT_SECRET': 'research-only-jwt-secret-32-byte-minimum', 'INITIAL_PASSWORD': 'fixture-only-initial-password'}
+@@ -2018,6 +2031,25 @@
+          'inputSha256': hashes, 'identity': public_identity, 'cold': combo_cold, 'warm': combo_warm})
+ 
+ 
++def export_settings_read_lifecycle(output, hashes):
++    """Private native-source observations; no HTTP, authorization or eligibility claim."""
++    names = ('auto-disable-accounts', 'combo-defaults', 'thinking-budget', 'system-prompt', 'payload-rules')
++    rows = []
++    for name in names:
++        for phase in ('cold', 'warm'):
++            row = bounded_json(output / ('settings-read-' + name + '-' + phase + '.json'))
++            require(set(row) == {'name', 'phase', 'beforeImport', 'afterImport', 'afterGet', 'status', 'projection'}
++                    and row['name'] == name and row['phase'] == phase and row['status'] in (200, 500), 'settings read identity mismatch')
++            for key in ('beforeImport', 'afterImport', 'afterGet'):
++                state = row[key]
++                require(isinstance(state, dict) and set(state) == {'databasePresent', 'thinkingInitialized', 'systemInitialized'}
++                        and all(type(value) is bool for value in state.values()), 'invalid settings read state')
++            require(isinstance(row['projection'], dict), 'invalid settings projection')
++            rows.append(row)
++    save(output / 'export/settings-read-native.json', {'status': 'research-observed', 'qualification': False,
++         'boundary': 'Separate disposable native SQLite and process globals per handler; absent Request invokes the upstream trusted in-process path. No HTTP or authentication qualification.',
++         'inputSha256': hashes, 'sourceIdentity': bounded_json(output / 'core-identity.json'), 'observations': rows})
++
+ def worker(real_core=False):
+     worker_stage('preflight')
+     require(Path.cwd() == Path('/work/app'), 'unexpected workspace')
+@@ -2732,6 +2764,7 @@
+         require(input_hashes() == hashes, 'input bytes changed during run')
+         if args.real_core:
+             export_core_lifecycle(output, hashes)
++            export_settings_read_lifecycle(output, hashes)
+         else:
+             export_observations(output, hashes)
+         print(json.dumps({'output': str(output), 'exitCode': code, 'researchOnly': True, 'scenario': 'actual-core-cold-warm' if args.real_core else 'pinned-ingress'}))
+--- a/test/pinned-ingress.test.ts.inputs.json
++++ b/test/pinned-ingress.test.ts.inputs.json
+@@ -32,6 +32,7 @@
+     "test/fixtures/pinned-ingress/next.config.mjs",
+     "test/fixtures/pinned-ingress/routes/management.ts",
+     "test/fixtures/pinned-ingress/runtime.json",
+-    "test/fixtures/pinned-ingress/source-manifest.json"
++    "test/fixtures/pinned-ingress/source-manifest.json",
++    "test/fixtures/pinned-ingress/settings-read-lifecycle.mjs"
+   ]
+ }

@@ -19,7 +19,7 @@ import { AUTH_CSRF_ID, authCsrfDescriptor } from "./fixtures/auth-csrf.fixture.t
 // independently without replacing source-owned preflight policy data.
 async function copyEligibilityReader(root: string): Promise<string> {
   const directory = join(root, "src/admin");
-  await Promise.all(["eligibility.ts", "preflight-operations.ts", "preflight-operations.json"].map(name =>
+  await Promise.all(["eligibility.ts", "preflight-operations.ts", "preflight-operations.json", "source-settings-read.ts"].map(name =>
     copyFile(new URL(`../src/admin/${name}`, import.meta.url), join(directory, name))));
   return join(directory, "eligibility.ts");
 }
