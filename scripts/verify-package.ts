@@ -614,9 +614,11 @@ export async function heldSettingsRelocatedImports(root:string,files:string[],ca
 async function vscodeInferenceRelocatedImportsImpl(root:string,files:string[],capsule:ReadonlySet<string>,catalog:()=>Promise<ReadonlyMap<string,ReadonlySet<string>>>):Promise<ReadonlyMap<string,ReadonlySet<string>>> {
  const fixture='test/fixtures/vscode-inference-native/lifecycle.mjs',stage='scripts/vscode-inference-native-stage.ts';if(!files.includes(fixture)&&!files.includes(stage))return new Map();
  const prior=await catalog();if(!prior.has('test/fixtures/v1-catalog-native/lifecycle.mjs'))throw Error('VS Code inference requires the pinned catalog staging owner');
- for(const [name,digest] of [[fixture,'8e7625d2d2cbab899f5c43104947d3bf5c3cce46136d44bd0285b6d0e3f56b50'],[stage,'25c9fc48e1f6fa563d71bba615c540c5ed6c5d503143de69619bdad409a68cfe']]){if(!files.includes(name!))throw Error(`Incomplete VS Code inference fixture: ${name}`);const info=await lstat(join(root,name!));if(!info.isFile()||info.isSymbolicLink()||(info.mode&0o111)!==0||createHash('sha256').update(await readFile(join(root,name!))).digest('hex')!==digest)throw Error(`Invalid VS Code inference fixture input: ${name}`);}
+ for(const [name,digest] of [[fixture,'c70a8eec35a0eb9fd48ba0e4193979266a8f63efd8ec7efcf1d5a4dd9eded8e3'],[stage,'25c9fc48e1f6fa563d71bba615c540c5ed6c5d503143de69619bdad409a68cfe']]){if(!files.includes(name!))throw Error(`Incomplete VS Code inference fixture: ${name}`);const info=await lstat(join(root,name!));if(!info.isFile()||info.isSymbolicLink()||(info.mode&0o111)!==0||createHash('sha256').update(await readFile(join(root,name!))).digest('hex')!==digest)throw Error(`Invalid VS Code inference fixture input: ${name}`);}
  const source=decodeRouteSources(JSON.parse(await readFile(join(root,'provenance/route-sources.json'),'utf8')));if(!recordValue(source)||!recordValue(source.sourceCorpus)||!Array.isArray(source.sourceCorpus.files))throw Error('Missing VS Code inference source corpus');
  const routes:Readonly<Record<string,string>>={
+  'src/app/api/v1/chat/completions/route.ts':'af6559c6b0254ea0e1f81f6fcab666a01ce56c882f55c68ca98320f0ac601617',
+  'src/app/api/v1/responses/route.ts':'131d424e99069f4b421775ed68c1a858197acb68991a79515b3afcff5a740fe5',
   'src/app/api/v1/vscode/[token]/chat/completions/route.ts':'557f4202f0e2493be391fa27df173bc0584cb22b512a29ed3b3980902c4bc9b4',
   'src/app/api/v1/vscode/[token]/v1/chat/completions/route.ts':'557f4202f0e2493be391fa27df173bc0584cb22b512a29ed3b3980902c4bc9b4',
   'src/app/api/v1/vscode/[token]/responses/route.ts':'eefeac26bf9fde315b0df627cfd14f5a346a67952479b5c33c0d40be292f5044',
@@ -625,7 +627,7 @@ async function vscodeInferenceRelocatedImportsImpl(root:string,files:string[],ca
   'src/app/api/v1/vscode/raw/[token]/responses/route.ts':'ba4efd8d4504dc7472c6fa61c9ad3b4577b4d3f93fed89159d4dc559ebe03820',
  };
  for(const [name,digest] of Object.entries(routes)){const rows=source.sourceCorpus.files.filter(v=>recordValue(v)&&v.path===name);if(rows.length!==1||!recordValue(rows[0])||rows[0].sha256!==digest)throw Error(`VS Code inference source mismatch: ${name}`);}
- return new Map([[fixture,new Set(['./core.ts','./settings.ts','./apiKeys.ts'])]]);
+ return new Map([[fixture,new Set(['./core.ts','./settings.ts','./apiKeys.ts','../../app/api/v1/chat/completions/route.ts','../../app/api/v1/responses/route.ts'])]]);
 }
 export async function vscodeInferenceRelocatedImports(root:string,files:string[],capsule:ReadonlySet<string>):Promise<ReadonlyMap<string,ReadonlySet<string>>>{return vscodeInferenceRelocatedImportsImpl(root,files,capsule,()=>v1CatalogRelocatedImports(root,files,capsule));}
 
@@ -1114,7 +1116,7 @@ export async function scanText(root: string, files: string[], issues: ScanIssue[
   const reviewedLiteralDigests: Readonly<Record<string, string>> = {
     'test/fixtures/compression-combos/http-driver.mjs': 'b71e9fc721e8135daae1ebaccbd07dbfe5f539fc2e454904906748fa5f20d2be',
     'test/fixtures/settings-cluster/http-driver.mjs': '42337332bf1fc734864ac317723c26d0386534ca0171b50a4085ee100e267973',
-    'test/fixtures/ingress-cohorts/sqlite-read-vscode-inference/http-driver.mjs': '70cd5df5d2a4d45f6f4f12855b19c2db3004a8513258448ba0ab95aac34c1b53',
+    'test/fixtures/ingress-cohorts/sqlite-read-vscode-inference/http-driver.mjs': '9fdb163f3db2a252b0f15be763092212467afa769d071d9714c05136e4d19179',
     'test/fixtures/held-bodyless/stock/fresh.ts': 'c21389576deab350f4c2ad64fd4c7bb26a9da2f294696c48ac5e62bd63e1fbc9',
     'test/fixtures/held-bodyless/stock/http-driver.mjs': 'aed5834a182f13387425e9ae5a241d72df3a0feeeea4659d97f9800727a9182a',
     'test/fixtures/service-status/http-driver.mjs': '8eb24e34887fa067035b149f9b6aeef776ddd45edbff142965077565f24d6318',
