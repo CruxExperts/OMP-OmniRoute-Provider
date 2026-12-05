@@ -101,9 +101,9 @@ jobs:
           bun run typecheck
           bun test test/provider.test.ts test/transport.test.ts test/version-planning.test.ts test/ci-workflow.test.ts test/qualify-update.test.ts test/contract-inventory-update.test.ts
 
-      - name: Validate pull request package
-        if: ${{ github.event_name == 'pull_request' }}
-        run: bun run verify:package
+      - name: Verify package before backend qualification
+        if: ${{ github.event_name == 'pull_request' || steps.mode.outputs.full == 'true' }}
+        run: bun run verify:package > "$RUNNER_TEMP/package-verification.json"
       - name: Authorize the exact hosted sandbox recipe
         if: ${{ steps.mode.outputs.full == 'true' || github.event_name == 'workflow_dispatch' }}
         env:
@@ -167,7 +167,6 @@ jobs:
           bun run verify:contracts
           bun run docs:check
           bun run verify:marketplace
-          bun run verify:package > "$RUNNER_TEMP/package-verification.json"
           bun run export:release
           (cd release && sha256sum -c SHA256SUMS.txt)
       - name: Upload prepared artifacts
