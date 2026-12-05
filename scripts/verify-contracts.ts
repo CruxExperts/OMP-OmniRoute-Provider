@@ -1,4 +1,4 @@
-import { operationRequiresIngressEvidence } from "../src/admin/eligibility.ts";
+import { operationRequiresIngressEvidence, parseRuntimeEligibilityRecords } from "../src/admin/eligibility.ts";
 import { keyTemplateFailureReference } from "./key-template-evidence.ts";
 import { validateKeyTemplateFailureEvidence } from "./key-template-failure-evidence.ts";
 import { providerInferenceRoute } from "../src/inference-routes.ts";
@@ -393,8 +393,14 @@ function verifySchemaShapes(): void {
     throw new Error("eligibility observed outcome path must use a reviewed content-addressed qualification record");
   }
 }
+/** Reject staged records the installed runtime would discard before source replay. */
+export function validateStagedRuntimeEligibility(value: unknown): void {
+  const eligibility = requireObject(value, "eligibility");
+  parseRuntimeEligibilityRecords(eligibility.operations);
+}
 async function generateVerifiedInventory(): Promise<string> {
   const eligibility = readJson(eligibilityPath);
+  validateStagedRuntimeEligibility(eligibility);
   const eligibilityRecords = new Map(requireArray(eligibility.operations, "eligibility.operations").map(value => {
     const record = requireObject(value, "eligibility record");
     return [requireString(record.operationId, "eligibility.operationId"), record] as const;
