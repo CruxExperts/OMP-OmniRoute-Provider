@@ -171,7 +171,9 @@ Both Windows targets passed OMP 19.4.4 validation and started the 19.4.3
 regression. Both timed out at the environment-credential switch during
 19.4.3 login. Their smoke daemons acknowledged shutdown and exited. The
 separate native ACP checks passed on x64 and ARM64 for the new gateway
-settings and usage reads.
+settings and usage reads. The Windows smoke now reads the live login dialog
+again before answering the switch question and checks that its yes/no field
+is still empty and bound to the expected fixture.
 [Windows regression](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47453312731)
 and [native ACP results](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47455696570).
 

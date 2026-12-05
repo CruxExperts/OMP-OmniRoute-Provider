@@ -35,6 +35,7 @@ import {
   nativeAdminSelectorSnapshot,
   nativeAdminUnknownOutcomePattern,
   nativeEnvironmentSwitchConfirmationPattern,
+  nativeSwitchFrameMarker,
   nativeInferenceTimeoutMs,
   nativeLoginSelectorReadyPattern,
   nativeLoginSelectorShowsProvider,
@@ -43,8 +44,10 @@ import {
   nativePtyDialogueText,
   nativeSetupActivatedPattern,
   nativeSetupFrameObservation,
+  guardNativeSwitchDispatch,
   nativeSetupLoginStep,
   nativeSetupProgress,
+  nativeSwitchFixtureBinding,
   normalizeTerminalOutput,
   parseWindowsDiagnostic,
   researchSetupFailureReproduced,
@@ -371,6 +374,64 @@ test("Windows frame fallback requires a presented label and live field at the ma
   expect(nativeSetupFrameObservation(credential, live("OmniRoute API key"), 5, "credential-requested")).toBeUndefined();
 });
 
+test("Windows switch confirmation requires the live painted question, full scope and matching fixture binding", () => {
+  const question = "Use a native OmniRoute profile connection instead of the environment connection?";
+  const detail = "This OMP profile will use the endpoint and runtime key you enter. Environment variables remain unchanged; a missing native credential will fail closed.";
+  const frame = { ok: true, lines: ["│ Use a native OmniRoute profile connection instead of the", "│ environment connection?", "│ >", "│ (⎋ to cancel, ⏎ to submit)"] };
+  const docFor = (label: string, field: Record<string, unknown> = { placeholder: "yes/no", text: "" }, role = "omp.login.prompt") => ({ ok: true, doc: { main: [], dock: [{ k: "overlay", p: { role: "omp.overlay.login" }, c: [{ k: "col", p: { role }, c: [{ k: "text", p: { role: "omp.login.label", text: label } }, { k: "col", p: { role: "omp.form.field" }, c: [{ k: "input", p: field }] }] }] }], layer: [] } });
+  const doc = docFor(`${question}\n${detail}`);
+  const accepted = nativeSetupFrameObservation(frame, doc, 2, undefined, true);
+  expect(accepted).toMatchObject({ prompt: "switch", label: true, controls: true, liveField: true, binding: true, accepted: true });
+  expect(JSON.stringify(accepted)).not.toContain(detail);
+  expect(nativeSetupFrameObservation(frame, doc, 2, undefined)).toMatchObject({ binding: false, accepted: false });
+  expect(nativeSetupFrameObservation(frame, doc, 1, undefined, true)).toBeUndefined();
+  expect(nativeSetupFrameObservation(frame, doc, 2, "confirmed", true)).toBeUndefined();
+  expect(nativeSetupFrameObservation({ ...frame, lines: frame.lines.slice(2) }, doc, 2, undefined, true)?.accepted).toBe(false);
+  expect(nativeSetupFrameObservation(frame, docFor(question), 2, undefined, true)?.accepted).toBe(false);
+  expect(nativeSetupFrameObservation(frame, docFor(`${question}\n${detail.replace("fail closed", "be ignored")}`), 2, undefined, true)?.accepted).toBe(false);
+  expect(nativeSetupFrameObservation(frame, docFor(`${question}\n${detail}`, { placeholder: "yes/no", text: "no" }), 2, undefined, true)?.accepted).toBe(false);
+  expect(nativeSetupFrameObservation(frame, docFor(`${question}\n${detail}`, { text: "" }), 2, undefined, true)?.accepted).toBe(false);
+  expect(nativeSetupFrameObservation(frame, docFor(`${question}\n${detail}`, { placeholder: "yes/no", text: "" }, "omp.login.answer"), 2, undefined, true)?.accepted).toBe(false);
+  expect(nativeSetupFrameObservation(frame, { ok: false }, 2, undefined, true)?.accepted).toBe(false);
+  const environment = { OMP_OMNIROUTE_BASE_URL: "http://127.0.0.1:1234", OMP_OMNIROUTE_API_KEY: "fixture-only-old-environment-key" };
+  expect(nativeSwitchFixtureBinding(environment, "http://127.0.0.1:4321", environment.OMP_OMNIROUTE_BASE_URL)).toBe(true);
+  expect(nativeSwitchFixtureBinding({ ...environment, OMP_OMNIROUTE_API_KEY: "wrong" }, "http://127.0.0.1:4321", environment.OMP_OMNIROUTE_BASE_URL)).toBe(false);
+  expect(nativeSwitchFixtureBinding(environment, environment.OMP_OMNIROUTE_BASE_URL, environment.OMP_OMNIROUTE_BASE_URL)).toBe(false);
+});
+
+test("raw PTY switch scheduling still requires a current live bound field at dispatch", async () => {
+  const question = "Use a native OmniRoute profile connection instead of the environment connection?";
+  const detail = "This OMP profile will use the endpoint and runtime key you enter. Environment variables remain unchanged; a missing native credential will fail closed.";
+  const frame = { ok: true, lines: [`│ ${question}`, "│ >", "│ (⎋ to cancel, ⏎ to submit)"] };
+  const doc = (value: string) => ({ ok: true, doc: { main: [], dock: [{ k: "overlay", p: { role: "omp.overlay.login" }, c: [{ k: "col", p: { role: "omp.login.prompt" }, c: [{ k: "text", p: { role: "omp.login.label", text: `${question}\n${detail}` } }, { k: "col", p: { role: "omp.form.field" }, c: [{ k: "input", p: { placeholder: "yes/no", text: value } }] }] }] }], layer: [] } });
+  const raw = `${question} │\n│ (⎋ to cancel, ⏎ to submit) │`;
+  expect(nativeEnvironmentSwitchConfirmationPattern.test(nativeSwitchFrameMarker)).toBe(true);
+  for (const scenario of ["live", "disappeared", "stale", "nonempty", "unbound"] as const) {
+    const writes: string[] = [], errors: unknown[] = [];
+    let scheduler: ReturnType<typeof createDialogueScheduler>;
+    scheduler = createDialogueScheduler([
+      { when: /first/, text: "first", afterMs: 0 },
+      { when: /second/, text: "second", afterMs: 0 },
+      { when: nativeEnvironmentSwitchConfirmationPattern, text: "yes\n", afterMs: 0 },
+    ], async (_step, index, text) => {
+      if (index === 2) await guardNativeSwitchDispatch(
+        async kind => kind === "text" ? scenario === "disappeared" ? { ok: false } : frame : doc(scenario === "nonempty" ? "no" : ""),
+        () => ({ completed: scheduler.completed, stage: scenario === "stale" ? "confirmed" : undefined }),
+        scenario !== "unbound",
+      );
+      writes.push(text);
+    }, error => { errors.push(error); });
+    scheduler.observe("first"); await Bun.sleep(5);
+    scheduler.observe("second"); await Bun.sleep(5);
+    expect(scheduler.completed).toBe(2);
+    expect(scheduler.observe(raw)).toBe(true);
+    await Bun.sleep(5);
+    expect(writes.includes("yes\n")).toBe(scenario === "live");
+    expect(errors.length).toBe(scenario === "live" ? 0 : 1);
+    scheduler.cancel();
+  }
+});
+
 test("Windows callback or previously answered prompt alone never advances the dialogue", async () => {
   const sent: string[] = [];
   const scheduler = createDialogueScheduler([{ when: /OmniRoute base URL/i, text: "fixture", afterMs: 0 }], async (_step, _index, text) => { sent.push(text); });
@@ -613,6 +674,9 @@ test("native login verifies the provider label inside the selector before switch
   const section = "Select provider to login\nSearch: omniroute\nCrux OmniRoute Provider\n";
   const confirmation = "Use a native OmniRoute profile connection instead of the environment connection?";
   expect(nativeLoginSelectorShowsProvider(`${section}${confirmation}`)).toBe(true);
+  expect(nativeLoginSelectorShowsProvider(section, true)).toBe(true);
+  expect(nativeLoginSelectorShowsProvider(section)).toBe(false);
+  expect(nativeLoginSelectorShowsProvider("Select provider to login\nOther provider", true)).toBe(false);
   expect(nativeLoginSelectorShowsProvider(`Crux OmniRoute Provider\nSelect provider to login\nSearch: omniroute\n${confirmation}`)).toBe(false);
   expect(nativeLoginSelectorShowsProvider(`Select provider to login\nSearch: omniroute\n${confirmation}\nCrux OmniRoute Provider`)).toBe(false);
 });

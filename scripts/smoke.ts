@@ -801,7 +801,7 @@ type CommandOptions = {
   windowsDiagnostic?: (event: JsonObject) => void;
   beforeStagingTermination?: () => Promise<void>;
   beforeResearchStop?: () => Promise<void>;
-  windowsSetupFrame?: { endpoint: string; observe: (observation: NativeSetupFrameObservation) => void };
+  windowsSetupFrame?: { endpoint: string; switchBound: boolean; observe: (observation: NativeSetupFrameObservation) => void };
   windowsAdminFrame?: { endpoint: string; marker: string; expected: () => NativeAdminExpected; planId: () => string | undefined; acceptPreview: (plan: NonNullable<NativeAdminExpected["plan"]>) => void; observe: (observation: JsonObject) => void };
 };
 
@@ -923,6 +923,7 @@ export const nativeAdminInitialStep: DialogueStep = {
 // The Windows host can repaint only the question and its keyboard controls.
 const switchQuestion = /Use a native OmniRoute profile connection instead of the environment connection\?/;
 const compactSwitchControls = /[ \t]*│[ \t]*\n[ \t]*│[ \t]*\(⎋ to cancel, ⏎ to submit\)[ \t]*│/;
+export const nativeSwitchFrameMarker = "Use a native OmniRoute profile connection instead of the environment connection? │\n│ (⎋ to cancel, ⏎ to submit) │";
 const detailedSwitchPrompt = /[\s\S]{0,1500}This OMP profile will use the endpoint and runtime key you enter\.\s*Environment variables remain unchanged; a missing native credential will fail closed\.[\s\S]{0,500}\byes\/no(?:│|[ \t\r\n]|$)/;
 export const nativeEnvironmentSwitchConfirmationPattern = new RegExp(
   switchQuestion.source + "(?:" + detailedSwitchPrompt.source + "|" + compactSwitchControls.source + ")", "i",
@@ -993,10 +994,14 @@ export function nativeAdminSelectorSnapshot(output: string, dialogueCompleted: n
   };
 }
 
-export function nativeLoginSelectorShowsProvider(output: string): boolean {
+export function nativeLoginSelectorShowsProvider(output: string, observedSwitch = false): boolean {
   const visible = normalizeTerminalOutput(output);
   const switchPrompt = visible.indexOf("Use a native OmniRoute profile connection instead of the environment connection?");
-  if (switchPrompt < 0) return false;
+  if (switchPrompt < 0) {
+    if (!observedSwitch) return false;
+    const selector = visible.lastIndexOf("Select provider to login");
+    return selector >= 0 && visible.slice(selector, selector + 2400).includes(PROVIDER_LIST_NAME);
+  }
   const selector = visible.lastIndexOf("Select provider to login", switchPrompt);
   return selector >= 0 && visible.slice(selector, switchPrompt).includes(PROVIDER_LIST_NAME);
 }
@@ -1236,7 +1241,7 @@ async function runPtyCommand(binary: string, options: CommandOptions): Promise<C
     if (frameAbort.signal.aborted || framePoll) return;
     const completed = dialogueScheduler?.completed ?? -1;
     const stage = setupStage;
-    const setup = options.windowsSetupFrame && ((completed === 3 && stage === "endpoint-requested") || (completed === 4 && stage === "credential-requested"));
+    const setup = options.windowsSetupFrame && ((completed === 2 && stage === undefined) || (completed === 3 && stage === "endpoint-requested") || (completed === 4 && stage === "credential-requested"));
     const admin = options.windowsAdminFrame && ((completed === 1 && adminConfirmationPending) || [6, 7, 8, 13, 14, 15].includes(completed));
     const target = setup ? options.windowsSetupFrame : admin ? options.windowsAdminFrame : undefined;
     if (!target) return;
@@ -1247,10 +1252,13 @@ async function runPtyCommand(binary: string, options: CommandOptions): Promise<C
       const doc = await readNativeSetupFrame(target.endpoint, frameAbort.signal, "doc");
       if (frameAbort.signal.aborted || dialogueScheduler?.completed !== completed) return;
       if (setup && options.windowsSetupFrame && setupStage === stage) {
-        const observation = nativeSetupFrameObservation(frame, doc, completed, stage);
+        const observation = nativeSetupFrameObservation(frame, doc, completed, stage, options.windowsSetupFrame.switchBound);
         if (!observation) return;
         options.windowsSetupFrame.observe(observation);
-        if (observation.accepted) dialogueScheduler.observe(observation.prompt === "endpoint" ? "OmniRoute base URL" : "OmniRoute API key");
+        if (observation.accepted) {
+          const marker = observation.prompt === "switch" ? nativeSwitchFrameMarker : observation.prompt === "endpoint" ? "OmniRoute base URL" : "OmniRoute API key";
+          dialogueScheduler.observe(marker);
+        }
       } else if (admin && options.windowsAdminFrame && (completed !== 1 || (confirmationPending && adminConfirmationPending))) {
         if (completed === 6 || completed === 13) {
           const observed = nativeAdminPlanIdObservation(history, completed === 13 ? options.windowsAdminFrame.planId() : undefined);
@@ -1315,6 +1323,14 @@ async function runPtyCommand(binary: string, options: CommandOptions): Promise<C
       }
       if (text === "\r" && options.diagnosticDispatch) await options.diagnosticDispatch("rendered").catch(() => undefined);
       if (terminal.closed) throw new Error("terminal closed before dialogue input was written");
+      if (_index === 2 && options.windowsSetupFrame) {
+        await guardNativeSwitchDispatch(
+          kind => readNativeSetupFrame(options.windowsSetupFrame!.endpoint, frameAbort.signal, kind),
+          () => ({ completed: dialogueScheduler?.completed ?? -1, stage: setupStage }),
+          options.windowsSetupFrame.switchBound,
+          options.windowsSetupFrame.observe,
+        );
+      }
       await writeInput(terminal, nativePtyDialogueText(text), options.windowsSetupFrame && _index === 4 ? async () => {
         // The source exposes no secret-mode property in the document. Observe
         // the actual painted mask after typing, before submitting the field.
@@ -1626,14 +1642,14 @@ export function nativeSetupProgress(completed: number, timedOut: boolean, script
 }
 
 export type NativeSetupFrameObservation = {
-  prompt: "endpoint" | "credential"; textAvailable: boolean; docAvailable: boolean;
-  label: boolean; liveField: boolean; answered: boolean; controls: boolean; cursor: boolean;
+  prompt: "switch" | "endpoint" | "credential"; textAvailable: boolean; docAvailable: boolean;
+  label: boolean; liveField: boolean; answered: boolean; controls: boolean; cursor: boolean; binding: boolean;
   region: "main" | "dock" | "layer" | "none" | "ambiguous"; masked: boolean; accepted: boolean;
 };
 
 /** Return only fixed flags; both the rendered text and the live semantic field must agree. */
-export function nativeSetupFrameObservation(value: unknown, document: unknown, completed: number, stage: string | undefined): NativeSetupFrameObservation | undefined {
-  const prompt = completed === 3 && stage === "endpoint-requested" ? "endpoint"
+export function nativeSetupFrameObservation(value: unknown, document: unknown, completed: number, stage: string | undefined, switchBound = false): NativeSetupFrameObservation | undefined {
+  const prompt = completed === 2 && stage === undefined ? "switch" : completed === 3 && stage === "endpoint-requested" ? "endpoint"
     : completed === 4 && stage === "credential-requested" ? "credential" : undefined;
   if (!prompt) return undefined;
   const record = (item: unknown): item is Record<string, unknown> => Boolean(item && typeof item === "object" && !Array.isArray(item));
@@ -1641,12 +1657,13 @@ export function nativeSetupFrameObservation(value: unknown, document: unknown, c
   const textAvailable = frame.ok === true && Array.isArray(frame.lines) && frame.lines.length <= 100
     && frame.lines.every(line => typeof line === "string" && line.length <= 2048);
   const lines = textAvailable ? frame.lines as string[] : [];
-  const labelPattern = prompt === "endpoint" ? /^\s*│?\s*OmniRoute base URL(?:\s*\(|\s*[:│]|\s*$)/i
+  const labelPattern = prompt === "switch" ? /^\s*│?\s*Use a native OmniRoute profile connection/i : prompt === "endpoint" ? /^\s*│?\s*OmniRoute base URL(?:\s*\(|\s*[:│]|\s*$)/i
     : /^\s*│?\s*OmniRoute API key(?:\s*[:│]|\s*$)/i;
   let row = -1;
   for (let index = 0; index < lines.length; index++) if (labelPattern.test(lines[index]!)) row = index;
-  const label = row >= 0;
-  const footer = label ? lines.findIndex((line, index) => index >= row && index <= row + 10 && /⎋ to cancel,\s*⏎ to submit/i.test(line)) : -1;
+  const painted = lines.map(line => line.replace(/│/g, " ")).join(" ").replace(/\s+/g, " ");
+  const label = row >= 0 && (prompt !== "switch" || painted.includes("Use a native OmniRoute profile connection instead of the environment connection?"));
+  const footer = label ? lines.findIndex((line, index) => index >= row && index <= row + (prompt === "switch" ? 20 : 10) && /⎋ to cancel,\s*⏎ to submit/i.test(line)) : -1;
   const controls = footer >= 0;
   const cursor = record(frame.cursor) && frame.cursor.visible === true
     && Number.isSafeInteger(frame.cursor.x) && Number.isSafeInteger(frame.cursor.y);
@@ -1665,17 +1682,19 @@ export function nativeSetupFrameObservation(value: unknown, document: unknown, c
   const matchesLabel = (node: Record<string, unknown>): boolean => {
     if (role(node) !== "omp.login.label" || !record(node.p)) return false;
     const text = node.p.text;
-    return typeof text === "string" && (prompt === "endpoint" ? /^OmniRoute base URL(?:\s*\(|\s*$)/i : /^OmniRoute API key\s*$/i).test(text);
+    if (typeof text !== "string") return false;
+    if (prompt === "switch") return text.replace(/\s+/g, " ").trim() === "Use a native OmniRoute profile connection instead of the environment connection? This OMP profile will use the endpoint and runtime key you enter. Environment variables remain unchanged; a missing native credential will fail closed.";
+    return (prompt === "endpoint" ? /^OmniRoute base URL(?:\s*\(|\s*$)/i : /^OmniRoute API key\s*$/i).test(text);
   };
   const visit = (root: unknown, location: "main" | "dock" | "layer", inLogin: boolean): void => {
     if (!record(root) || ++count > 4096 || (record(root.p) && root.p.hidden === true)) return;
     const withinLogin = inLogin || role(root) === "omp.overlay.login";
     if (withinLogin && role(root) === "omp.login.answer" && descendants(root, node => {
       if (!record(node.p)) return false;
-      return typeof node.p.text === "string" && (prompt === "endpoint" ? /^OmniRoute base URL/i : /^OmniRoute API key/i).test(node.p.text);
+      return typeof node.p.text === "string" && (prompt === "switch" ? /^Use a native OmniRoute profile connection instead of the environment connection\?/i : prompt === "endpoint" ? /^OmniRoute base URL/i : /^OmniRoute API key/i).test(node.p.text);
     })) answered = true;
     if (withinLogin && role(root) === "omp.login.prompt" && descendants(root, matchesLabel)
-      && descendants(root, node => role(node) === "omp.form.field" && descendants(node, child => child.k === "input"))) {
+      && descendants(root, node => role(node) === "omp.form.field" && descendants(node, child => child.k === "input" && (prompt !== "switch" || (record(child.p) && child.p.placeholder === "yes/no" && child.p.text === ""))))) {
       liveCount++;
       region = liveCount === 1 ? location : "ambiguous";
     }
@@ -1683,7 +1702,21 @@ export function nativeSetupFrameObservation(value: unknown, document: unknown, c
   };
   if (docAvailable) for (const name of regions) for (const node of doc![name] as unknown[]) visit(node, name, false);
   const liveField = liveCount === 1 && count <= 4096;
-  return { prompt, textAvailable, docAvailable, label, liveField, answered, controls, cursor: Boolean(cursor), region, masked, accepted: label && controls && liveField };
+  const binding = prompt !== "switch" || switchBound;
+  return { prompt, textAvailable, docAvailable, label, liveField, answered, controls, cursor: Boolean(cursor), region, masked, binding, accepted: label && controls && liveField && binding };
+}
+
+/** Re-read the presented confirmation at dispatch, even if raw PTY text scheduled it. */
+export async function guardNativeSwitchDispatch(
+  read: (kind: "text" | "doc") => Promise<unknown>,
+  state: () => { completed: number; stage: string | undefined },
+  switchBound: boolean,
+  observe: (observation: NativeSetupFrameObservation) => void = () => undefined,
+): Promise<void> {
+  const frame = await read("text"), document = await read("doc"), current = state();
+  const observation = nativeSetupFrameObservation(frame, document, current.completed, current.stage, switchBound);
+  if (observation) observe(observation);
+  if (!observation?.accepted) throw new Error("native switch prompt changed before confirmation");
 }
 
 export type NativeAdminFrameObservation = {
@@ -1834,6 +1867,12 @@ export function nativeSetupLoginStep(scripted: boolean): DialogueStep {
   return { when: nativePromptPattern, text: scripted ? "__OBSERVE_ONLY__" : "/login\n", afterMs: scripted ? 0 : 4_000, captureDuringDispatch: !scripted };
 }
 
+/** A switch may be confirmed only for the two distinct owned fixture bindings. */
+export function nativeSwitchFixtureBinding(environment: NodeJS.ProcessEnv, targetUrl: string, previousUrl: string): boolean {
+  return environment.OMP_OMNIROUTE_BASE_URL === previousUrl && environment.OMP_OMNIROUTE_API_KEY === oldEnvKey
+    && targetUrl !== previousUrl && targetUrl.length > 0 && previousUrl.length > 0;
+}
+
 async function nativePromptSetup(
   binary: string,
   cwd: string,
@@ -1868,8 +1907,10 @@ async function nativePromptSetup(
   ];
   const endpoint = (process.platform === "win32" && !scripted) || research?.instrumented ? (process.platform === "win32" ? `\\\\.\\pipe\\cruxomni-smoke-${randomUUID()}` : join(tmpdir(), `cruxomni-${randomUUID()}.sock`)) : undefined;
   const traceClient = endpoint && research?.instrumented ? new ResearchTraceClient(endpoint) : undefined;
-  const frameEvidence = { endpoint: false, credential: false, masked: false };
-  const frameFlags: Partial<Record<"endpoint" | "credential", NativeSetupFrameObservation>> = {};
+  const frameEvidence = { switch: false, endpoint: false, credential: false, masked: false };
+  const switchBound = nativeSwitchFixtureBinding(environment, fixtureUrl, environmentFixture.url);
+  if (process.platform === "win32" && !scripted && !switchBound) throw new Error("native switch fixture binding mismatch");
+  const frameFlags: Partial<Record<"switch" | "endpoint" | "credential", NativeSetupFrameObservation>> = {};
   const traceSamples: JsonObject[] = [];
   const sampleTrace = async (phase: string): Promise<void> => {
     if (!traceClient || !research) return;
@@ -1886,11 +1927,11 @@ async function nativePromptSetup(
       // refresh's two; each Windows ACL helper is bounded to 30 seconds.
       timeoutMs: 75_000 + (process.platform === "win32" ? 28 * 30_000 : 0),
       dialogue,
-      ...(process.platform === "win32" && !scripted && endpoint ? { windowsSetupFrame: { endpoint, observe: (observation: NativeSetupFrameObservation) => {
+      ...(process.platform === "win32" && !scripted && endpoint ? { windowsSetupFrame: { endpoint, switchBound, observe: (observation: NativeSetupFrameObservation) => {
         frameFlags[observation.prompt] = observation;
         if (observation.accepted) frameEvidence[observation.prompt] = true;
         frameEvidence.masked ||= observation.accepted && observation.masked;
-        if (observeProgress) observeProgress({ ...nativeSetupProgress(observation.prompt === "endpoint" ? 3 : 4, false, scripted), frameFlags: { ...frameFlags } });
+        if (observeProgress) observeProgress({ ...nativeSetupProgress(observation.prompt === "switch" ? 2 : observation.prompt === "endpoint" ? 3 : 4, false, scripted), frameFlags: { ...frameFlags } });
       } } } : {}),
       ...(observeProgress ? { onDialogueProgress: (completed: number, timedOut: boolean) => observeProgress({ ...nativeSetupProgress(completed, timedOut, scripted), frameFlags: { ...frameFlags } }) } : {}),
       ...(process.platform === "win32" ? { windowsDiagnostic: (event: JsonObject) => {
@@ -1930,12 +1971,11 @@ async function nativePromptSetup(
   const output = normalizeTerminalOutput(`${result.stdout}\n${result.stderr}`);
   if ([runtimeKey, oldEnvKey].some(secret => result.stdout.includes(secret) || result.stderr.includes(secret))) throw new Error("native provider setup leaked fixture credentials");
   const controlledStop = result.signal === "SIGTERM" || (result.code === 143 && result.dialogueCompleted === dialogue.length);
-  if (result.code !== 0 && !controlledStop) throw new Error(`native provider setup failed with exit ${result.code ?? "unknown"}`);
+  if (result.code !== 0 && !controlledStop) throw new Error(`native provider setup failed with exit ${result.code ?? "unknown"} (dialogue ${result.dialogueCompleted}/${dialogue.length}); frame flags ${JSON.stringify(frameFlags)}`);
   if (result.dialogueCompleted !== dialogue.length || postSwitchEnvironmentRequestIndex === undefined) {
-    const safeTail = output.replaceAll(runtimeKey, "[redacted]").replaceAll(oldEnvKey, "[redacted]").replaceAll(adminKey, "[redacted]").slice(-2_000);
-    throw new Error(`native provider setup did not complete its prompt sequence (dialogue ${result.dialogueCompleted}/${dialogue.length}): ${safeTail}`);
+    throw new Error(`native provider setup did not complete its prompt sequence (dialogue ${result.dialogueCompleted}/${dialogue.length}); frame flags ${JSON.stringify(frameFlags)}`);
   }
-  if (!nativeLoginSelectorShowsProvider(output)) throw new Error(`native provider selector did not show ${PROVIDER_LIST_NAME}`);
+  if (!nativeLoginSelectorShowsProvider(output, frameEvidence.switch)) throw new Error(`native provider selector did not show ${PROVIDER_LIST_NAME}`);
   const oldConnectionRequests = environmentFixture.requests.slice(environmentRequestStart, postSwitchEnvironmentRequestIndex);
   if (oldConnectionRequests.length === 0 || oldConnectionRequests.some(request => request.authorization !== `Bearer ${oldEnvKey}`)) {
     throw new Error("native /login did not use the configured environment URL with its old fixture key before switching");
