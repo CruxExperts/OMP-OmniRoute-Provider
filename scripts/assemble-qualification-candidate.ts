@@ -35,6 +35,11 @@ import { MANAGEMENT_CONFIG_IDENTITIES } from '../src/admin/source-management-con
 import { STORED_USAGE_IDENTITIES } from '../src/admin/source-stored-usage.ts';
 import { validateSettingsReadNativeEvidence, validateStoredUsageDirectNativeEvidence } from './settings-read-native-evidence.ts';
 import { validateManagementReadNativeEvidence } from './management-read-native-evidence.ts';
+import { COMPRESSION_CONFIG_IDENTITIES } from '../src/admin/source-compression-config.ts';
+import { USAGE_MODELS_IDENTITIES } from '../src/admin/source-usage-models.ts';
+import { validateCompressionConfigNativeEvidence, validateCompressionConfigHttpEvidence, validateUsageModelsNativeEvidence } from './settings-read-native-evidence.ts';
+import { validateUsageImageComposite } from './usage-models-image-evidence.ts';
+import { VSCODE_IDS, VSCODE_NATIVE, VSCODE_INGRESS, VSCODE_FAULT, VSCODE_HTTP, VSCODE_CONTROLLER, validateVscodeReferences } from './vscode-catalog-evidence.ts';
 import { canonicalJson, createTestCaseSourceHasher, operationEvidenceBinding, outcomeArtifactPath, testOutcomeHash, validateAcpNativeEvidence, validateHealthIngressEvidence } from './generate-contracts.ts';
 
 const root = realpathSync(resolve(import.meta.dir, '..'));
@@ -192,6 +197,60 @@ export function validateEffectOnlyReplacements(value:unknown, baseline:readonly 
     validateOwner(row,fresh);result.set(item.operationId,item as EffectOnlyReplacement);
   }
   return result;
+}
+
+const additionalSpecs=[
+ {name:'compression-config-native',ids:Object.keys(COMPRESSION_CONFIG_IDENTITIES),native:'8b3a73ff6139338c7437ca8d022eff26ff06e06962463628381891dde069d55e',ingress:'e0eb48c481ab63e94d9e5ade945e669fc6563773c35a8da2a7e915ae80b2adcb'},
+ {name:'usage-models-direct-native',ids:Object.keys(USAGE_MODELS_IDENTITIES),native:'b396c30521352764747ec87d4ba6d6f1270cd919f14480536304544ff55ca42b',ingress:'0a0838fbe8f68cec749061d38c8a1dbdf18e55957bd1149f3f6493f947e1c804'},
+ {name:'vscode-catalog-native',ids:VSCODE_IDS,native:VSCODE_NATIVE,ingress:VSCODE_INGRESS},
+] as const;
+function staleAdditionalSpecs(baseline:readonly Record<string,any>[]) {
+ return additionalSpecs.filter(spec=>{const rows=spec.ids.map(id=>baseline.filter(row=>row.operationId===id));need(rows.every(x=>x.length<=1),'duplicate additional family operation');const count=rows.filter(x=>x.length===1).length;if(!count)return false;need(count===spec.ids.length,'partial additional family');return rows.some(([row])=>!same(row!.effectEvidence,{artifact:`provenance/qualification/${spec.name}-${spec.native}.json`,sha256:spec.native}) || !same(row!.ingressEvidence,{artifact:`provenance/qualification/ingress-${spec.ingress}.json`,sha256:spec.ingress}));});
+}
+/** Compare workflow-bound observations; only the four named unrelated VSCode traffic counters may drift. */
+export function sameAdditionalSource(previous:unknown,fresh:unknown,vscode=false):boolean {
+ if(same(previous,fresh))return true;
+ const a=structuredClone(object(previous)),b=structuredClone(object(fresh)),oi=object(a.inputSha256),ni=object(b.inputSha256);delete a.inputSha256;delete b.inputSha256;
+ if(!same(Object.keys(oi).sort(),Object.keys(ni).sort()) || !Object.hasOwn(oi,WORKFLOW_INPUT) || oi[WORKFLOW_INPUT]===ni[WORKFLOW_INPUT] || !Object.keys(oi).every(k=>typeof oi[k]==='string' && /^[a-f0-9]{64}$/.test(oi[k]) && typeof ni[k]==='string' && /^[a-f0-9]{64}$/.test(ni[k]) && (k===WORKFLOW_INPUT || oi[k]===ni[k])))return false;
+ if(vscode){
+  need(Array.isArray(a.observations)&&Array.isArray(b.observations)&&a.observations.length===2&&b.observations.length===2,'invalid vscode phases');
+  for(const name of ['models_get','provider_get','normal_show','raw_root'])for(const obs of [a.observations,b.observations]){const cold=object(obs[0]);need(cold.phase==='cold','invalid vscode cold phase');const item=object(object(cold.cases)[name]);need(Number.isSafeInteger(item.changes)&&item.changes>=0&&item.changes<=4&&Array.isArray(item.changedTables)&&item.changedTables.every((x:unknown)=>x==='proxy_payload_traffic')&&new Set(item.changedTables).size===item.changedTables.length&&(item.changes>0)===(item.changedTables.length>0),'invalid vscode traffic attribution');delete item.changes;delete item.changedTables;}
+ }
+ return same(a,b);
+}
+export function validateAdditionalReplacements(value:unknown,baseline:readonly Record<string,any>[],readEvidence:(ref:EvidenceRef,old:boolean)=>Buffer,validateOwner:(row:Record<string,any>,item:FamilyReplacement)=>void):Map<string,FamilyReplacement> {
+ const input=object(value);exactKeys(input,['sourceRevision','operations']);need(typeof input.sourceRevision==='string'&&/^[a-f0-9]{40}$/.test(input.sourceRevision)&&Array.isArray(input.operations),'invalid additional manifest');
+ const specs=staleAdditionalSpecs(baseline),ids=specs.flatMap(x=>x.ids),items=input.operations.map((x:unknown)=>object(x));need(ids.length>0&&items.length===ids.length&&new Set(items.map((x:Record<string,any>)=>x.operationId)).size===ids.length&&ids.every(id=>items.some((x:Record<string,any>)=>x.operationId===id)),'incomplete additional family set');
+ const result=new Map<string,FamilyReplacement>(),checked=new Set<string>(),refs=new Map<string,unknown>();
+ const read=(ref:EvidenceRef,old:boolean)=>{const r=object(ref);exactKeys(r,['artifact','sha256']);need(typeof r.sha256==='string'&&/^[a-f0-9]{64}$/.test(r.sha256)&&typeof r.artifact==='string'&&/^provenance\/qualification\/[A-Za-z0-9-]+\.json$/.test(r.artifact),'invalid additional reference');const bytes=readEvidence(ref,old);need(hash(bytes)===ref.sha256,'additional digest mismatch');return object(JSON.parse(bytes.toString()));};
+ const ref=(prefix:string,sha:string)=>({artifact:`provenance/qualification/${prefix}-${sha}.json`,sha256:sha});
+ for(const item of items){exactKeys(item,['operationId','oldEffect','oldIngress','newEffect','newIngress','oldTest','newTest']);const spec=specs.find(x=>x.ids.includes(item.operationId)),row=baseline.find(x=>x.operationId===item.operationId);need(spec&&row,'unexpected additional operation');
+  need(same(item.oldEffect,row.effectEvidence)&&same(item.oldIngress,row.ingressEvidence)&&same(item.oldTest,row.test)&&same(item.newEffect,ref(spec.name,spec.native))&&same(item.newIngress,ref('ingress',spec.ingress)),'additional reference mismatch');
+  const t=object(item.newTest);exactKeys(t,['id','caseSha256','outcomeSha256','observedOutcome']);need(t.id===row.test.id&&/^[a-f0-9]{64}$/.test(t.caseSha256)&&/^[a-f0-9]{64}$/.test(t.outcomeSha256)&&/^provenance\/qualification\/[a-f0-9]{64}\.json$/.test(t.observedOutcome),'invalid additional test');
+  const group=[item.oldEffect,item.oldIngress,item.newEffect,item.newIngress];if(refs.has(spec.name))need(same(refs.get(spec.name),group),'inconsistent additional references');else refs.set(spec.name,group);
+  if(!checked.has(spec.name)){
+   const old=read(item.oldEffect,true),fresh=read(item.newEffect,false);need(sameAdditionalSource(old,fresh,spec.name==='vscode-catalog-native'),'additional native observations or inputs changed');
+   const a=read(item.oldIngress,true),b=read(item.newIngress,false);
+   if(spec.name==='compression-config-native')need(sameAdditionalSource(a,b),'compression HTTP observations or inputs changed');
+   else if(spec.name==='usage-models-direct-native'){
+    need(a.schemaVersion===1&&b.schemaVersion===1&&a.profile==='usage-models'&&b.profile==='usage-models'&&a.classification===b.classification&&same(a.result,b.result),'usage image observations changed');
+    const oldFault=read(a.failure,true),newFault=read(b.failure,false);need(sameAdditionalSource(oldFault,newFault),'usage fault changed');
+    const oldController=read(a.controller,true),newController=read(b.controller,false);need(oldController.nativeCapsuleSha256===item.oldEffect.sha256&&newController.nativeCapsuleSha256===item.newEffect.sha256&&oldController.resultSha256===a.result.sha256&&newController.resultSha256===b.result.sha256,'usage controller mismatch');
+    for(const c of [oldController,newController])for(const k of ['nativeCapsuleSha256','driverSha256','producerSha256'])delete c[k];need(same(oldController,newController),'usage controller behavior changed');read(a.result,true);read(b.result,false);
+   } else {
+    need(a.nativeSha256===item.oldEffect.sha256&&b.nativeSha256===item.newEffect.sha256&&b.faultSha256===VSCODE_FAULT&&b.stockSha256===VSCODE_HTTP&&b.controllerSha256===VSCODE_CONTROLLER,'vscode envelope mismatch');
+    const oldFault=read(ref('vscode-catalog-fault',a.faultSha256),true),newFault=read(ref('vscode-catalog-fault',b.faultSha256),false);need(sameAdditionalSource(oldFault,newFault),'vscode fault changed');
+    const oldStock=read(ref('vscode-catalog-http',a.stockSha256),true),newStock=read(ref('vscode-catalog-http',b.stockSha256),false);
+    for(const key of ['vscodeProof','visibility','seedChecks'])need(same(oldStock[key],newStock[key]),`vscode stock ${key} changed`);
+    for(const name of ['normal_models','normal_alias','raw_models','raw_alias'])need(same(oldStock.cases[name],newStock.cases[name]),'vscode stock cases changed');
+    for(const name of ['normal','normal_alias','raw','raw_alias'])need(same(oldStock.storageFault[name],newStock.storageFault[name]),'vscode stock fault changed');
+    const oc=read(ref('vscode-catalog-controller',a.controllerSha256),true),nc=read(ref('vscode-catalog-controller',b.controllerSha256),false);need(oc.nativeCapsuleSha256===item.oldEffect.sha256&&nc.nativeCapsuleSha256===item.newEffect.sha256&&oc.resultSha256===a.stockSha256&&nc.resultSha256===b.stockSha256,'vscode controller mismatch');
+   }
+   checked.add(spec.name);
+  }
+  validateOwner(row,item as FamilyReplacement);result.set(item.operationId,item as FamilyReplacement);
+ }
+ return result;
 }
 
 /** Ignore only bounded asynchronous telemetry attribution; retain all other observations. */
@@ -575,6 +634,15 @@ export function assemble(manifestPath: string, output: string): void {
       else validateStoredUsageDirectNativeEvidence(receipt,binding,id,root);
     });
   }
+  let additionalReplacements=new Map<string,FamilyReplacement>();
+  need(!staleAdditionalSpecs(baseline).length || m.additionalReplacements!==undefined,'outdated additional family requires replacement');
+  if(m.additionalReplacements!==undefined){const replacement=object(m.additionalReplacements),sourceRevision=replacement.sourceRevision;need(typeof sourceRevision==='string'&&/^[a-f0-9]{40}$/.test(sourceRevision),'invalid additional source revision');signed(sourceRevision);git('merge-base','--is-ancestor',m.baselineRevision,sourceRevision);git('merge-base','--is-ancestor',sourceRevision,m.testedRevision);
+   additionalReplacements=validateAdditionalReplacements(replacement,baseline,(ref,old)=>{const bytes=file(resolve(root,ref.artifact));need(Buffer.from(git('show',`${old?m.baselineRevision:sourceRevision}:${ref.artifact}`)).equals(bytes),'additional receipt not signed');return bytes;},(row,item)=>{const id=row.operationId,binding=operationEvidenceBinding(id,row.contract),path=outcomeArtifactPath(id),native=JSON.parse(file(resolve(root,item.newEffect.artifact)).toString()),ingress=JSON.parse(file(resolve(root,item.newIngress.artifact)).toString());
+    if(Object.hasOwn(COMPRESSION_CONFIG_IDENTITIES,id)){validateCompressionConfigNativeEvidence(native,binding,id,root);validateCompressionConfigHttpEvidence(ingress,binding,id,root);}
+    else if(Object.hasOwn(USAGE_MODELS_IDENTITIES,id)){validateUsageModelsNativeEvidence(native,binding,id,root);validateUsageImageComposite(ingress,binding,id,root,row.contract,path,item.newEffect);}
+    else validateVscodeReferences(item.newEffect,item.newIngress,id,binding,path,root);
+   });
+  }
   let coreCaptures = new Map<string, {ref: EvidenceRef; bytes: Buffer; path: string}>();
   if (m.coreCaptures !== undefined) {
     const captureManifest = object(m.coreCaptures), previousRevision = captureManifest.previousRevision;
@@ -676,11 +744,13 @@ export function assemble(manifestPath: string, output: string): void {
     const currentOutcome = testOutcomeHash(id, test.id, currentCase, binding, row.contract, freshPath);
     const familyReplacement = old ? familyReplacements.get(id) : undefined;
     const effectReplacement = old ? effectOnlyReplacements.get(id) : undefined;
-    if (!familyReplacement && !effectReplacement) need(currentOutcome === test.outcomeSha256, `fresh outcome mismatch: ${id}`);
+    const additionalReplacement = old ? additionalReplacements.get(id) : undefined;
+    if (!familyReplacement && !effectReplacement && !additionalReplacement) need(currentOutcome === test.outcomeSha256, `fresh outcome mismatch: ${id}`);
     const digest = hash(canonicalJson(freshRecord as never)); cases.set(digest, fresh);
     const updated = structuredClone(row); updated.test = { id: test.id, caseSha256: currentCase, outcomeSha256: currentOutcome, observedOutcome: `provenance/qualification/${digest}.json` };
     if (familyReplacement) validateFamilyFreshTest(familyReplacement, updated.test, id);
     if (effectReplacement) validateFamilyFreshTest(effectReplacement, updated.test, id);
+    if (additionalReplacement) validateFamilyFreshTest(additionalReplacement, updated.test, id);
     for (const [field, value] of Object.entries(row)) {
       if (!field.endsWith('Evidence') || !value || typeof value !== 'object' || Array.isArray(value)) continue;
       const artifact = String((value as Record<string, unknown>).artifact);
@@ -691,6 +761,7 @@ export function assemble(manifestPath: string, output: string): void {
     if (replacement) { updated.effectEvidence = replacement.newEffect; updated.ingressEvidence = replacement.newIngress; }
     if (familyReplacement) { updated.effectEvidence = familyReplacement.newEffect; updated.ingressEvidence = familyReplacement.newIngress; }
     if (effectReplacement) { need(!familyReplacement && !replacement, 'overlapping effect replacement'); updated.effectEvidence = effectReplacement.newEffect; }
+    if (additionalReplacement) { need(!familyReplacement && !effectReplacement && !replacement, 'overlapping additional replacement'); updated.effectEvidence=additionalReplacement.newEffect;updated.ingressEvidence=additionalReplacement.newIngress; }
     for (const [field, value] of Object.entries(row)) {
       if (field === 'lifecycleEvidence' || !field.endsWith('Evidence') || !value || typeof value !== 'object' || Array.isArray(value) || !('artifact' in value)) continue;
       checkedReference(value, old);
@@ -715,7 +786,7 @@ export function assemble(manifestPath: string, output: string): void {
     for (const capture of [...coreCaptures.values(), ...ingressCaptures.values()]) writeFileSync(resolve(output, 'evidence', basename(capture.ref.artifact)), capture.bytes, {mode: 0o600, flag: 'wx'});
   }
   writeFileSync(resolve(output, 'candidate.json'), `${JSON.stringify({ ...inventory, operations: rows }, null, 2)}\n`, { mode: 0o600, flag: 'wx' });
-  writeFileSync(resolve(output, 'audit.json'), `${JSON.stringify({ status: 'held-not-production-qualification', baselineRevision: m.baselineRevision, testedRevision: m.testedRevision, evidenceRevision: m.evidenceRevision, acpSha256: m.acpSha256, baselineOperations: baseline.length, newOperations: additions.length, testFiles: tests.size, manifestSha256: hash(manifestBytes), ...(m.evidenceReplacements === undefined ? {} : { replacementSourceRevision: m.evidenceReplacements.sourceRevision, replacementOperations: replacements.size }), ...(m.familyEvidenceReplacements === undefined ? {} : { familyReplacementSourceRevision: m.familyEvidenceReplacements.sourceRevision, familyReplacementOperations: familyReplacements.size }), ...(m.effectOnlyReplacements === undefined ? {} : { effectOnlySourceRevision: m.effectOnlyReplacements.sourceRevision, effectOnlyOperations: effectOnlyReplacements.size }), ...(m.ingressCaptures === undefined ? {} : { ingressPreviousRevision: m.ingressCaptures.previousRevision, ingressCaptureCount: ingressCaptures.size }), pending: ['existing generator verification', 'fresh source and platform qualification'] }, null, 2)}\n`, { mode: 0o600, flag: 'wx' });
+  writeFileSync(resolve(output, 'audit.json'), `${JSON.stringify({ status: 'held-not-production-qualification', baselineRevision: m.baselineRevision, testedRevision: m.testedRevision, evidenceRevision: m.evidenceRevision, acpSha256: m.acpSha256, baselineOperations: baseline.length, newOperations: additions.length, testFiles: tests.size, manifestSha256: hash(manifestBytes), ...(m.evidenceReplacements === undefined ? {} : { replacementSourceRevision: m.evidenceReplacements.sourceRevision, replacementOperations: replacements.size }), ...(m.familyEvidenceReplacements === undefined ? {} : { familyReplacementSourceRevision: m.familyEvidenceReplacements.sourceRevision, familyReplacementOperations: familyReplacements.size }), ...(m.effectOnlyReplacements === undefined ? {} : { effectOnlySourceRevision: m.effectOnlyReplacements.sourceRevision, effectOnlyOperations: effectOnlyReplacements.size }), ...(m.additionalReplacements === undefined ? {} : { additionalSourceRevision: m.additionalReplacements.sourceRevision, additionalOperations: additionalReplacements.size }), ...(m.ingressCaptures === undefined ? {} : { ingressPreviousRevision: m.ingressCaptures.previousRevision, ingressCaptureCount: ingressCaptures.size }), pending: ['existing generator verification', 'fresh source and platform qualification'] }, null, 2)}\n`, { mode: 0o600, flag: 'wx' });
   console.log(JSON.stringify({ status: 'held', baselineOperations: baseline.length, newOperations: additions.length, caseFiles: cases.size }));
 }
 if (import.meta.main) {

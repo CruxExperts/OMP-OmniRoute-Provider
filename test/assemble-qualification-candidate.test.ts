@@ -1,3 +1,6 @@
+import { COMPRESSION_CONFIG_IDENTITIES } from '../src/admin/source-compression-config.ts';
+import { USAGE_MODELS_IDENTITIES } from '../src/admin/source-usage-models.ts';
+import { VSCODE_IDS, VSCODE_NATIVE, VSCODE_INGRESS } from '../scripts/vscode-catalog-evidence.ts';
 import { SETTINGS_READ_IDENTITIES } from '../src/admin/source-settings-read.ts';
 import { MANAGEMENT_CONFIG_IDENTITIES } from '../src/admin/source-management-config.ts';
 import { STORED_USAGE_IDENTITIES } from '../src/admin/source-stored-usage.ts';
@@ -7,7 +10,7 @@ import { readFileSync } from 'node:fs';
 import { validateHealthIngressEvidence } from '../scripts/generate-contracts.ts';
 import { CLI_MASKED_IDS } from '../src/admin/source-cli-masked.ts';
 import { CLI_SEVEN_IDS } from '../src/admin/source-cli-seven.ts';
-import { checkCandidateLifecycles, validateCoreCaptures, validateIngressCaptures, validateCliReplacements, validateFamilyEvidenceReplacements, validateEffectOnlyReplacements, sameDiscoveryObservations, validateFamilyFreshTest, requireCurrentFamilyEvidence, validateFamilyCandidate, validateRun } from '../scripts/assemble-qualification-candidate.ts';
+import { checkCandidateLifecycles, validateCoreCaptures, validateIngressCaptures, validateCliReplacements, validateFamilyEvidenceReplacements, validateEffectOnlyReplacements, validateAdditionalReplacements, sameAdditionalSource, sameDiscoveryObservations, validateFamilyFreshTest, requireCurrentFamilyEvidence, validateFamilyCandidate, validateRun } from '../scripts/assemble-qualification-candidate.ts';
 import { HEALTH_HEAD_ID } from '../src/admin/source-health-head.ts';
 import { SERVICE_STATUS_IDENTITIES } from '../src/admin/source-service-status.ts';
 import { SERVICE_TOGGLE_IDENTITIES } from '../src/admin/source-service-toggles.ts';
@@ -312,4 +315,27 @@ test('effect-only replacements require complete owned families and unchanged nat
  const one=groups[0]!, mixed=structuredClone(baseline);for(const row of mixed)if(!one.ids.includes(row.operationId)){const op=operations.find(x=>x.operationId===row.operationId)!;row.effectEvidence=op.newEffect;}
  expect(validateEffectOnlyReplacements({sourceRevision:revision,operations:operations.filter(x=>one.ids.includes(x.operationId))},mixed,read,()=>{}).size).toBe(5);
  expect(()=>validateEffectOnlyReplacements(data,mixed,read,()=>{})).toThrow('incomplete effect-only replacement set');
+});
+
+test('additional families require complete signed references and preserve target observations',()=>{
+ const groups=[
+  {name:'compression-config-native',ids:Object.keys(COMPRESSION_CONFIG_IDENTITIES),old:'73e77f2d779fa6fdf22da339f5bcceea30f8bef07ae5bc578df095796d84b0ad',fresh:'8b3a73ff6139338c7437ca8d022eff26ff06e06962463628381891dde069d55e',oldIngress:'9513933f2afff44271ac023a45719249d952a83a59675ab8a241cac85d76b89a',ingress:'e0eb48c481ab63e94d9e5ade945e669fc6563773c35a8da2a7e915ae80b2adcb'},
+  {name:'usage-models-direct-native',ids:Object.keys(USAGE_MODELS_IDENTITIES),old:'31e8b219ac9a44850f1e2d4f04550a6619f99cc724e51e32a880dff846867fba',fresh:'b396c30521352764747ec87d4ba6d6f1270cd919f14480536304544ff55ca42b',oldIngress:'c372dbc80e2aebc37d97c7cb3e5abf39aef00de759d51c1f0ddfad55a5fa5ca1',ingress:'0a0838fbe8f68cec749061d38c8a1dbdf18e55957bd1149f3f6493f947e1c804'},
+  {name:'vscode-catalog-native',ids:VSCODE_IDS,old:'2bf626c3ba25161f39ce6ffd2389a4cecafb519d5a8f580e00f95e4055a3aac8',fresh:VSCODE_NATIVE,oldIngress:'750cecb74f46f9cde377beab3acadb615249ff6839032314c55aa8593be5a6a2',ingress:VSCODE_INGRESS},
+ ];
+ const oldTest={id:'test/example.test.ts',caseSha256:'c'.repeat(64),outcomeSha256:'d'.repeat(64),observedOutcome:`provenance/qualification/${'e'.repeat(64)}.json`},ref=(name:string,sha:string)=>({artifact:`provenance/qualification/${name}-${sha}.json`,sha256:sha});
+ const baseline=groups.flatMap(g=>g.ids.map(operationId=>({operationId,effectEvidence:ref(g.name,g.old),ingressEvidence:ref('ingress',g.oldIngress),test:oldTest})));
+ const operations=groups.flatMap(g=>g.ids.map(operationId=>({operationId,oldEffect:ref(g.name,g.old),newEffect:ref(g.name,g.fresh),oldIngress:ref('ingress',g.oldIngress),newIngress:ref('ingress',g.ingress),oldTest,newTest:oldTest})));
+ const value={sourceRevision:revision,operations},read=(r:{artifact:string})=>readFileSync(r.artifact);let owners=0;
+ expect(validateAdditionalReplacements(value,baseline,read,()=>owners++).size).toBe(10);expect(owners).toBe(10);
+ for(const mutate of [(x:any)=>x.operations.pop(),(x:any)=>x.operations[0].operationId='GET /unknown',(x:any)=>x.operations[0].newIngress=x.operations[0].oldIngress,(x:any)=>x.operations[0].oldTest.id='test/wrong.test.ts']){const x=structuredClone(value);mutate(x);expect(()=>validateAdditionalReplacements(x,baseline,read,()=>{})).toThrow();}
+ expect(()=>validateAdditionalReplacements(value,baseline,read,()=>{throw Error('owner rejected');})).toThrow('owner rejected');
+ const old=JSON.parse(readFileSync(ref(groups[2]!.name,groups[2]!.old).artifact,'utf8')),fresh=JSON.parse(readFileSync(ref(groups[2]!.name,groups[2]!.fresh).artifact,'utf8'));
+ expect(sameAdditionalSource(old,fresh,true)).toBe(true);
+ const target=structuredClone(fresh);target.observations[0].cases.normal_models.status=500;expect(sameAdditionalSource(old,target,true)).toBe(false);
+ const attribution=structuredClone(fresh);attribution.observations[0].cases.models_get.changedTables=['settings'];expect(()=>sameAdditionalSource(old,attribution,true)).toThrow('invalid vscode traffic attribution');
+ const high=structuredClone(fresh);high.observations[0].cases.models_get.changes=5;expect(()=>sameAdditionalSource(old,high,true)).toThrow('invalid vscode traffic attribution');
+ const changed=structuredClone(fresh);changed.inputSha256['scripts/pinned-ingress.py']='0'.repeat(64);expect(sameAdditionalSource(old,changed,true)).toBe(false);
+ const first=groups[0]!,mixed=structuredClone(baseline);for(const row of mixed)if(!first.ids.includes(row.operationId)){const op=operations.find(x=>x.operationId===row.operationId)!;row.effectEvidence=op.newEffect;row.ingressEvidence=op.newIngress;}
+ expect(validateAdditionalReplacements({sourceRevision:revision,operations:operations.filter(x=>first.ids.includes(x.operationId))},mixed,read,()=>{}).size).toBe(3);
 });

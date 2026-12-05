@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "classification": "vscode-catalog-research-candidate",
+  "operations": [
+    "GET /api/v1/vscode/{token}/models",
+    "GET /api/v1/vscode/{token}/v1/models",
+    "GET /api/v1/vscode/raw/{token}/models",
+    "GET /api/v1/vscode/raw/{token}/v1/models"
+  ],
+  "nativeSha256": "88308b4c503154ef9fee798c03adf94bf5e29998d2b973c34655d842884e83d1",
+  "stockSha256": "a945f12ca2cba3c2846442ad86ec7b336b885d1b7cd9d6810943e82fe13b3179",
+  "faultSha256": "e98f5ee351f5c915dbd9cae8294409c0ca1c9a0cfe474b57219c4f422f06a1f6",
+  "controllerSha256": "29ec0bc39a507ff89d4ddacbc66b2fac07df4580415b9741eb1f4e0b15d03bf5"
+}

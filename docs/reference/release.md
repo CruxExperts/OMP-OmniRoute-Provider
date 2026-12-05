@@ -894,6 +894,15 @@ receipts, unchanged observations and non-workflow inputs, each owning native
 validator, and the independently computed direct outcome. Ingress remains
 bound through its separately validated ingress captures.
 
+For stale compression-config, usage-model, or VS Code catalog evidence, provide
+`additionalReplacements` with a signed `sourceRevision` and a complete mapping
+of each stale family. Each row has `operationId`, `oldEffect`, `oldIngress`,
+`newEffect`, `newIngress`, `oldTest`, and `newTest`. Signed source and ingress
+captures, owning validators, fresh outcomes and previous target observations
+must agree. The current VS Code stock capture covers its four routes; unrelated
+shared-catalog cases are outside that probe. Its native comparison permits only
+bounded traffic attribution in four named non-target cold cases.
+
 The held service-status candidate covers the bifrost, cliproxy, dario,
 llmlingua, mux, openwa and singbox status routes. It exposes only bounded
 state, health, adoption and automatic-start flags and the update-available

@@ -4,13 +4,14 @@ import {mkdtempSync,readFileSync,realpathSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {resolve} from 'node:path';
 import {stageSharedCatalogFault} from './shared-catalog-fault-stage.ts';
+import { canonicalizeJson } from '../src/admin/registry.ts';
 import {VSCODE_CATALOG_IDENTITIES} from '../src/admin/source-vscode-catalog.ts';
 export const VSCODE_IDS=Object.keys(VSCODE_CATALOG_IDENTITIES);
-export const VSCODE_NATIVE='2bf626c3ba25161f39ce6ffd2389a4cecafb519d5a8f580e00f95e4055a3aac8';
-export const VSCODE_FAULT='728efe108ac22cb2485ffea82ef4245a258b26e129ce417e714143c4b3be8d6c';
-export const VSCODE_HTTP='4a6736ef7a553b720615b8cf7628b8b74532e9c1a3fa182cb279a634a15c9c8c';
-export const VSCODE_CONTROLLER='7d2be1ada5a83f912ce5e821eaf794a03b4f152ffa7b7285d900aa7aac494a6c';
-export const VSCODE_INGRESS='750cecb74f46f9cde377beab3acadb615249ff6839032314c55aa8593be5a6a2';
+export const VSCODE_NATIVE='88308b4c503154ef9fee798c03adf94bf5e29998d2b973c34655d842884e83d1';
+export const VSCODE_FAULT='e98f5ee351f5c915dbd9cae8294409c0ca1c9a0cfe474b57219c4f422f06a1f6';
+export const VSCODE_HTTP='a945f12ca2cba3c2846442ad86ec7b336b885d1b7cd9d6810943e82fe13b3179';
+export const VSCODE_CONTROLLER='29ec0bc39a507ff89d4ddacbc66b2fac07df4580415b9741eb1f4e0b15d03bf5';
+export const VSCODE_INGRESS='e81f7457ba2a5163ff18098230e1a706f548cc53ff2cae367b3e6dadeb3451b4';
 const names=['normal_models','normal_alias','raw_models','raw_alias'] as const;
 const hash=(value:Uint8Array)=>createHash('sha256').update(value).digest('hex');
 function need(value:unknown):asserts value{if(!value)throw Error('Invalid VS Code catalog research');}
@@ -31,7 +32,9 @@ export function validateVscodeResearch(root:string):void{
  }
  need(native.observations.length===2&&JSON.stringify(native.observations[0].cases.models_get.seedCounts)===JSON.stringify({provider_connections:0,combos:1,api_keys:1})&&JSON.stringify(stock.seedChecks)===JSON.stringify({provider_connections:0,combos:1,api_keys:1}));
  need(stock.visibility.candidateSelected===true&&stock.visibility.hideStatus===200&&stock.visibility.restoreStatus===200&&stock.visibility.management.status===200&&stock.visibility.management.present===true);
- need(controller.schemaVersion===1&&controller.backend==='rootless-podman'&&controller.profile==='sqlite-read'&&controller.group==='shared-catalog'&&controller.manifest==='sha256:2be638c210c7a559643e8f68bdcac2167e4eacfef370fdd9eabb825eebe56d32'&&controller.config==='sha256:cf67388f4ca15d982600551f0ebbbe748719097f416588db1ead81720d304680'&&controller.platform==='linux/amd64'&&controller.network==='none'&&controller.uid===1000&&controller.readonlyBind===true&&controller.readonlyRoot===true&&controller.isolatedNamespaceChecksPassed===true&&controller.removed===true&&controller.freshData===true&&controller.completed===true&&controller.nativeCapsuleSha256===VSCODE_NATIVE&&controller.resultSha256===VSCODE_HTTP&&controller.producerSha256==='cb036e4e1fb2afab7483b9c783bac014399487c4f2c0fc6400d8e1cb6b5dd7a8'&&controller.groupSha256==='00544a585bc59d6217e50c2d4a663bbcb14ec015a869e78c33045ab5a0d829fa'&&controller.driverSha256===hash(readFileSync(resolve(root,'test/fixtures/ingress-cohorts/sqlite-read-shared-catalog/http-driver.mjs'))));
+ const group={driverSha256:hash(readFileSync(resolve(root,'test/fixtures/ingress-cohorts/sqlite-read-vscode-catalog/http-driver.mjs'))),nativeSha256:VSCODE_NATIVE,sourceArchiveSha256:native.sourceIdentity.sourceArchiveSha256,effectiveTreeSha256:native.sourceIdentity.effectiveTreeSha256,seedCounts:{synthetic_home:0},caseKeys:['models_get','normal_models','normal_alias','raw_models','raw_alias']};
+ need(hash(Buffer.from(canonicalizeJson(group)))===controller.groupSha256);
+ need(controller.schemaVersion===1&&controller.backend==='rootless-podman'&&controller.profile==='sqlite-read'&&controller.group==='vscode-catalog'&&controller.manifest==='sha256:2be638c210c7a559643e8f68bdcac2167e4eacfef370fdd9eabb825eebe56d32'&&controller.config==='sha256:cf67388f4ca15d982600551f0ebbbe748719097f416588db1ead81720d304680'&&controller.platform==='linux/amd64'&&controller.network==='none'&&controller.uid===1000&&controller.readonlyBind===true&&controller.readonlyRoot===true&&controller.isolatedNamespaceChecksPassed===true&&controller.removed===true&&controller.freshData===true&&controller.completed===true&&controller.nativeCapsuleSha256===VSCODE_NATIVE&&controller.resultSha256===VSCODE_HTTP&&controller.producerSha256==='cb036e4e1fb2afab7483b9c783bac014399487c4f2c0fc6400d8e1cb6b5dd7a8'&&controller.groupSha256==='2b181e62cf1223af78b0d8aeb411dd03d0daa9ed98e5205b62f2524304e4b985'&&controller.driverSha256===hash(readFileSync(resolve(root,'test/fixtures/ingress-cohorts/sqlite-read-vscode-catalog/http-driver.mjs'))));
  need(ingress.schemaVersion===1&&ingress.classification==='vscode-catalog-research-candidate'&&JSON.stringify(ingress.operations)===JSON.stringify(VSCODE_IDS)&&ingress.nativeSha256===VSCODE_NATIVE&&ingress.stockSha256===VSCODE_HTTP&&ingress.faultSha256===VSCODE_FAULT&&ingress.controllerSha256===VSCODE_CONTROLLER);
 }
 export function validateVscodeReferences(effect:unknown,ingress:unknown,id:string,binding:{handlerSha256:string;handlerGitBlobSha:string;databaseInitializationRequired?:true},outcomePath:string,root:string):void{
