@@ -24,6 +24,13 @@ pushes check documentation and marketplace metadata. Every pull request verifies
 the package and runs the two required OMP host smoke tests in parallel. Trusted
 full validation uses the complete host list from the package manifest.
 
+For a local update, `bun scripts/qualify-update.ts --changed-tests` compares
+qualified operations with the current test source closures and prints JSON. It
+groups affected operations by test file and supplies deterministic commands for
+focused checks. This report is read-only and does not contact GitHub. It is a
+work-selection aid; final release qualification still requires the complete
+existing checks and fresh evidence, including for unchanged tests.
+
 Before starting release qualification, run `bun scripts/qualify-update.ts` from
 the candidate checkout. To select its workflow branch and revision explicitly, pass `--ref BRANCH` and
 `--revision FULL_COMMIT_SHA`. The command reads existing GitHub Actions results.

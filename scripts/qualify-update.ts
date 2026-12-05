@@ -1,10 +1,11 @@
-/** Read-only reuse of a completed, exact qualification. This does not approve publication. */
+/** Inspect exact qualification reuse or select changed local tests without approving publication. */
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { validateSmokeEvidence, verifyQualificationRunMetadata } from "./release-gate.ts";
+import { createTestCaseSourceHasher } from "./generate-contracts.ts";
 import { validatePortableQualificationInputs } from "./qualify-release.ts";
 import { isMuslTarget, validateMuslRuntimeEvidence } from "./musl-runtime.ts";
 import { GITHUB_REPOSITORY, PACKAGE_NAME } from "../src/identity.ts";
@@ -13,6 +14,58 @@ const targets = ["linux-x64-glibc", "linux-arm64-glibc", "linux-x64-musl", "linu
 const sha = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
 const fail = (message: string): never => { throw new Error(message); };
 const obj = (value: any): Record<string, any> => value && typeof value === "object" && !Array.isArray(value) ? value : fail("invalid object");
+
+type TestSourceHasher = { hash(testId: string): string };
+type ChangedTestGroup = { testId: string; currentCaseSha256: string; operations: string[]; command: string };
+
+/** Compare each qualified operation with the same source-closure hasher as the release gate. */
+export function summarizeChangedTests(inventory: unknown, hasher: TestSourceHasher = createTestCaseSourceHasher()) {
+  if (!inventory || typeof inventory !== "object" || Array.isArray(inventory)) throw new Error("invalid eligibility inventory");
+  const document = inventory as Record<string, unknown>;
+  if (document.schemaVersion !== 3 || document.recordKind !== "omniroute-release-eligibility" || !Array.isArray(document.operations) || !document.operations.length) throw new Error("invalid eligibility inventory");
+  const hashes = new Map<string, string>();
+  const changed = new Map<string, ChangedTestGroup>();
+  const seen = new Set<string>();
+  let unchangedOperations = 0;
+  for (const value of document.operations) {
+    if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("invalid eligibility operation");
+    const operation = value as Record<string, unknown>;
+    if (operation.status !== "verified" || typeof operation.operationId !== "string" || !operation.operationId || seen.has(operation.operationId)) throw new Error("invalid eligibility operation");
+    seen.add(operation.operationId);
+    if (!operation.test || typeof operation.test !== "object" || Array.isArray(operation.test)) throw new Error("invalid eligibility test");
+    const test = operation.test as Record<string, unknown>;
+    if (typeof test.id !== "string" || !test.id.startsWith("test/") || typeof test.caseSha256 !== "string" || !/^[a-f0-9]{64}$/.test(test.caseSha256)) throw new Error("invalid eligibility test");
+    let current = hashes.get(test.id);
+    if (current === undefined) {
+      current = hasher.hash(test.id);
+      if (!/^[a-f0-9]{64}$/.test(current)) throw new Error("invalid test source hash");
+      hashes.set(test.id, current);
+    }
+    if (current === test.caseSha256) {
+      unchangedOperations++;
+      continue;
+    }
+    let group = changed.get(test.id);
+    if (!group) {
+      const quoted = `'${test.id.replaceAll("'", "'\\''")}'`;
+      group = { testId: test.id, currentCaseSha256: current, operations: [], command: `bun test ${quoted} --max-concurrency=1` };
+      changed.set(test.id, group);
+    }
+    group.operations.push(operation.operationId);
+  }
+  const tests = [...changed.values()].sort((a, b) => a.testId < b.testId ? -1 : a.testId > b.testId ? 1 : 0);
+  for (const group of tests) group.operations.sort();
+  return {
+    mode: "changed-tests",
+    qualifiedOperations: document.operations.length,
+    distinctTestFiles: hashes.size,
+    changedOperations: document.operations.length - unchangedOperations,
+    unchangedOperations,
+    changedTestFiles: tests.length,
+    tests,
+    limitation: "Selection is informational; final release qualification requires all existing checks and fresh evidence.",
+  };
+}
 
 export function validateQualificationIdentity(run: any, jobs: any, repository: string, runId: string, revision: string, ref: string): void {
   if (run.run_attempt !== 1) fail("qualification reuse only supports first-attempt runs");
@@ -80,6 +133,12 @@ async function checkRun(repository: string, ref: string, revision: string, desti
   } finally { rmSync(temp, { recursive: true, force: true }); }
 }
 async function main(args: string[]) {
+  if (args.includes("--changed-tests")) {
+    if (args.length !== 1) fail("--changed-tests cannot be combined with qualification reuse options");
+    const inventory = JSON.parse(readFileSync(new URL("../contracts/release-eligibility.json", import.meta.url), "utf8"));
+    console.log(JSON.stringify(summarizeChangedTests(inventory)));
+    return;
+  }
   let repository = GITHUB_REPOSITORY, ref = command("git", ["branch", "--show-current"]).toString().trim();
   let revision = command("git", ["rev-parse", "HEAD"]).toString().trim(), destination = "github-only", runId = "";
   for (let i = 0; i < args.length; i += 2) {
