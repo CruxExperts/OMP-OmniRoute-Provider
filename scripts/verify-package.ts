@@ -1154,13 +1154,17 @@ export async function scanText(root: string, files: string[], issues: ScanIssue[
     'test/fixtures/settings-cluster/alias-http-driver.mjs': '24896df7115d083ca069fb5428574f3808cda59b26d10404db72933145c6cea7',
     'test/fixtures/settings-cluster/http-driver.mjs': '42337332bf1fc734864ac317723c26d0386534ca0171b50a4085ee100e267973',
     'test/fixtures/ingress-cohorts/sqlite-read-vscode-inference/http-driver.mjs': '9fdb163f3db2a252b0f15be763092212467afa769d071d9714c05136e4d19179',
+    'test/fixtures/catalog-query-native/lifecycle.mjs': '82fc96411fd5aa273c0140848535f342594a29334f24f32c80b2edc7e3d3cf50',
+    'test/fixtures/ingress-cohorts/sqlite-read-catalog-four-open/http-driver.mjs': '7ce42a74879b2c1ff3d44767fb3192febc0b128d3d3ad9000fa790b57a520eba',
+    'test/fixtures/ingress-cohorts/sqlite-read-catalog-query/http-driver.mjs': 'cfdfc700731a3d7c9fd483b13451d1851850b4adc5e25f955d6ac095b2d95f9a',
+    'scripts/catalog-four-evidence.ts': 'c50292ea250f65a0adba4606c27fe938b6069c303617ac6811b16ceb413b0d68',
     'test/fixtures/held-bodyless/stock/fresh.ts': '7a826650aeaadfea8bb202a8599fd9d2f462fdfa2c7149d0689a53533d0d2e36',
     'test/fixtures/held-bodyless/stock/http-driver.mjs': 'aed5834a182f13387425e9ae5a241d72df3a0feeeea4659d97f9800727a9182a',
     'test/fixtures/service-status/http-driver.mjs': '8eb24e34887fa067035b149f9b6aeef776ddd45edbff142965077565f24d6318',
     'test/fixtures/service-toggles/http-driver.mjs': 'f124db3b206c6653457db43889e3569bb2d61d146c3ff9775002c4ce8cd7b50f',
-    'scripts/key-template-evidence.ts': '1c79796d26c29e9b5d74648971dcfc77faf73f49a1262ddb3be45fe71fc22f18',
+    'scripts/key-template-evidence.ts': 'b092a4609025d422a3328aa24f31ac892b95fd737f77fa7241c93cefcdaefc6b',
     'test/fixtures/ingress-cohorts/sqlite-read-combo-export/http-driver.mjs': 'd95424519b3fe0acdc83f7be5abf47f924bb4cf42f514dd5f2b418489369d979',
-    'scripts/gamification-read-evidence.ts': '7d6efbe8255f6964d541b7fbf3bc1d8c1630cc9a0511ef5daf46c16537dccd23',
+    'scripts/gamification-read-evidence.ts': '0366dfebbff4f99f945f1c3fb18accdba5ed4888a10490a195282e881eed96be',
     'test/fixtures/v1-catalog-native/lifecycle.mjs': '7cd15c203cf4bf71b4849932bcffa9eac3673e81599fef990fec09ef55c0c963',
     'test/fixtures/shared-catalog/native-lifecycle.mjs':'78e2a6499a917971474cc9f889d2e576d0771cd30186a433df4b156461364a12',
     'test/fixtures/shared-catalog/storage-fault.mjs':'5a4f842fa04716ec57b296b931eb85871686fa07a3933ad52027178daf63c3b8',
@@ -1243,7 +1247,7 @@ export async function scanText(root: string, files: string[], issues: ScanIssue[
     if (absolutePathPattern.test(text) || privateTempPathPattern.test(text)) issues.push({ kind: "private-path", path: relativePath, detail: "private filesystem path marker" });
     for (const match of text.matchAll(credentialAssignmentPattern)) {
       const rawValue = match[1] ?? match[2] ?? "";
-      if (reviewed && (((['test/fixtures/held-bodyless/stock/http-driver.mjs','test/fixtures/service-status/http-driver.mjs','test/fixtures/service-toggles/http-driver.mjs','test/fixtures/compression-combos/http-driver.mjs','test/fixtures/settings-cluster/http-driver.mjs','test/fixtures/settings-cluster/alias-http-driver.mjs'].includes(relativePath)) && rawValue==='Bearer fixture-invalid') || ((relativePath==='test/fixtures/ingress-cohorts/sqlite-read-shared-catalog/http-driver.mjs'||relativePath==='test/fixtures/ingress-cohorts/sqlite-read-vscode-catalog/http-driver.mjs'||relativePath==='test/fixtures/ingress-cohorts/sqlite-read-vscode-inference/http-driver.mjs')&&rawValue==='Bearer fixture-invalid') || (relativePath==='test/fixtures/shared-catalog/storage-fault.mjs'&&rawValue==='fixed-placeholder') || (relativePath==='test/fixtures/ingress-cohorts/sqlite-read-combo-export/http-driver.mjs' && hashes[relativePath]==='d95424519b3fe0acdc83f7be5abf47f924bb4cf42f514dd5f2b418489369d979' && rawValue==='Bearer fixture-invalid')
+      if (reviewed && (((['test/fixtures/catalog-query-native/lifecycle.mjs','test/fixtures/ingress-cohorts/sqlite-read-catalog-four-open/http-driver.mjs','test/fixtures/ingress-cohorts/sqlite-read-catalog-query/http-driver.mjs','test/fixtures/held-bodyless/stock/http-driver.mjs','test/fixtures/service-status/http-driver.mjs','test/fixtures/service-toggles/http-driver.mjs','test/fixtures/compression-combos/http-driver.mjs','test/fixtures/settings-cluster/http-driver.mjs','test/fixtures/settings-cluster/alias-http-driver.mjs'].includes(relativePath)) && rawValue==='Bearer fixture-invalid') || ((relativePath==='test/fixtures/ingress-cohorts/sqlite-read-shared-catalog/http-driver.mjs'||relativePath==='test/fixtures/ingress-cohorts/sqlite-read-vscode-catalog/http-driver.mjs'||relativePath==='test/fixtures/ingress-cohorts/sqlite-read-vscode-inference/http-driver.mjs')&&rawValue==='Bearer fixture-invalid') || (relativePath==='test/fixtures/shared-catalog/storage-fault.mjs'&&rawValue==='fixed-placeholder') || (relativePath==='test/fixtures/ingress-cohorts/sqlite-read-combo-export/http-driver.mjs' && hashes[relativePath]==='d95424519b3fe0acdc83f7be5abf47f924bb4cf42f514dd5f2b418489369d979' && rawValue==='Bearer fixture-invalid')
         || (relativePath.startsWith('test/fixtures/ingress-cohorts/sqlite-read-') && rawValue===['Bearer', ['invalid', 'fixture', 'token'].join('-')].join(' '))
         || (relativePath === 'test/fixtures/cli-settings/route-harness.ts' && rawValue === 'Bearer fixture-manage')
         || (relativePath === 'test/fixtures/discovery-catalog.fixture.ts' && rawValue === 'Bearer fixture-session')
@@ -1290,6 +1294,7 @@ export async function scanText(root: string, files: string[], issues: ScanIssue[
         : value;
       const sourceLiteral = !jsonLiterals && !python && /\.[cm]?[jt]sx?$/.test(relativePath);
       if (reviewed && ((relativePath==='test/fixtures/held-bodyless/stock/fresh.ts' && value===JSON.stringify(['a2a_options','health_head'])) || (relativePath==='scripts/key-template-evidence.ts' && value===[',KEY_TEMPLATE_NATIVE_', 'SHA256),', 'ingressRef=reference('].join(''))
+        || (relativePath==='scripts/catalog-four-evidence.ts' && value===['v1','catalog','auth','result'].join('-'))
         || (relativePath==='scripts/gamification-read-evidence.ts' && value===[',GAMIFICATION_', 'FAULT_', 'SHA256)}),'].join(''))
         || ((relativePath==='test/fixtures/v1-catalog-native/lifecycle.mjs'||relativePath==='test/fixtures/shared-catalog/native-lifecycle.mjs') && value===['text', 'embedding', '3', 'small'].join('-'))
         || (relativePath.startsWith('provenance/qualification/v1-catalog-head-open-controller-') && value===['v1', 'catalog', 'head', 'open'].join('-'))
