@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { copyFile, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { cp, copyFile, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -19,8 +19,8 @@ import { AUTH_CSRF_ID, authCsrfDescriptor } from "./fixtures/auth-csrf.fixture.t
 // independently without replacing source-owned preflight policy data.
 async function copyEligibilityReader(root: string): Promise<string> {
   const directory = join(root, "src/admin");
-  await Promise.all(["eligibility.ts", "preflight-operations.ts", "preflight-operations.json", "source-settings-read.ts", "source-management-config.ts", "source-stored-usage.ts", "source-compression-config.ts", "authorization-policy.ts"].map(name =>
-    copyFile(new URL(`../src/admin/${name}`, import.meta.url), join(directory, name))));
+  await cp(new URL("../src/admin/", import.meta.url), directory, { recursive: true });
+  await copyFile(new URL("../src/inference-routes.ts", import.meta.url), join(root, "src/inference-routes.ts"));
   return join(directory, "eligibility.ts");
 }
 

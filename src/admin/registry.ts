@@ -1,3 +1,4 @@
+import { providerInferenceRoute } from "../inference-routes.ts";
 import {settingsClusterIdentity,projectSettingsCluster,assertSettingsClusterRequest} from './source-settings-cluster.ts';
 import { compressionComboIdentity, projectCompressionCombos } from './source-compression-combos.ts';
 import { serviceStatusIdentity, projectServiceStatus } from './source-service-status.ts';
@@ -252,7 +253,7 @@ export interface OperationDescriptor {
   readonly specification: { readonly documented: boolean; readonly path: string | null; readonly operationId: string | null; readonly discrepancies: readonly unknown[] };
   readonly reconciliation: OperationReconciliationRelation | null;
   readonly mutationSafety: OperationMutationSafety | null;
-  readonly coverage: { readonly status: "invokable" | "unqualified" | "non-invokable"; readonly adapterId: string | null; readonly reason: string | null };
+  readonly coverage: { readonly status: "invokable" | "unqualified" | "non-invokable"; readonly adapterId: string | null; readonly reason: string | null; readonly execution?: { readonly kind: "provider"; readonly providerId: "omniroute"; readonly operationId: string; readonly method: "POST"; readonly sourcePathTemplate: string; readonly requestPath: string; readonly protocol: string; readonly selector: string } };
   readonly qualification?: OperationQualificationReceipt;
   readonly databaseInitializationRequired?: true;
 }
@@ -626,7 +627,7 @@ function loadInventory(): OperationDescriptor[] {
     const method = assertString(operation.method, `${operationId}.method`);
     if (!METHOD_SET.has(method)) throw new RegistryError("invalid-inventory", `unsupported method ${method}`);
     const descriptor = operation as unknown as OperationDescriptor;
-    if (descriptor.coverage.status === "invokable" && !descriptor.coverage.adapterId) throw new RegistryError("invalid-inventory", `missing adapter for ${operationId}`);
+
     descriptors.push(descriptor);
   }
   return descriptors;
@@ -1432,6 +1433,17 @@ export function operationContractBinding(descriptor: OperationDescriptor, proven
   };
 }
 
+/** Validate the closed provider mapping without creating an admin adapter. */
+export function assertProviderCoverage(operationId: string, method: string, pathTemplate: string, coverage: OperationDescriptor["coverage"]): void {
+  const route = providerInferenceRoute(operationId);
+  const expected = route && { kind: "provider", providerId: "omniroute", ...route };
+  if (!route || method !== route.method || pathTemplate !== route.sourcePathTemplate
+    || coverage.status !== "invokable" || coverage.adapterId !== null || coverage.reason !== null
+    || canonicalizeJson(coverage.execution) !== canonicalizeJson(expected)) {
+    throw new RegistryError("invalid-inventory", `invalid provider execution for ${operationId}`, operationId);
+  }
+}
+
 export function operationRisk(descriptor: OperationDescriptor): AdminRisk {
   if (descriptor.sideEffect === "read" && (descriptor.confirmation.required || descriptor.secrets.inputFields.length > 0)) return "gated-read";
   return RISK_ORDER[descriptor.sideEffect];
@@ -1446,6 +1458,11 @@ export class OperationRegistry {
     this.#descriptors = deepFreeze(descriptors === undefined ? loadInventory() : descriptors.map(clone));
     const descriptorIndex = new Map<string, OperationDescriptor>();
     for (const descriptor of this.#descriptors) {
+      const coverage = descriptor.coverage;
+      if (coverage.execution !== undefined) assertProviderCoverage(descriptor.operationId, descriptor.method, descriptor.pathTemplate, coverage);
+      else if (coverage.status !== "invokable" && coverage.adapterId !== null) throw new RegistryError("invalid-inventory", `held operation has an adapter: ${descriptor.operationId}`);
+      else if (coverage.status === "invokable" && providerInferenceRoute(descriptor.operationId)) throw new RegistryError("invalid-inventory", `provider operation cannot use an admin adapter: ${descriptor.operationId}`);
+      else if (coverage.status === "invokable" && (typeof coverage.adapterId !== "string" || !coverage.adapterId || coverage.reason !== null)) throw new RegistryError("invalid-inventory", `missing adapter for ${descriptor.operationId}`);
       assertSourceAuthorizationPolicy(descriptor);
       assertRequestSourceValidator(descriptor);
       assertSourceNormalizationUse(descriptor);

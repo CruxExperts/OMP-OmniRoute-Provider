@@ -1,3 +1,6 @@
+import { validateProviderInferenceEvidence } from "./provider-inference-evidence.ts";
+import { providerInferenceRoute } from "../src/inference-routes.ts";
+import { assertProviderCoverage, type OperationDescriptor } from "../src/admin/registry.ts";
 import { createHash, type Hash } from "node:crypto";
 import { execFile } from "node:child_process";
 import { lstat, mkdtemp, readFile, readdir, realpath, rm, writeFile } from "node:fs/promises";
@@ -544,7 +547,7 @@ export function validateReleaseSourceIdentity(root: string, operationsRoot: Reco
   }
 }
 
-function validateOperationCoverage(operationsRoot: Record<string, unknown>, eligibilityRoot: Record<string, unknown>): { invokable: number; nonInvokable: number; unqualified: string[] } {
+export function validateOperationCoverage(operationsRoot: Record<string, unknown>, eligibilityRoot: Record<string, unknown>): { invokable: number; nonInvokable: number; unqualified: string[] } {
   const operations = recordArray(operationsRoot.operations, "operations contract");
   const operationById = new Map<string, Record<string, unknown>>();
   for (const operation of operations) {
@@ -567,14 +570,25 @@ function validateOperationCoverage(operationsRoot: Record<string, unknown>, elig
     const coverage = objectValue(operation.coverage, `${id} coverage`);
     const status = stringValue(coverage.status, `${id} coverage status`);
     const source = objectValue(operation.source, `${id} source`);
+    if (status !== "invokable" && coverage.execution !== undefined) throw new Error(`${id} has execution on held coverage`);
     if (status === "invokable") {
       invokable++;
-      if (typeof coverage.adapterId !== "string" || coverage.adapterId.trim() === "") throw new Error(`${id} is invokable without an adapterId`);
+      if (coverage.execution !== undefined) {
+        assertProviderCoverage(id, String(operation.method), String(operation.pathTemplate), coverage as unknown as OperationDescriptor["coverage"]);
+      } else if (providerInferenceRoute(id) || typeof coverage.adapterId !== "string" || coverage.adapterId.trim() === "" || coverage.reason !== null) throw new Error(`${id} is invokable without an adapterId`);
       const evidence = eligibilityById.get(id);
       if (!evidence || evidence.status !== "verified") {
         unqualified.push(id);
         continue;
       }
+      if (coverage.execution !== undefined) {
+        const executionEvidence = objectValue(evidence.executionEvidence, `${id} execution evidence`);
+        const qualification = objectValue(operation.qualification, `${id} qualification`);
+        if (Object.keys(executionEvidence).sort().join(",") !== "artifact,sha256"
+          || !sha256Pattern.test(String(executionEvidence.sha256))
+          || executionEvidence.artifact !== `provenance/qualification/provider-inference-${executionEvidence.sha256}.json`
+          || qualification.executionSha256 !== executionEvidence.sha256) throw new Error(`${id} provider evidence binding mismatch`);
+      } else if (evidence.executionEvidence !== undefined || (operation.qualification !== undefined && objectValue(operation.qualification, `${id} qualification`).executionSha256 !== undefined)) throw new Error(`${id} has unexpected provider evidence`);
       const sourceEvidence = objectValue(evidence.source, `${id} qualification source`);
       const binding = objectValue(evidence.binding, `${id} qualification binding`);
       const test = objectValue(evidence.test, `${id} qualification test`);
@@ -626,6 +640,27 @@ async function validateQualification(root: string, manifest: ReleaseManifest, pa
   const eligibilityRoot = await readJson(resolve(root, "contracts/release-eligibility.json"), "release eligibility contract");
   validateReleaseSourceIdentity(root, operationsRoot, eligibilityRoot);
   const coverage = validateOperationCoverage(operationsRoot, eligibilityRoot);
+  const records = new Map(recordArray(eligibilityRoot.operations, "release eligibility operations").map(record => [record.operationId, record]));
+  for (const operation of recordArray(operationsRoot.operations, "operations contract")) {
+    const providerCoverage = objectValue(operation.coverage, "operation coverage");
+    if (providerCoverage.execution === undefined) continue;
+    if (await realpath(root) !== await realpath(defaultRoot)) throw new Error("provider proof must use the executing source tree");
+    const id = stringValue(operation.operationId, "provider operation id");
+    const record = records.get(id);
+    if (!record) throw new Error(`${id} lacks provider proof`);
+    const reference = objectValue(record.executionEvidence, `${id} execution evidence`);
+    const qualification = objectValue(operation.qualification, `${id} qualification`);
+    const binding = objectValue(qualification.binding, `${id} binding`);
+    const recordBinding = objectValue(record.binding, `${id} eligibility binding`);
+    const source = objectValue(operation.source, `${id} source`);
+    const recordTest = objectValue(record.test, `${id} eligibility test`);
+    const qualificationTest = objectValue(qualification.test, `${id} qualification test`);
+    if (Object.entries(recordBinding).some(([key, value]) => JSON.stringify(binding[key]) !== JSON.stringify(value))
+      || binding.handlerSha256 !== source.sha256 || binding.handlerGitBlobSha !== source.gitBlobSha
+      || ["id", "caseSha256", "outcomeSha256"].some(key => recordTest[key] !== qualificationTest[key])) throw new Error(`${id} provider proof binding mismatch`);
+    if (Object.keys(recordTest).sort().join(",") !== "caseSha256,id,observedOutcome,outcomeSha256") throw new Error(`${id} provider test reference has unexpected fields`);
+    validateProviderInferenceEvidence({ artifact: stringValue(reference.artifact, `${id} artifact`), sha256: stringValue(reference.sha256, `${id} sha256`) }, id, binding as unknown as import("../src/admin/eligibility.ts").OperationEvidenceBinding, root, { id: stringValue(recordTest.id, "test.id"), caseSha256: stringValue(recordTest.caseSha256, "test.caseSha256"), outcomeSha256: stringValue(recordTest.outcomeSha256, "test.outcomeSha256"), observedOutcome: stringValue(recordTest.observedOutcome, "test.observedOutcome") }, testCaseSourceHash(stringValue(recordTest.id, "test.id")));
+  }
   if (coverage.unqualified.length > 0) {
     const sample = coverage.unqualified.slice(0, 5).join(", ");
     throw new Error(`${coverage.unqualified.length} applicable operations remain unqualified${sample ? ` (for example: ${sample})` : ""}`);

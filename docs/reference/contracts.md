@@ -613,3 +613,13 @@ a model appears in the inbox and compares row counts across its final three
 session reads. The fault test injects a storage error into the native
 handlers. Registration and a fresh replay of the reviewed producer remain
 required before enabling these operations.
+
+Provider inference is a separate execution surface from the admin registry. A
+qualified provider operation carries its closed route mapping and a dedicated
+`executionSha256` receipt; it has no admin adapter. The generator and release
+gate require the operation-specific provider evidence, including its source,
+runtime, native and stock observations, before accepting that coverage. The
+registered mapping binds method, source and request paths, protocol, and route
+selector; an unknown or altered mapping is rejected. Provider retry limits describe
+the inference client and do not change the admin executor's retry limits. Existing
+unqualified routes remain held until their own fresh evidence is validated.

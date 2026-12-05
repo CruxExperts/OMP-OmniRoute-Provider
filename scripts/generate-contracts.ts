@@ -1,3 +1,6 @@
+import { providerInferenceContract } from "../src/admin/source-provider-inference-contract.ts";
+import { providerInferenceRoute } from "../src/inference-routes.ts";
+import { validateProviderInferenceEvidence } from "./provider-inference-evidence.ts";
 import {ompMutationIdentity,ompMutationContract} from '../src/admin/source-omp-mutations.ts';
 import {validateOmpMutationReferences} from './omp-mutations-evidence.ts';
 import { settingsClusterContract, settingsClusterIdentity } from '../src/admin/source-settings-cluster.ts';
@@ -2302,7 +2305,7 @@ function eligibilityRecords(): Map<string, RecordValue> {
   const result = new Map<string, RecordValue>();
   for (const value of records) {
     const record = requireRecord(value, "eligibility record");
-    assertKeys(record, "eligibility record", ["operationId", "status", "reason", "source", "contract", "binding", "test", "evidence"], ["ingressEvidence", "lifecycleEvidence", "effectEvidence", "nativeEvidence", "a2aEvidence"]);
+    assertKeys(record, "eligibility record", ["operationId", "status", "reason", "source", "contract", "binding", "test", "evidence"], ["ingressEvidence", "lifecycleEvidence", "effectEvidence", "nativeEvidence", "a2aEvidence", "executionEvidence"]);
     const operationId = requireString(record.operationId, "eligibility operationId");
     if (result.has(operationId)) throw new Error(`duplicate eligibility record ${operationId}`);
     if (record.status !== "verified") throw new Error(`eligibility entries must be verified or omitted: ${operationId}`);
@@ -2659,6 +2662,13 @@ function validateEligibility(
     if (!binding.databaseInitializationRequired || route.sourceFile !== "src/app/api/analytics/compression/route.ts" || route.sha256 !== "4159741eb6a3a6f0529bf290d0ec2287c56ff604af7ffb7a1689f36353c40fd5" || route.gitBlobSha !== "7006cac6eba75683d773afe1b1a1967607063e0f") throw new Error("compression requires exact lifecycle source");
   }
   if (!record) return false;
+  if (providerInferenceRoute(operationId)) {
+    const ref = requireRecord(record.executionEvidence, `${operationId}.executionEvidence`);
+    assertKeys(ref, `${operationId}.executionEvidence`, ["artifact", "sha256"]);
+    const providerTest = requireRecord(record.test, `${operationId}.test`);
+    assertKeys(providerTest, `${operationId}.test`, ["id", "caseSha256", "outcomeSha256", "observedOutcome"]);
+    validateProviderInferenceEvidence({ artifact: requireString(ref.artifact, `${operationId}.executionEvidence.artifact`), sha256: requireString(ref.sha256, `${operationId}.executionEvidence.sha256`) }, operationId, outcomeBindingFor(route, binding), packageRoot, { id: requireString(providerTest.id, "test.id"), caseSha256: requireString(providerTest.caseSha256, "test.caseSha256"), outcomeSha256: requireString(providerTest.outcomeSha256, "test.outcomeSha256"), observedOutcome: requireString(providerTest.observedOutcome, "test.observedOutcome") }, sourceHasher.hash(requireString(providerTest.id, "test.id")));
+  } else if (record.executionEvidence !== undefined) throw new Error(`provider execution evidence is unsupported for ${operationId}`);
   if (cliSettingsIdentity(operationId) && !ompSettingsIdentity(operationId) && !cliSevenIdentity(operationId) && !cliMaskedIdentity(operationId)) throw new Error(`${operationId} awaits independent CLI settings evidence owners`);
   if (operationId === 'DELETE /api/key-templates/{id}') throw new Error(`${operationId} requires a revision-bound delete precondition`);
   const comboMetrics = operationId === "GET /api/combos/metrics" || operationId === "DELETE /api/combos/metrics";
@@ -3552,7 +3562,7 @@ function validateOperationContract(value: unknown, base: RecordValue, operationI
   const retry = requireRecord(contract.retry, `${operationId}.contract.retry`);
   assertKeys(retry, `${operationId}.contract.retry`, ["allowed", "maxAttempts", "statusCodes"]);
   if (typeof retry.allowed !== "boolean" || typeof retry.maxAttempts !== "number" || !Number.isInteger(retry.maxAttempts)
-    || retry.maxAttempts < 1 || retry.maxAttempts > 2) throw new Error(`${operationId}.retry policy is invalid`);
+    || retry.maxAttempts < 1 || retry.maxAttempts > (providerInferenceRoute(operationId) ? 20 : 2)) throw new Error(`${operationId}.retry policy is invalid`);
   const retryStatuses = requireArray(retry.statusCodes, `${operationId}.retry.statusCodes`);
   if (retryStatuses.some(status => typeof status !== "number" || !Number.isInteger(status) || status < 100 || status > 599)) {
     throw new Error(`${operationId}.retry.statusCodes must be HTTP status integers`);
@@ -3560,6 +3570,10 @@ function validateOperationContract(value: unknown, base: RecordValue, operationI
   if (!retry.allowed && (retry.maxAttempts !== 1 || retryStatuses.length > 0)) throw new Error(`${operationId}.disabled retry must have one attempt and no statuses`);
   validateReconciliation(contract.reconciliation, operationId);
   validateMutationSafety(contract.mutationSafety, operationId, contract.sideEffect, contract.response);
+  if (providerInferenceRoute(operationId)) {
+    const expected = providerInferenceContract(operationId, contractFromOperation(base) as unknown as OperationSourceContract);
+    if (canonicalJson(toJson(contract, "provider contract")) !== canonicalJson(toJson(expected, "reviewed provider contract"))) throw new Error(`${operationId} requires its reviewed provider contract`);
+  }
   const vscodeIdentity=vscodeCatalogIdentity(operationId);
   if(vscodeIdentity){const source=requireRecord(base.source,`${operationId}.source`),expected=vscodeCatalogContract(operationId,contractFromOperation(base) as unknown as Parameters<typeof vscodeCatalogContract>[1]);if(source.sha256!==vscodeIdentity[0]||source.gitBlobSha!==vscodeIdentity[1]||canonicalJson(toJson(contract,'vscode contract'))!==canonicalJson(toJson(expected,'reviewed vscode contract')))throw new Error(`${operationId} requires the exact source-bound vscode contract`);}
   if(settingsClusterIdentity(operationId)){
@@ -3894,7 +3908,9 @@ function makeOperation(
   effective.coverage = routeClass === "source-justified-non-invokable"
     ? { status: "non-invokable", adapterId: null, reason }
     : verified
-      ? { status: "invokable", adapterId: `typed.${method.toLowerCase()}.${path.toLowerCase().replace(/[^a-z0-9]+/g, ".").replace(/^\.|\.$/g, "")}`, reason: null }
+      ? providerInferenceRoute(operationId)
+        ? { status: "invokable", adapterId: null, reason: null, execution: { kind: "provider", providerId: "omniroute", ...providerInferenceRoute(operationId) } }
+        : { status: "invokable", adapterId: `typed.${method.toLowerCase()}.${path.toLowerCase().replace(/[^a-z0-9]+/g, ".").replace(/^\.|\.$/g, "")}`, reason: null }
       : { status: "unqualified", adapterId: null, reason };
   if (verified && eligibilityRecord) {
     const test = requireRecord(eligibilityRecord.test, `${operationId}.eligibility.test`);
@@ -3911,6 +3927,7 @@ function makeOperation(
       ...(binding.databaseInitializationRequired ? { lifecycleSha256: requireRecord(eligibilityRecord.lifecycleEvidence, `${operationId}.lifecycleEvidence`).sha256 } : {}),
       ...qualificationEffectEvidence(operationId, eligibilityRecord),
       ...(operationId === "GET /api/acp/agents" ? { nativeEvidenceSha256: requireRecord(eligibilityRecord.nativeEvidence, `${operationId}.nativeEvidence`).sha256 } : {}),
+      ...(providerInferenceRoute(operationId) ? { executionSha256: requireRecord(eligibilityRecord.executionEvidence, `${operationId}.executionEvidence`).sha256 } : {}),
       ...(operationId === "GET /api/a2a/status" ? { a2aEvidenceSha256: requireRecord(eligibilityRecord.a2aEvidence, `${operationId}.a2aEvidence`).sha256 } : {}),
     };
   }

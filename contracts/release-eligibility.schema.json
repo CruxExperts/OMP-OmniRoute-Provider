@@ -375,6 +375,7 @@
         "effectEvidence": { "$ref": "#/$defs/effectEvidence" },
         "nativeEvidence": { "$ref": "#/$defs/nativeEvidence" },
         "a2aEvidence": { "$ref": "#/$defs/a2aEvidence" },
+        "executionEvidence": { "type": "object", "additionalProperties": false, "required": ["artifact", "sha256"], "properties": { "artifact": { "type": "string", "pattern": "^provenance/qualification/provider-inference-[a-f0-9]{64}\\.json$" }, "sha256": { "$ref": "#/$defs/sha256" } } },
         "ingressEvidence": {
           "type": "object",
           "additionalProperties": false,
@@ -621,6 +622,7 @@
         "effectEvidence": { "$ref": "#/$defs/effectEvidence" },
         "nativeEvidence": { "$ref": "#/$defs/nativeEvidence" },
         "a2aEvidence": { "$ref": "#/$defs/a2aEvidence" },
+        "executionEvidence": { "type": "object", "additionalProperties": false, "required": ["artifact", "sha256"], "properties": { "artifact": { "type": "string", "pattern": "^provenance/qualification/provider-inference-[a-f0-9]{64}\\.json$" }, "sha256": { "$ref": "#/$defs/sha256" } } },
         "ingressEvidence": {
           "type": "object",
           "additionalProperties": false,

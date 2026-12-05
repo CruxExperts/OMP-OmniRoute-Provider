@@ -1,3 +1,5 @@
+import { providerInferenceRoute } from "../src/inference-routes.ts";
+import { assertProviderCoverage, type OperationDescriptor } from "../src/admin/registry.ts";
 import { assertQualificationManifest, readRouteSources, verifyQualificationSource } from "./route-source-store.ts";
 import { createHash, randomUUID } from "node:crypto";
 import { createReadStream, existsSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -274,8 +276,16 @@ export function verifyDescriptor(operation: AnyRecord, routeByKey: Map<string, A
   const status = requireString(coverage.status, `${id}.coverage.status`);
   const record = eligibility.get(id);
   const qualification = operation.qualification;
+  if (status !== "invokable" && coverage.execution !== undefined) throw new Error(`non-invokable coverage has provider execution: ${id}`);
   if (status === "invokable") {
     if (!record || qualification === undefined) throw new Error(`invokable operation lacks baked evidence receipt: ${id}`);
+    if (coverage.execution !== undefined) {
+      assertProviderCoverage(id, method, path, coverage as unknown as OperationDescriptor["coverage"]);
+      const evidence = requireObject(record.executionEvidence, `${id}.executionEvidence`);
+      const proof = requireObject(qualification, `${id}.qualification`);
+      if (Object.keys(evidence).sort().join(",") !== "artifact,sha256" || typeof evidence.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(evidence.sha256)
+        || evidence.artifact !== `provenance/qualification/provider-inference-${evidence.sha256}.json` || proof.executionSha256 !== evidence.sha256) throw new Error(`provider execution evidence drift: ${id}`);
+    } else if (providerInferenceRoute(id) || typeof coverage.adapterId !== "string" || !coverage.adapterId || coverage.reason !== null || record.executionEvidence !== undefined || requireObject(qualification, `${id}.qualification`).executionSha256 !== undefined) throw new Error(`invalid admin coverage: ${id}`);
     const qualificationRecord = requireObject(qualification, `${id}.qualification`);
     if (requireString(qualificationRecord.releaseCommit, `${id}.qualification.releaseCommit`) !== pin.commit) throw new Error(`qualification release commit drift: ${id}`);
     const test = requireObject(qualificationRecord.test, `${id}.qualification.test`);

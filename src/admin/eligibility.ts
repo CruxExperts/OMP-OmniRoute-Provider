@@ -1,3 +1,4 @@
+import { providerInferenceRoute } from "../inference-routes.ts";
 import {ompMutationIdentity} from './source-omp-mutations.ts';
 import { settingsClusterIdentity } from './source-settings-cluster.ts';
 import { compressionComboIdentity } from './source-compression-combos.ts';
@@ -71,6 +72,7 @@ export interface OperationQualificationReceipt {
   readonly effectSha256?: string;
   readonly nativeEvidenceSha256?: string;
   readonly a2aEvidenceSha256?: string;
+  readonly executionSha256?: string;
 }
 export type OperationSourceContract = Pick<OperationDescriptor,
   "request" | "auth" | "response" | "secrets" | "sideEffect" | "pagination" | "streaming" | "confirmation" | "retry" | "reconciliation"> &
@@ -90,6 +92,7 @@ export interface OperationEligibilityRecord {
   readonly effectSha256?: string;
   readonly nativeEvidenceSha256?: string;
   readonly a2aEvidenceSha256?: string;
+  readonly executionSha256?: string;
 }
 interface EligibilityDocument {
   readonly releaseCommit?: string;
@@ -201,6 +204,11 @@ function parseRecord(value: unknown): OperationEligibilityRecord | undefined {
     if (!databaseRequired || !record(a2a) || Object.keys(a2a).sort().join(",") !== "artifact,sha256" || !sha(a2a.sha256, 64)
       || a2a.artifact !== `provenance/qualification/a2a-lifecycle-${a2a.sha256}.json`) return undefined;
   } else if (a2a !== undefined) return undefined;
+  const execution = value.executionEvidence;
+  if (providerInferenceRoute(value.operationId)) {
+    if (!record(execution) || Object.keys(execution).sort().join(",") !== "artifact,sha256" || !sha(execution.sha256, 64)
+      || execution.artifact !== `provenance/qualification/provider-inference-${execution.sha256}.json`) return undefined;
+  } else if (execution !== undefined) return undefined;
   if (!Array.isArray(evidence) || evidence.length === 0 || evidence.some(item => !record(item) || typeof item.kind !== "string" || !item.kind || typeof item.detail !== "string" || !item.detail)) return undefined;
   return freeze({ operationId: value.operationId, status: "verified", reason: value.reason,
     source: { file: source.file, sha256: source.sha256, gitBlobSha: source.gitBlobSha },
@@ -213,6 +221,7 @@ function parseRecord(value: unknown): OperationEligibilityRecord | undefined {
     ...(record(effect) ? { effectSha256: effect.sha256 as string } : {}),
     ...(record(native) ? { nativeEvidenceSha256: native.sha256 as string } : {}),
     ...(record(a2a) ? { a2aEvidenceSha256: a2a.sha256 as string } : {}),
+    ...(record(execution) ? { executionSha256: execution.sha256 as string } : {}),
     evidence: evidence.map(item => ({ kind: String(item.kind), detail: String(item.detail) })) });
 }
 function loadDocument(): EligibilityDocument {
@@ -278,6 +287,9 @@ export function isVerifiedEligibility(item: OperationEligibilityRecord, expected
   if (item.operationId === "GET /api/a2a/status") {
     if (!binding.databaseInitializationRequired || !sha(item.a2aEvidenceSha256, 64) || item.a2aEvidenceSha256 !== qualification.a2aEvidenceSha256) return false;
   } else if (item.a2aEvidenceSha256 !== undefined || qualification.a2aEvidenceSha256 !== undefined) return false;
+  if (providerInferenceRoute(item.operationId)) {
+    if (!sha(item.executionSha256, 64) || item.executionSha256 !== qualification.executionSha256) return false;
+  } else if (item.executionSha256 !== undefined || qualification.executionSha256 !== undefined) return false;
   if (binding.sideEffect === "unknown" || item.binding.sideEffect !== binding.sideEffect) return false;
   for (const key of HASH_FIELDS) if (!sha(binding[key], 64) || item.binding[key] !== binding[key] || qualification.binding[key] !== binding[key]) return false;
   for (const candidate of [item.binding, qualification.binding]) {
