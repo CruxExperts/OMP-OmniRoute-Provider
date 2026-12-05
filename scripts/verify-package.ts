@@ -1179,7 +1179,7 @@ export async function scanText(root: string, files: string[], issues: ScanIssue[
     'test/fixtures/sqlite-read-native/failure.patch': '4e6942f9cc13024cb266bf159957ea8fa57fb09a7e5e61c7713d3665a2d78820',
     'test/fixtures/ingress-cohorts/sqlite-read-gamification/http-driver.mjs': 'be2b4b16ae690bc49c0ec63eea8260024f26c000f7826ab3456cdf853304e966',
     'test/fixtures/ingress-cohorts/sqlite-read-projections/http-driver.mjs': '6be7109ec1d7625863dfd0c5c20bb7dfebba4683915378b8236c924a6f64e543',
-    'test/fixtures/ingress-cohorts/sqlite-read-settings-store/http-driver.mjs': 'b1109f81590ecc16cb99a7a720e3f24e17d85fbefa131f4a5d9485486c1b3a87',
+    'test/fixtures/ingress-cohorts/sqlite-read-settings-store/http-driver.mjs': '11481f00ffafb4df7e9d0b213dc6ccab55ed183a326be36e743bf4cc064be3d5',
     'test/fixtures/official-image/key-templates.mjs': 'db6ca740ccb93ab28c8913ef2799b8e01f60687ade0bf97c62c8f0b18bc02227',
     'test/fixtures/cli-settings/route-harness.ts': 'a681edd9047f4e2c303a87812e59e2dddeb9f738d3439dc77be964c4555f1236',
     'test/fixtures/discovery-catalog.fixture.ts': '49f168863cdbdf0b095a43833d170056f898acbefe4394744655d724d04bac2d',
@@ -1314,8 +1314,9 @@ export async function scanText(root: string, files: string[], issues: ScanIssue[
         && value === String.raw`\{[A-Za-z][A-Za-z0-9]*\}`
         && /re\.finditer\(r$/.test(text.slice(Math.max(0, start - 32), start))) continue;
       const jsonLiteral = jsonLiterals?.get(match.index ?? -1);
-      if (jsonLiteral && !jsonLiteral.isKey && relativePath === 'provenance/qualification/discovery-native-f2e6f8ed658f5d346cce48c10f17dae69699df8bf83243ff35f076f5ad82b8bb.json'
-        && hashes[relativePath] === 'f2e6f8ed658f5d346cce48c10f17dae69699df8bf83243ff35f076f5ad82b8bb'
+      if (jsonLiteral && !jsonLiteral.isKey && ['f2e6f8ed658f5d346cce48c10f17dae69699df8bf83243ff35f076f5ad82b8bb',
+        '49f80bb92e923a415630998501c653e03f750f13747e841b0d6c9c6b1c721f52'].some(digest =>
+          hashes[relativePath] === digest && relativePath === `provenance/qualification/discovery-native-${digest}.json`)
         && jsonLiteral.fieldPath.join('.') === 'observations.cases.pricing.projection.providers.models.id') continue;
       if (jsonLiteral && publicPricingIdentifier(relativePath, jsonLiteral, pricingOutcome)) continue;
       if (jsonLiteral ? jsonValueHasContext(relativePath, jsonLiteral.fieldPath, value) : (!jsonLiterals && !python && sourceLiteralHasContext(text, match.index ?? -1))) continue;
