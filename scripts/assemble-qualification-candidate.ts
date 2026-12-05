@@ -79,18 +79,35 @@ export function validateRun(log: string, filesText: string, tested: string, expe
   need(/(?:^|\n)\s*0 fail\s*(?:\n|$)/.test(log) && !/(?:^|\n)\s*[1-9]\d* (?:fail|errors?)\s*(?:\n|$)/.test(log)
     && new RegExp(`Ran \\d+ tests across ${files.length} files\\.`).test(log) && !/^\(fail\) /m.test(log), 'direct test run incomplete or failed');
   for (const match of log.matchAll(/^\(skip\) (.+)$/gm)) need(allowedSkips.includes(match[1]!.trim()), `unexpected skip: ${match[1]}`);
-  let currentFile = '';
-  const passed = new Set<string>();
+  const requiredByFile = new Map<string, Set<string>>();
+  for (const {testId, name} of requiredPasses) {
+    need(name.length > 0 && !/[\r\n]/.test(name) && headers.has(testId), 'invalid required case');
+    const names = requiredByFile.get(testId) ?? new Set<string>();
+    names.add(name);
+    requiredByFile.set(testId, names);
+  }
+  const pending = new Map([...requiredByFile].map(([file, names]) => [file, new Set(names)]));
+  let required: Set<string> | undefined;
+  let remaining: Set<string> | undefined;
   for (const line of log.split('\n')) {
     const header = /^(test\/[^\s]+\.test\.ts):$/.exec(line);
-    if (header) currentFile = header[1]!;
-    for (const item of requiredPasses) {
-      need(!item.name.includes('\n') && expectedFiles.includes(item.testId), 'invalid required case');
-      if (currentFile === item.testId && (line === `(pass) ${item.name}` || line.startsWith(`(pass) ${item.name} [`))) passed.add(item.name);
-      if (line === `(skip) ${item.name}` || line.startsWith(`(skip) ${item.name} [`)) throw new Error(`candidate assembly: required case skipped: ${item.name}`);
+    if (header) {
+      required = requiredByFile.get(header[1]!);
+      remaining = pending.get(header[1]!);
+      continue;
     }
+    if (!required?.size) continue;
+    const result = /^\((pass|skip)\) (.+)$/.exec(line);
+    if (!result) continue;
+    const label = result[2]!;
+    const name = required.has(label) ? label : label.replace(/ \[\d+(?:\.\d+)?(?:ns|[µμu]s|ms|s)\]$/, '');
+    if (!required.has(name)) continue;
+    need(result[1] === 'pass', `required case skipped: ${name}`);
+    remaining!.delete(name);
   }
-  for (const item of requiredPasses) need(passed.has(item.name), `required case did not pass in ${item.testId}: ${item.name}`);
+  for (const [testId, names] of pending) {
+    for (const name of names) throw new Error(`candidate assembly: required case did not pass in ${testId}: ${name}`);
+  }
 }
 
 type EvidenceRef = { artifact: string; sha256: string };

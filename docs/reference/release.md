@@ -885,7 +885,9 @@ family `candidate.json` files. `newOperations` is an array of objects with the
 exact `operationId` and its full passing test name in `passName`; `allowedSkips`
 contains only the exact names of applicable skipped tests. The direct log must
 start with `Source <testedRevision> files <count>`, include every listed test
-file and finish with the successful Bun summary. The builder cases must remain
+file and finish with the successful Bun summary. The assembler checks each
+required test name under its owning file, including when multiple files use
+the same test name. The builder cases must remain
 beside each `candidate.json` in its `cases` directory.
 
 The assembler requires signed baseline, tested and evidence revisions, with only

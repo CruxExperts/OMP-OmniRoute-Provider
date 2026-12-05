@@ -52,6 +52,12 @@ test('accepts the complete exact run and explicit selected cases', () => {
   expect(() => validateRun(log, files.join('\n'), revision, files, [{name:'selected a',testId:files[0]!}, {name:'selected b',testId:files[1]!}], ['windows only'])).not.toThrow();
 });
 
+test('identically named cases must pass in each required file', () => {
+  const required = files.map(testId => ({testId, name: 'selected a'}));
+  expect(() => validateRun(log, files.join('\n'), revision, files, required, ['windows only'])).toThrow('test/b.test.ts');
+  expect(() => validateRun(log.replace('selected b', 'selected a'), files.join('\n'), revision, files, required, ['windows only'])).not.toThrow();
+});
+
 test('rejects incomplete, substituted, failed and skipped direct evidence', () => {
   expect(() => validateRun(log, 'test/a.test.ts\ntest/a.test.ts', revision, files, [{name:'selected a',testId:files[0]!}], ['windows only'])).toThrow();
   expect(() => validateRun(log.replace('(pass) selected b', '(skip) selected b'), files.join('\n'), revision, files, [{name:'selected b',testId:files[1]!}], ['windows only', 'selected b'])).toThrow();
