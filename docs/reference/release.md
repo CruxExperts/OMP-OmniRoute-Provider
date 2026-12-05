@@ -627,6 +627,13 @@ files recorded in provenance, checks their digests and checksum entries, and
 retains separate actual smoke output for each host and the same archive. The aggregate step validates the output bytes and identity before it
 writes the receipt and evidence bundle. The release gate also checks the
 successful workflow run and all eight native job names.
+In full mode, the package job also runs the Linux x64 target after export and
+uses its two verified OMP binaries and the staged stock image for the single
+fresh qualification replay. The target evidence retains both provider host
+observations for the exported archive. Release 1.1.0 and later require all eight
+registered provider routes and both validated host receipts at approval and
+qualification reuse; preflight, ingress-only, and incomplete provider runs do
+not establish this proof. Earlier releases retain their original requirements.
 Choose the publication destination when dispatching qualification; it is recorded
 in the prepared manifest and must match the later release workflow destination.
 Changing the destination requires a new qualified archive and approval receipt.

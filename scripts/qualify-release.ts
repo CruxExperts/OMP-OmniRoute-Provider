@@ -1,3 +1,5 @@
+import { PROVIDER_INFERENCE_ROUTES } from "../src/inference-routes.ts";
+import { validateProviderHostReceipts } from "../src/provider-inference-receipts.ts";
 import { createHash, randomUUID } from "node:crypto";
 import { execFile, spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -1088,6 +1090,81 @@ export function validateRegressionSmokeEvidence(value: unknown, target: TargetId
   validateNativeSmokeOutput(parsed, target, archiveSha256, version, regressionOmpVersion);
 }
 
+/** Releases before 1.1.0 predate provider archive-to-stock qualification. */
+export function requiresProviderQualification(version: string): boolean {
+  const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(version);
+  if (!match) throw new Error("invalid release version for provider qualification");
+  return Number(match[1]) > 1 || (Number(match[1]) === 1 && Number(match[2]) >= 1);
+}
+
+/** A 1.1+ release must cover every registered provider route exactly once. */
+export function validateProviderCoverageCompleteness(operationsValue: unknown): void {
+  if (!Array.isArray(operationsValue)) throw new Error("provider operation inventory is missing");
+  for (const route of PROVIDER_INFERENCE_ROUTES) {
+    const matches = operationsValue.filter(value => value && typeof value === "object" && !Array.isArray(value) && (value as JsonRecord).operationId === route.operationId);
+    if (matches.length !== 1) throw new Error(`missing or duplicate provider operation: ${route.operationId}`);
+    const operation = object(matches[0], "provider operation");
+    const coverage = object(operation.coverage, "provider coverage");
+    const execution = object(coverage.execution, "provider execution");
+    const expected: JsonRecord = { kind: "provider", providerId: "omniroute", ...route };
+    if (operation.method !== route.method || operation.pathTemplate !== route.sourcePathTemplate || coverage.status !== "invokable" || coverage.adapterId !== null || coverage.reason !== null
+      || Object.keys(execution).length !== Object.keys(expected).length || Object.keys(expected).some(key => execution[key] !== expected[key])) throw new Error(`provider operation is not qualified: ${route.operationId}`);
+  }
+}
+
+/** Bind the retained post-export stock observations to the exact package. */
+export function validateProviderQualification(evidenceValue: unknown, target: string, archiveSha256: string, required: boolean): void {
+  const evidence = object(evidenceValue, `${target} evidence`);
+  const value = evidence.providerInference;
+  if (target !== "linux-x64-glibc") {
+    if (value !== undefined) throw new Error("provider proof is only allowed on the Linux x64 target");
+    return;
+  }
+  if (value === undefined) {
+    if (required) throw new Error("full provider inference proof is missing");
+    return;
+  }
+  const proof = object(value, "provider inference proof");
+  if (Object.keys(proof).sort().join(",") !== "hosts,summary") throw new Error("provider proof shape is invalid");
+  const summary = object(proof.summary, "provider inference summary");
+  if (Object.keys(summary).sort().join(",") !== "archiveSha256,hosts,kind,operationIds,schemaVersion,status"
+    || summary.schemaVersion !== 1 || summary.kind !== "provider-inference-host-matrix" || summary.status !== "research-observed"
+    || summary.archiveSha256 !== archiveSha256 || JSON.stringify(summary.operationIds) !== JSON.stringify(PROVIDER_INFERENCE_ROUTES.map(route => route.operationId))
+    || !Array.isArray(summary.hosts) || summary.hosts.length !== 2 || !Array.isArray(proof.hosts) || proof.hosts.length !== 2) throw new Error("provider matrix identity is invalid");
+  for (const [index, version] of (["19.4.3", "19.4.4"] as const).entries()) {
+    const host = object(proof.hosts[index], "provider host proof");
+    const meta = object(summary.hosts[index], "provider host summary");
+    if (Object.keys(host).sort().join(",") !== "controller,result,version" || host.version !== version
+      || Object.keys(meta).sort().join(",") !== "binarySha256,controllerSha256,resultSha256,version" || meta.version !== version
+      || typeof host.controller !== "string" || typeof host.result !== "string"
+      || createHash("sha256").update(host.controller).digest("hex") !== meta.controllerSha256
+      || createHash("sha256").update(host.result).digest("hex") !== meta.resultSha256) throw new Error("provider host evidence digest mismatch");
+    const controller = object(JSON.parse(host.controller), "provider controller");
+    const result = object(JSON.parse(host.result), "provider result");
+    if (controller.ompBinarySha256 !== meta.binarySha256 || controller.resultSha256 !== meta.resultSha256) throw new Error("provider binary identity mismatch");
+    validateProviderHostReceipts(controller, result, archiveSha256, version);
+  }
+}
+
+async function collectProviderQualification(directory: string, archiveSha256: string): Promise<JsonRecord | undefined> {
+  const info = await lstat(directory).catch(() => undefined);
+  if (!info) return undefined;
+  if (!info.isDirectory() || info.isSymbolicLink()) throw new Error("provider proof must be an ordinary directory");
+  const entries = await readdir(directory);
+  if (JSON.stringify(entries.sort()) !== JSON.stringify(["host-19.4.3", "host-19.4.4", "summary.json"])) throw new Error("provider proof directory is incomplete");
+  const summary = object(JSON.parse((await regularFile(join(directory, "summary.json"), 64 * 1024, "provider summary")).toString("utf8")), "provider summary");
+  const hosts: JsonRecord[] = [];
+  for (const version of ["19.4.3", "19.4.4"] as const) {
+    const hostDir = join(directory, `host-${version}`);
+    const hostInfo = await lstat(hostDir);
+    if (!hostInfo.isDirectory() || hostInfo.isSymbolicLink() || JSON.stringify((await readdir(hostDir)).sort()) !== JSON.stringify(["controller.json", "result.json"])) throw new Error("provider host evidence directory is invalid");
+    hosts.push({ version, controller: (await regularFile(join(hostDir, "controller.json"), 256 * 1024, "provider controller")).toString("utf8"), result: (await regularFile(join(hostDir, "result.json"), 256 * 1024, "provider result")).toString("utf8") });
+  }
+  const proof = { summary, hosts };
+  validateProviderQualification({ providerInference: proof }, "linux-x64-glibc", archiveSha256, true);
+  return proof;
+}
+
 export const nativeSmokeTimeoutMs = (platform: NodeJS.Platform): number => (platform === "win32" ? 55 : 20) * 60 * 1000;
 
 export async function cleanupNativeQualification(work: string, stage: string, complete: boolean, operationError?: unknown, remove = rm, platform: NodeJS.Platform = process.platform, pause?: (ms: number) => Promise<void>): Promise<void> {
@@ -1179,6 +1256,17 @@ async function targetQualification(targetValue: string, releaseDirectory: string
     const regressionText = await runBoundedQualificationCommand(command, args, { cwd: root, env: { ...regressionEnv, OMP_BINARY_PATH: regressionPath }, timeout: nativeSmokeTimeoutMs(process.platform), maxBuffer: 2 * 1024 * 1024, signal: interrupt.signal, ownedTree: true });
     const regressionSmoke = { hostVersion: regressionOmpVersion, command: `bun run scripts/smoke.ts -- --package ${archiveName}`, exitCode: 0, output: regressionText, outputSha256: await sha256(Buffer.from(regressionText, "utf8")) };
     validateRegressionSmokeEvidence(regressionSmoke, target, archiveSha256, version);
+    let providerInference: JsonRecord | undefined;
+    if (process.env.OMP_POST_EXPORT_QUALIFICATION !== undefined) {
+      if (target !== "linux-x64-glibc" || process.env.OMP_POST_EXPORT_QUALIFICATION !== "1") throw new Error("post-export qualification requires the Linux x64 target");
+      const providerDir = join(work, "provider-inference");
+      const versionPaths = new Map([[pinnedOmpVersion, ompPath], [regressionOmpVersion, regressionPath]]);
+      const currentHost = nonempty(versionPaths.get("19.4.4"), "OMP 19.4.4 binary");
+      const previousHost = nonempty(versionPaths.get("19.4.3"), "OMP 19.4.3 binary");
+      await runBoundedQualificationCommand(command, ["run", "scripts/verify-qualification.ts"], { cwd: root, env: { ...process.env, PROVIDER_INFERENCE_ARCHIVE: archivePath, PROVIDER_OMP_1943: previousHost, PROVIDER_OMP_1944: currentHost, PROVIDER_INFERENCE_OUTPUT_DIR: providerDir }, timeout: 120 * 60_000, maxBuffer: 2 * 1024 * 1024, signal: interrupt.signal, ownedTree: true });
+      providerInference = await collectProviderQualification(providerDir, archiveSha256);
+    }
+
     const smokePlatform = object(smoke.platform, "validated smoke platform");
     let runtimeEvidence: JsonRecord | undefined;
     if (isMuslTarget(target)) {
@@ -1209,6 +1297,7 @@ async function targetQualification(targetValue: string, releaseDirectory: string
       sourceRevision,
       archiveSha256,
       auxiliary,
+      ...(providerInference ? { providerInference } : {}),
       sourceArchiveSha256: approvedSourceSha256,
       sourceDerivationSha256: approvedSourceDerivationSha256,
       sourceTreeSha256: approvedSourceTreeSha256,
@@ -1282,6 +1371,7 @@ async function verifyTargetArtifact(target: TargetId, directory: string, manifes
     throw new Error(`${target} evidence identity is incomplete or inconsistent`);
   }
   validatePortableQualificationInputs(evidence, target);
+  validateProviderQualification(evidence, target, archiveSha256, false);
   if (result.auxiliarySha256 !== approvedAuxiliarySha256) throw new Error(`${target} result auxiliary digest mismatch`);
   const evidenceProducer = object(evidence.producer, `${target} producer`);
   for (const key of ["repository", "runId", "workflowPath", "workflowName", "workflowSha256", "jobName"]) {

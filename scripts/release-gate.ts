@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
 import { promisify } from "node:util";
 import { isMuslTarget, validateMuslRuntimeEvidence } from "./musl-runtime.ts";
-import { validateNativeSmokeOutput, validatePortableQualificationInputs, validateRegressionSmokeEvidence } from "./qualify-release.ts";
+import { validateNativeSmokeOutput, validatePortableQualificationInputs, validateRegressionSmokeEvidence, validateProviderQualification, requiresProviderQualification, validateProviderCoverageCompleteness } from "./qualify-release.ts";
 import { GITHUB_REPOSITORY, REPOSITORY_SLUG } from "../src/identity.ts";
 import { resolveQualificationSource } from "./route-source-store.ts";
 import { testCaseSourceHash } from "./generate-contracts.ts";
@@ -640,6 +640,7 @@ async function validateQualification(root: string, manifest: ReleaseManifest, pa
   const eligibilityRoot = await readJson(resolve(root, "contracts/release-eligibility.json"), "release eligibility contract");
   validateReleaseSourceIdentity(root, operationsRoot, eligibilityRoot);
   const coverage = validateOperationCoverage(operationsRoot, eligibilityRoot);
+  if (requiresProviderQualification(manifest.version)) validateProviderCoverageCompleteness(operationsRoot.operations);
   const records = new Map(recordArray(eligibilityRoot.operations, "release eligibility operations").map(record => [record.operationId, record]));
   for (const operation of recordArray(operationsRoot.operations, "operations contract")) {
     const providerCoverage = objectValue(operation.coverage, "operation coverage");
@@ -699,6 +700,7 @@ async function validateQualification(root: string, manifest: ReleaseManifest, pa
       || evidenceProducer.workflowSha256 !== producer.workflowSha256 || evidenceProducer.jobName !== target.id) {
       throw new Error(`qualification evidence for ${target.id} does not match the named native target producer run`);
     }
+    validateProviderQualification(evidence, target.id, receipt.packageArchiveSha256, requiresProviderQualification(manifest.version));
     const inventory = validatePortableQualificationInputs(evidence, target.id);
     if (auxiliaryInventory !== undefined && inventory !== auxiliaryInventory) throw new Error(`qualification evidence for ${target.id} has a different auxiliary inventory`);
     auxiliaryInventory = inventory;

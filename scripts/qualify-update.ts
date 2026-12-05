@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { validateSmokeEvidence, verifyQualificationRunMetadata } from "./release-gate.ts";
 import { createTestCaseSourceHasher } from "./generate-contracts.ts";
-import { validatePortableQualificationInputs } from "./qualify-release.ts";
+import { validatePortableQualificationInputs, validateProviderQualification, requiresProviderQualification } from "./qualify-release.ts";
 import { isMuslTarget, validateMuslRuntimeEvidence } from "./musl-runtime.ts";
 import { GITHUB_REPOSITORY, PACKAGE_NAME } from "../src/identity.ts";
 
@@ -71,7 +71,7 @@ export function validateQualificationIdentity(run: any, jobs: any, repository: s
   if (run.run_attempt !== 1) fail("qualification reuse only supports first-attempt runs");
   verifyQualificationRunMetadata({ run, jobs, repository, runId, sourceRevision: revision });
   if (run.head_branch !== ref) fail("run ref differs from requested ref");
-  for (const name of ["prepare-reviewed-package", "aggregate-qualified-targets"]) {
+  for (const name of ["aggregate-qualified-targets"]) {
     const matches = jobs.jobs.filter((job: any) => job.name === name);
     if (matches.length !== 1 || String(matches[0].run_id) !== runId || matches[0].status !== "completed" || matches[0].conclusion !== "success" || (matches[0].head_sha !== undefined && matches[0].head_sha !== revision)) fail(`missing successful ${name} job`);
   }
@@ -93,6 +93,7 @@ export async function validateReceipt(manifestValue: any, receiptValue: any, exp
     if (!target || !targets.includes(target.id) || targetSet.has(target.id) || target.status !== "passed" || target.version !== manifest.version || target.sourceRevision !== expected.revision || target.archiveSha256 !== receipt.packageArchiveSha256 || target.evidenceRef !== `evidence/${target.id}.json` || !/^[a-f0-9]{64}$/.test(target.evidenceSha256) || sha(read(`qualification/${target.evidenceRef}`)) !== target.evidenceSha256) fail("target evidence mismatch");
     const evidence = obj(JSON.parse(read(`qualification/${target.evidenceRef}`).toString()));
     if (evidence.schemaVersion !== 1 || evidence.recordKind !== "omniroute-target-qualification" || evidence.id !== target.id || evidence.status !== "passed" || evidence.version !== manifest.version || evidence.sourceRevision !== expected.revision || evidence.archiveSha256 !== receipt.packageArchiveSha256 || evidence.producer?.repository !== expected.repository || evidence.producer?.runId !== expected.runId || evidence.producer?.workflowSha256 !== expected.workflowHash || evidence.producer?.workflowPath !== producer.workflowPath || evidence.producer?.workflowName !== producer.workflowName || evidence.producer?.jobName !== target.id) fail("target evidence identity mismatch");
+    validateProviderQualification(evidence, target.id, receipt.packageArchiveSha256, requiresProviderQualification(manifest.version));
     const actualInventory = validatePortableQualificationInputs(evidence, target.id);
     if (inventory !== undefined && actualInventory !== inventory) fail("target auxiliary inventory mismatch");
     inventory = actualInventory;

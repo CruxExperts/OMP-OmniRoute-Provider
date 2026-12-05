@@ -18,6 +18,9 @@ const expected = { repository, runId, revision, workflowHash, destination: "gith
 describe("qualification reuse", () => {
   test("requires the exact successful run, all native jobs and aggregate", () => {
     expect(() => validateQualificationIdentity(run, jobs, repository, runId, revision, "main")).not.toThrow();
+    const combined = { total_count: 9, jobs: jobs.jobs.filter(job => job.name !== "prepare-reviewed-package") };
+    expect(() => validateQualificationIdentity(run, combined, repository, runId, revision, "main")).not.toThrow();
+    expect(() => validateQualificationIdentity(run, { ...combined, jobs: combined.jobs.map(job => job.name === "linux-x64-glibc" ? { ...job, conclusion: "failure" } : job) }, repository, runId, revision, "main")).toThrow();
     expect(() => validateQualificationIdentity(run, { ...jobs, jobs: jobs.jobs.map(job => job.name === "aggregate-qualified-targets" ? { ...job, conclusion: "skipped" } : job) }, repository, runId, revision, "main")).toThrow();
     expect(() => validateQualificationIdentity({ ...run, head_sha: "c".repeat(40) }, jobs, repository, runId, revision, "main")).toThrow();
     expect(() => validateQualificationIdentity(run, jobs, repository, runId, revision, "other")).toThrow();
@@ -25,6 +28,14 @@ describe("qualification reuse", () => {
   test("rejects a missing or later run attempt", () => {
     expect(() => validateQualificationIdentity({ ...run, run_attempt: undefined }, jobs, repository, runId, revision, "main")).toThrow("first-attempt");
     expect(() => validateQualificationIdentity({ ...run, run_attempt: 2 }, jobs, repository, runId, revision, "main")).toThrow("first-attempt");
+  });
+  test("refuses 1.1 release reuse when the x64 provider receipt is absent", async () => {
+    const path = "qualification/evidence/linux-x64-glibc.json";
+    const evidence = JSON.parse(read(path).toString()); evidence.version = "1.1.0";
+    const bytes = Buffer.from(JSON.stringify(evidence));
+    const newerManifest = { ...manifest, version: "1.1.0" };
+    const newerReceipt = { ...receipt, release: { ...receipt.release, version: "1.1.0" }, targets: receipt.targets.map(target => ({ ...target, version: "1.1.0", ...(target.id === "linux-x64-glibc" ? { evidenceSha256: hash(bytes) } : {}) })) };
+    await expect(validateReceipt(newerManifest, newerReceipt, expected, name => name === path ? bytes : read(name))).rejects.toThrow("provider inference proof is missing");
   });
   test("rejects missing smoke after portable inputs validate", async () => {
     const path = "qualification/evidence/linux-x64-glibc.json";

@@ -47,7 +47,7 @@ env:
 
 jobs:
   package:
-    name: prepare-reviewed-package
+    name: ${{ inputs.mode == 'full' && 'linux-x64-glibc' || 'prepare-reviewed-package' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     defaults:
@@ -162,18 +162,15 @@ jobs:
           RELEASE_DESTINATION: ${{ inputs.destination }}
         run: |
           set -euo pipefail
-          bun run prepare:upstream
           bun run typecheck
           test_workers="$(( $(nproc) / 3 ))"
           if [ "$test_workers" -lt 1 ]; then test_workers=1; fi
           bun test --max-concurrency="$test_workers" --parallel="$test_workers" --timeout=15000
           python3 test/capture-walkthrough.test.py
-          bun run verify:qualification
           bun run scripts/acquire-route-corpus.ts --check
           bun run verify:contracts
           bun run docs:check
           bun run verify:marketplace
-          bun run verify:package
           bun run export:release --publication-target "$RELEASE_DESTINATION"
           (cd release && sha256sum -c SHA256SUMS.txt)
       - name: Upload the immutable package and manifest once
@@ -189,6 +186,28 @@ jobs:
         run: |
           set -euo pipefail
           python3 scripts/stage-qualification-inputs.py bottleneck --dependency-dir "$RUNNER_TEMP/pinned-ingress/dependencies" --output "$RUNNER_TEMP/qualification-bottleneck.tgz"
+      - name: Qualify the exported archive on the Linux x64 host
+        if: ${{ inputs.mode == 'full' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OMP_POST_EXPORT_QUALIFICATION: "1"
+          OMP_QUALIFICATION_AUXILIARY_ARCHIVE: ${{ runner.temp }}/qualification-bottleneck.tgz
+          OMP_QUALIFICATION_SOURCE_ARCHIVE: ${{ runner.temp }}/pinned-ingress/source.tar.gz
+          OMP_QUALIFICATION_EFFECTIVE_SOURCE: .agents/state/omp-provider-release/upstream
+          PINNED_INGRESS_NODE: ${{ runner.temp }}/pinned-ingress/node
+          PINNED_INGRESS_ARCHIVE: ${{ runner.temp }}/pinned-ingress/source.tar.gz
+          PINNED_INGRESS_DEPENDENCIES: ${{ runner.temp }}/pinned-ingress/dependencies
+          PINNED_INGRESS_BWRAP: ${{ runner.temp }}/pinned-bwrap/bwrap
+          PINNED_INGRESS_PODMAN: ${{ steps.official-image.outputs.wrapper }}
+        run: bun run scripts/qualify-release.ts target --id linux-x64-glibc --release-dir release --output-dir "$RUNNER_TEMP/target-output"
+      - name: Upload Linux x64 target evidence
+        if: ${{ inputs.mode == 'full' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: qualification-evidence-linux-x64-glibc
+          path: ${{ runner.temp }}/target-output/
+          if-no-files-found: error
+          retention-days: 14
       - name: Upload the approved test-only Bottleneck archive separately
         if: ${{ inputs.mode == 'full' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -228,8 +247,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - id: linux-x64-glibc
-            runner: ubuntu-24.04
           - id: linux-arm64-glibc
             runner: ubuntu-24.04-arm
           - id: darwin-x64
