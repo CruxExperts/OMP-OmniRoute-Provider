@@ -167,6 +167,14 @@ the digest from the nine reviewed 3.8.54 source files and running the
 concurrency fixture independently produced the same new value.
 [Windows concurrency verification results](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47452022135)
 
+Both Windows targets passed OMP 19.4.4 validation and started the 19.4.3
+regression. Both timed out at the environment-credential switch during
+19.4.3 login. Their smoke daemons acknowledged shutdown and exited. The
+separate native ACP checks passed on x64 and ARM64 for the new gateway
+settings and usage reads.
+[Windows regression](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47453312731)
+and [native ACP results](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47455696570).
+
 ## Qualify the operation inventory
 
 At commit `5e186e8`, the previous backend inventory contained 1,292 operations. Of these, 55 had passing evidence, 16 had source-justified exclusions, and 1,221 required qualification. Derive the new work queue from the regenerated 3.8.54 inventory. Previously accepted operations also need current source bindings.
