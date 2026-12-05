@@ -47,9 +47,20 @@ all 56 operations through a shared import. The fresh observations matched
 their recorded behavior. Acceptance for a later revision requires refreshed
 input hashes and a native ACP run covering its signed source.
 
-The inventory enables 218 of 1,326 operations. It records 18 source-justified
-exclusions and 1,090 operations still awaiting qualification. It includes
-142 source-bound proxy preflights and the default pricing table.
+Fresh backend qualification reproduced the reviewed results for all 221 enabled
+operations. The candidate inventory covers 1,326 operations and records
+18 source-justified exclusions and 1,087 operations awaiting qualification.
+The three additions since the eight-platform run are GET requests to
+`/api/usage/local-summary`, `/api/settings/banked-reset-auto/history` and
+`/api/models/new`. On the published 3.8.54 image, all three returned 401
+without credentials, 403 for an unscoped key and 200 for the seeded reads
+using the management session. The read checks preserved the final row counts.
+The [image observations](../../provenance/qualification/usage-image-result-90153f08f1eebfa2593ceaebd1550e734c1bb8679a9b7e2c07abe390c6e7648f.json)
+record the individual results. Both Windows architectures passed the ACP
+fixture for the new test source in [run 47486177094](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47486177094).
+
+The inventory also includes 142 source-bound proxy preflights and the
+default pricing table.
 
 The [preflight observations](../../provenance/qualification/ingress-ad19bcf8fb7d0cfff7a6e4c96a65bddedd9bc9a22c4c4930b798133eb09ca63a.json)
 cover each concrete path with six requests, including allowed and blocked
@@ -236,6 +247,16 @@ database and HTTP replays. Native-target jobs start after package preparation.
 At commit `5e186e8`, the previous backend inventory contained 1,292 operations. Of these, 55 had passing evidence, 16 had source-justified exclusions, and 1,221 required qualification. Derive the new work queue from the regenerated 3.8.54 inventory. Previously accepted operations also need current source bindings.
 
 Assign exact method/path IDs by owning handler and shared persistence model. Give each worker exclusive source and test files. Integrate shared registry, authorization, eligibility and generated inventory changes centrally.
+
+For the 221-operation candidate, 230 remaining GET operations directly import
+database code. Use those routes as a work queue. Pair each selected method
+and path with two independent checks: one worker exercises its pinned handler
+against synthetic SQLite data, and the other checks the HTTP response and the
+client's projection of it. For each route, record the actual authorization
+boundary, empty and seeded results, query validation, observable state changes
+and errors. Group cases that can share the same disposable database setup.
+Integrate a group before refreshing shared receipts. Defer the eight-platform
+package run until the release inputs are final.
 
 1. Start with supporting reads used by mutations, including collection pagination, keys, proxies, provider configuration and capabilities. Exercise success, denial, validation, errors and projection of sensitive fields against the pinned implementation.
 2. Qualify mutations after their prerequisite reads. Use disposable processes and data. Exercise confirmed effects, stale state, credential changes, cancellation, racing plans and lost responses. Verify effects through independent reads where possible. Preserve an unknown outcome when a request may already have taken effect.
