@@ -142,6 +142,7 @@ export function verifyFreshIngressCohorts(entries: readonly unknown[], root: str
     return value;
   });
   const parent = mkdtempSync(resolve(tmpdir(), "ingress-cohort-"));
+  let complete = false;
   try {
     const rows = [...selected].map(([profile, expected], index) => ({
       profile, expected, output: resolve(parent, `capture-${index}`),
@@ -159,8 +160,13 @@ export function verifyFreshIngressCohorts(entries: readonly unknown[], root: str
       const fresh = record(JSON.parse(readFileSync(resolve(output, "ingress-cohort-replay.json"), "utf8")));
       assertFreshCohortMatches(fresh, expected, profile);
     }
+    complete = true;
+  } catch (cause) {
+    const error = cause instanceof Error ? cause : new Error("Fresh ingress cohort replay failed");
+    Object.defineProperty(error, "workspace", { value: parent, enumerable: false });
+    throw error;
   } finally {
-    rmSync(parent, { recursive: true, force: true });
+    if (complete) rmSync(parent, { recursive: true, force: true });
   }
   return selected.size;
 }
