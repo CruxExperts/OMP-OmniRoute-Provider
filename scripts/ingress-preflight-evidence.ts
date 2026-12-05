@@ -9,7 +9,7 @@ const PROFILE = "test/fixtures/ingress-cohorts/api-preflight.json";
 const PATCHED = "7d69baf29a20969772422c9050c744af117cee0a4314a26603b995dabeb13669";
 const TRUSTED: Record<string, string> = {
   [PROFILE]: "703e0d6117ed79e56b716a27a316db64234c2710052fbb28fc896f733e4ee1ec",
-  "scripts/ingress-cohort.py": "955e6f10b732c3660869909dd54bf4b61a6d1b78965f9e7b387da206706b963b",
+  "scripts/ingress-cohort.py": "109904767dbfc98be08270ef8fed2d4e501e7ee71eda2e4d89ec5a88c275e2ec",
   "scripts/pinned-ingress.py": "903a27bceb8cc358cae5ccc764b1888f96c6aa17f7e1facfce80c7a883a24c63",
   "scripts/ingress-cohort-driver.mjs": "b693887efeaab2599579fa7c5d6eb5b7fb00dc4aca097820a97ac536da330f09",
   "scripts/ingress-cohort-bootstrap.mjs": "cf171b569f70f0b0273fbdb843359f8b7411ef4450865ec9b1e53b2af80b8575",

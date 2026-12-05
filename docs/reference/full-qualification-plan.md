@@ -177,6 +177,15 @@ is still empty and bound to the expected fixture.
 [Windows regression](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47453312731)
 and [native ACP results](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47455696570).
 
+Windows x64 and ARM64 passed the native qualification command for both
+OMP 19.4.4 and 19.4.3 using archive SHA-256
+`2b52343f306100f0ee9b302c9c59329fe061897c59764b890d8efb285b256ba8`.
+The current-host diagnostics retained all seven setup steps and all 19
+administration steps. Each runner then completed the previous-host smoke
+and validated its result. The eight-target release requires a separate
+aggregate receipt for the final archive.
+[Passing Windows qualification](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47457283162)
+
 ## Qualify the operation inventory
 
 At commit `5e186e8`, the previous backend inventory contained 1,292 operations. Of these, 55 had passing evidence, 16 had source-justified exclusions, and 1,221 required qualification. Derive the new work queue from the regenerated 3.8.54 inventory. Previously accepted operations also need current source bindings.
