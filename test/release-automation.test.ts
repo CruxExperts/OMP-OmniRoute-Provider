@@ -1545,6 +1545,8 @@ describe("release automation", () => {
 
   it("exports into ignored source output, blocks unrelated source drift, and preserves the prior output when a rebuild fails", async () => {
     const root = await fixtureRepo();
+    await put(root, "assets/icons/fixture.svg", "<svg/>");
+    unsignedCommit(root, "test: include a nested graphic");
     const output = join(root, "release");
     await exportFixture(root, output);
     const expectedNames = [
@@ -1557,6 +1559,12 @@ describe("release automation", () => {
       "release-manifest.json",
     ].sort();
     expect((await readdir(output)).sort()).toEqual(expectedNames);
+    const graphicsArchive = join(output, "OMP-OmniRoute-Provider-v0.1.1-graphics.zip");
+    for (const path of ["assets/icons/fixture.svg", "ASSET_LICENSE.md", "THIRD_PARTY_NOTICES.md"]) {
+      const graphic = execFileSync("python3", ["-c", "import sys, zipfile\nwith zipfile.ZipFile(sys.argv[1]) as archive: sys.stdout.buffer.write(archive.read(sys.argv[2]))", graphicsArchive, `OMP-OmniRoute-Provider-v0.1.1-graphics/${path}`]);
+      const source = execFileSync("tar", ["-xOzf", join(output, "OMP-OmniRoute-Provider-v0.1.1-source.tar.gz"), `OMP-OmniRoute-Provider-0.1.1/${path}`]);
+      expect(graphic).toEqual(source);
+    }
     expect(await readFile(join(output, "OMP-OmniRoute-Provider-v0.1.1-release-notes.md"))).toEqual(await readFile(join(root, "CHANGELOG.md")));
 
     await writeFile(join(output, "stale.txt"), "must be replaced after successful build\n");

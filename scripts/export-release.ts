@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { execFile, spawn } from "node:child_process";
-import { cp, lstat, mkdir, mkdtemp, readFile, readdir, rename, rm, stat, utimes, writeFile } from "node:fs/promises";
+import { chmod, cp, lstat, mkdir, mkdtemp, readFile, readdir, rename, rm, stat, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { promisify } from "node:util";
@@ -119,7 +119,9 @@ async function copyReviewed(root: string, paths: string[], destination: string, 
       if (releaseContentRejected(path, bytes)) throw new Error(`public-content scan rejected ${path}`);
     }
     await mkdir(dirname(join(destination, path)), { recursive: true });
-    await cp(source, join(destination, path), { dereference: false });
+    const target = join(destination, path);
+    await writeFile(target, bytes, { flag: "wx" });
+    await chmod(target, info.mode & 0o777);
   }
 }
 
@@ -223,7 +225,11 @@ export async function exportRelease(options: { root?: string; outputDirectory?: 
     const graphicsStage = join(temporary, `${REPOSITORY_SLUG}-v${packageManifest.version}-graphics`);
     await mkdir(graphicsStage);
     const graphicsFiles = reviewed.paths.filter(path => path.startsWith("assets/") || path === "ASSET_LICENSE.md" || path === "THIRD_PARTY_NOTICES.md");
-    await copyReviewed(root, graphicsFiles, graphicsStage, reviewed);
+    for (const path of graphicsFiles) {
+      const target = join(graphicsStage, path);
+      await mkdir(dirname(target), { recursive: true });
+      await cp(join(sourceStage, path), target);
+    }
     await touchTree(graphicsStage);
     const graphicsName = `${REPOSITORY_SLUG}-v${packageManifest.version}-graphics.zip`;
     await command("zip", ["-X", "-q", "-r", join(stage, graphicsName), basename(graphicsStage)], temporary);

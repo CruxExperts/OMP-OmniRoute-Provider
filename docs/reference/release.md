@@ -47,6 +47,9 @@ ongoing run before dispatching the release qualification workflow. Changed
 source and expired artifacts require fresh evidence. Automatic reuse accepts a
 successful first attempt. Review rerun attempts separately.
 
+The exporter stages the bytes it compared against Git. The graphics ZIP uses
+the assets and notices from that same source snapshot.
+
 Platform qualification is one input to release approval. Check operation
 coverage and the release gate before publishing.
 
