@@ -79,9 +79,9 @@ const reviewedNativeReceipts: Readonly<Record<string, readonly string[]>> = {
   "gamification-read-native": ["d8b9c3a4f9b0a627cb3c8b3d3010239e90429c78afb3e7905f91506f63289450", "9ab8a1f2f36e954ea99a64981e0eec775011de71e067eac6442afd371be2353d"],
   "usage-models-direct-native": ["b396c30521352764747ec87d4ba6d6f1270cd919f14480536304544ff55ca42b", "2c67ebec038c3debf484444b57c10ea4a94d01240b5d7111e1edac47db81aa22", "31e8b219ac9a44850f1e2d4f04550a6619f99cc724e51e32a880dff846867fba"],
   "key-template-native": ["db27e8a81b974fa8b2891ad56c0d769a64d1819c5701dd6fdede008183bb2164", "7c09ab07d1b8d2dec3954236b01b05e834a9b907e7e9526596c12577cf2d75d4"],
-  "settings-read-native": ["55e1e92f1eb43fe263a9aca734345fedda4d9508a391fb2cee91c059e30e700e", "ebe4795a104c6567070a46d4584329db93701ca44ad228a47f9a18e7c4b91b11", "d2a95bf28b5bdbef1b18d59e5be5af693edba4890c1f20c21c13f05c9eeb82b1"],
-  "management-read-native": ["b5b4a1390285ca6ce9c2eb6b5c49d3eccd036d608d196835dd347ef61b11c169", "643b61733ce7fd2ff7fe2deed3290ecbf1b2abfa241c2e4be895baea5255e368", "ed9c2f633927f244445068bafbbbabf57fb709619cf05394081d4fa840b7e710"],
-  "stored-usage-direct-native": ["57cad4731cc77a4ba15d45f82eb7e1375b4ac16948ff97eb3c8e8c6d29cc1475", "aa428696df29db6d911bd51836f9418f1d230fd34cca4c83e9e7f9a36b586456", "8f684e37a58b209aafa5bb311503a3d7969edba9c6ce127a9d5012735da104db"],
+  "settings-read-native": ["10d119a8c22f3ebd3301448aeac822417bf50b6ab5e393cdf9563e256f7c60b0", "55e1e92f1eb43fe263a9aca734345fedda4d9508a391fb2cee91c059e30e700e", "ebe4795a104c6567070a46d4584329db93701ca44ad228a47f9a18e7c4b91b11", "d2a95bf28b5bdbef1b18d59e5be5af693edba4890c1f20c21c13f05c9eeb82b1"],
+  "management-read-native": ["9c929b4736f1103ef887d7d78d5190e870d4a3836ac60cd4c8183fda0dfa68f8", "b5b4a1390285ca6ce9c2eb6b5c49d3eccd036d608d196835dd347ef61b11c169", "643b61733ce7fd2ff7fe2deed3290ecbf1b2abfa241c2e4be895baea5255e368", "ed9c2f633927f244445068bafbbbabf57fb709619cf05394081d4fa840b7e710"],
+  "stored-usage-direct-native": ["20875cb787316742b23723b3d18ffa3bb9e2426c8d75d2883ff26427ec80655c", "57cad4731cc77a4ba15d45f82eb7e1375b4ac16948ff97eb3c8e8c6d29cc1475", "aa428696df29db6d911bd51836f9418f1d230fd34cca4c83e9e7f9a36b586456", "8f684e37a58b209aafa5bb311503a3d7969edba9c6ce127a9d5012735da104db"],
 };
 const reviewedDashboardFiles = ["HomePageHeader.tsx", "HomeRecentRequests.tsx", "HomeSystemMetricsCards.tsx", "ProviderQuotaWidget.tsx", "ProviderTopology.tsx", "layout.tsx", "loadHomeSettings.ts", "page.tsx", "topologyLabel.ts", "topologyUtils.ts"];
 
