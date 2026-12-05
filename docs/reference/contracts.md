@@ -196,6 +196,10 @@ projections expose only enabled or configured flags; for Qdrant, `configured`
 means that an API key is present. Hostnames, credentials, connection strings
 and backend configuration are omitted. Cold initialization requires
 confirmation, and an interrupted result stays unknown without automatic retry.
+Their qualification requires separately bound native, controlled-fault and
+offline image observations plus fresh replay of the complete three-route group.
+The source handlers can expose fault details upstream; the client transport
+discards error bodies. The candidate remains held until combined acceptance.
 
 Key-template reads remain candidates until independent native and hosted
 evidence is available. A policy preview takes a deferred database snapshot and
