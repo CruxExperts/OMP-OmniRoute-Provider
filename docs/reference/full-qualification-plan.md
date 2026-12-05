@@ -338,7 +338,9 @@ After integrating all groups planned for an update, freeze the shared registry,
 projectors, generator and test inputs. Check retained receipts against their
 complete input hashes. Regenerate affected receipts and run the combined direct
 test list once. Collect Windows ACP evidence for the combined source, then run
-the batch assembler once with all family outputs. A changed test, producer or
+the batch assembler once with all family outputs. It verifies each distinct
+lifecycle receipt and its producer files before binding operations and again
+before writing the combined result. A changed test, producer or
 source binding invalidates affected evidence even if the operation count stays
 the same. The final release still requires full fresh backend qualification and
 the eight-platform run against one immutable package.

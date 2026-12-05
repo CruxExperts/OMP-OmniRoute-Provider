@@ -95,6 +95,30 @@ export function validateCliReplacements(value: unknown, baseline: readonly Recor
   return result;
 }
 
+/** Verify shared producer inputs once per distinct signed receipt in this pass. */
+export function checkCandidateLifecycles(
+  rows: readonly Record<string, any>[],
+  readReceipt: (ref: EvidenceRef) => Buffer,
+  readInput: (name: string) => Buffer,
+): void {
+  const checked = new Map<string, string>();
+  for (const row of rows) {
+    if (!row.lifecycleEvidence) continue;
+    const ref = object(row.lifecycleEvidence);
+    need(typeof ref.artifact === 'string' && typeof ref.sha256 === 'string', 'invalid lifecycle reference');
+    if (checked.has(ref.artifact)) {
+      need(checked.get(ref.artifact) === ref.sha256, 'conflicting lifecycle references');
+      continue;
+    }
+    const receipt = object(JSON.parse(readReceipt({artifact: ref.artifact, sha256: ref.sha256}).toString()));
+    for (const [name, digest] of Object.entries(object(receipt.inputSha256))) {
+      need(typeof digest === 'string' && /^[a-f0-9]{64}$/.test(digest) && !isAbsolute(name) && !name.includes('\\') && name.split('/').every(x => x && x !== '.' && x !== '..'), 'unsafe lifecycle input');
+      need(hash(readInput(name)) === digest, `lifecycle input changed: ${name}`);
+    }
+    checked.set(ref.artifact, ref.sha256);
+  }
+}
+
 /** Produce only a private candidate; normal release gates still own acceptance. */
 export function assemble(manifestPath: string, output: string): void {
   privatePath(manifestPath); privatePath(output);
@@ -157,21 +181,18 @@ export function assemble(manifestPath: string, output: string): void {
   for (const id of tests) { const digest = hasher.hash(id); need(digest === hasher.hash(id, m.testedRevision), `test source changed: ${id}`); caseHashes.set(id, digest); }
   const cases = new Map<string, Buffer>();
   let acpBindings = 0;
-  function checkedReference(value: unknown, baselineOnly: boolean): void {
+  function checkedReference(value: unknown, baselineOnly: boolean): Buffer {
     const ref = object(value), path = ref.artifact;
     need(typeof path === 'string' && /^provenance\/qualification\/[A-Za-z0-9-]+\.json$/.test(path) && /^[a-f0-9]{64}$/.test(ref.sha256), 'invalid evidence reference');
     const bytes = file(resolve(root, path));
     need(hash(bytes) === ref.sha256 && (!baselineOnly || Buffer.from(git('show', `${m.baselineRevision}:${path}`)).equals(bytes)), `evidence mismatch: ${path}`);
+    return bytes;
   }
-  function checkLifecycle(row: Record<string, any>): void {
-    if (!row.lifecycleEvidence) return;
-    checkedReference(row.lifecycleEvidence, true);
-    const receipt = object(JSON.parse(file(resolve(root, row.lifecycleEvidence.artifact)).toString()));
-    for (const [name, digest] of Object.entries(object(receipt.inputSha256))) {
-      need(typeof digest === 'string' && /^[a-f0-9]{64}$/.test(digest) && !isAbsolute(name) && !name.includes('\\') && name.split('/').every(x => x && x !== '.' && x !== '..'), 'unsafe lifecycle input');
-      need(hash(file(resolve(root, name), 64_000_000)) === digest, `lifecycle input changed: ${name}`);
-    }
-  }
+  const sourceRows = [...baseline, ...additions.map((entry: {row: Record<string, any>}) => entry.row)];
+  const checkLifecycleInputs = () => checkCandidateLifecycles(
+    sourceRows, ref => checkedReference(ref, true), name => file(resolve(root, name), 64_000_000),
+  );
+  checkLifecycleInputs();
   function bind(row: Record<string, any>, old: boolean, caseDirectory?: string): Record<string, any> {
     const id = row.operationId, test = object(row.test), binding = operationEvidenceBinding(id, row.contract);
     const { handlerSha256, handlerGitBlobSha, sideEffectSha256: _effect, ...rest } = binding;
@@ -197,17 +218,18 @@ export function assemble(manifestPath: string, output: string): void {
     const replacement = old ? replacements.get(id) : undefined;
     if (replacement) { updated.effectEvidence = replacement.newEffect; updated.ingressEvidence = replacement.newIngress; }
     for (const [field, value] of Object.entries(row)) {
-      if (!field.endsWith('Evidence') || !value || typeof value !== 'object' || Array.isArray(value) || !('artifact' in value)) continue;
+      if (field === 'lifecycleEvidence' || !field.endsWith('Evidence') || !value || typeof value !== 'object' || Array.isArray(value) || !('artifact' in value)) continue;
       checkedReference(value, old);
       if (field === 'nativeEvidence' && String(object(value).artifact).startsWith('provenance/qualification/native-acp-')) {
         need(old, 'new ACP operation requires its owning gate');
         updated[field] = { artifact: acpPath, sha256: m.acpSha256 }; validateAcpNativeEvidence(updated[field], binding); acpBindings++;
       }
     }
-    checkLifecycle(row); return updated;
+    return updated;
   }
   const rows = baseline.map(row => bind(row, true));
   for (const item of additions) rows.push(bind(item.row, false, resolve(item.parent, 'cases')));
+  checkLifecycleInputs();
   need(acpBindings === 1 && cases.size === rows.length, 'ACP or case count mismatch');
   need(file(m.log).equals(logBytes) && file(m.files).equals(filesBytes) && file(manifestPath).equals(manifestBytes) && git('rev-parse', 'HEAD').trim() === m.evidenceRevision, 'inputs changed during assembly');
   mkdirSync(output, { mode: 0o700 }); mkdirSync(resolve(output, 'cases'), { mode: 0o700 });

@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
 import { CLI_MASKED_IDS } from '../src/admin/source-cli-masked.ts';
 import { CLI_SEVEN_IDS } from '../src/admin/source-cli-seven.ts';
-import { validateCliReplacements, validateRun } from '../scripts/assemble-qualification-candidate.ts';
+import { checkCandidateLifecycles, validateCliReplacements, validateRun } from '../scripts/assemble-qualification-candidate.ts';
 
 const revision = 'a'.repeat(40);
 const files = ['test/a.test.ts', 'test/b.test.ts'];
@@ -56,4 +56,23 @@ test('optional CLI replacement requires complete exact mappings and preserved ob
  expect(()=>validateCliReplacements(changedCase,f.baseline,f.read,()=>{})).toThrow();
  const changedHttp=structuredClone(f.value),entry=changedHttp.operations[0]!,receipt=JSON.parse(f.read(entry.newIngress).toString());receipt.httpSha256='b'.repeat(64);entry.newIngress=f.put('ingress',receipt);
  expect(()=>validateCliReplacements(changedHttp,f.baseline,f.read,()=>{})).toThrow();
+});
+
+test('shared lifecycle inputs are verified once per pass and changed inputs fail the final pass', () => {
+  const input = Buffer.from('fixture');
+  const digest = createHash('sha256').update(input).digest('hex');
+  const receipt = Buffer.from(JSON.stringify({ inputSha256: { 'fixture.ts': digest } }));
+  const ref = { artifact: 'receipt.json', sha256: createHash('sha256').update(receipt).digest('hex') };
+  const rows = [{ lifecycleEvidence: ref }, {}, { lifecycleEvidence: { ...ref } }];
+  let reads = 0;
+  const check = (bytes: Buffer) => checkCandidateLifecycles(rows, () => receipt, () => {
+    reads++;
+    return bytes;
+  });
+  check(input);
+  expect(reads).toBe(1);
+  expect(() => check(Buffer.from('changed'))).toThrow('lifecycle input changed');
+  expect(reads).toBe(2);
+  const conflicting = { lifecycleEvidence: { ...ref, sha256: '0'.repeat(64) } };
+  expect(() => checkCandidateLifecycles([...rows, conflicting], () => receipt, () => input)).toThrow('conflicting lifecycle references');
 });
