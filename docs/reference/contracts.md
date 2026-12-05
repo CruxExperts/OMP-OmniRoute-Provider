@@ -32,6 +32,11 @@ operations to the upstream OpenAPI document. For current qualification counts
 and source-justified exclusions by route family, see the
 [generated operation inventory](generated.md#operation-inventory).
 
+The Linux x64 release image lists all 819 source route files in its compiled
+Next.js app manifest. Its one additional entry serves the generated web app
+manifest at `/manifest.webmanifest`. Route presence establishes that the handler
+was packaged. Operation tests establish authorization, effects and returned data.
+
 Literal `Response` constructors can contribute status and media evidence through
 returned local helpers with unambiguous literal arguments. Mutable bindings,
 spread arguments and unresolved response bodies do not establish content.
