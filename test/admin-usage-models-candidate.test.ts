@@ -23,7 +23,17 @@ afterAll(async()=>{
 });
 
 test('candidate contracts are source-bound and retain only reviewed projections',()=>{
- for(const id of ids){ const c=contract(id); expect(getOperation(id)!.coverage.status).toBe('unqualified'); expect(operationRequiresEffectEvidence(id)).toBe(true); expect(operationRequiresIngressEvidence(id)).toBe(true); expect(c.confirmation.required).toBe(true);expect(c.retry.allowed).toBe(false); expect(operationEvidenceBinding(id,c).sideEffect).toBe('lifecycle');expect(()=>operationEvidenceBinding(id,{...c,sideEffect:'read'})).toThrow(); }
+ for (const id of ids) {
+   const c = contract(id);
+   const [sha256, gitBlobSha] = usageModelsIdentity(id)!;
+   expect(getOperation(id)?.source).toMatchObject({sha256, gitBlobSha});
+   expect(operationRequiresEffectEvidence(id)).toBe(true);
+   expect(operationRequiresIngressEvidence(id)).toBe(true);
+   expect(c.confirmation.required).toBe(true);
+   expect(c.retry.allowed).toBe(false);
+   expect(operationEvidenceBinding(id, c).sideEffect).toBe('lifecycle');
+   expect(() => operationEvidenceBinding(id, {...c, sideEffect: 'read'})).toThrow();
+ }
  const id=ids[0], [sha256,gitBlobSha]=usageModelsIdentity(id)!;
  expect(isSecretOutputField('tokens',42,[],[],{operationId:id,sha256,gitBlobSha})).toBe(false);
  expect(isSecretOutputField('tokens','fixture-private',[],[],{operationId:id,sha256,gitBlobSha})).toBe(true);

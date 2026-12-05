@@ -33,9 +33,10 @@ afterAll(async () => {
   }
 });
 
-test("source-bound candidates remain held and require independent evidence", () => {
+test("SQLite read contracts match their source and require independent evidence", () => {
   for (const id of ids) {
-    expect(getOperation(id)?.coverage.status).toBe("unqualified");
+    const [sha256, gitBlobSha] = SQLITE_READ_IDENTITIES[id]!;
+    expect(getOperation(id)?.source).toMatchObject({sha256, gitBlobSha});
     expect(operationRequiresEffectEvidence(id)).toBe(true);
     expect(operationRequiresIngressEvidence(id)).toBe(true);
     const c = contract(id), binding = operationEvidenceBinding(id, c);
