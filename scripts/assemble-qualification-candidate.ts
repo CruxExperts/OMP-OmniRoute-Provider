@@ -544,6 +544,21 @@ export function validateFamilyCandidate(value: unknown, revision: string, invent
   return candidate;
 }
 
+export function validateAssemblyToolChanges(paths: string[]): void {
+  const allowed = new Set(['scripts/assemble-qualification-candidate.ts', 'test/assemble-qualification-candidate.test.ts']);
+  need(paths.every(path => allowed.has(path)), 'changes after evidence collection must be confined to the assembler and its tests');
+}
+
+export function readBuiltProviderProof(directory: string, row: Record<string, any>): Buffer {
+  const ref = object(row.executionEvidence);
+  need(/^[a-f0-9]{64}$/.test(ref.sha256) && ref.artifact === `provenance/qualification/provider-inference-${ref.sha256}.json`, 'invalid provider proof reference');
+  const bytes = file(resolve(directory, ref.artifact));
+  const proof = object(JSON.parse(bytes.toString()));
+  need(hash(bytes) === ref.sha256 && proof.kind === 'provider-inference' && proof.operationId === row.operationId
+    && same(proof.test, row.test), 'builder provider proof mismatch');
+  return bytes;
+}
+
 /** Produce only a private candidate; normal release gates still own acceptance. */
 export function assemble(manifestPath: string, output: string): void {
   privatePath(manifestPath); privatePath(output);
@@ -559,7 +574,13 @@ export function assemble(manifestPath: string, output: string): void {
   for (const path of [m.log, m.files, ...m.builders]) { need(typeof path === 'string', 'invalid input path'); privatePath(path); }
   const logBytes = file(m.log), filesBytes = file(m.files);
   need(hash(logBytes) === m.logSha256 && hash(filesBytes) === m.filesSha256, 'run input digest mismatch');
-  need(git('rev-parse', 'HEAD').trim() === m.evidenceRevision && git('status', '--porcelain', '--untracked-files=all').trim() === '', 'source must be clean and exact');
+  const assemblyRevision = git('rev-parse', 'HEAD').trim();
+  need(git('status', '--porcelain', '--untracked-files=all').trim() === '', 'assembly source must be clean');
+  if (assemblyRevision !== m.evidenceRevision) {
+    signed(assemblyRevision);
+    git('merge-base', '--is-ancestor', m.evidenceRevision, assemblyRevision);
+    validateAssemblyToolChanges(git('diff', '--name-only', '--no-renames', m.evidenceRevision, assemblyRevision).trim().split('\n').filter(Boolean));
+  }
   for (const revision of [m.baselineRevision, m.testedRevision, m.evidenceRevision]) signed(revision);
   git('merge-base', '--is-ancestor', m.baselineRevision, m.testedRevision);
   git('merge-base', '--is-ancestor', m.testedRevision, m.evidenceRevision);
@@ -575,6 +596,23 @@ export function assemble(manifestPath: string, output: string): void {
   need(Array.isArray(inventory.operations) && inventory.operations.length > 0, 'empty baseline');
   const baseline = inventory.operations.map(object), baselineIds = baseline.map(x => x.operationId);
   need(new Set(baselineIds).size === baseline.length && wanted.every((x: any) => !baselineIds.includes(x.operationId)), 'operation collision');
+  const inventoryHash = hash(baselineBytes);
+  const builders = m.builders.map((path: string) => ({
+    path,
+    candidate: validateFamilyCandidate(JSON.parse(file(path).toString()), m.evidenceRevision, inventoryHash),
+  }));
+  const additions = builders.flatMap((x: any) => x.candidate.operations.map((row: unknown) => ({ row: object(row), parent: resolve(x.path, '..') })));
+  const providerProofs = new Map<string, Buffer>();
+  for (const {row, parent} of additions) {
+    if (!row.executionEvidence || row.test?.id !== 'test/provider-inference-candidates.test.ts') continue;
+    const proof = readBuiltProviderProof(parent, row);
+    const name = row.executionEvidence.artifact;
+    need(!providerProofs.has(name), 'duplicate builder proof');
+    if (existsSync(resolve(root, name))) need(file(resolve(root, name)).equals(proof), 'conflicting builder proof');
+    providerProofs.set(name, proof);
+  }
+  const newIds = additions.map((x: any) => x.row.operationId);
+  need(newIds.length === wanted.length && new Set(newIds).size === newIds.length && wanted.every((x: any) => newIds.includes(x.operationId)), 'builder operation set mismatch');
   requireCurrentFamilyEvidence(baseline,m.familyEvidenceReplacements);
   let replacements = new Map<string, FamilyReplacement>();
   if (m.evidenceReplacements !== undefined) {
@@ -692,14 +730,6 @@ export function assemble(manifestPath: string, output: string): void {
       },
       (row, ref, bytes) => validateHealthIngressEvidence(ref, operationEvidenceBinding(row.operationId, row.contract), row.operationId, [], undefined, bytes));
   }
-  const inventoryHash = hash(baselineBytes);
-  const builders = m.builders.map((path: string) => ({
-    path,
-    candidate: validateFamilyCandidate(JSON.parse(file(path).toString()), m.evidenceRevision, inventoryHash),
-  }));
-  const additions = builders.flatMap((x: any) => x.candidate.operations.map((row: unknown) => ({ row: object(row), parent: resolve(x.path, '..') })));
-  const newIds = additions.map((x: any) => x.row.operationId);
-  need(newIds.length === wanted.length && new Set(newIds).size === newIds.length && wanted.every((x: any) => newIds.includes(x.operationId)), 'builder operation set mismatch');
   const tests = new Set<string>([...baseline.map(x => object(x.test).id), ...additions.map((x: any) => object(x.row.test).id)]);
   validateRun(logBytes.toString(), filesBytes.toString(), m.testedRevision, [...tests], wanted.map((x: any) => ({name:x.passName, testId:object(additions.find((entry: any) => entry.row.operationId === x.operationId).row.test).id})), m.allowedSkips);
   const hasher = createTestCaseSourceHasher(), caseHashes = new Map<string, string>();
@@ -709,7 +739,8 @@ export function assemble(manifestPath: string, output: string): void {
   function checkedReference(value: unknown, baselineOnly: boolean): Buffer {
     const ref = object(value), path = ref.artifact;
     need(typeof path === 'string' && /^provenance\/qualification\/[A-Za-z0-9-]+\.json$/.test(path) && /^[a-f0-9]{64}$/.test(ref.sha256), 'invalid evidence reference');
-    const bytes = file(resolve(root, path));
+    const built = baselineOnly ? undefined : providerProofs.get(path);
+    const bytes = built ?? file(resolve(root, path));
     need(hash(bytes) === ref.sha256 && (!baselineOnly || Buffer.from(git('show', `${m.baselineRevision}:${path}`)).equals(bytes)), `evidence mismatch: ${path}`);
     return bytes;
   }
@@ -781,15 +812,16 @@ export function assemble(manifestPath: string, output: string): void {
   need(acpBindings === 1 && cases.size === rows.length, 'ACP or case count mismatch');
   for (const capture of coreCaptures.values()) need(file(capture.path).equals(capture.bytes), 'core capture changed during assembly');
   for (const capture of ingressCaptures.values()) need(file(capture.path, 2 * 1024 * 1024).equals(capture.bytes), 'ingress capture changed during assembly');
-  need(file(m.log).equals(logBytes) && file(m.files).equals(filesBytes) && file(manifestPath).equals(manifestBytes) && git('rev-parse', 'HEAD').trim() === m.evidenceRevision, 'inputs changed during assembly');
+  need(file(m.log).equals(logBytes) && file(m.files).equals(filesBytes) && file(manifestPath).equals(manifestBytes) && git('rev-parse', 'HEAD').trim() === assemblyRevision, 'inputs changed during assembly');
   mkdirSync(output, { mode: 0o700 }); mkdirSync(resolve(output, 'cases'), { mode: 0o700 });
   for (const [digest, bytes] of cases) writeFileSync(resolve(output, 'cases', `${digest}.json`), bytes, { mode: 0o600, flag: 'wx' });
-  if (coreCaptures.size || ingressCaptures.size) {
+  if (coreCaptures.size || ingressCaptures.size || providerProofs.size) {
     mkdirSync(resolve(output, 'evidence'), {mode: 0o700});
+    for (const [name, bytes] of providerProofs) writeFileSync(resolve(output, 'evidence', basename(name)), bytes, {mode: 0o600, flag: 'wx'});
     for (const capture of [...coreCaptures.values(), ...ingressCaptures.values()]) writeFileSync(resolve(output, 'evidence', basename(capture.ref.artifact)), capture.bytes, {mode: 0o600, flag: 'wx'});
   }
   writeFileSync(resolve(output, 'candidate.json'), `${JSON.stringify({ ...inventory, operations: rows }, null, 2)}\n`, { mode: 0o600, flag: 'wx' });
-  writeFileSync(resolve(output, 'audit.json'), `${JSON.stringify({ status: 'held-not-production-qualification', baselineRevision: m.baselineRevision, testedRevision: m.testedRevision, evidenceRevision: m.evidenceRevision, acpSha256: m.acpSha256, baselineOperations: baseline.length, newOperations: additions.length, testFiles: tests.size, manifestSha256: hash(manifestBytes), ...(m.evidenceReplacements === undefined ? {} : { replacementSourceRevision: m.evidenceReplacements.sourceRevision, replacementOperations: replacements.size }), ...(m.familyEvidenceReplacements === undefined ? {} : { familyReplacementSourceRevision: m.familyEvidenceReplacements.sourceRevision, familyReplacementOperations: familyReplacements.size }), ...(m.effectOnlyReplacements === undefined ? {} : { effectOnlySourceRevision: m.effectOnlyReplacements.sourceRevision, effectOnlyOperations: effectOnlyReplacements.size }), ...(m.additionalReplacements === undefined ? {} : { additionalSourceRevision: m.additionalReplacements.sourceRevision, additionalOperations: additionalReplacements.size }), ...(m.ingressCaptures === undefined ? {} : { ingressPreviousRevision: m.ingressCaptures.previousRevision, ingressCaptureCount: ingressCaptures.size }), pending: ['existing generator verification', 'fresh source and platform qualification'] }, null, 2)}\n`, { mode: 0o600, flag: 'wx' });
+  writeFileSync(resolve(output, 'audit.json'), `${JSON.stringify({ status: 'held-not-production-qualification', assemblyRevision, builderProviderProofs: providerProofs.size, baselineRevision: m.baselineRevision, testedRevision: m.testedRevision, evidenceRevision: m.evidenceRevision, acpSha256: m.acpSha256, baselineOperations: baseline.length, newOperations: additions.length, testFiles: tests.size, manifestSha256: hash(manifestBytes), ...(m.evidenceReplacements === undefined ? {} : { replacementSourceRevision: m.evidenceReplacements.sourceRevision, replacementOperations: replacements.size }), ...(m.familyEvidenceReplacements === undefined ? {} : { familyReplacementSourceRevision: m.familyEvidenceReplacements.sourceRevision, familyReplacementOperations: familyReplacements.size }), ...(m.effectOnlyReplacements === undefined ? {} : { effectOnlySourceRevision: m.effectOnlyReplacements.sourceRevision, effectOnlyOperations: effectOnlyReplacements.size }), ...(m.additionalReplacements === undefined ? {} : { additionalSourceRevision: m.additionalReplacements.sourceRevision, additionalOperations: additionalReplacements.size }), ...(m.ingressCaptures === undefined ? {} : { ingressPreviousRevision: m.ingressCaptures.previousRevision, ingressCaptureCount: ingressCaptures.size }), pending: ['existing generator verification', 'fresh source and platform qualification'] }, null, 2)}\n`, { mode: 0o600, flag: 'wx' });
   console.log(JSON.stringify({ status: 'held', baselineOperations: baseline.length, newOperations: additions.length, caseFiles: cases.size }));
 }
 if (import.meta.main) {

@@ -6,11 +6,13 @@ import { MANAGEMENT_CONFIG_IDENTITIES } from '../src/admin/source-management-con
 import { STORED_USAGE_IDENTITIES } from '../src/admin/source-stored-usage.ts';
 import { expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { validateHealthIngressEvidence } from '../scripts/generate-contracts.ts';
 import { CLI_MASKED_IDS } from '../src/admin/source-cli-masked.ts';
 import { CLI_SEVEN_IDS } from '../src/admin/source-cli-seven.ts';
-import { checkCandidateLifecycles, validateCoreCaptures, validateIngressCaptures, validateCliReplacements, validateFamilyEvidenceReplacements, validateEffectOnlyReplacements, validateAdditionalReplacements, sameAdditionalSource, sameDiscoveryObservations, validateFamilyFreshTest, requireCurrentFamilyEvidence, validateFamilyCandidate, validateRun } from '../scripts/assemble-qualification-candidate.ts';
+import { readBuiltProviderProof, validateAssemblyToolChanges, checkCandidateLifecycles, validateCoreCaptures, validateIngressCaptures, validateCliReplacements, validateFamilyEvidenceReplacements, validateEffectOnlyReplacements, validateAdditionalReplacements, sameAdditionalSource, sameDiscoveryObservations, validateFamilyFreshTest, requireCurrentFamilyEvidence, validateFamilyCandidate, validateRun } from '../scripts/assemble-qualification-candidate.ts';
 import { HEALTH_HEAD_ID } from '../src/admin/source-health-head.ts';
 import { SERVICE_STATUS_IDENTITIES } from '../src/admin/source-service-status.ts';
 import { SERVICE_TOGGLE_IDENTITIES } from '../src/admin/source-service-toggles.ts';
@@ -335,4 +337,34 @@ test('additional families require complete signed references and preserve target
  const changed=structuredClone(fresh);changed.inputSha256['scripts/pinned-ingress.py']='0'.repeat(64);expect(sameAdditionalSource(old,changed,true)).toBe(false);
  const first=groups[0]!,mixed=structuredClone(baseline);for(const row of mixed)if(!first.ids.includes(row.operationId)){const op=operations.find(x=>x.operationId===row.operationId)!;row.effectEvidence=op.newEffect;row.ingressEvidence=op.newIngress;}
  expect(validateAdditionalReplacements({sourceRevision:revision,operations:operations.filter(x=>first.ids.includes(x.operationId))},mixed,read,()=>{}).size).toBe(3);
+});
+
+
+test('assembler-only fixes preserve evidence and reject runtime or fixture drift', () => {
+  expect(() => validateAssemblyToolChanges(['scripts/assemble-qualification-candidate.ts'])).not.toThrow();
+  for (const path of ['src/index.ts', 'package.json', 'test/provider-inference-candidates.test.ts']) {
+    expect(() => validateAssemblyToolChanges([path])).toThrow();
+  }
+});
+
+test('provider builder proof must bind its bytes, operation, and test', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'omp-builder-proof-'));
+  try {
+    const operationId = 'POST /api/v1/responses';
+    const test = {id: 'test/provider-inference-candidates.test.ts'};
+    const bytes = Buffer.from(JSON.stringify({kind: 'provider-inference', operationId, test}));
+    const sha256 = createHash('sha256').update(bytes).digest('hex');
+    const artifact = `provenance/qualification/provider-inference-${sha256}.json`;
+    const row = {operationId, test, executionEvidence: {artifact, sha256}};
+    mkdirSync(join(directory, 'provenance', 'qualification'), {recursive: true});
+    writeFileSync(join(directory, artifact), bytes);
+    expect(readBuiltProviderProof(directory, row)).toEqual(bytes);
+    expect(() => readBuiltProviderProof(directory, {...row, operationId: 'other'})).toThrow();
+    expect(() => readBuiltProviderProof(directory, {...row, test: {}})).toThrow();
+    expect(() => readBuiltProviderProof(directory, {...row, executionEvidence: {artifact: '../other', sha256}})).toThrow();
+    writeFileSync(join(directory, artifact), Buffer.concat([bytes, Buffer.from(' ')]));
+    expect(() => readBuiltProviderProof(directory, row)).toThrow();
+  } finally {
+    rmSync(directory, {recursive: true, force: true});
+  }
 });
