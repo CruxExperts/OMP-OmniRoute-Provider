@@ -1886,6 +1886,7 @@ it("release scan admits only exact reviewed native receipts", async () => {
     ["specialty-five-native", "947872ba109a22b2173aac28f99a516e1187eb84143c27390266136afc1d7dd7"],
     ["discovery-native", "f2e6f8ed658f5d346cce48c10f17dae69699df8bf83243ff35f076f5ad82b8bb"],
     ["v1-catalog-native", "f97505c43cefb21ba1985c0ac5bd20bbbb7d158bc18a52adde9a09016b157b44"],
+    ["v1-catalog-native", "cbf21fb794d1184956a64d6e41827f9193cd279bff1cdc173e93032fb5c32f2d"],
     ["usage-models-direct-native", "2c67ebec038c3debf484444b57c10ea4a94d01240b5d7111e1edac47db81aa22"],
     ["sqlite-read-native", "a2a12f8b1c45a98759b615b95fd29afccb26b06c4926e4ecd641a9ac4c8a76f0"],
     ["usage-models-direct-native", "31e8b219ac9a44850f1e2d4f04550a6619f99cc724e51e32a880dff846867fba"],

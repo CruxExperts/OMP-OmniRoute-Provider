@@ -70,7 +70,7 @@ const reviewedNativeReceipts: Readonly<Record<string, readonly string[]>> = {
   "vscode-catalog-native": ["2bf626c3ba25161f39ce6ffd2389a4cecafb519d5a8f580e00f95e4055a3aac8"],
   "specialty-five-native": ["947872ba109a22b2173aac28f99a516e1187eb84143c27390266136afc1d7dd7"],
   "discovery-native": ["f2e6f8ed658f5d346cce48c10f17dae69699df8bf83243ff35f076f5ad82b8bb"],
-  "v1-catalog-native": ["f97505c43cefb21ba1985c0ac5bd20bbbb7d158bc18a52adde9a09016b157b44"],
+  "v1-catalog-native": ["f97505c43cefb21ba1985c0ac5bd20bbbb7d158bc18a52adde9a09016b157b44", "cbf21fb794d1184956a64d6e41827f9193cd279bff1cdc173e93032fb5c32f2d"],
   "settings-store-native": ["4942cdc506a19eabb12c4316ca4f39534d551954b2e4b4a3561fb8281cfd86b9"],
   "sqlite-read-native": ["a2a12f8b1c45a98759b615b95fd29afccb26b06c4926e4ecd641a9ac4c8a76f0"],
   "gamification-read-native": ["9ab8a1f2f36e954ea99a64981e0eec775011de71e067eac6442afd371be2353d"],
