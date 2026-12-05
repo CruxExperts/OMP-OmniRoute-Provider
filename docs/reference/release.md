@@ -902,6 +902,9 @@ Missing or substituted mappings fail closed.
 Contract verification first parses every staged eligibility record with the same
 strict runtime parser. A rejected receipt family or duplicate stops validation
 before source generation and backend replay.
+The separate trusted packed-runtime regression runs with
+`RUN_PACKED_RUNTIME=1 bun test test/runtime-eligibility-coverage.test.ts`.
+The package verifier keeps caller-supplied archive contents read-only.
 
 When the native evidence for settings reads, management reads, or stored usage
 reads is stale, provide `effectOnlyReplacements` with a signed `sourceRevision`
