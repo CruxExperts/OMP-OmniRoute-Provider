@@ -26,3 +26,18 @@ for(const id of Object.keys(VSCODE_CATALOG_IDENTITIES)) test(`${id} only dispatc
   try{await invokeJsonAdapter(args);throw Error('expected failure')}catch(error){expect(JSON.stringify(error)).not.toContain('fixture-secret');expect((error as Error).message).not.toContain('fixture-secret');expect((error as Error).cause).toBeUndefined();}
  }finally{globalThis.fetch=original;}
 });
+
+test('normal catalog response stream errors and cancellation discard private causes',async()=>{
+ const id='GET /api/v1/vscode/{token}/models',base=getOperation(id)!;
+ const descriptor={...base,...vscodeCatalogContract(id,base),mediaType:{...base.mediaType,response:'application/json'},adapterId:'typed.fixture.vscode-catalog',coverage:{status:'invokable' as const,adapterId:'typed.fixture.vscode-catalog',reason:null}};
+ const args={descriptor,endpoint:'http://127.0.0.1:20128',resolvedPath:id.slice(4).replace('{token}',VSCODE_PATH_PLACEHOLDER),queryParameters:[],credential:{kind:'apiKey' as const,value:'fixture-secret'}};
+ const original=globalThis.fetch,marker='private-stream-url-fixture-secret';
+ const verify=async(promise:Promise<unknown>,code:string)=>{try{await promise;throw Error('expected failure');}catch(error){expect(error).toMatchObject({name:'AdminAdapterError',code});expect((error as Error).cause).toBeUndefined();expect(String(error)).not.toContain(marker);expect(JSON.stringify(error)).not.toContain(marker);}};
+ try{
+  globalThis.fetch=Object.assign(async()=>new Response(new ReadableStream({start(controller){controller.error(Error(marker));}}),{headers:{'content-type':'application/json'}}),{preconnect:original.preconnect}) as typeof fetch;
+  await verify(invokeJsonAdapter(args),'request_failed');
+  const abort=new AbortController();
+  globalThis.fetch=Object.assign(async()=>new Response(new ReadableStream({pull(controller){abort.abort(Error(marker));controller.error(Error(marker));}}),{headers:{'content-type':'application/json'}}),{preconnect:original.preconnect}) as typeof fetch;
+  await verify(invokeJsonAdapter({...args,signal:abort.signal}),'cancelled');
+ }finally{globalThis.fetch=original;}
+});

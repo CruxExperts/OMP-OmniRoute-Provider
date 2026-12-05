@@ -387,7 +387,20 @@ export async function invokeJsonAdapter(invocation: AdapterInvocation): Promise<
       if (lifetime.response.body) void lifetime.response.body.cancel().catch(() => undefined);
       throw new AdminAdapterError("invalid_payload", "response content type does not match the qualified JSON media type", lifetime.response.status);
     }
-    const bytes = await readBounded(lifetime.response, ADMIN_ADAPTER_LIMITS.maxResponseBytes, invocation.onProgress, lifetime.signal, invocation.signal);
+    let bytes: Uint8Array;
+    try {
+      bytes = await readBounded(lifetime.response, ADMIN_ADAPTER_LIMITS.maxResponseBytes, invocation.onProgress, lifetime.signal, invocation.signal);
+    } catch (error) {
+      if (!protectedVscode) throw error;
+      if (lifetime.signal.aborted) {
+        throw new AdminAdapterError(invocation.signal?.aborted ? "cancelled" : "timeout",
+          invocation.signal?.aborted ? "administration request cancelled" : "administration request timed out");
+      }
+      if (error instanceof AdminAdapterError && error.code === "body_too_large") {
+        throw new AdminAdapterError("body_too_large", "response exceeds the bounded size limit", lifetime.response.status);
+      }
+      throw new AdminAdapterError("request_failed", "administration request failed");
+    }
     let data: unknown;
     try { data=parseJson(bytes); } catch(error) { if(protectedVscode)throw new AdminAdapterError('invalid_payload','invalid catalog response',lifetime.response.status); throw error; }
     return { status: lifetime.response.status, headers: protectedVscode ? {} : Object.fromEntries(lifetime.response.headers.entries()), data };
