@@ -1132,6 +1132,7 @@ export async function scanText(root: string, files: string[], issues: ScanIssue[
     'test/fixtures/shared-catalog/storage-fault.mjs':'5a4f842fa04716ec57b296b931eb85871686fa07a3933ad52027178daf63c3b8',
     'test/fixtures/ingress-cohorts/sqlite-read-shared-catalog/http-driver.mjs':'4a2a8a9a8319ea6e4a49f9fdae31766b72fc6d87a5f1067848e123432e47fcc6',
     'test/fixtures/ingress-cohorts/sqlite-read-vscode-catalog/http-driver.mjs':'0033126f0665777eb62322589b968735a105cdb9478320788b520a358c77e824',
+    'provenance/qualification/v1-catalog-head-open-controller-779d3cb9f9894cc3378e58adfbb5044de63c3c68f4e7c5e0499e5a7aba45907b.json': '779d3cb9f9894cc3378e58adfbb5044de63c3c68f4e7c5e0499e5a7aba45907b',
     'provenance/qualification/v1-catalog-head-open-controller-6fc0018f54154ea9f861efbf90d1926dd4f25d86eef2002d7af62be8fa707100.json': '6fc0018f54154ea9f861efbf90d1926dd4f25d86eef2002d7af62be8fa707100',
     'scripts/official-image-ingress.py': 'ef60b41d82cdd36b16330351efeddb595b9c6fb1a2edf0f4ed14a9e564c4d118',
     'scripts/stage-official-image.py': '5f6eff0db4cbfb4a1d01dd5bae9182c067a23736885455bc3b9bfc8eae787247',
