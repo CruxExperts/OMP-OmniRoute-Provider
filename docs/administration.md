@@ -146,6 +146,17 @@ method is interchangeable:
    Release remains blocked until every inventory entry meets the gate and the
    separate native platform qualification requirements are satisfied.
 
+To inventory active receipt bindings affected by a changed checkout input, run
+`python3 scripts/report-qualification-inputs.py --input PATH` (the default is
+`.github/workflows/qualification.yml`). The report groups shared artifacts by
+producer where known and lists each affected operation. For ingress cohorts,
+`inputs` describes the original checkout and `export.inputs` describes the
+patched staging tree; a staged hash alone is not checkout drift. Unidentified
+producers require review. This report does not refresh evidence or replace any
+qualification check. Run the owning producer with its approved pinned inputs,
+review the new observations, and update the content-addressed references through
+existing qualification tooling.
+
 For isolated database research, `scripts/pinned-ingress.py` also accepts
 `--real-core` alongside its normal approved `--node`, `--source-archive`,
 `--dependency-dir`, `--bwrap`, and `--output-dir` inputs. It runs the pinned
