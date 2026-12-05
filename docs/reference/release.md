@@ -899,6 +899,10 @@ producer binds the complete rebuilt bundle graph; direct tests compare its
 projection with the registry, including malformed and secret-bearing inputs.
 Missing or substituted mappings fail closed.
 
+Contract verification first parses every staged eligibility record with the same
+strict runtime parser. A rejected receipt family or duplicate stops validation
+before source generation and backend replay.
+
 When the native evidence for settings reads, management reads, or stored usage
 reads is stale, provide `effectOnlyReplacements` with a signed `sourceRevision`
 and `operations`. Each operation supplies `operationId`, `oldEffect`,

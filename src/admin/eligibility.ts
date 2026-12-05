@@ -197,7 +197,7 @@ function parseRecord(value: unknown): OperationEligibilityRecord | undefined {
   } else if (lifecycle !== undefined) return undefined;
   const effect = value.effectEvidence;
   if (operationRequiresEffectEvidence(value.operationId)) {
-    const prefix = ompMutationIdentity(value.operationId) ? "omp-mutations-native" : settingsClusterIdentity(value.operationId) ? "settings-cluster-native" : compressionComboIdentity(value.operationId) ? "compression-combos-native" : serviceStatusIdentity(value.operationId) ? "service-status-native" : serviceToggleIdentity(value.operationId) ? "service-toggles-native" : cliExtraIdentity(value.operationId) ? "cli-settings-extra-native" : cliMutationIdentity(value.operationId) ? "cli-settings-mutations-native" : value.operationId === HEALTH_HEAD_ID ? "health-head-native" : vscodeCatalogIdentity(value.operationId) ? "vscode-catalog-native" : cliMaskedIdentity(value.operationId) ? "cli-masked-source" : cliSevenIdentity(value.operationId) ? "cli-seven-source" : value.operationId === COMBO_EXPORT_ID ? "combo-export-native" : ompSettingsIdentity(value.operationId) ? "cli-settings-source" : discoveryCatalogIdentity(value.operationId) ? "discovery-native" : specialtyFiveIdentity(value.operationId) ? "specialty-five-native" : catalogFourIdentity(value.operationId) ? "catalog-four-fault-native" : v1CatalogIdentity(value.operationId) ? "v1-catalog-native" : settingsStoreIdentity(value.operationId) ? "settings-store-native" : supportedKeyTemplateIdentity(value.operationId) ? "key-template-native" : gamificationReadIdentity(value.operationId) ? "gamification-read-native" : sqliteReadIdentity(value.operationId) ? "sqlite-read-native" : usageModelsIdentity(value.operationId) ? "usage-models-direct-native" : compressionConfigIdentity(value.operationId) ? "compression-config-native" : storedUsageIdentity(value.operationId) ? "stored-usage-direct-native" : managementConfigIdentity(value.operationId) ? "management-read-native" : settingsReadIdentity(value.operationId) ? "settings-read-native" : value.operationId === "GET /api/auth/csrf" ? "csrf-lifecycle" : value.operationId === "GET /api/admin/concurrency" ? "concurrency-lifecycle" : value.operationId.endsWith(" /api/combos/metrics") ? "combo-lifecycle" : "deprecated-provider-sweep";
+    const prefix = teamsReadIdentity(value.operationId) ? "teams-read-native" : evalReadIdentity(value.operationId) ? "eval-read-native" : dbInventoryIdentity(value.operationId) ? "db-inventory-native" : keyGroupReadIdentity(value.operationId) ? "key-groups-native" : usageReportingIdentity(value.operationId) ? "usage-reporting-native" : usageCacheHealthIdentity(value.operationId) ? "usage-cache-health-native" : ompMutationIdentity(value.operationId) ? "omp-mutations-native" : settingsClusterIdentity(value.operationId) ? "settings-cluster-native" : compressionComboIdentity(value.operationId) ? "compression-combos-native" : serviceStatusIdentity(value.operationId) ? "service-status-native" : serviceToggleIdentity(value.operationId) ? "service-toggles-native" : cliExtraIdentity(value.operationId) ? "cli-settings-extra-native" : cliMutationIdentity(value.operationId) ? "cli-settings-mutations-native" : value.operationId === HEALTH_HEAD_ID ? "health-head-native" : vscodeCatalogIdentity(value.operationId) ? "vscode-catalog-native" : cliMaskedIdentity(value.operationId) ? "cli-masked-source" : cliSevenIdentity(value.operationId) ? "cli-seven-source" : value.operationId === COMBO_EXPORT_ID ? "combo-export-native" : ompSettingsIdentity(value.operationId) ? "cli-settings-source" : discoveryCatalogIdentity(value.operationId) ? "discovery-native" : specialtyFiveIdentity(value.operationId) ? "specialty-five-native" : catalogFourIdentity(value.operationId) ? "catalog-four-fault-native" : v1CatalogIdentity(value.operationId) ? "v1-catalog-native" : settingsStoreIdentity(value.operationId) ? "settings-store-native" : supportedKeyTemplateIdentity(value.operationId) ? "key-template-native" : gamificationReadIdentity(value.operationId) ? "gamification-read-native" : sqliteReadIdentity(value.operationId) ? "sqlite-read-native" : usageModelsIdentity(value.operationId) ? "usage-models-direct-native" : compressionConfigIdentity(value.operationId) ? "compression-config-native" : storedUsageIdentity(value.operationId) ? "stored-usage-direct-native" : managementConfigIdentity(value.operationId) ? "management-read-native" : settingsReadIdentity(value.operationId) ? "settings-read-native" : value.operationId === "GET /api/auth/csrf" ? "csrf-lifecycle" : value.operationId === "GET /api/admin/concurrency" ? "concurrency-lifecycle" : value.operationId.endsWith(" /api/combos/metrics") ? "combo-lifecycle" : "deprecated-provider-sweep";
     if (!databaseRequired || !record(effect) || Object.keys(effect).sort().join(",") !== "artifact,sha256" || !sha(effect.sha256, 64)
       || effect.artifact !== `provenance/qualification/${prefix}-${effect.sha256}.json`) return undefined;
   } else if (effect !== undefined) return undefined;
@@ -231,12 +231,25 @@ function parseRecord(value: unknown): OperationEligibilityRecord | undefined {
     ...(record(execution) ? { executionSha256: execution.sha256 as string } : {}),
     evidence: evidence.map(item => ({ kind: String(item.kind), detail: String(item.detail) })) });
 }
+/** Parse staged records using the same strict checks as the runtime document. */
+export function parseRuntimeEligibilityRecords(value: unknown): readonly OperationEligibilityRecord[] {
+  if (!Array.isArray(value)) throw new Error("Runtime eligibility records must be an array");
+  const parsed: OperationEligibilityRecord[] = [], seen = new Set<string>();
+  for (const entry of value) {
+    const item = parseRecord(entry);
+    if (!item) throw new Error(`Runtime eligibility record rejected: ${record(entry) && typeof entry.operationId === "string" ? entry.operationId : "invalid operation"}`);
+    if (seen.has(item.operationId)) throw new Error(`Duplicate runtime eligibility record: ${item.operationId}`);
+    seen.add(item.operationId);
+    parsed.push(item);
+  }
+  return parsed;
+}
 function loadDocument(): EligibilityDocument {
   try {
     const parsed: unknown = JSON.parse(readFileSync(resolve(import.meta.dir, "../../contracts/release-eligibility.json"), "utf8"));
     if (!record(parsed) || parsed.schemaVersion !== 3 || parsed.recordKind !== "omniroute-release-eligibility" || !record(parsed.release) || !sha(parsed.release.commit, 40)
       || !record(parsed.default) || parsed.default.status !== "unavailable" || typeof parsed.default.reason !== "string" || !parsed.default.reason || !Array.isArray(parsed.operations)) throw new Error("invalid eligibility document");
-    const operations = parsed.operations.map(parseRecord);
+    const operations = parseRuntimeEligibilityRecords(parsed.operations);
     const pin: unknown = JSON.parse(readFileSync(resolve(import.meta.dir, "../../provenance/upstreams.json"), "utf8"));
     if (!record(pin) || !Array.isArray(pin.upstreams)) throw new Error("invalid upstream source configuration");
     const upstream: unknown = pin.upstreams.find((entry: unknown) => record(entry) && entry.id === "omniroute");
@@ -250,7 +263,6 @@ function loadDocument(): EligibilityDocument {
     if (parsed.operations.some((entry: unknown) => !record(entry) || !record(entry.binding)
       || JSON.stringify(entry.binding.sourceDerivation ?? null) !== JSON.stringify(parsed.sourceDerivation ?? null)
       || entry.binding.effectiveTreeSha256 !== parsed.effectiveTreeSha256)) throw new Error("operation source derivation mismatch");
-    if (operations.some(item => item === undefined)) throw new Error("invalid operation evidence");
     return freeze({ releaseCommit: parsed.release.commit, default: { status: "unavailable", reason: parsed.default.reason }, operations: operations as OperationEligibilityRecord[] });
   } catch { return freeze({ default: { status: "unavailable", reason: DEFAULT_REASON }, operations: [] }); }
 }
