@@ -1157,7 +1157,8 @@ export async function scanText(root: string, files: string[], issues: ScanIssue[
     'test/fixtures/catalog-query-native/lifecycle.mjs': '82fc96411fd5aa273c0140848535f342594a29334f24f32c80b2edc7e3d3cf50',
     'test/fixtures/ingress-cohorts/sqlite-read-catalog-four-open/http-driver.mjs': '7ce42a74879b2c1ff3d44767fb3192febc0b128d3d3ad9000fa790b57a520eba',
     'test/fixtures/ingress-cohorts/sqlite-read-catalog-query/http-driver.mjs': 'cfdfc700731a3d7c9fd483b13451d1851850b4adc5e25f955d6ac095b2d95f9a',
-    'scripts/catalog-four-evidence.ts': 'c50292ea250f65a0adba4606c27fe938b6069c303617ac6811b16ceb413b0d68',
+    'scripts/catalog-four-evidence.ts': 'bccb983332ef4a7c4f41f8020dcc66410729f002e56b679bedd7c2db2dd4498f',
+    'scripts/catalog-four-fresh.ts': '3700cd2a9c2ab34d57cbbf539344166578071fcb77d0ee4494193b2191179267',
     'test/fixtures/held-bodyless/stock/fresh.ts': '7a826650aeaadfea8bb202a8599fd9d2f462fdfa2c7149d0689a53533d0d2e36',
     'test/fixtures/held-bodyless/stock/http-driver.mjs': 'aed5834a182f13387425e9ae5a241d72df3a0feeeea4659d97f9800727a9182a',
     'test/fixtures/service-status/http-driver.mjs': '8eb24e34887fa067035b149f9b6aeef776ddd45edbff142965077565f24d6318',
@@ -1295,6 +1296,7 @@ export async function scanText(root: string, files: string[], issues: ScanIssue[
       const sourceLiteral = !jsonLiterals && !python && /\.[cm]?[jt]sx?$/.test(relativePath);
       if (reviewed && ((relativePath==='test/fixtures/held-bodyless/stock/fresh.ts' && value===JSON.stringify(['a2a_options','health_head'])) || (relativePath==='scripts/key-template-evidence.ts' && value===[',KEY_TEMPLATE_NATIVE_', 'SHA256),', 'ingressRef=reference('].join(''))
         || (relativePath==='scripts/catalog-four-evidence.ts' && value===['v1','catalog','auth','result'].join('-'))
+        || (relativePath==='scripts/catalog-four-fresh.ts' && ['controller','result'].some(kind => value===['v1','catalog','auth',kind].join('-')))
         || (relativePath==='scripts/gamification-read-evidence.ts' && value===[',GAMIFICATION_', 'FAULT_', 'SHA256)}),'].join(''))
         || ((relativePath==='test/fixtures/v1-catalog-native/lifecycle.mjs'||relativePath==='test/fixtures/shared-catalog/native-lifecycle.mjs') && value===['text', 'embedding', '3', 'small'].join('-'))
         || (relativePath.startsWith('provenance/qualification/v1-catalog-head-open-controller-') && value===['v1', 'catalog', 'head', 'open'].join('-'))
