@@ -2,7 +2,7 @@
   "$schema": "./operations.schema.json",
   "counts": {
     "documentedOperations": 1070,
-    "invokableOperations": 240,
+    "invokableOperations": 251,
     "methodCounts": {
       "DELETE": 115,
       "GET": 499,
@@ -18,12 +18,12 @@
     "routeFiles": 819,
     "sourceOperations": 1326,
     "unmatchedSpecificationMethods": 9,
-    "unqualifiedOperations": 1068
+    "unqualifiedOperations": 1057
   },
   "generatedFrom": {
     "authority": "pinned exported handler bytes/imports; framework policy context; OpenAPI as a separate specification source",
     "eligibility": "contracts/release-eligibility.json",
-    "eligibilitySha256": "891eddcf93b78d4f9e7d4e5155a67cf4e504bb5a458e1c5120762041105aa4b0",
+    "eligibilitySha256": "430f0f90a2af68ddd4182dc3c20b363ce8e0f78c934cb6e19e5c61f2212abc55",
     "manifest": "provenance/route-sources.json",
     "manifestSha256": "61d828752b7061c1c924e39ced7c18a60b12db6c8b01b10eaea64a1814383900",
     "sourceCorpusFileCount": 5135
@@ -6615,7 +6615,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "8122405d0889d6cee378a7569ec430d98de9ebbb772049f0c961524ee47472eb",
+          "caseSha256": "983954f2339ba1a0014860ac233c9acdd3f1ea1adca35b86938a0000cb67fe60",
           "id": "test/admin-combos.test.ts",
           "outcomeSha256": "7b96682d92b61c22d9a566ce0493bc81af1a6084fd7179a37637275058e72c7f"
         }
@@ -8402,7 +8402,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "6c7dabf3b9a6fbc1daaed3cbc6cea68196f888785d0c424a0b4ecbb0bc7cbe82",
+          "caseSha256": "5ca08056fbe36da5de1bbf456273ee4313c6ded199f1cdcef68a35681b280e2e",
           "id": "test/admin-fallback-chains.test.ts",
           "outcomeSha256": "da01054890405de1c6f815454372e1b5bf7c6df7bdf106d3e36da693cc2333f6"
         }
@@ -13087,7 +13087,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "a0d10ed45f3e1481fb37d0487dba69f8a7618f5aa24cb04fa4bcc0642e083b5e",
+          "caseSha256": "4a0d2766668d0000fb12d514cfeabd1b27b86047b72c23ce9be4e92efca6e793",
           "id": "test/admin-model-combo-mappings.test.ts",
           "outcomeSha256": "043c373797a23a47f37eb3bca82f5bdc0bddf7582fc3bcd0186c118100f3b193"
         }
@@ -16544,7 +16544,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "b03796afcd8c23f68f682dafc9d7f41c121e5667461628b466d8b5d4ae061afc",
+          "caseSha256": "dcdc9edef9b62a6ce6ae7bb6ab3f1b07fc8ce58b89750510f16ecf5343b04450",
           "id": "test/admin-provider-configuration.test.ts",
           "outcomeSha256": "60581f12596f76b999060d7d606a6b6505d7d6d90c7c7cc8822dd0a0dfb56ab8"
         }
@@ -16928,7 +16928,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "b03796afcd8c23f68f682dafc9d7f41c121e5667461628b466d8b5d4ae061afc",
+          "caseSha256": "dcdc9edef9b62a6ce6ae7bb6ab3f1b07fc8ce58b89750510f16ecf5343b04450",
           "id": "test/admin-provider-configuration.test.ts",
           "outcomeSha256": "95f8ecb15a9c5a99d3beae9ed6582d4892d749cbcb5256ec31871b950189885b"
         }
@@ -19077,7 +19077,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "7b501c3e05c73f68323eb55c3aa71cd10317ed38cba97efb343e6355db8a92ca",
+          "caseSha256": "b0b75bcc785c32ebd82b0368f1ff5e7ce450790013b3ba8d9bd41e238cc94447",
           "id": "test/admin-cache-metrics.test.ts",
           "outcomeSha256": "fbb45038f9955f1264bff9c92f5526bd5660fb14693179767f9d83c99d77a434"
         }
@@ -29386,7 +29386,7 @@
         "ingressSha256": "07361dffbaac16e472162bb2ef095cfc26a5818d62a78a52a8922baa31d8f974",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "ab96c2fbc2da6913f964a876c30b2ee764accdb37b3edf06dfe097fa655b7ca9",
+          "caseSha256": "b9545512ab55afb750e2f66dadb8a17a56d84160f137e72f117006275f093feb",
           "id": "test/admin-well-known-agent-cards.test.ts",
           "outcomeSha256": "7ebb09b93e0b0c3a65fd247bd6632756c755d037e3b62f1807e5bf1da0cd40e3"
         }
@@ -29599,7 +29599,7 @@
         "ingressSha256": "07361dffbaac16e472162bb2ef095cfc26a5818d62a78a52a8922baa31d8f974",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "ab96c2fbc2da6913f964a876c30b2ee764accdb37b3edf06dfe097fa655b7ca9",
+          "caseSha256": "b9545512ab55afb750e2f66dadb8a17a56d84160f137e72f117006275f093feb",
           "id": "test/admin-well-known-agent-cards.test.ts",
           "outcomeSha256": "7ebb09b93e0b0c3a65fd247bd6632756c755d037e3b62f1807e5bf1da0cd40e3"
         }
@@ -29848,7 +29848,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "22acd85a03e33c3cd89c322cb34654a9a0107e088eb64df1b502434fb89776e1",
+          "caseSha256": "2d6f35e3dd79e13acd75e085499ddce74d9fbc6ad321dda7859cc00769963c90",
           "id": "test/admin-a2a-status.test.ts",
           "outcomeSha256": "88b51028bda1b28c263a25fcd8226c1665ce03ddf17e6bce90292e4079ed57e8"
         }
@@ -30621,7 +30621,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "45668baf2f28b523165b42470cf8b1f103bcddc4689108850efaa5401acddbed",
+          "caseSha256": "9cde397f4051bf6d3f0df2a85dcdab9a5d359b2e6dfbc9b7de21cf0dbac8336e",
           "id": "test/admin-a2a-history.test.ts",
           "outcomeSha256": "4f38aa1c878fee6edfb87fcafa2d4578f0a35e74ecebb80a215d6f8365a4d1ca"
         }
@@ -31421,10 +31421,10 @@
         },
         "ingressSha256": "07361dffbaac16e472162bb2ef095cfc26a5818d62a78a52a8922baa31d8f974",
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
-        "nativeEvidenceSha256": "a1aa8d549048a7a4779f52f5f60e6b77fce731c139e5020c8235a9cf6317134d",
+        "nativeEvidenceSha256": "e479a4564d64455a0f8365d79aacd10d6fe22634e0b718cc1caa826794cfe25c",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "8967592e5c911b1e4407f4cf55032c84ad5d795736cc2a959850cfde709b7865",
+          "caseSha256": "610cbbdddfa82e6f6cc9ebf203aaf56236e8daaaaefd68ae5aa60da737394bc0",
           "id": "test/admin-acp-agents.test.ts",
           "outcomeSha256": "5ed1234c89b454878d5eb2d12c8107e8290f8d20737d1a31dd3947f454894954"
         }
@@ -31775,7 +31775,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "7ca4be3b8a0766c19b54e07c20becf67350d5e3b7e47e99cbdd3a7b2e2af950d",
+          "caseSha256": "928d5ae5b64b162a4e77acee0dd094346b4c395edeee2d7b07a12d4e1b2b5319",
           "id": "test/admin-concurrency.test.ts",
           "outcomeSha256": "e4c7d1fae5304fd3202fa2031aa91c1a2d4180ecd0887f6bd60ee9ac4f16aa63"
         }
@@ -32120,7 +32120,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "4ca9334322ef337892631083a28d96db282a3c82695e1a9890e16fbf4cfeed5e",
+          "caseSha256": "9936f0bf5ec86047fe49aa6c71b389dc9d458d18bb336774f0693267d376b969",
           "id": "test/admin-proxy-pool-visibility.test.ts",
           "outcomeSha256": "836b64b19691a5c78be95a82bae0c4fa403e4be5af25545ae8a91dc74c4fb419"
         }
@@ -32817,7 +32817,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "2e06928524c837765321326890cb857eaae95681f618fbcb876cf4f399040894",
+          "caseSha256": "2b12b4afebac32e21e827532adfa068e8134f39a7338057093884e55450f9ee6",
           "id": "test/admin-agent-skills-source.test.ts",
           "outcomeSha256": "aebb7eafb1a7d13091eac8503c08f30ec4958656c7001cf279a0cf71f2e71165"
         }
@@ -33524,7 +33524,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "2e06928524c837765321326890cb857eaae95681f618fbcb876cf4f399040894",
+          "caseSha256": "2b12b4afebac32e21e827532adfa068e8134f39a7338057093884e55450f9ee6",
           "id": "test/admin-agent-skills-source.test.ts",
           "outcomeSha256": "9fff0dfcfb77ece861111d51f5e849d9e4ac70215388afdaaf8c76eada7d0005"
         }
@@ -33986,7 +33986,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "2e06928524c837765321326890cb857eaae95681f618fbcb876cf4f399040894",
+          "caseSha256": "2b12b4afebac32e21e827532adfa068e8134f39a7338057093884e55450f9ee6",
           "id": "test/admin-agent-skills-source.test.ts",
           "outcomeSha256": "b7795bf10b0d10ff7d518bfa1d15a127f3399b6e3f14276ae4cbb2281b609aa9"
         }
@@ -34913,7 +34913,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "c2a79c5754538728224e7079c7b463a87892b228ac5f6207514a1903a58803bc",
+          "caseSha256": "62f5b70ad9d365a9bc2eac7e9d47eae793a3385286b400a71616b630c7c9fd46",
           "id": "test/admin-auto-routing-analytics.test.ts",
           "outcomeSha256": "7a8965664090ae433db72e33fe6afe740175ca5393d194f3c758cfa8e31e6dd0"
         }
@@ -35290,7 +35290,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "81b9bdfb82de938d28904c2df005dc58e821ce700502ae8ed7c0fd72839027fb",
+          "caseSha256": "db0a20ea35953ed12b5e1ea0512dee475538e5d93b61b7badd80f8c2e73f6628",
           "id": "test/admin-compression-analytics.test.ts",
           "outcomeSha256": "88b7cd0da1ff0ec9477d1e5d9abf10a1dd00e1c5ea25709a56c3e7d7020dde53"
         }
@@ -35859,7 +35859,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "70727b32cee3ba7db2a526d4b6c28852cecf8b76eee42f7384239457913d60fb",
+          "caseSha256": "54215213972158a5a6b1393e84ab452f2db75b8568db6d78c31d20e44f64786f",
           "id": "test/admin-diversity-analytics.test.ts",
           "outcomeSha256": "8ad0dd91f9e64c65ce92d8cb156daa9fbb5255d47a3b472bb415005a663d240b"
         }
@@ -36396,7 +36396,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "097ffe3ec6304922744c68dc4f92ae6d3bbe13c1e033ffe64892f75d85bc32dc",
+          "caseSha256": "8586b074aff4a1964c53b0480809b4eaf88cd5527aa75d76886849bcf0b352dd",
           "id": "test/admin-auth-csrf.test.ts",
           "outcomeSha256": "8e47454cd4082ed355f6e4ed11e235fa3e9ecc5d653f58db746da2f124ee61f3"
         }
@@ -36708,7 +36708,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "51006ed89291b3acb343df5c13e62dac7f62d6759acb054701746207453195e8",
+          "caseSha256": "ab7e68743918501e431dce533f827f72c7e96431eba423fa501f2f68019da749",
           "id": "test/admin-mfa-status.test.ts",
           "outcomeSha256": "03fcbc008204b26eb9518dfecb09f809f2577838738251bfe1b54a5ee499cc50"
         }
@@ -37347,7 +37347,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "6ae8d0e09629c11812ed7cc730d5c763cf475377e44fc0f9772e4a2f794f91ce",
+          "caseSha256": "d4c6ddbd92e59f9c5ec51c75fc07229dd52e4967eb53d0e3523a0243838246cb",
           "id": "test/admin-sso-config.test.ts",
           "outcomeSha256": "83619099fba3b2421b88e65596c23235a0f2c0928a4ef5c0733c408070ee3ada"
         }
@@ -37644,7 +37644,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "51ff5243fb54dfea327c064452ca13db32a0324d28e6875d46938fc6f203aa33",
+          "caseSha256": "16a3bb9886a0094fd85341d13c669b670b7d67affa7a320560363406e1d099d1",
           "id": "test/admin-auth-status.test.ts",
           "outcomeSha256": "664a6d584db094dcccc32cec4cf488a2c0f9d149808d3876999103b18a99687d"
         }
@@ -44224,20 +44224,30 @@
     },
     {
       "auth": {
-        "domain": "unknown",
+        "domain": "management",
         "sourcePolicy": {
-          "status": "unknown"
+          "alternatives": [
+            {
+              "kind": "dashboard-session"
+            }
+          ],
+          "bootstrap": "none",
+          "handlerGuard": "requireManagementAuth",
+          "localOnly": true,
+          "routeClass": "management",
+          "source": "omniroute-v3.8.54",
+          "status": "qualified"
         },
         "specificationAlternatives": []
       },
       "confirmation": {
-        "reason": "Source-side effect and auth behavior have not been operation-qualified.",
+        "reason": "The check probes local PATH and files; a detected marker does not prove OMP can run.",
         "required": true
       },
       "coverage": {
-        "adapterId": null,
-        "reason": "No operation-specific source-bound request/auth/side-effect/response behavior test is recorded.",
-        "status": "unqualified"
+        "adapterId": "typed.get.api.cli.tools.omp.settings",
+        "reason": null,
+        "status": "invokable"
       },
       "databaseInitializationRequired": true,
       "mediaType": {
@@ -44245,13 +44255,57 @@
         "response": "application/json"
       },
       "method": "GET",
-      "mutationSafety": null,
+      "mutationSafety": {
+        "preflight": {
+          "kind": "not-applicable",
+          "sourceReason": "There is no independent read that settles runtime probing or initialization."
+        },
+        "reconciliation": {
+          "kind": "unknown"
+        },
+        "settlement": {
+          "definiteRejection": null,
+          "responseComplete": {
+            "statusCodes": []
+          }
+        }
+      },
       "operationId": "GET /api/cli-tools/omp-settings",
       "pagination": {
         "mode": "none",
         "parameters": []
       },
       "pathTemplate": "/api/cli-tools/omp-settings",
+      "qualification": {
+        "binding": {
+          "authSha256": "285338953948658ba582c2d5989879dff330cdf47eaac9892b4aa2304a8c2ba1",
+          "databaseInitializationRequired": true,
+          "effectiveTreeSha256": "1cbc191d385292ab32db2ff56cfce3cfcefc4843096fd0c531649dcbb429e8e4",
+          "frameworkContextSha256": "d21c3cd14b573be83d15d530e6eac2a89c8a877862f497a6dbdb3644ae2b29eb",
+          "handlerGitBlobSha": "75b862ada0852e2edc35d5abcaa81c6804563d2f",
+          "handlerSha256": "4d971675d0cc9ad7ad26f351599a0b1d2367991875da927f2d7ac90374afadb8",
+          "mutationSafetySha256": "d91cf8a95d4301ed72d15c3f5e3706b2704dc10e5a174b00f9c2320f8c2740d4",
+          "operationSemanticsSha256": "6dae5a274b3be18bb2fbeae3d18e37d77fe27e310f30ed60b7fab27978f6f8a3",
+          "requestSchemaSha256": "b2eb0d866b868cf698fa865f6f46cac76fbce7fd127c1b43e527bf0e44e33945",
+          "responseProjectionSha256": "4b55c1724790a2506a194d2bf6ed0b7bbe6bc534c8c43a1da9e4720574789178",
+          "routeImportsSha256": "350bc354de45b4cb849152aeac26ef01dd60329776b31079188ad8ef0071604e",
+          "sideEffect": "lifecycle",
+          "sideEffectSha256": "1bd5e9ccee0c1fdf999763d0adefec70a2c2dee97a02f93ed67beb92a9578f56",
+          "sourceDerivation": {
+            "record": "provenance/derivations/omniroute-3.8.54-startup/manifest.json",
+            "sha256": "f2b898a24644ee6f08fb08d06a1246bba31aeaa85577af233aa4097fe1d39f07"
+          }
+        },
+        "effectSha256": "2cda743793b0562f968f29679a8a4f98307b39eb846fe130388bd96566a176e9",
+        "ingressSha256": "2b65699bd50a6893423115babde4934a7df0f93d385e448b86e07591a94fba8b",
+        "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
+        "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
+        "test": {
+          "caseSha256": "4347791af9b861159920e69de4514969067c8990a98be671b2cca3bc2a4ee624",
+          "id": "test/cli-settings-omp-detection.test.ts",
+          "outcomeSha256": "9bb9f28c5e705217babed83188de115dc5c876fc9b4d2fdceadafccecdbd4d65"
+        }
+      },
       "reconciliation": null,
       "request": {
         "body": null,
@@ -44271,7 +44325,29 @@
       },
       "response": {
         "mediaType": "application/json",
-        "schema": null,
+        "schema": {
+          "additionalProperties": false,
+          "properties": {
+            "configured": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "detected": {
+              "type": "boolean"
+            },
+            "runnable": {
+              "type": "null"
+            }
+          },
+          "required": [
+            "detected",
+            "runnable",
+            "configured"
+          ],
+          "type": "object"
+        },
         "statusCodes": [
           "200",
           "401",
@@ -44284,7 +44360,29 @@
             "content": [
               {
                 "mediaType": "application/json",
-                "schema": null,
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "configured": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ]
+                    },
+                    "detected": {
+                      "type": "boolean"
+                    },
+                    "runnable": {
+                      "type": "null"
+                    }
+                  },
+                  "required": [
+                    "detected",
+                    "runnable",
+                    "configured"
+                  ],
+                  "type": "object"
+                },
                 "sourceFile": "src/app/api/cli-tools/omp-settings/route.ts"
               }
             ],
@@ -44379,7 +44477,7 @@
         "inputFields": [],
         "outputFields": []
       },
-      "sideEffect": "unknown",
+      "sideEffect": "lifecycle",
       "source": {
         "export": "direct",
         "file": "src/app/api/cli-tools/omp-settings/route.ts",
@@ -44429,8 +44527,8 @@
         "path": "/api/cli-tools/omp-settings"
       },
       "streaming": {
-        "framing": "behavior-unverified",
-        "mode": "unknown"
+        "framing": "application/json",
+        "mode": "json"
       }
     },
     {
@@ -46999,7 +47097,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "8122405d0889d6cee378a7569ec430d98de9ebbb772049f0c961524ee47472eb",
+          "caseSha256": "983954f2339ba1a0014860ac233c9acdd3f1ea1adca35b86938a0000cb67fe60",
           "id": "test/admin-combos.test.ts",
           "outcomeSha256": "3be23c8f5d27ecd14f93d0738a492ddec5b9eb7fee4d29dcf3a5baf59ed42df8"
         }
@@ -50197,7 +50295,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "8122405d0889d6cee378a7569ec430d98de9ebbb772049f0c961524ee47472eb",
+          "caseSha256": "983954f2339ba1a0014860ac233c9acdd3f1ea1adca35b86938a0000cb67fe60",
           "id": "test/admin-combos.test.ts",
           "outcomeSha256": "1a035beee78f258404c17aee17d1453ded8a7502174061e513b914f86a7c9513"
         }
@@ -51554,7 +51652,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "8122405d0889d6cee378a7569ec430d98de9ebbb772049f0c961524ee47472eb",
+          "caseSha256": "983954f2339ba1a0014860ac233c9acdd3f1ea1adca35b86938a0000cb67fe60",
           "id": "test/admin-combos.test.ts",
           "outcomeSha256": "668d492e819afcc480957edc95095c7d7b5fbc8ef218f84a41329d12cad7804b"
         }
@@ -52864,7 +52962,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "8122405d0889d6cee378a7569ec430d98de9ebbb772049f0c961524ee47472eb",
+          "caseSha256": "983954f2339ba1a0014860ac233c9acdd3f1ea1adca35b86938a0000cb67fe60",
           "id": "test/admin-combos.test.ts",
           "outcomeSha256": "51df78e53aa255af88772afd7649ef9ba91e09ce664d006e015ba49b95c7267c"
         }
@@ -55550,7 +55648,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "8122405d0889d6cee378a7569ec430d98de9ebbb772049f0c961524ee47472eb",
+          "caseSha256": "983954f2339ba1a0014860ac233c9acdd3f1ea1adca35b86938a0000cb67fe60",
           "id": "test/admin-combos.test.ts",
           "outcomeSha256": "d7ffc407dfdbe413fa53c9b2a99d1a6a332ea100841284af7f4c34f3a6cd9845"
         }
@@ -66237,7 +66335,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "6c7dabf3b9a6fbc1daaed3cbc6cea68196f888785d0c424a0b4ecbb0bc7cbe82",
+          "caseSha256": "5ca08056fbe36da5de1bbf456273ee4313c6ded199f1cdcef68a35681b280e2e",
           "id": "test/admin-fallback-chains.test.ts",
           "outcomeSha256": "990b901a1ef77e2e09899318250e1fa5017b9d42d216681ec1e0e039607ae359"
         }
@@ -67788,7 +67886,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1fec316d75d133a36a8ba905835db93281205666d48061a5d94966a9e91cd9b6",
+          "caseSha256": "23cfb44c1a615c9e42c647680c12987deb57d1dadd961664b73738fec76953b9",
           "id": "test/gamification-read-direct.test.ts",
           "outcomeSha256": "0aa88a34a86b48d435cba337226cf454bee9aa94203580f826a3844517be1995"
         }
@@ -68075,7 +68173,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1fec316d75d133a36a8ba905835db93281205666d48061a5d94966a9e91cd9b6",
+          "caseSha256": "23cfb44c1a615c9e42c647680c12987deb57d1dadd961664b73738fec76953b9",
           "id": "test/gamification-read-direct.test.ts",
           "outcomeSha256": "bb8a10d4472388c19a66ddddc58e20f3fd9852019246cf15a4de892ccabb5963"
         }
@@ -68362,7 +68460,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1fec316d75d133a36a8ba905835db93281205666d48061a5d94966a9e91cd9b6",
+          "caseSha256": "23cfb44c1a615c9e42c647680c12987deb57d1dadd961664b73738fec76953b9",
           "id": "test/gamification-read-direct.test.ts",
           "outcomeSha256": "8e5a2925a70de7b2058134a1467620b30d509f4fe75072e145d1cea871d7842c"
         }
@@ -69027,7 +69125,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1fec316d75d133a36a8ba905835db93281205666d48061a5d94966a9e91cd9b6",
+          "caseSha256": "23cfb44c1a615c9e42c647680c12987deb57d1dadd961664b73738fec76953b9",
           "id": "test/gamification-read-direct.test.ts",
           "outcomeSha256": "95a4f46bf0c686ba4eea31ee04f14f5f4c64f78346fee864beac98dde5fde012"
         }
@@ -69314,7 +69412,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1fec316d75d133a36a8ba905835db93281205666d48061a5d94966a9e91cd9b6",
+          "caseSha256": "23cfb44c1a615c9e42c647680c12987deb57d1dadd961664b73738fec76953b9",
           "id": "test/gamification-read-direct.test.ts",
           "outcomeSha256": "74381880efa0a03d989dca312069a430f4494adda74d4488692981cead8465e9"
         }
@@ -71010,7 +71108,7 @@
         "ingressSha256": "07361dffbaac16e472162bb2ef095cfc26a5818d62a78a52a8922baa31d8f974",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "fc37c9c0c395a6d552236b46744f10ed233d49f9d5fdf9851d31c0546f113399",
+          "caseSha256": "03f05afec0e493deb5a47940908548720ae5913696d9de0ddf305fa03b9ccee5",
           "id": "test/admin-json-health-source.test.ts",
           "outcomeSha256": "1dfceb75c5a4f6ed3a635d029fedf913b7526771c37d8bcdf071f920a14f68e4"
         }
@@ -71248,7 +71346,7 @@
         "ingressSha256": "07361dffbaac16e472162bb2ef095cfc26a5818d62a78a52a8922baa31d8f974",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "6b56ed9ab26d824cfff2f410fc323664ff1005e2d80401e5a7f81189e378ac5d",
+          "caseSha256": "80cad67b9670c55ed1620906df8f6c9c46f7b6701d5851ae8f7147d0b86c95c1",
           "id": "test/admin-degradation.test.ts",
           "outcomeSha256": "f0a24acf1431365d1a3f1bbe92824967e43ad367bea49a694621ac1b9cb31d14"
         }
@@ -71788,7 +71886,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "fc37c9c0c395a6d552236b46744f10ed233d49f9d5fdf9851d31c0546f113399",
+          "caseSha256": "03f05afec0e493deb5a47940908548720ae5913696d9de0ddf305fa03b9ccee5",
           "id": "test/admin-json-health-source.test.ts",
           "outcomeSha256": "1c157efb14626d98b1c14fa8ade1212d1c1f87d229fce073a8d00a8599046a1e"
         }
@@ -73185,7 +73283,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "fb05d142bde9f8d9abc2542cba4aa3c2b5db3cd29d0f486cbe22dee72d1eed03",
+          "caseSha256": "5f75e8bffcce0878727fc73a94debb7baf21e71d17a17d6529130e9b593ead60",
           "id": "test/admin-key-templates-direct.test.ts",
           "outcomeSha256": "3a005bc553651079c979035921facb7a144b105d355658de594d574d2e94ed97"
         }
@@ -75346,7 +75444,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "fb05d142bde9f8d9abc2542cba4aa3c2b5db3cd29d0f486cbe22dee72d1eed03",
+          "caseSha256": "5f75e8bffcce0878727fc73a94debb7baf21e71d17a17d6529130e9b593ead60",
           "id": "test/admin-key-templates-direct.test.ts",
           "outcomeSha256": "664f614d552a463a47a20a6ec1db19bbd0421b73b824b4ad167b6cbc39b1a300"
         }
@@ -77552,7 +77650,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "9c89c3d1e993ff6b63bc2e1b63c0433b762b354f62b3c05e01da5abd9afb68a2",
+          "caseSha256": "a6686519b338c6ba77976afe6a4736406d9658dfbfd0ef775d948f27f2436671",
           "id": "test/admin-keys.test.ts",
           "outcomeSha256": "f2d72e71a11762ac114008bf488cbd76b4b3c89f3a3ab7eab68bb1e628076b1f"
         }
@@ -81408,7 +81506,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "fb05d142bde9f8d9abc2542cba4aa3c2b5db3cd29d0f486cbe22dee72d1eed03",
+          "caseSha256": "5f75e8bffcce0878727fc73a94debb7baf21e71d17a17d6529130e9b593ead60",
           "id": "test/admin-key-templates-direct.test.ts",
           "outcomeSha256": "84f53cf878add961d87172fefa9e47fae9fc608a2c71a4bd6f0758466d201bb5"
         }
@@ -91147,7 +91245,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "4a09f68bca1d214ee7e535fd9cf194de2b13bed71af3bb2f0aabefb0191b06e8",
+          "caseSha256": "93ec011650bf212948e65ec757a4d83e066795cc4857a07e9540a476eb08bdc4",
           "id": "test/admin-model-capability-overrides.test.ts",
           "outcomeSha256": "da2834bc4bd430a77ac62e12e7bce49387617a44b8be286af4eeeeb3a6864d56"
         }
@@ -91898,7 +91996,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "a0d10ed45f3e1481fb37d0487dba69f8a7618f5aa24cb04fa4bcc0642e083b5e",
+          "caseSha256": "4a0d2766668d0000fb12d514cfeabd1b27b86047b72c23ce9be4e92efca6e793",
           "id": "test/admin-model-combo-mappings.test.ts",
           "outcomeSha256": "cfe55b7c58b69885445b188ac2e2c087340302eb46ce6934fbb04dc92a8a176f"
         }
@@ -92618,7 +92716,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "a0d10ed45f3e1481fb37d0487dba69f8a7618f5aa24cb04fa4bcc0642e083b5e",
+          "caseSha256": "4a0d2766668d0000fb12d514cfeabd1b27b86047b72c23ce9be4e92efca6e793",
           "id": "test/admin-model-combo-mappings.test.ts",
           "outcomeSha256": "5511450fe273fec0da4ba2788d092fe675c9421377ccc1b0b7095ecce01bbeca"
         }
@@ -94071,7 +94169,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "f39ae42d5a3d6288a798f51835b9dbb2a6f40ee389c6831f5f3ea1ec2a32a0eb",
+          "caseSha256": "e97c67e7af8ef30920eb31ac20e79a4a9b889ef498bd4b38ddb70a917f3bb2ed",
           "id": "test/admin-usage-models-candidate.test.ts",
           "outcomeSha256": "d6af14af5008c3f8ae6c5ef99e1a9997dfecb642bb5dd8ee9118192649038b13"
         }
@@ -99432,7 +99530,7 @@
         "ingressSha256": "f9b1b0c2fff3845deb5e27cba8e5ee6651ab541de4090efe2e546c98556f219e",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "b7ba388bae4704d635bb0583c90e39c22fc8d2887699ca2aadfb41d04c9e7de6",
+          "caseSha256": "ea77fddcd71a7748d5db82e1b44ad97de896a4d74ab8b94fc5f71ee9644e240d",
           "id": "test/admin-pricing-source.test.ts",
           "outcomeSha256": "9c15faa1f5fd49076dcf6c15a1048ee9778c0e993f4d5474690624cbc40cb51d"
         }
@@ -159632,20 +159730,30 @@
     },
     {
       "auth": {
-        "domain": "unknown",
+        "domain": "management",
         "sourcePolicy": {
-          "status": "unknown"
+          "alternatives": [
+            {
+              "kind": "dashboard-session"
+            }
+          ],
+          "bootstrap": "none",
+          "handlerGuard": "none",
+          "localOnly": false,
+          "routeClass": "management",
+          "source": "omniroute-v3.8.54",
+          "status": "qualified"
         },
         "specificationAlternatives": []
       },
       "confirmation": {
-        "reason": "Source-side effect and auth behavior have not been operation-qualified.",
+        "reason": "The request can initialize storage or record traffic; a storage failure can produce a partial catalogue.",
         "required": true
       },
       "coverage": {
-        "adapterId": null,
-        "reason": "No operation-specific source-bound request/auth/side-effect/response behavior test is recorded.",
-        "status": "unqualified"
+        "adapterId": "typed.get.api.pricing.models",
+        "reason": null,
+        "status": "invokable"
       },
       "databaseInitializationRequired": true,
       "mediaType": {
@@ -159653,13 +159761,57 @@
         "response": "application/json"
       },
       "method": "GET",
-      "mutationSafety": null,
+      "mutationSafety": {
+        "preflight": {
+          "kind": "not-applicable",
+          "sourceReason": "No independent read settles initialization and traffic effects."
+        },
+        "reconciliation": {
+          "kind": "unknown"
+        },
+        "settlement": {
+          "definiteRejection": null,
+          "responseComplete": {
+            "statusCodes": []
+          }
+        }
+      },
       "operationId": "GET /api/pricing/models",
       "pagination": {
         "mode": "none",
         "parameters": []
       },
       "pathTemplate": "/api/pricing/models",
+      "qualification": {
+        "binding": {
+          "authSha256": "0d2419f3a0b3ca3f40a69c30988370a6ecdab093723fb9c4eb0af781ed68ea2c",
+          "databaseInitializationRequired": true,
+          "effectiveTreeSha256": "1cbc191d385292ab32db2ff56cfce3cfcefc4843096fd0c531649dcbb429e8e4",
+          "frameworkContextSha256": "d21c3cd14b573be83d15d530e6eac2a89c8a877862f497a6dbdb3644ae2b29eb",
+          "handlerGitBlobSha": "0544a979d64de54630b243f6bc865a8c7b27378b",
+          "handlerSha256": "f7c4eb0458121d3bbc403aca2e80789131cd01e5a84aed585c592e4ef7030b47",
+          "mutationSafetySha256": "0ff10f11866e3d0914e7e66610618c6d7a12dab7328f0febfd60964d0df53220",
+          "operationSemanticsSha256": "ed05ac00aa373a99963838da6c1d1e156eaa2e03c166ac3de9b52f9da539804f",
+          "requestSchemaSha256": "506ce58024fbe05abb46020e24ad028a9917c11f6a158b421d90d27cef77536a",
+          "responseProjectionSha256": "85b95590d5f903638b25154514d97f6e89d2c55827aa3149bfb9cd5ac68c711a",
+          "routeImportsSha256": "bf672b55490629619d8eba1f6423e64049f34653ff6c678db5b64ab9608e7c93",
+          "sideEffect": "lifecycle",
+          "sideEffectSha256": "1bd5e9ccee0c1fdf999763d0adefec70a2c2dee97a02f93ed67beb92a9578f56",
+          "sourceDerivation": {
+            "record": "provenance/derivations/omniroute-3.8.54-startup/manifest.json",
+            "sha256": "f2b898a24644ee6f08fb08d06a1246bba31aeaa85577af233aa4097fe1d39f07"
+          }
+        },
+        "effectSha256": "f2e6f8ed658f5d346cce48c10f17dae69699df8bf83243ff35f076f5ad82b8bb",
+        "ingressSha256": "8d8693593c9354d48c7f4db43e828a29391d95c7d48c7b12192020edf4670433",
+        "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
+        "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
+        "test": {
+          "caseSha256": "6e6ccab20856d75c90fa00a2939389cfc9f5b3cf5d3b722d27896a929ef1c166",
+          "id": "test/discovery-catalog-candidates.test.ts",
+          "outcomeSha256": "fa970877bb5df42f1e5180e960b7b27e55c087f9f5dd2ba9c68bcc312c5a37e9"
+        }
+      },
       "reconciliation": null,
       "request": {
         "body": null,
@@ -159668,6 +159820,7 @@
         "pathSchema": {
           "additionalProperties": false,
           "properties": {},
+          "required": [],
           "type": "object"
         },
         "querySchema": {
@@ -159679,7 +159832,52 @@
       },
       "response": {
         "mediaType": "application/json",
-        "schema": null,
+        "schema": {
+          "additionalProperties": false,
+          "properties": {
+            "providers": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "models": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "id": {
+                          "maxLength": 300,
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id"
+                      ],
+                      "type": "object"
+                    },
+                    "maxItems": 1000,
+                    "type": "array"
+                  },
+                  "provider": {
+                    "maxLength": 300,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "provider",
+                  "models"
+                ],
+                "type": "object"
+              },
+              "maxItems": 500,
+              "type": "array"
+            }
+          },
+          "required": [
+            "providers"
+          ],
+          "type": "object"
+        },
         "statusCodes": [
           "200",
           "401",
@@ -159785,9 +159983,14 @@
       },
       "secrets": {
         "inputFields": [],
-        "outputFields": []
+        "outputFields": [
+          "apiKey",
+          "password",
+          "token",
+          "name"
+        ]
       },
-      "sideEffect": "unknown",
+      "sideEffect": "lifecycle",
       "source": {
         "export": "direct",
         "file": "src/app/api/pricing/models/route.ts",
@@ -159837,8 +160040,8 @@
         "path": "/api/pricing/models"
       },
       "streaming": {
-        "framing": "behavior-unverified",
-        "mode": "unknown"
+        "framing": "application/json",
+        "mode": "json"
       }
     },
     {
@@ -160541,20 +160744,30 @@
     },
     {
       "auth": {
-        "domain": "unknown",
+        "domain": "management",
         "sourcePolicy": {
-          "status": "unknown"
+          "alternatives": [
+            {
+              "kind": "dashboard-session"
+            }
+          ],
+          "bootstrap": "none",
+          "handlerGuard": "requireManagementAuth",
+          "localOnly": false,
+          "routeClass": "management",
+          "source": "omniroute-v3.8.54",
+          "status": "qualified"
         },
         "specificationAlternatives": []
       },
       "confirmation": {
-        "reason": "Source-side effect and auth behavior have not been operation-qualified.",
+        "reason": "The request can initialize storage or record traffic, including on denial.",
         "required": true
       },
       "coverage": {
-        "adapterId": null,
-        "reason": "No operation-specific source-bound request/auth/side-effect/response behavior test is recorded.",
-        "status": "unqualified"
+        "adapterId": "typed.get.api.provider.models",
+        "reason": null,
+        "status": "invokable"
       },
       "databaseInitializationRequired": true,
       "mediaType": {
@@ -160562,33 +160775,127 @@
         "response": "application/json"
       },
       "method": "GET",
-      "mutationSafety": null,
+      "mutationSafety": {
+        "preflight": {
+          "kind": "not-applicable",
+          "sourceReason": "No independent read settles initialization and traffic effects."
+        },
+        "reconciliation": {
+          "kind": "unknown"
+        },
+        "settlement": {
+          "definiteRejection": null,
+          "responseComplete": {
+            "statusCodes": []
+          }
+        }
+      },
       "operationId": "GET /api/provider-models",
       "pagination": {
         "mode": "none",
         "parameters": []
       },
       "pathTemplate": "/api/provider-models",
+      "qualification": {
+        "binding": {
+          "authSha256": "2097d1f8d0a20b43287ed4d5c201715fb7e4fe080216d5147575f9578a82fee9",
+          "databaseInitializationRequired": true,
+          "effectiveTreeSha256": "1cbc191d385292ab32db2ff56cfce3cfcefc4843096fd0c531649dcbb429e8e4",
+          "frameworkContextSha256": "d21c3cd14b573be83d15d530e6eac2a89c8a877862f497a6dbdb3644ae2b29eb",
+          "handlerGitBlobSha": "265d8e7b606e96fac1719aa1f0092a646022fc7d",
+          "handlerSha256": "994198e6024931590307a89d8f874db9d126e20d5f859b778d7031b9e0ff2cf3",
+          "mutationSafetySha256": "0ff10f11866e3d0914e7e66610618c6d7a12dab7328f0febfd60964d0df53220",
+          "operationSemanticsSha256": "e61f3e2522a068eaeaa5d0f5ff9d5c3d1366b734a18e642a4f887ac36706f801",
+          "requestSchemaSha256": "7d62b8a28a6fdaf518dd9b48ce80d155134854f1f6672d422b2a57770a05555b",
+          "responseProjectionSha256": "3a4a6a3f1e8084e8fdf0ad1af656d6f0d8551f7a369e69153877cfa749ca949f",
+          "routeImportsSha256": "c26f2a3361f2f83fe8960f28ad54d409e3bd1998b83688bffae0d9e52d359abf",
+          "sideEffect": "lifecycle",
+          "sideEffectSha256": "1bd5e9ccee0c1fdf999763d0adefec70a2c2dee97a02f93ed67beb92a9578f56",
+          "sourceDerivation": {
+            "record": "provenance/derivations/omniroute-3.8.54-startup/manifest.json",
+            "sha256": "f2b898a24644ee6f08fb08d06a1246bba31aeaa85577af233aa4097fe1d39f07"
+          }
+        },
+        "effectSha256": "f2e6f8ed658f5d346cce48c10f17dae69699df8bf83243ff35f076f5ad82b8bb",
+        "ingressSha256": "8d8693593c9354d48c7f4db43e828a29391d95c7d48c7b12192020edf4670433",
+        "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
+        "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
+        "test": {
+          "caseSha256": "6e6ccab20856d75c90fa00a2939389cfc9f5b3cf5d3b722d27896a929ef1c166",
+          "id": "test/discovery-catalog-candidates.test.ts",
+          "outcomeSha256": "05bc6f989a03b24bf4a59f3546c0e1a3e1c7503f81933286db59552abaa95423"
+        }
+      },
       "reconciliation": null,
       "request": {
         "body": null,
-        "parameters": [],
+        "parameters": [
+          {
+            "allowReserved": false,
+            "explode": true,
+            "in": "query",
+            "inputAllowed": true,
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$",
+              "type": "string"
+            },
+            "sourceFile": "src/app/api/provider-models/route.ts",
+            "style": "form"
+          }
+        ],
         "pathParameters": [],
         "pathSchema": {
           "additionalProperties": false,
           "properties": {},
+          "required": [],
           "type": "object"
         },
         "querySchema": {
           "additionalProperties": false,
-          "properties": {},
+          "properties": {
+            "provider": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$",
+              "type": "string"
+            }
+          },
+          "required": [
+            "provider"
+          ],
           "type": "object"
         },
         "specificationDocumented": true
       },
       "response": {
         "mediaType": "application/json",
-        "schema": null,
+        "schema": {
+          "additionalProperties": false,
+          "properties": {
+            "models": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "maxLength": 300,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id"
+                ],
+                "type": "object"
+              },
+              "maxItems": 1000,
+              "type": "array"
+            }
+          },
+          "required": [
+            "models"
+          ],
+          "type": "object"
+        },
         "statusCodes": [
           "200",
           "401",
@@ -160703,9 +161010,14 @@
       },
       "secrets": {
         "inputFields": [],
-        "outputFields": []
+        "outputFields": [
+          "apiKey",
+          "password",
+          "token",
+          "name"
+        ]
       },
-      "sideEffect": "unknown",
+      "sideEffect": "lifecycle",
       "source": {
         "export": "direct",
         "file": "src/app/api/provider-models/route.ts",
@@ -160770,8 +161082,8 @@
         "path": "/api/provider-models"
       },
       "streaming": {
-        "framing": "behavior-unverified",
-        "mode": "unknown"
+        "framing": "application/json",
+        "mode": "json"
       }
     },
     {
@@ -160860,7 +161172,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "723fb0cabad84c4a25475e3d795bbdd75d56e487d94226a6835fb3e7939291ea",
+          "caseSha256": "e215fc7ce5b0622054c2228a63919fbe43afb5c9550caf4f5b1724e7de304ce2",
           "id": "test/admin-provider-nodes.test.ts",
           "outcomeSha256": "03681fcb5c98cb2e8417e441ead610fffffc145b7028272f0bbac9e344bc7c5b"
         }
@@ -161597,7 +161909,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "4e5d965f0b5990179b7598620e9ffe3240c70aab2d5d7967d269021aa9d59f16",
+          "caseSha256": "ad8179b7bc9b6bc8232487657a3919bd78d578cc78014df2114e1b0f0fba473e",
           "id": "test/admin-provider-family.test.ts",
           "outcomeSha256": "d419646f848b42986a1f96e6e027582904b69856bc2ebe0fb0f6b267b89201f0"
         }
@@ -162684,7 +162996,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "4e5d965f0b5990179b7598620e9ffe3240c70aab2d5d7967d269021aa9d59f16",
+          "caseSha256": "ad8179b7bc9b6bc8232487657a3919bd78d578cc78014df2114e1b0f0fba473e",
           "id": "test/admin-provider-family.test.ts",
           "outcomeSha256": "2ed9e0ac0587edca72f2905b85e9d1a61e90880ae616fce04857e28edee57e83"
         }
@@ -165369,7 +165681,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "99ac4bf72a13532871bf1e70a518971be959df52b0ad77e2fb17a5463d717413",
+          "caseSha256": "6e551bcdf61f420861b156bd47e4af49b9b8255747ac38bc43dde2f71e86d016",
           "id": "test/admin-provider-cc-alias.test.ts",
           "outcomeSha256": "5f4e0da20073879d7770b68f284224857cacfb89f7efae93f363ece6c72f6718"
         }
@@ -166213,7 +166525,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "b03796afcd8c23f68f682dafc9d7f41c121e5667461628b466d8b5d4ae061afc",
+          "caseSha256": "dcdc9edef9b62a6ce6ae7bb6ab3f1b07fc8ce58b89750510f16ecf5343b04450",
           "id": "test/admin-provider-configuration.test.ts",
           "outcomeSha256": "0154ae64f1f17233c168e3c0e92a225d07c709ef4c0121f5f0efef36a03b5e7c"
         }
@@ -166901,7 +167213,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "b03796afcd8c23f68f682dafc9d7f41c121e5667461628b466d8b5d4ae061afc",
+          "caseSha256": "dcdc9edef9b62a6ce6ae7bb6ab3f1b07fc8ce58b89750510f16ecf5343b04450",
           "id": "test/admin-provider-configuration.test.ts",
           "outcomeSha256": "31e114922c376536bdefa69966f5c9dd6ecb5c6c9ad4cc85f8bb68c664e1b5f7"
         }
@@ -179305,7 +179617,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "6a6c3a09f96289a13793c852015f267a41296f4ffa2755436d1bf53ec36bf1ff",
+          "caseSha256": "3b7837879a47161609ae1416160665d2ab0b3ac0c28213f338e686a28e3cf6a0",
           "id": "test/admin-local-settings-reads-source.test.ts",
           "outcomeSha256": "498eb9d4713b8d005c4d4350454eb85bf09380f04cb270d71682be3572791337"
         }
@@ -179636,7 +179948,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "808e27cd5f884b200f89fe8cce112cea5c32f8136dc58a8bbcf64c2a1ee4555b",
+          "caseSha256": "a60cf2846824779a3b43a9e5898aca8e1b8c4a77aad9a7978e818e93f4753628",
           "id": "test/admin-management-config-reads-source.test.ts",
           "outcomeSha256": "65f8c5195a881251b24c78f02ab889323b819d6a6014d9983d77f457503e92b4"
         }
@@ -179967,7 +180279,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "f39ae42d5a3d6288a798f51835b9dbb2a6f40ee389c6831f5f3ea1ec2a32a0eb",
+          "caseSha256": "e97c67e7af8ef30920eb31ac20e79a4a9b889ef498bd4b38ddb70a917f3bb2ed",
           "id": "test/admin-usage-models-candidate.test.ts",
           "outcomeSha256": "ac3bc329d79e32196a84291a3f25b924417538278dfeec13c93a96439e198484"
         }
@@ -180813,7 +181125,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "7b501c3e05c73f68323eb55c3aa71cd10317ed38cba97efb343e6355db8a92ca",
+          "caseSha256": "b0b75bcc785c32ebd82b0368f1ff5e7ce450790013b3ba8d9bd41e238cc94447",
           "id": "test/admin-cache-metrics.test.ts",
           "outcomeSha256": "fbb45038f9955f1264bff9c92f5526bd5660fb14693179767f9d83c99d77a434"
         }
@@ -181736,7 +182048,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "8516db1b4a88eb74961099e76b5e3bb875ce8050cff14ebb3579e59963dd2bdc",
+          "caseSha256": "f8b7c602c034f81da0135cb73bf3973b3ade962135c41704c191c5560dae0a34",
           "id": "test/admin-cc-discovery-metrics.test.ts",
           "outcomeSha256": "4bbe2c9f25a399915b98c2f9914c5cc55bbe0e8dc2bb34b461bffe4fe101cde0"
         }
@@ -182398,7 +182710,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "808e27cd5f884b200f89fe8cce112cea5c32f8136dc58a8bbcf64c2a1ee4555b",
+          "caseSha256": "a60cf2846824779a3b43a9e5898aca8e1b8c4a77aad9a7978e818e93f4753628",
           "id": "test/admin-management-config-reads-source.test.ts",
           "outcomeSha256": "ebb1e261a72f97daaa59a444b82d96b156e27728802d90c826bc65b76a5cd35e"
         }
@@ -182755,7 +183067,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "0f92a02119be5b1f17e1140a308ef48dd2f6869639784715ccec60225e2d82d3",
+          "caseSha256": "60a30a1ee2359e59fd0da81bc195750daf7068ddfcaaef76ca4e57ff46ff9573",
           "id": "test/sqlite-read-candidates.test.ts",
           "outcomeSha256": "e4f8867c6c8d9760d7e7563b3320827bf1edc8f849e887ad74a598f8168b5e19"
         }
@@ -183073,7 +183385,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "6a6c3a09f96289a13793c852015f267a41296f4ffa2755436d1bf53ec36bf1ff",
+          "caseSha256": "3b7837879a47161609ae1416160665d2ab0b3ac0c28213f338e686a28e3cf6a0",
           "id": "test/admin-local-settings-reads-source.test.ts",
           "outcomeSha256": "47161584d67efb8ee3b94ca49d587306846d978db002bcb7c80fb8f96018fc10"
         }
@@ -183429,7 +183741,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "b3bb50e62544236937242359bad112d662e5a27666affdd344e1b66171e5d043",
+          "caseSha256": "4ccee6fbdccff9c3660233c62e9fd51f2ac6bfb9ece1aab3755c3819538af8a3",
           "id": "test/admin-compression-config-direct.test.ts",
           "outcomeSha256": "7a9fc2fd54a734efc596006357dbab6b68366c48665e1bee0580858f67eca15f"
         }
@@ -183814,7 +184126,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "b3bb50e62544236937242359bad112d662e5a27666affdd344e1b66171e5d043",
+          "caseSha256": "4ccee6fbdccff9c3660233c62e9fd51f2ac6bfb9ece1aab3755c3819538af8a3",
           "id": "test/admin-compression-config-direct.test.ts",
           "outcomeSha256": "4f667d16891a59fe159f63af6a26379f04f9920388c596f0708c0385ce87ec0d"
         }
@@ -184343,7 +184655,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "b3bb50e62544236937242359bad112d662e5a27666affdd344e1b66171e5d043",
+          "caseSha256": "4ccee6fbdccff9c3660233c62e9fd51f2ac6bfb9ece1aab3755c3819538af8a3",
           "id": "test/admin-compression-config-direct.test.ts",
           "outcomeSha256": "23ea2268006b1bee29a768dcb39ff07cd0755e3e773cd556e04643ade51d8183"
         }
@@ -184628,7 +184940,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "0f92a02119be5b1f17e1140a308ef48dd2f6869639784715ccec60225e2d82d3",
+          "caseSha256": "60a30a1ee2359e59fd0da81bc195750daf7068ddfcaaef76ca4e57ff46ff9573",
           "id": "test/sqlite-read-candidates.test.ts",
           "outcomeSha256": "17616ad8cac546f35b1c1b6ae808eac6355d2102f63af35a3c34c4f73f495ebb"
         }
@@ -186156,7 +186468,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "808e27cd5f884b200f89fe8cce112cea5c32f8136dc58a8bbcf64c2a1ee4555b",
+          "caseSha256": "a60cf2846824779a3b43a9e5898aca8e1b8c4a77aad9a7978e818e93f4753628",
           "id": "test/admin-management-config-reads-source.test.ts",
           "outcomeSha256": "f4f8c8c37e8a21e7bcba5ded517cda55ee27657ed78af65db48cb30aab86a982"
         }
@@ -186711,7 +187023,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "355bf73e6785557206bacc71720d3dca13c7b3ec6b419771bc39baca02ab86af",
+          "caseSha256": "c99e310a818b3eac9b39e7f69ef8cdb2d51f9b9c71069beb5b140b1c7c2d99a1",
           "id": "test/settings-store-direct.test.ts",
           "outcomeSha256": "b7322fd0852e1c57f60fcdbfe2ddfda9afeafd716b8f9aebd13cec56360e982a"
         }
@@ -188648,7 +188960,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "6a6c3a09f96289a13793c852015f267a41296f4ffa2755436d1bf53ec36bf1ff",
+          "caseSha256": "3b7837879a47161609ae1416160665d2ab0b3ac0c28213f338e686a28e3cf6a0",
           "id": "test/admin-local-settings-reads-source.test.ts",
           "outcomeSha256": "038ff0109a07a449b812ae53cc6139f29df4f0e9ab5128b5a730d80d9fe782c5"
         }
@@ -189170,7 +189482,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "0f92a02119be5b1f17e1140a308ef48dd2f6869639784715ccec60225e2d82d3",
+          "caseSha256": "60a30a1ee2359e59fd0da81bc195750daf7068ddfcaaef76ca4e57ff46ff9573",
           "id": "test/sqlite-read-candidates.test.ts",
           "outcomeSha256": "db5b94c2864b4d6956c2af18ef7086c662e3bef4d1a9b75b655c32d356798dc9"
         }
@@ -189484,7 +189796,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "e4c37fccf085b492772b023ec9e63d39d4fb8a591461abdc897a86c92a8b1962",
+          "caseSha256": "5be2c12b501a22428a158003908aeb675df0c8c1dfce42ad9b46903e01ede3ac",
           "id": "test/admin-proxies.test.ts",
           "outcomeSha256": "6a5a30f012cd2acafff02b5a51b519cc9e204e99032c725ac57b8b8edbb94104"
         }
@@ -190191,7 +190503,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "e4c37fccf085b492772b023ec9e63d39d4fb8a591461abdc897a86c92a8b1962",
+          "caseSha256": "5be2c12b501a22428a158003908aeb675df0c8c1dfce42ad9b46903e01ede3ac",
           "id": "test/admin-proxies.test.ts",
           "outcomeSha256": "79ea42053da643c0c10384406727b4032e9dfbb3c0fe107a34054d2972270436"
         }
@@ -192509,7 +192821,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "355bf73e6785557206bacc71720d3dca13c7b3ec6b419771bc39baca02ab86af",
+          "caseSha256": "c99e310a818b3eac9b39e7f69ef8cdb2d51f9b9c71069beb5b140b1c7c2d99a1",
           "id": "test/settings-store-direct.test.ts",
           "outcomeSha256": "dd727b935870b20e24f1eb2cc87b3791cc01da76b100f269c5acb482c87f8112"
         }
@@ -193326,7 +193638,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "355bf73e6785557206bacc71720d3dca13c7b3ec6b419771bc39baca02ab86af",
+          "caseSha256": "c99e310a818b3eac9b39e7f69ef8cdb2d51f9b9c71069beb5b140b1c7c2d99a1",
           "id": "test/settings-store-direct.test.ts",
           "outcomeSha256": "91fa8bbe01188f3edf4a044e3f09acbc06c6f6a8c178ae435c4b7b153440816c"
         }
@@ -193836,7 +194148,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f59cc00f7a8feada04f34e7cc58b2be46968ae34be3d97d4f12723fdd6648a9",
+          "caseSha256": "a1e13551f7f1f8252b4b44886e94db5f082fb9914c4ca72a20729a478fd72fee",
           "id": "test/admin-settings-source.test.ts",
           "outcomeSha256": "60e6bf086f5251f2c19b6bf636e2b868ed51f375a032424fd757bbca64760653"
         }
@@ -194791,7 +195103,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "3ca5e4df306e87a8cc1cd4e013ce226fb7663f46943cd877e0ceec16611d1424",
+          "caseSha256": "ef57361492022d0c1b5524699f494e1e02cf5cb051d2ee5abaa78725fa795eeb",
           "id": "test/admin-require-login.test.ts",
           "outcomeSha256": "f743762d717404e2fe8b35df04433ae0f8a976f95b487dbbc21a6b8382bca336"
         }
@@ -195117,7 +195429,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "6a6c3a09f96289a13793c852015f267a41296f4ffa2755436d1bf53ec36bf1ff",
+          "caseSha256": "3b7837879a47161609ae1416160665d2ab0b3ac0c28213f338e686a28e3cf6a0",
           "id": "test/admin-local-settings-reads-source.test.ts",
           "outcomeSha256": "55831bd69680cf31dbb1e5cbd73153f10c113ff1e029a96db2a6cf8f4c64f2bf"
         }
@@ -195440,7 +195752,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "808e27cd5f884b200f89fe8cce112cea5c32f8136dc58a8bbcf64c2a1ee4555b",
+          "caseSha256": "a60cf2846824779a3b43a9e5898aca8e1b8c4a77aad9a7978e818e93f4753628",
           "id": "test/admin-management-config-reads-source.test.ts",
           "outcomeSha256": "7318fbced9dcc354cf5f9e08263e256cabaef05b509afb81426d67b24344b26e"
         }
@@ -195769,7 +196081,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "6a6c3a09f96289a13793c852015f267a41296f4ffa2755436d1bf53ec36bf1ff",
+          "caseSha256": "3b7837879a47161609ae1416160665d2ab0b3ac0c28213f338e686a28e3cf6a0",
           "id": "test/admin-local-settings-reads-source.test.ts",
           "outcomeSha256": "9cc651032b9ff3daa9bfbe11011015334b470ca060d99179ea888d0588782a49"
         }
@@ -196110,7 +196422,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "808e27cd5f884b200f89fe8cce112cea5c32f8136dc58a8bbcf64c2a1ee4555b",
+          "caseSha256": "a60cf2846824779a3b43a9e5898aca8e1b8c4a77aad9a7978e818e93f4753628",
           "id": "test/admin-management-config-reads-source.test.ts",
           "outcomeSha256": "27c5df1192510cb92830c688c97fa4fadb762068b9eb5c10367703a06be982a0"
         }
@@ -209904,7 +210216,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "deb318b6a2badc8c05fd899d7e52dc13c0eb46419c41ef3667d46eb66088e22f",
+          "caseSha256": "3234f9e7e469934190a140524f1098db951107aea347ec687348f80ce1104ec5",
           "id": "test/admin-stored-usage-direct.test.ts",
           "outcomeSha256": "dbd8631044842db3a1b4d73d77637ced36f70d87ce7b9dccb203cc3a6ef7206b"
         }
@@ -211026,7 +211338,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "0f92a02119be5b1f17e1140a308ef48dd2f6869639784715ccec60225e2d82d3",
+          "caseSha256": "60a30a1ee2359e59fd0da81bc195750daf7068ddfcaaef76ca4e57ff46ff9573",
           "id": "test/sqlite-read-candidates.test.ts",
           "outcomeSha256": "c789f2db8b21808253de0ee2b224ca338eaffb8827704944f069394152c2355b"
         }
@@ -214200,7 +214512,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "f39ae42d5a3d6288a798f51835b9dbb2a6f40ee389c6831f5f3ea1ec2a32a0eb",
+          "caseSha256": "e97c67e7af8ef30920eb31ac20e79a4a9b889ef498bd4b38ddb70a917f3bb2ed",
           "id": "test/admin-usage-models-candidate.test.ts",
           "outcomeSha256": "470025b5242627c6c579aeec7cadba4ec313d540bb687927f43e99e203ec4302"
         }
@@ -214807,7 +215119,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "62fd0a33911edd0deeab3898db7f29f70a1291eaf421790e13cecbaff335671a",
+          "caseSha256": "f80e0ca6e37316641f28ef6edc77688cca7bfa34ce48bcb93095185c5ceda464",
           "id": "test/admin-stored-usage-details-direct.test.ts",
           "outcomeSha256": "2150793c64f45e3c8ccf79da621d9a6a6f84ff7aafaf3d732f305f4f513998f2"
         }
@@ -216628,7 +216940,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "0f92a02119be5b1f17e1140a308ef48dd2f6869639784715ccec60225e2d82d3",
+          "caseSha256": "60a30a1ee2359e59fd0da81bc195750daf7068ddfcaaef76ca4e57ff46ff9573",
           "id": "test/sqlite-read-candidates.test.ts",
           "outcomeSha256": "b173980509f0b54301e1fcb0509e82125727b54f49e5d65fbf0fb4ba7e97324a"
         }
@@ -217444,7 +217756,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "0f92a02119be5b1f17e1140a308ef48dd2f6869639784715ccec60225e2d82d3",
+          "caseSha256": "60a30a1ee2359e59fd0da81bc195750daf7068ddfcaaef76ca4e57ff46ff9573",
           "id": "test/sqlite-read-candidates.test.ts",
           "outcomeSha256": "fada83924cdc3daedca9364499b0509733be6c529369a74afb3f039e48edeb0f"
         }
@@ -219485,20 +219797,29 @@
     },
     {
       "auth": {
-        "domain": "unknown",
+        "domain": "runtime",
         "sourcePolicy": {
-          "status": "unknown"
+          "alternatives": [
+            {
+              "kind": "runtime-api-key",
+              "sourceScopes": []
+            }
+          ],
+          "localOnly": false,
+          "routeClass": "client-api",
+          "source": "omniroute-v3.8.54",
+          "status": "qualified"
         },
         "specificationAlternatives": []
       },
       "confirmation": {
-        "reason": "Source-side effect and auth behavior have not been operation-qualified.",
+        "reason": "Catalog reads may initialize storage, record metrics, and trigger provider refresh.",
         "required": true
       },
       "coverage": {
-        "adapterId": null,
-        "reason": "No operation-specific source-bound request/auth/side-effect/response behavior test is recorded.",
-        "status": "unqualified"
+        "adapterId": "typed.get.api.v1.embeddings",
+        "reason": null,
+        "status": "invokable"
       },
       "databaseInitializationRequired": true,
       "mediaType": {
@@ -219506,13 +219827,57 @@
         "response": null
       },
       "method": "GET",
-      "mutationSafety": null,
+      "mutationSafety": {
+        "preflight": {
+          "kind": "not-applicable",
+          "sourceReason": "A separate read cannot settle catalog initialization or refresh effects."
+        },
+        "reconciliation": {
+          "kind": "unknown"
+        },
+        "settlement": {
+          "definiteRejection": null,
+          "responseComplete": {
+            "statusCodes": []
+          }
+        }
+      },
       "operationId": "GET /api/v1/embeddings",
       "pagination": {
         "mode": "none",
         "parameters": []
       },
       "pathTemplate": "/api/v1/embeddings",
+      "qualification": {
+        "binding": {
+          "authSha256": "a64b4b2cf44db8e8e1d13483260f1b938eea8bbfa8f2d80ea03fc26378d603ce",
+          "databaseInitializationRequired": true,
+          "effectiveTreeSha256": "1cbc191d385292ab32db2ff56cfce3cfcefc4843096fd0c531649dcbb429e8e4",
+          "frameworkContextSha256": "d21c3cd14b573be83d15d530e6eac2a89c8a877862f497a6dbdb3644ae2b29eb",
+          "handlerGitBlobSha": "d631c863ec448df6a1bf5a91d2b34bc7aade67c1",
+          "handlerSha256": "fd0e96f32eeceaa71194a0a26bf7ba2a05827f31ba73102a51b9975ce3d85d56",
+          "mutationSafetySha256": "fdde57d814958b8daabb04f705d300ca25c0fb0ed081ef854d28cf146e0f8862",
+          "operationSemanticsSha256": "e47d0a0832c04e1f87107d0ec4f6f1c44762f926b03666e511dbb6865ce515a6",
+          "requestSchemaSha256": "176d023976df93ad0768fd4e26cd4e9d22fe97ac5d376f48fbef972a41913063",
+          "responseProjectionSha256": "4f17916cef52a40e065975c32abf20d803f873ccb03a2c05645ca797bc84e2a9",
+          "routeImportsSha256": "543157877976d4b6d8650bd6899ed83295830be190f9bf48caa3ae54dbf17b6b",
+          "sideEffect": "lifecycle",
+          "sideEffectSha256": "1bd5e9ccee0c1fdf999763d0adefec70a2c2dee97a02f93ed67beb92a9578f56",
+          "sourceDerivation": {
+            "record": "provenance/derivations/omniroute-3.8.54-startup/manifest.json",
+            "sha256": "f2b898a24644ee6f08fb08d06a1246bba31aeaa85577af233aa4097fe1d39f07"
+          }
+        },
+        "effectSha256": "947872ba109a22b2173aac28f99a516e1187eb84143c27390266136afc1d7dd7",
+        "ingressSha256": "bcd9ec5091c272b005112e166fd913e4c5c7992b4e963f812810c7cad133c636",
+        "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
+        "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
+        "test": {
+          "caseSha256": "46ca479243f5f2a913c5b25e106d45fe500aa1ec550a0de9ec207e09410b7ccb",
+          "id": "test/specialty-five-candidates.test.ts",
+          "outcomeSha256": "6aef33b2093da06d1cbe0080486c804c0cbb7c34b30effc6764e30daf1fd372d"
+        }
+      },
       "reconciliation": null,
       "request": {
         "body": null,
@@ -219532,7 +219897,20 @@
       },
       "response": {
         "mediaType": null,
-        "schema": null,
+        "schema": {
+          "additionalProperties": false,
+          "properties": {
+            "modelCount": {
+              "maximum": 10000,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "modelCount"
+          ],
+          "type": "object"
+        },
         "statusCodes": [
           "403",
           "503"
@@ -219587,9 +219965,19 @@
       },
       "secrets": {
         "inputFields": [],
-        "outputFields": []
+        "outputFields": [
+          "id",
+          "name",
+          "description",
+          "owned_by",
+          "root",
+          "provider",
+          "url",
+          "path",
+          "apiKey"
+        ]
       },
-      "sideEffect": "unknown",
+      "sideEffect": "lifecycle",
       "source": {
         "export": "direct",
         "file": "src/app/api/v1/embeddings/route.ts",
@@ -220783,20 +221171,29 @@
     },
     {
       "auth": {
-        "domain": "unknown",
+        "domain": "runtime",
         "sourcePolicy": {
-          "status": "unknown"
+          "alternatives": [
+            {
+              "kind": "runtime-api-key",
+              "sourceScopes": []
+            }
+          ],
+          "localOnly": false,
+          "routeClass": "client-api",
+          "source": "omniroute-v3.8.54",
+          "status": "qualified"
         },
         "specificationAlternatives": []
       },
       "confirmation": {
-        "reason": "Source-side effect and auth behavior have not been operation-qualified.",
+        "reason": "Catalog reads may initialize storage, record metrics, and trigger provider refresh.",
         "required": true
       },
       "coverage": {
-        "adapterId": null,
-        "reason": "No operation-specific source-bound request/auth/side-effect/response behavior test is recorded.",
-        "status": "unqualified"
+        "adapterId": "typed.get.api.v1.images.generations",
+        "reason": null,
+        "status": "invokable"
       },
       "databaseInitializationRequired": true,
       "mediaType": {
@@ -220804,13 +221201,57 @@
         "response": null
       },
       "method": "GET",
-      "mutationSafety": null,
+      "mutationSafety": {
+        "preflight": {
+          "kind": "not-applicable",
+          "sourceReason": "A separate read cannot settle catalog initialization or refresh effects."
+        },
+        "reconciliation": {
+          "kind": "unknown"
+        },
+        "settlement": {
+          "definiteRejection": null,
+          "responseComplete": {
+            "statusCodes": []
+          }
+        }
+      },
       "operationId": "GET /api/v1/images/generations",
       "pagination": {
         "mode": "none",
         "parameters": []
       },
       "pathTemplate": "/api/v1/images/generations",
+      "qualification": {
+        "binding": {
+          "authSha256": "a64b4b2cf44db8e8e1d13483260f1b938eea8bbfa8f2d80ea03fc26378d603ce",
+          "databaseInitializationRequired": true,
+          "effectiveTreeSha256": "1cbc191d385292ab32db2ff56cfce3cfcefc4843096fd0c531649dcbb429e8e4",
+          "frameworkContextSha256": "d21c3cd14b573be83d15d530e6eac2a89c8a877862f497a6dbdb3644ae2b29eb",
+          "handlerGitBlobSha": "d2ce0ea88220d0fe47d3f72e72d31a710529b20f",
+          "handlerSha256": "ecb22271d53ed19fd8c415a31ec327a9c268b4959473793c63a2bfea9e760f9f",
+          "mutationSafetySha256": "fdde57d814958b8daabb04f705d300ca25c0fb0ed081ef854d28cf146e0f8862",
+          "operationSemanticsSha256": "e47d0a0832c04e1f87107d0ec4f6f1c44762f926b03666e511dbb6865ce515a6",
+          "requestSchemaSha256": "176d023976df93ad0768fd4e26cd4e9d22fe97ac5d376f48fbef972a41913063",
+          "responseProjectionSha256": "4f17916cef52a40e065975c32abf20d803f873ccb03a2c05645ca797bc84e2a9",
+          "routeImportsSha256": "3582b7d2fa08c950788536455a347a18c8f3529581200612d275f53221f950b1",
+          "sideEffect": "lifecycle",
+          "sideEffectSha256": "1bd5e9ccee0c1fdf999763d0adefec70a2c2dee97a02f93ed67beb92a9578f56",
+          "sourceDerivation": {
+            "record": "provenance/derivations/omniroute-3.8.54-startup/manifest.json",
+            "sha256": "f2b898a24644ee6f08fb08d06a1246bba31aeaa85577af233aa4097fe1d39f07"
+          }
+        },
+        "effectSha256": "947872ba109a22b2173aac28f99a516e1187eb84143c27390266136afc1d7dd7",
+        "ingressSha256": "bcd9ec5091c272b005112e166fd913e4c5c7992b4e963f812810c7cad133c636",
+        "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
+        "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
+        "test": {
+          "caseSha256": "46ca479243f5f2a913c5b25e106d45fe500aa1ec550a0de9ec207e09410b7ccb",
+          "id": "test/specialty-five-candidates.test.ts",
+          "outcomeSha256": "6aef33b2093da06d1cbe0080486c804c0cbb7c34b30effc6764e30daf1fd372d"
+        }
+      },
       "reconciliation": null,
       "request": {
         "body": null,
@@ -220830,7 +221271,20 @@
       },
       "response": {
         "mediaType": null,
-        "schema": null,
+        "schema": {
+          "additionalProperties": false,
+          "properties": {
+            "modelCount": {
+              "maximum": 10000,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "modelCount"
+          ],
+          "type": "object"
+        },
         "statusCodes": [
           "403",
           "503"
@@ -220885,9 +221339,19 @@
       },
       "secrets": {
         "inputFields": [],
-        "outputFields": []
+        "outputFields": [
+          "id",
+          "name",
+          "description",
+          "owned_by",
+          "root",
+          "provider",
+          "url",
+          "path",
+          "apiKey"
+        ]
       },
-      "sideEffect": "unknown",
+      "sideEffect": "lifecycle",
       "source": {
         "export": "direct",
         "file": "src/app/api/v1/images/generations/route.ts",
@@ -226117,9 +226581,18 @@
     },
     {
       "auth": {
-        "domain": "unknown",
+        "domain": "runtime",
         "sourcePolicy": {
-          "status": "unknown"
+          "alternatives": [
+            {
+              "kind": "runtime-api-key",
+              "sourceScopes": []
+            }
+          ],
+          "localOnly": false,
+          "routeClass": "client-api",
+          "source": "omniroute-v3.8.54",
+          "status": "qualified"
         },
         "specificationAlternatives": [
           [
@@ -226136,13 +226609,13 @@
         ]
       },
       "confirmation": {
-        "reason": "Source-side effect and auth behavior have not been operation-qualified.",
+        "reason": "Catalog reads may initialize storage, record metrics, and trigger provider refresh.",
         "required": true
       },
       "coverage": {
-        "adapterId": null,
-        "reason": "No operation-specific source-bound request/auth/side-effect/response behavior test is recorded.",
-        "status": "unqualified"
+        "adapterId": "typed.get.api.v1.multimodal.embeddings",
+        "reason": null,
+        "status": "invokable"
       },
       "databaseInitializationRequired": true,
       "mediaType": {
@@ -226150,13 +226623,57 @@
         "response": null
       },
       "method": "GET",
-      "mutationSafety": null,
+      "mutationSafety": {
+        "preflight": {
+          "kind": "not-applicable",
+          "sourceReason": "A separate read cannot settle catalog initialization or refresh effects."
+        },
+        "reconciliation": {
+          "kind": "unknown"
+        },
+        "settlement": {
+          "definiteRejection": null,
+          "responseComplete": {
+            "statusCodes": []
+          }
+        }
+      },
       "operationId": "GET /api/v1/multimodal-embeddings",
       "pagination": {
         "mode": "none",
         "parameters": []
       },
       "pathTemplate": "/api/v1/multimodal-embeddings",
+      "qualification": {
+        "binding": {
+          "authSha256": "2629e82ef7b59b54b9dcfcbbfa7b929087a939a431d20a52c4db3f580b136baa",
+          "databaseInitializationRequired": true,
+          "effectiveTreeSha256": "1cbc191d385292ab32db2ff56cfce3cfcefc4843096fd0c531649dcbb429e8e4",
+          "frameworkContextSha256": "d21c3cd14b573be83d15d530e6eac2a89c8a877862f497a6dbdb3644ae2b29eb",
+          "handlerGitBlobSha": "2182c9cb6a1659f28d68327f8479b84b25576b47",
+          "handlerSha256": "e6ab50b68bc8efb5997b9fc7538158bf6592890c59fc5c3b0ef60afc6693bad3",
+          "mutationSafetySha256": "fdde57d814958b8daabb04f705d300ca25c0fb0ed081ef854d28cf146e0f8862",
+          "operationSemanticsSha256": "d3c29b9a55d34ffcff4a9753b8d4b6c9d4906952be0ddf9b2c3a9ebc1b334006",
+          "requestSchemaSha256": "b2eb0d866b868cf698fa865f6f46cac76fbce7fd127c1b43e527bf0e44e33945",
+          "responseProjectionSha256": "ccdd502deb8392853f55a4dffdca0491f6aa47ab449d6b6e8e8e8a12f65accb8",
+          "routeImportsSha256": "3cf34b3784b6f8caf79c56480f28c82535c1769d65dbf5534cbd9f4407f19028",
+          "sideEffect": "lifecycle",
+          "sideEffectSha256": "1bd5e9ccee0c1fdf999763d0adefec70a2c2dee97a02f93ed67beb92a9578f56",
+          "sourceDerivation": {
+            "record": "provenance/derivations/omniroute-3.8.54-startup/manifest.json",
+            "sha256": "f2b898a24644ee6f08fb08d06a1246bba31aeaa85577af233aa4097fe1d39f07"
+          }
+        },
+        "effectSha256": "947872ba109a22b2173aac28f99a516e1187eb84143c27390266136afc1d7dd7",
+        "ingressSha256": "bcd9ec5091c272b005112e166fd913e4c5c7992b4e963f812810c7cad133c636",
+        "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
+        "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
+        "test": {
+          "caseSha256": "46ca479243f5f2a913c5b25e106d45fe500aa1ec550a0de9ec207e09410b7ccb",
+          "id": "test/specialty-five-candidates.test.ts",
+          "outcomeSha256": "6aef33b2093da06d1cbe0080486c804c0cbb7c34b30effc6764e30daf1fd372d"
+        }
+      },
       "reconciliation": null,
       "request": {
         "body": null,
@@ -226176,7 +226693,20 @@
       },
       "response": {
         "mediaType": null,
-        "schema": null,
+        "schema": {
+          "additionalProperties": false,
+          "properties": {
+            "modelCount": {
+              "maximum": 10000,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "modelCount"
+          ],
+          "type": "object"
+        },
         "statusCodes": [
           "200",
           "403",
@@ -226237,9 +226767,19 @@
       },
       "secrets": {
         "inputFields": [],
-        "outputFields": []
+        "outputFields": [
+          "id",
+          "name",
+          "description",
+          "owned_by",
+          "root",
+          "provider",
+          "url",
+          "path",
+          "apiKey"
+        ]
       },
-      "sideEffect": "unknown",
+      "sideEffect": "lifecycle",
       "source": {
         "export": "re-export",
         "file": "src/app/api/v1/multimodal-embeddings/route.ts",
@@ -226411,20 +226951,29 @@
     },
     {
       "auth": {
-        "domain": "unknown",
+        "domain": "runtime",
         "sourcePolicy": {
-          "status": "unknown"
+          "alternatives": [
+            {
+              "kind": "runtime-api-key",
+              "sourceScopes": []
+            }
+          ],
+          "localOnly": false,
+          "routeClass": "client-api",
+          "source": "omniroute-v3.8.54",
+          "status": "qualified"
         },
         "specificationAlternatives": []
       },
       "confirmation": {
-        "reason": "Source-side effect and auth behavior have not been operation-qualified.",
+        "reason": "Catalog reads may initialize storage, record metrics, and trigger provider refresh.",
         "required": true
       },
       "coverage": {
-        "adapterId": null,
-        "reason": "No operation-specific source-bound request/auth/side-effect/response behavior test is recorded.",
-        "status": "unqualified"
+        "adapterId": "typed.get.api.v1.music.generations",
+        "reason": null,
+        "status": "invokable"
       },
       "databaseInitializationRequired": true,
       "mediaType": {
@@ -226432,13 +226981,57 @@
         "response": null
       },
       "method": "GET",
-      "mutationSafety": null,
+      "mutationSafety": {
+        "preflight": {
+          "kind": "not-applicable",
+          "sourceReason": "A separate read cannot settle catalog initialization or refresh effects."
+        },
+        "reconciliation": {
+          "kind": "unknown"
+        },
+        "settlement": {
+          "definiteRejection": null,
+          "responseComplete": {
+            "statusCodes": []
+          }
+        }
+      },
       "operationId": "GET /api/v1/music/generations",
       "pagination": {
         "mode": "none",
         "parameters": []
       },
       "pathTemplate": "/api/v1/music/generations",
+      "qualification": {
+        "binding": {
+          "authSha256": "a64b4b2cf44db8e8e1d13483260f1b938eea8bbfa8f2d80ea03fc26378d603ce",
+          "databaseInitializationRequired": true,
+          "effectiveTreeSha256": "1cbc191d385292ab32db2ff56cfce3cfcefc4843096fd0c531649dcbb429e8e4",
+          "frameworkContextSha256": "d21c3cd14b573be83d15d530e6eac2a89c8a877862f497a6dbdb3644ae2b29eb",
+          "handlerGitBlobSha": "2555a437684e5621528428fd0d95395783461e4a",
+          "handlerSha256": "a15eb9c4cde25d02c612bbbedab32499734807030ff3ae67eea62676d1d615de",
+          "mutationSafetySha256": "fdde57d814958b8daabb04f705d300ca25c0fb0ed081ef854d28cf146e0f8862",
+          "operationSemanticsSha256": "0daca043ca50b0a61188be045860aa3289aedf37240c5870a69234990cf553cb",
+          "requestSchemaSha256": "b2eb0d866b868cf698fa865f6f46cac76fbce7fd127c1b43e527bf0e44e33945",
+          "responseProjectionSha256": "ccdd502deb8392853f55a4dffdca0491f6aa47ab449d6b6e8e8e8a12f65accb8",
+          "routeImportsSha256": "99d1705a2ed62d8dcca6a9a21fb22acb70e05db1f525f47fddb5dbedfb0d1c3c",
+          "sideEffect": "lifecycle",
+          "sideEffectSha256": "1bd5e9ccee0c1fdf999763d0adefec70a2c2dee97a02f93ed67beb92a9578f56",
+          "sourceDerivation": {
+            "record": "provenance/derivations/omniroute-3.8.54-startup/manifest.json",
+            "sha256": "f2b898a24644ee6f08fb08d06a1246bba31aeaa85577af233aa4097fe1d39f07"
+          }
+        },
+        "effectSha256": "947872ba109a22b2173aac28f99a516e1187eb84143c27390266136afc1d7dd7",
+        "ingressSha256": "bcd9ec5091c272b005112e166fd913e4c5c7992b4e963f812810c7cad133c636",
+        "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
+        "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
+        "test": {
+          "caseSha256": "46ca479243f5f2a913c5b25e106d45fe500aa1ec550a0de9ec207e09410b7ccb",
+          "id": "test/specialty-five-candidates.test.ts",
+          "outcomeSha256": "6aef33b2093da06d1cbe0080486c804c0cbb7c34b30effc6764e30daf1fd372d"
+        }
+      },
       "reconciliation": null,
       "request": {
         "body": null,
@@ -226458,7 +227051,20 @@
       },
       "response": {
         "mediaType": null,
-        "schema": null,
+        "schema": {
+          "additionalProperties": false,
+          "properties": {
+            "modelCount": {
+              "maximum": 10000,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "modelCount"
+          ],
+          "type": "object"
+        },
         "statusCodes": [
           "200",
           "403",
@@ -226519,9 +227125,19 @@
       },
       "secrets": {
         "inputFields": [],
-        "outputFields": []
+        "outputFields": [
+          "id",
+          "name",
+          "description",
+          "owned_by",
+          "root",
+          "provider",
+          "url",
+          "path",
+          "apiKey"
+        ]
       },
-      "sideEffect": "unknown",
+      "sideEffect": "lifecycle",
       "source": {
         "export": "direct",
         "file": "src/app/api/v1/music/generations/route.ts",
@@ -229622,20 +230238,29 @@
     },
     {
       "auth": {
-        "domain": "unknown",
+        "domain": "runtime",
         "sourcePolicy": {
-          "status": "unknown"
+          "alternatives": [
+            {
+              "kind": "runtime-api-key",
+              "sourceScopes": []
+            }
+          ],
+          "localOnly": false,
+          "routeClass": "client-api",
+          "source": "omniroute-v3.8.54",
+          "status": "qualified"
         },
         "specificationAlternatives": []
       },
       "confirmation": {
-        "reason": "Source-side effect and auth behavior have not been operation-qualified.",
+        "reason": "Catalog reads may initialize storage, record metrics, and trigger provider refresh.",
         "required": true
       },
       "coverage": {
-        "adapterId": null,
-        "reason": "No operation-specific source-bound request/auth/side-effect/response behavior test is recorded.",
-        "status": "unqualified"
+        "adapterId": "typed.get.api.v1.videos.generations",
+        "reason": null,
+        "status": "invokable"
       },
       "databaseInitializationRequired": true,
       "mediaType": {
@@ -229643,13 +230268,57 @@
         "response": null
       },
       "method": "GET",
-      "mutationSafety": null,
+      "mutationSafety": {
+        "preflight": {
+          "kind": "not-applicable",
+          "sourceReason": "A separate read cannot settle catalog initialization or refresh effects."
+        },
+        "reconciliation": {
+          "kind": "unknown"
+        },
+        "settlement": {
+          "definiteRejection": null,
+          "responseComplete": {
+            "statusCodes": []
+          }
+        }
+      },
       "operationId": "GET /api/v1/videos/generations",
       "pagination": {
         "mode": "none",
         "parameters": []
       },
       "pathTemplate": "/api/v1/videos/generations",
+      "qualification": {
+        "binding": {
+          "authSha256": "a64b4b2cf44db8e8e1d13483260f1b938eea8bbfa8f2d80ea03fc26378d603ce",
+          "databaseInitializationRequired": true,
+          "effectiveTreeSha256": "1cbc191d385292ab32db2ff56cfce3cfcefc4843096fd0c531649dcbb429e8e4",
+          "frameworkContextSha256": "d21c3cd14b573be83d15d530e6eac2a89c8a877862f497a6dbdb3644ae2b29eb",
+          "handlerGitBlobSha": "40f2d212156ca57b1da26ec737d9781e430ef46a",
+          "handlerSha256": "156e32da90424fa6c200025bc3aa686b998e42ed4260ed002482fac02872c7ae",
+          "mutationSafetySha256": "fdde57d814958b8daabb04f705d300ca25c0fb0ed081ef854d28cf146e0f8862",
+          "operationSemanticsSha256": "0daca043ca50b0a61188be045860aa3289aedf37240c5870a69234990cf553cb",
+          "requestSchemaSha256": "b2eb0d866b868cf698fa865f6f46cac76fbce7fd127c1b43e527bf0e44e33945",
+          "responseProjectionSha256": "ccdd502deb8392853f55a4dffdca0491f6aa47ab449d6b6e8e8e8a12f65accb8",
+          "routeImportsSha256": "bdc152a65a1b31788acfb3b7c9a121489b71d1ba3d1271a3946edaa1e6f132fe",
+          "sideEffect": "lifecycle",
+          "sideEffectSha256": "1bd5e9ccee0c1fdf999763d0adefec70a2c2dee97a02f93ed67beb92a9578f56",
+          "sourceDerivation": {
+            "record": "provenance/derivations/omniroute-3.8.54-startup/manifest.json",
+            "sha256": "f2b898a24644ee6f08fb08d06a1246bba31aeaa85577af233aa4097fe1d39f07"
+          }
+        },
+        "effectSha256": "947872ba109a22b2173aac28f99a516e1187eb84143c27390266136afc1d7dd7",
+        "ingressSha256": "bcd9ec5091c272b005112e166fd913e4c5c7992b4e963f812810c7cad133c636",
+        "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
+        "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
+        "test": {
+          "caseSha256": "46ca479243f5f2a913c5b25e106d45fe500aa1ec550a0de9ec207e09410b7ccb",
+          "id": "test/specialty-five-candidates.test.ts",
+          "outcomeSha256": "6aef33b2093da06d1cbe0080486c804c0cbb7c34b30effc6764e30daf1fd372d"
+        }
+      },
       "reconciliation": null,
       "request": {
         "body": null,
@@ -229669,7 +230338,20 @@
       },
       "response": {
         "mediaType": null,
-        "schema": null,
+        "schema": {
+          "additionalProperties": false,
+          "properties": {
+            "modelCount": {
+              "maximum": 10000,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "modelCount"
+          ],
+          "type": "object"
+        },
         "statusCodes": [
           "200",
           "403",
@@ -229730,9 +230412,19 @@
       },
       "secrets": {
         "inputFields": [],
-        "outputFields": []
+        "outputFields": [
+          "id",
+          "name",
+          "description",
+          "owned_by",
+          "root",
+          "provider",
+          "url",
+          "path",
+          "apiKey"
+        ]
       },
-      "sideEffect": "unknown",
+      "sideEffect": "lifecycle",
       "source": {
         "export": "direct",
         "file": "src/app/api/v1/videos/generations/route.ts",
@@ -233991,7 +234683,7 @@
         "ingressSha256": "2b70b770472f725954a2fdd817f03a677c8dae690f9feaca8e189dab53e73571",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "0ec4091f5daf0a2c02e34487b7572f0b9f12d41e4e2e9321aef64ddf51eef238",
+          "caseSha256": "f0e498b49d6f513b6d3f1afe24e2e4854230cababf6344bf2ed5615ffb4c5431",
           "id": "test/admin-healthz-source.test.ts",
           "outcomeSha256": "239fbb52e927fb215fd95ed45e30acf16cda0eb033a648618ccf2c2a13835581"
         }
@@ -234214,7 +234906,7 @@
         "ingressSha256": "07361dffbaac16e472162bb2ef095cfc26a5818d62a78a52a8922baa31d8f974",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "8b5a42dffcb0a5ca9361381d295808a8faafdacbc83993b709ec99fcd740f27f",
+          "caseSha256": "d0619a2ff7b37e4cbd374424fc03142f0038ce03f8d3243ef0e0129ce3120167",
           "id": "test/admin-health-source.test.ts",
           "outcomeSha256": "1844a34f4ed08002e481ae0a9758ebed6f9edd2d4cf1e39eeeb8942a67742f28"
         }
@@ -234389,7 +235081,7 @@
         "ingressSha256": "ba701e87a1fb73f173265c1ccaa16efbaecabc70ed35d85d8939c8762af34405",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1a11a1901cb1b3db98fd784100fa17369365f3bb79443d9239ababf64b5f91d5",
+          "caseSha256": "2e0dbd510de4e0a4aabe2e487ea00a116c6ede81a6a02c408d1489f842a8917a",
           "id": "test/admin-readyz-source.test.ts",
           "outcomeSha256": "239fbb52e927fb215fd95ed45e30acf16cda0eb033a648618ccf2c2a13835581"
         }
@@ -234556,20 +235248,29 @@
     },
     {
       "auth": {
-        "domain": "unknown",
+        "domain": "runtime",
         "sourcePolicy": {
-          "status": "unknown"
+          "alternatives": [
+            {
+              "kind": "runtime-api-key",
+              "sourceScopes": []
+            }
+          ],
+          "localOnly": false,
+          "routeClass": "client-api",
+          "source": "omniroute-v3.8.54",
+          "status": "qualified"
         },
         "specificationAlternatives": []
       },
       "confirmation": {
-        "reason": "Source-side effect and auth behavior have not been operation-qualified.",
+        "reason": "Catalog reads may initialize storage, record metrics, and trigger provider refresh.",
         "required": true
       },
       "coverage": {
-        "adapterId": null,
-        "reason": "No operation-specific source-bound request/auth/side-effect/response behavior test is recorded.",
-        "status": "unqualified"
+        "adapterId": "typed.head.api.v1.models",
+        "reason": null,
+        "status": "invokable"
       },
       "databaseInitializationRequired": true,
       "mediaType": {
@@ -234577,13 +235278,57 @@
         "response": "application/json"
       },
       "method": "HEAD",
-      "mutationSafety": null,
+      "mutationSafety": {
+        "preflight": {
+          "kind": "not-applicable",
+          "sourceReason": "A separate read cannot settle catalog initialization or refresh effects."
+        },
+        "reconciliation": {
+          "kind": "unknown"
+        },
+        "settlement": {
+          "definiteRejection": null,
+          "responseComplete": {
+            "statusCodes": []
+          }
+        }
+      },
       "operationId": "HEAD /api/v1/models",
       "pagination": {
         "mode": "none",
         "parameters": []
       },
       "pathTemplate": "/api/v1/models",
+      "qualification": {
+        "binding": {
+          "authSha256": "a64b4b2cf44db8e8e1d13483260f1b938eea8bbfa8f2d80ea03fc26378d603ce",
+          "databaseInitializationRequired": true,
+          "effectiveTreeSha256": "1cbc191d385292ab32db2ff56cfce3cfcefc4843096fd0c531649dcbb429e8e4",
+          "frameworkContextSha256": "d21c3cd14b573be83d15d530e6eac2a89c8a877862f497a6dbdb3644ae2b29eb",
+          "handlerGitBlobSha": "babb86da5a8150bc52623021cfc9d574866eaddb",
+          "handlerSha256": "11e62a01a72590e18354e8629024961e707a9ec2a83ea096804f7b0a74b5bf30",
+          "mutationSafetySha256": "fdde57d814958b8daabb04f705d300ca25c0fb0ed081ef854d28cf146e0f8862",
+          "operationSemanticsSha256": "0bd54d27abd646dd54a9346f7ace0ed3fb142b26f7d509f1a3e8b1ee6b9d6004",
+          "requestSchemaSha256": "176d023976df93ad0768fd4e26cd4e9d22fe97ac5d376f48fbef972a41913063",
+          "responseProjectionSha256": "4218089ca956acb1e9abbf07addaac70ba45d4bc07ae25f8fc2a03777a538cf4",
+          "routeImportsSha256": "8f9859132065d347f355cfc32e5f8bf80ddb42d342c69cfa66782363374ee412",
+          "sideEffect": "lifecycle",
+          "sideEffectSha256": "1bd5e9ccee0c1fdf999763d0adefec70a2c2dee97a02f93ed67beb92a9578f56",
+          "sourceDerivation": {
+            "record": "provenance/derivations/omniroute-3.8.54-startup/manifest.json",
+            "sha256": "f2b898a24644ee6f08fb08d06a1246bba31aeaa85577af233aa4097fe1d39f07"
+          }
+        },
+        "effectSha256": "f97505c43cefb21ba1985c0ac5bd20bbbb7d158bc18a52adde9a09016b157b44",
+        "ingressSha256": "598576e64cea5c380c47ab6dc2dad25754c53626e2d574fac71fdf6a1ede02a0",
+        "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
+        "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
+        "test": {
+          "caseSha256": "47525c793d0a4b957cf69d048a6b386e6afef5b35deab526ff587531311f6edc",
+          "id": "test/v1-catalog-head-candidates.test.ts",
+          "outcomeSha256": "8d95d30f1ea558cbbfc5be43dd0e07fd17aaee133ef893baafdf93b4e69df8ef"
+        }
+      },
       "reconciliation": null,
       "request": {
         "body": null,
@@ -234632,9 +235377,19 @@
       },
       "secrets": {
         "inputFields": [],
-        "outputFields": []
+        "outputFields": [
+          "id",
+          "name",
+          "description",
+          "owned_by",
+          "root",
+          "provider",
+          "url",
+          "path",
+          "apiKey"
+        ]
       },
-      "sideEffect": "unknown",
+      "sideEffect": "lifecycle",
       "source": {
         "export": "direct",
         "file": "src/app/api/v1/models/route.ts",
@@ -234774,20 +235529,29 @@
     },
     {
       "auth": {
-        "domain": "unknown",
+        "domain": "runtime",
         "sourcePolicy": {
-          "status": "unknown"
+          "alternatives": [
+            {
+              "kind": "runtime-api-key",
+              "sourceScopes": []
+            }
+          ],
+          "localOnly": false,
+          "routeClass": "client-api",
+          "source": "omniroute-v3.8.54",
+          "status": "qualified"
         },
         "specificationAlternatives": []
       },
       "confirmation": {
-        "reason": "Source-side effect and auth behavior have not been operation-qualified.",
+        "reason": "Catalog reads may initialize storage, record metrics, and trigger provider refresh.",
         "required": true
       },
       "coverage": {
-        "adapterId": null,
-        "reason": "No operation-specific source-bound request/auth/side-effect/response behavior test is recorded.",
-        "status": "unqualified"
+        "adapterId": "typed.head.api.v1.models.query",
+        "reason": null,
+        "status": "invokable"
       },
       "databaseInitializationRequired": true,
       "mediaType": {
@@ -234795,13 +235559,57 @@
         "response": "application/json"
       },
       "method": "HEAD",
-      "mutationSafety": null,
+      "mutationSafety": {
+        "preflight": {
+          "kind": "not-applicable",
+          "sourceReason": "A separate read cannot settle catalog initialization or refresh effects."
+        },
+        "reconciliation": {
+          "kind": "unknown"
+        },
+        "settlement": {
+          "definiteRejection": null,
+          "responseComplete": {
+            "statusCodes": []
+          }
+        }
+      },
       "operationId": "HEAD /api/v1/models/query",
       "pagination": {
         "mode": "none",
         "parameters": []
       },
       "pathTemplate": "/api/v1/models/query",
+      "qualification": {
+        "binding": {
+          "authSha256": "a64b4b2cf44db8e8e1d13483260f1b938eea8bbfa8f2d80ea03fc26378d603ce",
+          "databaseInitializationRequired": true,
+          "effectiveTreeSha256": "1cbc191d385292ab32db2ff56cfce3cfcefc4843096fd0c531649dcbb429e8e4",
+          "frameworkContextSha256": "d21c3cd14b573be83d15d530e6eac2a89c8a877862f497a6dbdb3644ae2b29eb",
+          "handlerGitBlobSha": "e7c4ed486a12f3312039c7bb95c9c7c0f274f03e",
+          "handlerSha256": "d0801096e8529715341d5c497f7338e8fe153bcacbdcfa6763479d824c37d82b",
+          "mutationSafetySha256": "fdde57d814958b8daabb04f705d300ca25c0fb0ed081ef854d28cf146e0f8862",
+          "operationSemanticsSha256": "4204bfc2635213032cd64ef54401f536a61b046cb748cd4c2a8e205eda2728f5",
+          "requestSchemaSha256": "176d023976df93ad0768fd4e26cd4e9d22fe97ac5d376f48fbef972a41913063",
+          "responseProjectionSha256": "dcb3992ef2b6d3553aba49ad6870aba2af1bb5733acf4f469e41baedc1ad87c9",
+          "routeImportsSha256": "ba5d517744e45d838673b308ede18d8b27f6d7e4c47a2ced830ff4e9e4d636df",
+          "sideEffect": "lifecycle",
+          "sideEffectSha256": "1bd5e9ccee0c1fdf999763d0adefec70a2c2dee97a02f93ed67beb92a9578f56",
+          "sourceDerivation": {
+            "record": "provenance/derivations/omniroute-3.8.54-startup/manifest.json",
+            "sha256": "f2b898a24644ee6f08fb08d06a1246bba31aeaa85577af233aa4097fe1d39f07"
+          }
+        },
+        "effectSha256": "f97505c43cefb21ba1985c0ac5bd20bbbb7d158bc18a52adde9a09016b157b44",
+        "ingressSha256": "598576e64cea5c380c47ab6dc2dad25754c53626e2d574fac71fdf6a1ede02a0",
+        "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
+        "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
+        "test": {
+          "caseSha256": "47525c793d0a4b957cf69d048a6b386e6afef5b35deab526ff587531311f6edc",
+          "id": "test/v1-catalog-head-candidates.test.ts",
+          "outcomeSha256": "8d95d30f1ea558cbbfc5be43dd0e07fd17aaee133ef893baafdf93b4e69df8ef"
+        }
+      },
       "reconciliation": null,
       "request": {
         "body": null,
@@ -234850,9 +235658,19 @@
       },
       "secrets": {
         "inputFields": [],
-        "outputFields": []
+        "outputFields": [
+          "id",
+          "name",
+          "description",
+          "owned_by",
+          "root",
+          "provider",
+          "url",
+          "path",
+          "apiKey"
+        ]
       },
-      "sideEffect": "unknown",
+      "sideEffect": "lifecycle",
       "source": {
         "export": "direct",
         "file": "src/app/api/v1/models/query/route.ts",
@@ -234883,20 +235701,29 @@
     },
     {
       "auth": {
-        "domain": "unknown",
+        "domain": "runtime",
         "sourcePolicy": {
-          "status": "unknown"
+          "alternatives": [
+            {
+              "kind": "runtime-api-key",
+              "sourceScopes": []
+            }
+          ],
+          "localOnly": false,
+          "routeClass": "client-api",
+          "source": "omniroute-v3.8.54",
+          "status": "qualified"
         },
         "specificationAlternatives": []
       },
       "confirmation": {
-        "reason": "Source-side effect and auth behavior have not been operation-qualified.",
+        "reason": "Catalog reads may initialize storage, record metrics, and trigger provider refresh.",
         "required": true
       },
       "coverage": {
-        "adapterId": null,
-        "reason": "No operation-specific source-bound request/auth/side-effect/response behavior test is recorded.",
-        "status": "unqualified"
+        "adapterId": "typed.head.api.v1.models.model",
+        "reason": null,
+        "status": "invokable"
       },
       "databaseInitializationRequired": true,
       "mediaType": {
@@ -234904,13 +235731,57 @@
         "response": "application/json"
       },
       "method": "HEAD",
-      "mutationSafety": null,
+      "mutationSafety": {
+        "preflight": {
+          "kind": "not-applicable",
+          "sourceReason": "A separate read cannot settle catalog initialization or refresh effects."
+        },
+        "reconciliation": {
+          "kind": "unknown"
+        },
+        "settlement": {
+          "definiteRejection": null,
+          "responseComplete": {
+            "statusCodes": []
+          }
+        }
+      },
       "operationId": "HEAD /api/v1/models/{model}",
       "pagination": {
         "mode": "none",
         "parameters": []
       },
       "pathTemplate": "/api/v1/models/{model}",
+      "qualification": {
+        "binding": {
+          "authSha256": "a64b4b2cf44db8e8e1d13483260f1b938eea8bbfa8f2d80ea03fc26378d603ce",
+          "databaseInitializationRequired": true,
+          "effectiveTreeSha256": "1cbc191d385292ab32db2ff56cfce3cfcefc4843096fd0c531649dcbb429e8e4",
+          "frameworkContextSha256": "d21c3cd14b573be83d15d530e6eac2a89c8a877862f497a6dbdb3644ae2b29eb",
+          "handlerGitBlobSha": "a24816a4e0c36c185d65cad94e38708724d5ec22",
+          "handlerSha256": "de9bcb8b9e7677c73d303d4ae8e5a490aeea1f746455088367827b2b52bb7f03",
+          "mutationSafetySha256": "fdde57d814958b8daabb04f705d300ca25c0fb0ed081ef854d28cf146e0f8862",
+          "operationSemanticsSha256": "2110edf6c3b60a36849857df12c3a4ba08c71f6722de7c240697fe91a21f8f34",
+          "requestSchemaSha256": "a3289ded724583efa1c33b0372d152a51b9b1a98aaecfb5dc7a36c512a71eaeb",
+          "responseProjectionSha256": "abc3bda4e1917d16982264ba48ebfbb19536ed036fd798d8ff7c6213b70ac6cf",
+          "routeImportsSha256": "c2d068224002ba084a096453cd9ff439e658fd6a8d189242b760240b93d21cd4",
+          "sideEffect": "lifecycle",
+          "sideEffectSha256": "1bd5e9ccee0c1fdf999763d0adefec70a2c2dee97a02f93ed67beb92a9578f56",
+          "sourceDerivation": {
+            "record": "provenance/derivations/omniroute-3.8.54-startup/manifest.json",
+            "sha256": "f2b898a24644ee6f08fb08d06a1246bba31aeaa85577af233aa4097fe1d39f07"
+          }
+        },
+        "effectSha256": "f97505c43cefb21ba1985c0ac5bd20bbbb7d158bc18a52adde9a09016b157b44",
+        "ingressSha256": "598576e64cea5c380c47ab6dc2dad25754c53626e2d574fac71fdf6a1ede02a0",
+        "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
+        "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
+        "test": {
+          "caseSha256": "47525c793d0a4b957cf69d048a6b386e6afef5b35deab526ff587531311f6edc",
+          "id": "test/v1-catalog-head-candidates.test.ts",
+          "outcomeSha256": "8d95d30f1ea558cbbfc5be43dd0e07fd17aaee133ef893baafdf93b4e69df8ef"
+        }
+      },
       "reconciliation": null,
       "request": {
         "body": null,
@@ -234974,9 +235845,19 @@
       },
       "secrets": {
         "inputFields": [],
-        "outputFields": []
+        "outputFields": [
+          "id",
+          "name",
+          "description",
+          "owned_by",
+          "root",
+          "provider",
+          "url",
+          "path",
+          "apiKey"
+        ]
       },
-      "sideEffect": "unknown",
+      "sideEffect": "lifecycle",
       "source": {
         "export": "direct",
         "file": "src/app/api/v1/models/[...model]/route.ts",
@@ -235374,7 +236255,7 @@
         "ingressSha256": "2b70b770472f725954a2fdd817f03a677c8dae690f9feaca8e189dab53e73571",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "0ec4091f5daf0a2c02e34487b7572f0b9f12d41e4e2e9321aef64ddf51eef238",
+          "caseSha256": "f0e498b49d6f513b6d3f1afe24e2e4854230cababf6344bf2ed5615ffb4c5431",
           "id": "test/admin-healthz-source.test.ts",
           "outcomeSha256": "20b13453a15e026d50b1da78d1af6f9d0d8e01332d329d91834376d200b959d8"
         }
@@ -235583,7 +236464,7 @@
         "ingressSha256": "07361dffbaac16e472162bb2ef095cfc26a5818d62a78a52a8922baa31d8f974",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "8b5a42dffcb0a5ca9361381d295808a8faafdacbc83993b709ec99fcd740f27f",
+          "caseSha256": "d0619a2ff7b37e4cbd374424fc03142f0038ce03f8d3243ef0e0129ce3120167",
           "id": "test/admin-health-source.test.ts",
           "outcomeSha256": "f4c247fd87795d3895c298eed058e66bb065eb97f4f6703059ac06a5d6f93c40"
         }
@@ -235753,7 +236634,7 @@
         "ingressSha256": "ba701e87a1fb73f173265c1ccaa16efbaecabc70ed35d85d8939c8762af34405",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1a11a1901cb1b3db98fd784100fa17369365f3bb79443d9239ababf64b5f91d5",
+          "caseSha256": "2e0dbd510de4e0a4aabe2e487ea00a116c6ede81a6a02c408d1489f842a8917a",
           "id": "test/admin-readyz-source.test.ts",
           "outcomeSha256": "20b13453a15e026d50b1da78d1af6f9d0d8e01332d329d91834376d200b959d8"
         }
@@ -236054,7 +236935,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -236297,7 +237178,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -236540,7 +237421,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "f3f766833c6fdccdc6c406e2c6c3218339996a7e3b341c6241071f274cda1e24",
+          "caseSha256": "4f998c0f9a2fea11d8ce17d7d9d6fb763dfde8f32e149e29fd62b2ea8f0c40e3",
           "id": "test/admin-options-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -236680,7 +237561,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -236923,7 +237804,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -237166,7 +238047,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -237409,7 +238290,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -237652,7 +238533,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -237895,7 +238776,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -238138,7 +239019,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -238381,7 +239262,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -238624,7 +239505,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -238867,7 +239748,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -239110,7 +239991,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -239353,7 +240234,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -239596,7 +240477,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -239839,7 +240720,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -240082,7 +240963,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -240325,7 +241206,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -240583,7 +241464,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -240826,7 +241707,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -241069,7 +241950,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -241312,7 +242193,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -241555,7 +242436,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -241813,7 +242694,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -242071,7 +242952,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -242329,7 +243210,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -242587,7 +243468,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -242830,7 +243711,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -243073,7 +243954,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -243316,7 +244197,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -243559,7 +244440,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -243802,7 +244683,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -244045,7 +244926,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -244288,7 +245169,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -244531,7 +245412,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -244774,7 +245655,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -245017,7 +245898,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -245260,7 +246141,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -245503,7 +246384,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -245743,7 +246624,7 @@
         "ingressSha256": "00d6cf277502aa710e10a1f9d92fd49efb304419aa11b8a69ade7b3234f7b09a",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -245983,7 +246864,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -246224,7 +247105,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -246465,7 +247346,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -246706,7 +247587,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -246947,7 +247828,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -247188,7 +248069,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -247444,7 +248325,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -247685,7 +248566,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -247926,7 +248807,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -248167,7 +249048,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -248408,7 +249289,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -248649,7 +249530,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -248890,7 +249771,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -249146,7 +250027,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -249387,7 +250268,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -249628,7 +250509,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -249884,7 +250765,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -250140,7 +251021,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -250381,7 +251262,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -250622,7 +251503,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -250863,7 +251744,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -251104,7 +251985,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -251345,7 +252226,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -251586,7 +252467,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -251842,7 +252723,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -252083,7 +252964,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -252324,7 +253205,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -252565,7 +253446,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -252821,7 +253702,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -253077,7 +253958,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -253318,7 +254199,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -253559,7 +254440,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -253800,7 +254681,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -254056,7 +254937,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -254297,7 +255178,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -254538,7 +255419,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -254779,7 +255660,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -255020,7 +255901,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -255261,7 +256142,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -255517,7 +256398,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -255758,7 +256639,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -255999,7 +256880,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -256240,7 +257121,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -256481,7 +257362,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -256722,7 +257603,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -256963,7 +257844,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -257204,7 +258085,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -257445,7 +258326,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -257686,7 +258567,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -257927,7 +258808,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -258168,7 +259049,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -258409,7 +259290,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -258665,7 +259546,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -258921,7 +259802,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -259177,7 +260058,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -259433,7 +260314,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -259689,7 +260570,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -259956,7 +260837,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -260212,7 +261093,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -260453,7 +261334,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -260694,7 +261575,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -260935,7 +261816,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -261176,7 +262057,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -261417,7 +262298,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -261673,7 +262554,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -261914,7 +262795,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -262155,7 +263036,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -262396,7 +263277,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -262637,7 +263518,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -262878,7 +263759,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -263119,7 +264000,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -263375,7 +264256,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -263616,7 +264497,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -263857,7 +264738,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -264098,7 +264979,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -264364,7 +265245,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -264620,7 +265501,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -264876,7 +265757,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -265132,7 +266013,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -265385,7 +266266,7 @@
         "ingressSha256": "00d6cf277502aa710e10a1f9d92fd49efb304419aa11b8a69ade7b3234f7b09a",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -265641,7 +266522,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -265897,7 +266778,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -266153,7 +267034,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -266409,7 +267290,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -266665,7 +267546,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -266921,7 +267802,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -267177,7 +268058,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -267433,7 +268314,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -267689,7 +268570,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -267945,7 +268826,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -268198,7 +269079,7 @@
         "ingressSha256": "00d6cf277502aa710e10a1f9d92fd49efb304419aa11b8a69ade7b3234f7b09a",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -268454,7 +269335,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -268710,7 +269591,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -268966,7 +269847,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -269222,7 +270103,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -269478,7 +270359,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -269734,7 +270615,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -269990,7 +270871,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -270231,7 +271112,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -270472,7 +271353,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -270813,7 +271694,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -271054,7 +271935,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "1f922f007138db9295eccba2082a2095d0ade65e467e1b8e13c43d031641f640",
+          "caseSha256": "172be788b3ecc0698ca0ff229f372d6a1922eff9cc7921e12163b589f634fdb3",
           "id": "test/admin-preflight-source.test.ts",
           "outcomeSha256": "b470e1b536337663746b7ab24a4a91662994d1d8b19247031efedafd7465e0d9"
         }
@@ -272101,7 +272982,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "fb05d142bde9f8d9abc2542cba4aa3c2b5db3cd29d0f486cbe22dee72d1eed03",
+          "caseSha256": "5f75e8bffcce0878727fc73a94debb7baf21e71d17a17d6529130e9b593ead60",
           "id": "test/admin-key-templates-direct.test.ts",
           "outcomeSha256": "b8d8242eccf74c7ac838d593b87060985f1fbe5614e7eb0f6079f6d7875fe734"
         }
@@ -301009,7 +301890,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "6c7dabf3b9a6fbc1daaed3cbc6cea68196f888785d0c424a0b4ecbb0bc7cbe82",
+          "caseSha256": "5ca08056fbe36da5de1bbf456273ee4313c6ded199f1cdcef68a35681b280e2e",
           "id": "test/admin-fallback-chains.test.ts",
           "outcomeSha256": "0c42e1b8ae46623306b4cc3af7a5f1e135122098b431545e80a2fbb64cf790bc"
         }
@@ -305796,7 +306677,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "fb05d142bde9f8d9abc2542cba4aa3c2b5db3cd29d0f486cbe22dee72d1eed03",
+          "caseSha256": "5f75e8bffcce0878727fc73a94debb7baf21e71d17a17d6529130e9b593ead60",
           "id": "test/admin-key-templates-direct.test.ts",
           "outcomeSha256": "4d3db625dd61a4ec13d547ea97df3a603de829edcf61d486b9af964bdb46c52d"
         }
@@ -318253,7 +319134,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "a0d10ed45f3e1481fb37d0487dba69f8a7618f5aa24cb04fa4bcc0642e083b5e",
+          "caseSha256": "4a0d2766668d0000fb12d514cfeabd1b27b86047b72c23ce9be4e92efca6e793",
           "id": "test/admin-model-combo-mappings.test.ts",
           "outcomeSha256": "459acd820fd4ebfbe3caa4c5bbe61b02ff0dea72c36da2057eab87a88c1d0b1b"
         }
@@ -411134,7 +412015,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "a0d10ed45f3e1481fb37d0487dba69f8a7618f5aa24cb04fa4bcc0642e083b5e",
+          "caseSha256": "4a0d2766668d0000fb12d514cfeabd1b27b86047b72c23ce9be4e92efca6e793",
           "id": "test/admin-model-combo-mappings.test.ts",
           "outcomeSha256": "2413727fc49a4fb3d87f89eb44ad95ebe096196feef07832cfb1ef9ffcf56fb6"
         }
@@ -414769,7 +415650,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "b03796afcd8c23f68f682dafc9d7f41c121e5667461628b466d8b5d4ae061afc",
+          "caseSha256": "dcdc9edef9b62a6ce6ae7bb6ab3f1b07fc8ce58b89750510f16ecf5343b04450",
           "id": "test/admin-provider-configuration.test.ts",
           "outcomeSha256": "97ef6353cdcbb5abce564c5a7fdb4739b00e37237f3ba20a08018049bb7f6939"
         }
@@ -415353,7 +416234,7 @@
         "lifecycleSha256": "280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b",
         "releaseCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
         "test": {
-          "caseSha256": "b03796afcd8c23f68f682dafc9d7f41c121e5667461628b466d8b5d4ae061afc",
+          "caseSha256": "dcdc9edef9b62a6ce6ae7bb6ab3f1b07fc8ce58b89750510f16ecf5343b04450",
           "id": "test/admin-provider-configuration.test.ts",
           "outcomeSha256": "fa3f91fcc36b8993e00ef1cce6ed4c772dfa7dd769b462bdbf6e56392af88750"
         }

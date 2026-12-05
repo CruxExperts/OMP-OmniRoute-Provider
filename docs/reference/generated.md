@@ -45,7 +45,7 @@ Qualified means the inventory marks an operation invokable. It does not establis
 | api/cache | 0 | 8 | 0 |
 | api/chaos | 0 | 4 | 0 |
 | api/cli | 0 | 5 | 0 |
-| api/cli-tools | 0 | 79 | 0 |
+| api/cli-tools | 1 | 78 | 0 |
 | api/cloud | 0 | 5 | 0 |
 | api/codex | 0 | 2 | 0 |
 | api/combos | 6 | 9 | 0 |
@@ -97,9 +97,9 @@ Qualified means the inventory marks an operation invokable. It does not establis
 | api/playground | 3 | 7 | 0 |
 | api/plugins | 8 | 11 | 0 |
 | api/policies | 0 | 2 | 0 |
-| api/pricing | 1 | 8 | 0 |
+| api/pricing | 2 | 7 | 0 |
 | api/provider-metrics | 0 | 1 | 0 |
-| api/provider-models | 0 | 6 | 0 |
+| api/provider-models | 1 | 5 | 0 |
 | api/provider-nodes | 1 | 4 | 0 |
 | api/provider-stats | 0 | 1 | 0 |
 | api/providers | 10 | 70 | 0 |
@@ -134,7 +134,7 @@ Qualified means the inventory marks an operation invokable. It does not establis
 | api/upstream-proxy | 0 | 3 | 0 |
 | api/usage | 7 | 36 | 0 |
 | api/v0 | 0 | 3 | 0 |
-| api/v1 | 99 | 159 | 7 |
+| api/v1 | 107 | 151 | 7 |
 | api/v1beta | 2 | 2 | 0 |
 | api/version-manager | 0 | 6 | 0 |
 | api/vnc-session | 0 | 4 | 0 |

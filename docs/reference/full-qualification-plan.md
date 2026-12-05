@@ -50,19 +50,36 @@ input hashes and a native ACP run covering its signed source.
 At the 221-operation checkpoint, fresh backend qualification reproduced
 all reviewed results.
 
-The contract validator and fresh backend replay both accepted all 240
-operations. The inventory records 18 source-justified exclusions and
-1,068 operations awaiting qualification. The candidate combines the
+At signed checkpoint `f960d14`, the contract validator and full fresh backend
+replay accepted 240 operations. That inventory recorded 18 source-justified
+exclusions and 1,068 operations awaiting qualification. It combined the
 221 previously qualified operations with six SQLite
 reads, five gamification reads, three settings reads and five key-template
 operations. Its 240 direct observations bind to individual test inputs.
 Two source-binding tests originally assumed that a read must stay
 unqualified. After correcting those assertions, both files passed and the
 other 44 files retained the input hashes from their completed run. The
-combined candidate also has a passing [native Windows ACP run on x64 and
+240-operation checkpoint also has a passing [native Windows ACP run on x64 and
 ARM64](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47498120043).
 Use the generated inventory for current eligibility and the final archive
 receipt for platform coverage.
+
+The contract verifier accepted 251 operations, with 18 source-justified
+exclusions and 1,057 operations awaiting qualification. The eleven additions
+cover catalog and settings operations. The local OMP
+settings read reports detection and keeps runnability unknown. The pricing
+and provider-model reads return bounded identifiers. Three model HEAD methods
+return status and headers without a body. Five specialty catalogs list
+embedding, multimodal embedding, image, music and video generation models.
+These checks cover discovery. Inference has its own request and streaming tests.
+
+On signed source `2186ceb`, 311 tests passed across 50 files in 10 minutes
+18 seconds. The two Windows-only tests were skipped on Linux. Both native
+Windows architectures passed the process checks in [run 47508912395](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47508912395).
+The five key-template operations also retain a source-bound receipt for the
+create and patch rollback checks. Fresh grouped backend replays also passed
+for all eleven new operations. Run the full backend verifier on the final
+release candidate.
 
 The three operations added between the eight-platform run and the
 221-operation checkpoint were GET requests to

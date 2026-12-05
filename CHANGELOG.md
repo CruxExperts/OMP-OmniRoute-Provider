@@ -4,6 +4,16 @@ All notable changes to OMP OmniRoute Provider are recorded here.
 
 ## 1.1.0 (unreleased)
 
+- Report local OMP detection and configuration status without exposing settings
+  contents. Detection leaves runnability unknown. Reading the local settings
+  requires confirmation and a dashboard session.
+- Support authenticated, bodyless HEAD checks on the model list, model query
+  and individual model routes. Pricing and provider-model discovery return
+  bounded model identifiers. A pricing response can be partial when OmniRoute
+  suppresses an internal storage error.
+- List models for embeddings, multimodal embeddings, image generation, music
+  generation and video generation through the five specialty catalog reads.
+
 - Restore extension loading on OMP 19.4.3 and 19.4.4 and use native dialogs for
   guided setup and administration. Keep credential entry in the interactive
   terminal and retain the OMP 18 input widget on hosts that provide it.
