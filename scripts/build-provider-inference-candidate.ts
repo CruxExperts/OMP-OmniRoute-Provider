@@ -15,9 +15,9 @@ const root=realpathSync(resolve(import.meta.dir,'..'));
 const hash=(value:string|Uint8Array)=>createHash('sha256').update(value).digest('hex');
 function need(value:unknown):asserts value{if(!value)throw Error('invalid provider inference candidate input');}
 const artifact=(prefix:string,sha256:string)=>({artifact:`provenance/qualification/${prefix}${sha256}.json`,sha256});
-const native=artifact('provider-inference-native-','51ae5ac0fe0479deabe159f9887bc8834485e4e4b2bc422569d683c05f6b490f');
+const native=artifact('provider-inference-native-','aedcc4707c690ca704e20da60b6fc066eaacb7ad78b22d3d27565f10f7f060d8');
 const stock=artifact('provider-inference-stock-','760bc53448dc6f149594067058ac4610901086c0eca1d6890f21b4961d7d69e4');
-const stockController=artifact('provider-inference-stock-controller-','c55822ce5a1f76a01ffb5589bf89a15e6d204711323bcf2068c3ae8a29d1605b');
+const stockController=artifact('provider-inference-stock-controller-','36e7899e5022bf213a7614ce91f9b9b04a7b038a55186184040c01d67d2c991e');
 const lifecycle=artifact('core-lifecycle-','280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b');
 
 export function buildProviderInferenceCandidate(outputDirectory:string,archivePath:string,hostOutputDirectory:string):void {

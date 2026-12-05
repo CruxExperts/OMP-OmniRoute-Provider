@@ -12,8 +12,8 @@ import tarfile
 ROOT = Path(__file__).resolve().parents[1]
 CASES = ('normal_chat', 'normal_alias', 'normal_responses', 'raw_chat', 'raw_alias', 'raw_responses', 'canonical_chat', 'canonical_responses')
 EXPECTED = {'configured': True, 'exitOk': True, 'reply': True, 'exactPath': True, 'requestCount': 1, 'providerRequests': 1, 'keyInOutput': False}
-NATIVE_SHA = '51ae5ac0fe0479deabe159f9887bc8834485e4e4b2bc422569d683c05f6b490f'
-GROUP_SHA = '9a0400669d06e57eba563002a2f052defef5ba785066a05825465a3116be9d20'
+NATIVE_SHA = 'aedcc4707c690ca704e20da60b6fc066eaacb7ad78b22d3d27565f10f7f060d8'
+GROUP_SHA = 'bb0a951a1e921ed327317c84d690f3c2bf4e39a13e8d0c273a0af8ea37db6aeb'
 HOSTS = {'ea713a087e5627cc4aecfba4385e6a47c8f428df85cf1ba61a8ec103e2f7388d': '19.4.3', '4dd0a99606debdb0cc3bf374583ef687216cf977837d06c6d3cc998ce550f9f6': '19.4.4'}
 
 def sha(data):

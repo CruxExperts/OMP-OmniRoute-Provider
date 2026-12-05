@@ -58,11 +58,11 @@ export function validateProviderInferenceEvidence(ref:EvidenceRef,operationId:st
   need(hash(canonical(outcome))===outcomeName&&outcome.operationId===operationId&&outcome.testId===test.id&&outcome.caseSha256===test.caseSha256&&canonical(outcome.binding)===canonical(binding));
   const observation=object(outcome.observation);
   need(canonical(observation)===canonical({before:{providerCalls:0},after:{providerCalls:1},result:{status:200,body:{text:'fixture reply'}}})&&hash(canonical(observation))===test.outcomeSha256);
-  const nativeRef=object(proof.native),native=content(root,nativeRef,'provider-inference-native-');need(nativeRef.sha256==='51ae5ac0fe0479deabe159f9887bc8834485e4e4b2bc422569d683c05f6b490f');
+  const nativeRef=object(proof.native),native=content(root,nativeRef,'provider-inference-native-');need(nativeRef.sha256==='aedcc4707c690ca704e20da60b6fc066eaacb7ad78b22d3d27565f10f7f060d8');
   const sourceFile=`src/app${route.sourcePathTemplate.replace('{token}','[token]')}/route.ts`;
   nativeEvidence(root,native,binding,sourceFile);
   const stock=content(root,proof.stock,'provider-inference-stock-');need(object(proof.stock).sha256==='760bc53448dc6f149594067058ac4610901086c0eca1d6890f21b4961d7d69e4');stockEvidence(stock);
-  const stockController=content(root,proof.stockController,'provider-inference-stock-controller-');need(object(proof.stockController).sha256==='c55822ce5a1f76a01ffb5589bf89a15e6d204711323bcf2068c3ae8a29d1605b');
+  const stockController=content(root,proof.stockController,'provider-inference-stock-controller-');need(object(proof.stockController).sha256==='36e7899e5022bf213a7614ce91f9b9b04a7b038a55186184040c01d67d2c991e');
   need(stockController.backend==='rootless-podman'&&stockController.group==='vscode-inference'&&stockController.network==='none'&&stockController.uid===1000&&stockController.manifest==='sha256:2be638c210c7a559643e8f68bdcac2167e4eacfef370fdd9eabb825eebe56d32');
   for(const key of ['readonlyBind','readonlyRoot','isolatedNamespaceChecksPassed','removed','freshData','completed'])need(stockController[key]===true);
   need(stockController.producerSha256==='5f02cc6043bbba9605f703bcd1bcffd648703a9bb5590c1f2bf3e14b744c8bb0'&&stockController.driverSha256===hash(file(root,PROVIDER_INFERENCE_FIXTURE_INPUTS[4]!))&&stockController.nativeCapsuleSha256===nativeRef.sha256&&stockController.resultSha256===object(proof.stock).sha256);

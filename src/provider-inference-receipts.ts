@@ -2,10 +2,10 @@ import {PROVIDER_INFERENCE_ROUTES} from './inference-routes.ts';
 
 /** Offline validation of the exact retained OMP/image observations, never an admin grant. */
 export const PROVIDER_INFERENCE_OPERATION_IDS=Object.freeze(PROVIDER_INFERENCE_ROUTES.map(route=>route.operationId));
-export const PROVIDER_INFERENCE_NATIVE_SHA256='51ae5ac0fe0479deabe159f9887bc8834485e4e4b2bc422569d683c05f6b490f';
+export const PROVIDER_INFERENCE_NATIVE_SHA256='aedcc4707c690ca704e20da60b6fc066eaacb7ad78b22d3d27565f10f7f060d8';
 export const PROVIDER_INFERENCE_DRIVER_SHA256='b2d5b1979ad74ef81f444ab9d35d5dc22c13dd7244733be396d389bc65288893';
 export const PROVIDER_INFERENCE_OWNER_SHA256='6573f6451baf5dff04dad3a19eff65a2ba30f28200ac3c1d530f6c9cb6a327ea';
-export const PROVIDER_INFERENCE_GROUP_SHA256='9a0400669d06e57eba563002a2f052defef5ba785066a05825465a3116be9d20';
+export const PROVIDER_INFERENCE_GROUP_SHA256='bb0a951a1e921ed327317c84d690f3c2bf4e39a13e8d0c273a0af8ea37db6aeb';
 export const PROVIDER_INFERENCE_HOST_SHA256=Object.freeze({'19.4.3':'ea713a087e5627cc4aecfba4385e6a47c8f428df85cf1ba61a8ec103e2f7388d','19.4.4':'4dd0a99606debdb0cc3bf374583ef687216cf977837d06c6d3cc998ce550f9f6'});
 const names=['normal_chat','normal_alias','normal_responses','raw_chat','raw_alias','raw_responses','canonical_chat','canonical_responses'] as const;
 const expected={configured:true,exitOk:true,reply:true,exactPath:true,requestCount:1,providerRequests:1,keyInOutput:false};
