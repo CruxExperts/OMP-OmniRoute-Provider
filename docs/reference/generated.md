@@ -67,7 +67,7 @@ Qualified means the inventory marks an operation invokable. It does not establis
 | api/free-models | 0 | 1 | 0 |
 | api/free-provider-rankings | 1 | 1 | 0 |
 | api/free-tier | 1 | 1 | 0 |
-| api/gamification | 12 | 19 | 0 |
+| api/gamification | 17 | 14 | 0 |
 | api/github-skills | 0 | 2 | 0 |
 | api/guardrails | 2 | 2 | 0 |
 | api/headroom | 0 | 3 | 0 |
@@ -77,8 +77,8 @@ Qualified means the inventory marks an operation invokable. It does not establis
 | api/internal | 0 | 1 | 0 |
 | api/issue-agent | 0 | 2 | 0 |
 | api/jobs | 0 | 5 | 0 |
-| api/key-templates | 0 | 5 | 0 |
-| api/keys | 1 | 24 | 0 |
+| api/key-templates | 4 | 1 | 0 |
+| api/keys | 2 | 23 | 0 |
 | api/local | 0 | 3 | 0 |
 | api/log-export | 0 | 9 | 0 |
 | api/logs | 0 | 5 | 0 |
@@ -116,7 +116,7 @@ Qualified means the inventory marks an operation invokable. It does not establis
 | api/services | 0 | 79 | 0 |
 | api/session-pools | 0 | 2 | 0 |
 | api/sessions | 0 | 1 | 0 |
-| api/settings | 22 | 131 | 0 |
+| api/settings | 28 | 125 | 0 |
 | api/shutdown | 0 | 1 | 0 |
 | api/skills | 0 | 13 | 0 |
 | api/storage | 0 | 1 | 0 |
@@ -132,7 +132,7 @@ Qualified means the inventory marks an operation invokable. It does not establis
 | api/translator | 0 | 5 | 0 |
 | api/tunnels | 0 | 11 | 0 |
 | api/upstream-proxy | 0 | 3 | 0 |
-| api/usage | 4 | 39 | 0 |
+| api/usage | 7 | 36 | 0 |
 | api/v0 | 0 | 3 | 0 |
 | api/v1 | 99 | 159 | 7 |
 | api/v1beta | 2 | 2 | 0 |

@@ -47,10 +47,25 @@ all 56 operations through a shared import. The fresh observations matched
 their recorded behavior. Acceptance for a later revision requires refreshed
 input hashes and a native ACP run covering its signed source.
 
-Fresh backend qualification reproduced the reviewed results for all 221 enabled
-operations. The candidate inventory covers 1,326 operations and records
-18 source-justified exclusions and 1,087 operations awaiting qualification.
-The three additions since the eight-platform run are GET requests to
+At the 221-operation checkpoint, fresh backend qualification reproduced
+all reviewed results.
+
+The contract validator and fresh backend replay both accepted all 240
+operations. The inventory records 18 source-justified exclusions and
+1,068 operations awaiting qualification. The candidate combines the
+221 previously qualified operations with six SQLite
+reads, five gamification reads, three settings reads and five key-template
+operations. Its 240 direct observations bind to individual test inputs.
+Two source-binding tests originally assumed that a read must stay
+unqualified. After correcting those assertions, both files passed and the
+other 44 files retained the input hashes from their completed run. The
+combined candidate also has a passing [native Windows ACP run on x64 and
+ARM64](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47498120043).
+Use the generated inventory for current eligibility and the final archive
+receipt for platform coverage.
+
+The three operations added between the eight-platform run and the
+221-operation checkpoint were GET requests to
 `/api/usage/local-summary`, `/api/settings/banked-reset-auto/history` and
 `/api/models/new`. On the published 3.8.54 image, all three returned 401
 without credentials, 403 for an unscoped key and 200 for the seeded reads
