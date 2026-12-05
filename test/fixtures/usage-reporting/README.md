@@ -1,0 +1,16 @@
+# Usage reporting observations
+
+These fixtures cover the pinned history and analytics handlers. The projected
+`promptUnits` and `completionUnits` are token totals. History reports all
+available retained history; analytics reports its default 30-day window.
+The server's analytics cache can return a previous successful result without
+invoking the producer, even when storage would fail. The cache-enabled source
+test demonstrates this behavior; it does not establish stock fault observability.
+Native and stock fault and recovery observations use a zero cache TTL so that
+each request reaches storage.
+
+The native and stock fixtures use one synthetic SQLite row and check that its
+row count remains unchanged. The direct handler test uses hash-checked route
+sources with synthetic data adapters and also observes database writes. Stock
+analytics exposes a synthetic storage error in its raw response; the client
+executor regression verifies that this body is not returned to callers.

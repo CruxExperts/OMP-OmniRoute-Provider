@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "files": [
+    "test/fixtures/usage-reporting/route-harness.ts",
+    "test/fixtures/usage-reporting/native.mjs",
+    "test/fixtures/ingress-cohorts/sqlite-read-usage-reporting/http-driver.mjs",
+    "src/admin/source-usage-reporting.ts",
+    "scripts/route-source-store.ts",
+    "scripts/usage-reporting-evidence.ts",
+    "scripts/usage-reporting-native-stage.ts",
+    "scripts/usage-reporting-http-stage.py",
+    "provenance/route-sources.json",
+    "provenance/upstreams.json",
+    "provenance/qualification/usage-reporting-native-d7b72b278db3777a826ee05035f9dbdec260f56b4b722d7444d9877e2179b3fc.json",
+    "provenance/qualification/usage-reporting-http-b22139a194ea28c1909536fb4b985b2849c5be0d426bcc97530b5cfb02ecd754.json",
+    "provenance/qualification/usage-reporting-controller-69fba8a9b60185693676e21f0834a88b9ffd4ae9bf3aff3f696b8f0f3c6ae4da.json",
+    "provenance/qualification/ingress-3ef1bd96411f5992fbc13421a29e49bfb5f0634bbd48f00c11b704b9e17f0c01.json",
+    "test/usage-reporting.test.ts",
+    "test/usage-reporting-executor.test.ts"
+  ]
+}

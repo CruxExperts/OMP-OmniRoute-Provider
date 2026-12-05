@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "classification": "family-projection-migration-capture",
+  "builder": "bun 1.4.2+744846f84",
+  "priorCaptureSha256": "3819faae9ae310e521d3dc7e57862c24bffcc1770f19369fc28dae0563310e53",
+  "priorSourceSha256": "0c0065a51ec9829f4dc70c218b3f4302455f612f0c137c998969b9bd9da89516",
+  "sourceSha256": "b3c550532c592f7df1fb67f8a9d491163b2b01f31651bf6cdb8f19d0e0544050",
+  "httpSha256": "fdc8ad9c16700a40b4a8bf8947f5ca336ca7a54b5c78d59ad10cae23c8317f15",
+  "controllerSha256": "2fdc19bfe00e24706748d4cb64bb87622a09ee6e2867a4c8fdc996662fde8f07",
+  "bundleSha256": "b3e1b7a919099aa8f99254fdf40dfe5bb9d75cfb74456ca6c4d3edf21f073349",
+  "descriptorSha256": "6e2db9a873afe3fd5b3c60a210b5721064f893764afd10dbb01bb69218ee725d",
+  "driverSha256": "ff7d9ff6b6c8c44782af34f987abebfd56b5ef0e610e852510fb052c65b1abe8",
+  "producerSha256": "57a3b6ede8f00bed7dd16301c798badc6a2de4c31fa3322d1f9bd49457c78848",
+  "stageSha256": "813a55742852942e911fa8e3efe4f6cc187d958e01a9a72e1e488c4b9fdbf5aa",
+  "driverTemplateSha256": "0d8c12060bd59dcfce859e5908c0efddb323593f711bb86ee212cdf76af7e2b9",
+  "inputs": {
+    "src/admin/source-cli-settings-reads.ts": "92ad60944393a60d8f2b5115b21e297f38efcb2043b8ab9db22c30825ed15d98",
+    "test/fixtures/cli-seven/projection.ts": "bb09c51f74f6924f64e47d097c14c1c267afd7619e8d97402ae4e44ab453cbf6"
+  },
+  "graph": {
+    "src/admin/source-cli-settings-reads.ts": [],
+    "test/fixtures/cli-seven/projection.ts": [
+      {
+        "path": "src/admin/source-cli-settings-reads.ts",
+        "kind": "import-statement"
+      }
+    ]
+  }
+}

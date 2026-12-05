@@ -1,3 +1,9 @@
+import { validateKeyGroupsReferences } from './key-groups-evidence.ts';
+import { keyGroupReadContract, keyGroupReadIdentity } from '../src/admin/source-key-groups-contracts.ts';
+import {usageReportingContract,usageReportingIdentity} from '../src/admin/source-usage-reporting.ts';
+import {validateUsageReportingReferences} from './usage-reporting-evidence.ts';
+import {usageCacheHealthContract,usageCacheHealthIdentity} from '../src/admin/source-usage-cache-health.ts';
+import {validateUsageCacheHealthReferences} from './usage-cache-health-evidence.ts';
 import { providerInferenceContract } from "../src/admin/source-provider-inference-contract.ts";
 import { providerInferenceRoute } from "../src/inference-routes.ts";
 import { validateProviderInferenceEvidence } from "./provider-inference-evidence.ts";
@@ -648,6 +654,16 @@ export function validateHealthIngressEvidence(value: unknown, binding: Operation
     validateHealthHeadReferences(usageContext.nativeReference, evidence, operationId, binding, usageContext.directOutcomePath, packageRoot);
     return;
   }
+  if (usageReportingIdentity(operationId)) {
+    if (!usageContext || specializedStatuses.some(status => !['200','500'].includes(status))) throw new Error(`${operationId} requires bounded usage reporting evidence`);
+    validateUsageReportingReferences(usageContext.nativeReference,evidence,operationId,binding,usageContext.directOutcomePath,packageRoot);
+    return;
+  }
+  if (usageCacheHealthIdentity(operationId)) {
+    if (!usageContext || specializedStatuses.some(status => !['200','400','500'].includes(status))) throw new Error(`${operationId} requires bounded cache health evidence`);
+    validateUsageCacheHealthReferences(usageContext.nativeReference,evidence,operationId,binding,usageContext.directOutcomePath,packageRoot);
+    return;
+  }
   if (catalogFourIdentity(operationId)) {
     if (!usageContext || specializedStatuses.some(status => status !== '200')) throw new Error(`${operationId} requires bounded catalog evidence`);
     validateCatalogFourReferences(usageContext.nativeReference, evidence, operationId, binding, usageContext.directOutcomePath, packageRoot);
@@ -662,6 +678,11 @@ export function validateHealthIngressEvidence(value: unknown, binding: Operation
     const observedSuccess = operationId.startsWith('POST ')?'201':'200';
     if (!usageContext || specializedStatuses.some(status => status !== observedSuccess)) throw new Error(`${operationId} requires bounded key-template evidence`);
     validateKeyTemplateReferences(usageContext.nativeReference, evidence, operationId, binding, usageContext.directOutcomePath, packageRoot);
+    return;
+  }
+  if (keyGroupReadIdentity(operationId)) {
+    if (!usageContext || specializedStatuses.some(status => !['200','404','500'].includes(status))) throw new Error(`${operationId} requires bounded key-group evidence`);
+    validateKeyGroupsReferences(usageContext.nativeReference,evidence,operationId,binding,usageContext.directOutcomePath,packageRoot);
     return;
   }
   if (settingsStoreIdentity(operationId)) {
@@ -2785,7 +2806,7 @@ function validateEligibility(
     if (typeof ingress.artifact !== "string" || !/^provenance\/qualification\/ingress-[a-f0-9]{64}\.json$/.test(ingress.artifact)) {
       throw new Error(`eligibility ingress artifact must be retained in provenance: ${operationId}`);
     }
-    validateHealthIngressEvidence(ingress, expectedBinding, operationId, specializedStatuses, (settingsClusterIdentity(operationId) || compressionComboIdentity(operationId) || serviceStatusIdentity(operationId) || serviceToggleIdentity(operationId) || operationId === HEALTH_HEAD_ID || vscodeCatalogIdentity(operationId) || ompMutationIdentity(operationId) || cliExtraIdentity(operationId) || cliMutationIdentity(operationId) || cliMaskedIdentity(operationId) || cliSevenIdentity(operationId) || operationId === COMBO_EXPORT_ID || ompSettingsIdentity(operationId) || discoveryCatalogIdentity(operationId) || settingsStoreIdentity(operationId) || supportedKeyTemplateIdentity(operationId) || gamificationReadIdentity(operationId) || usageModelsIdentity(operationId) || sqliteReadIdentity(operationId) || catalogFourIdentity(operationId) || V1_HEAD_IDS.includes(operationId as typeof V1_HEAD_IDS[number]) || specialtyFiveIdentity(operationId)) ? { contract: record.contract as unknown as OperationSourceContract, directOutcomePath: requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), nativeReference: record.effectEvidence } : undefined);
+    validateHealthIngressEvidence(ingress, expectedBinding, operationId, specializedStatuses, (keyGroupReadIdentity(operationId) || usageCacheHealthIdentity(operationId) || usageReportingIdentity(operationId) || settingsClusterIdentity(operationId) || compressionComboIdentity(operationId) || serviceStatusIdentity(operationId) || serviceToggleIdentity(operationId) || operationId === HEALTH_HEAD_ID || vscodeCatalogIdentity(operationId) || ompMutationIdentity(operationId) || cliExtraIdentity(operationId) || cliMutationIdentity(operationId) || cliMaskedIdentity(operationId) || cliSevenIdentity(operationId) || operationId === COMBO_EXPORT_ID || ompSettingsIdentity(operationId) || discoveryCatalogIdentity(operationId) || settingsStoreIdentity(operationId) || supportedKeyTemplateIdentity(operationId) || gamificationReadIdentity(operationId) || usageModelsIdentity(operationId) || sqliteReadIdentity(operationId) || catalogFourIdentity(operationId) || V1_HEAD_IDS.includes(operationId as typeof V1_HEAD_IDS[number]) || specialtyFiveIdentity(operationId)) ? { contract: record.contract as unknown as OperationSourceContract, directOutcomePath: requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), nativeReference: record.effectEvidence } : undefined);
   }
   else if (record.ingressEvidence !== undefined) throw new Error(`ingress evidence is unsupported for ${operationId}`);
   if (ompMutationIdentity(operationId)) {
@@ -2833,6 +2854,12 @@ function validateEligibility(
   } else if (operationId === HEALTH_HEAD_ID) {
     if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error('health HEAD native evidence required');
     validateHealthHeadReferences(record.effectEvidence, record.ingressEvidence, operationId, expectedBinding, requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), packageRoot);
+  } else if (usageReportingIdentity(operationId)) {
+    if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error(`${operationId} requires independent usage reporting storage evidence`);
+    validateUsageReportingReferences(record.effectEvidence,record.ingressEvidence,operationId,expectedBinding,requireString(test.observedOutcome,`${operationId}.test.observedOutcome`),packageRoot);
+  } else if (usageCacheHealthIdentity(operationId)) {
+    if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error(`${operationId} requires independent cache health storage evidence`);
+    validateUsageCacheHealthReferences(record.effectEvidence,record.ingressEvidence,operationId,expectedBinding,requireString(test.observedOutcome,`${operationId}.test.observedOutcome`),packageRoot);
   } else if (catalogFourIdentity(operationId)) {
     if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error(`${operationId} requires independent catalog storage evidence`);
     validateCatalogFourReferences(record.effectEvidence, record.ingressEvidence, operationId, expectedBinding, requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), packageRoot);
@@ -2842,6 +2869,9 @@ function validateEligibility(
   } else if (supportedKeyTemplateIdentity(operationId)) {
     if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error(`independent key-template evidence required: ${operationId}`);
     validateKeyTemplateReferences(record.effectEvidence, record.ingressEvidence, operationId, expectedBinding, requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), packageRoot);
+  } else if (keyGroupReadIdentity(operationId)) {
+    if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error(`${operationId} requires independent key-group evidence`);
+    validateKeyGroupsReferences(record.effectEvidence,record.ingressEvidence,operationId,expectedBinding,requireString(test.observedOutcome, `${operationId}.test.observedOutcome`),packageRoot);
   } else if (settingsStoreIdentity(operationId)) {
     if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error(`independent settings-store evidence required: ${operationId}`);
     validateSettingsStoreReferences(record.effectEvidence, record.ingressEvidence, operationId, expectedBinding, requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), packageRoot);
@@ -3205,7 +3235,9 @@ export function validateResponseContract(value: unknown, baseValue: unknown, ope
     const expectedTypes = requireArray(expected.content, "base response content")
       .map(content => requireRecord(content, "base response content variant").mediaType);
     const sourceRecord = isRecord(source) ? source : undefined;
-    const specialized = typeof actual.statusCode === "string" && /^2\d\d$/.test(actual.statusCode) && expectedTypes.length === 0 && actualTypes.length === 1 && actualTypes[0] === "application/json" && constructorWitnesses.some(witness => isRecord(witness) && Object.keys(witness).sort().join(",") === "method,sourceFile,statusCode" && witness.method === operationId.split(" ", 1)[0] && witness.statusCode === actual.statusCode && witness.sourceFile === sourceRecord?.file);
+    const reporting = usageReportingIdentity(operationId);
+    const reviewedReporting = !!reporting && actual.statusCode === "200" && sourceRecord?.sha256 === reporting[0] && sourceRecord?.gitBlobSha === reporting[1] && sourceRecord?.file === `src/app/api/usage/${operationId.endsWith("/history") ? "history" : "analytics"}/route.ts`;
+    const specialized = typeof actual.statusCode === "string" && /^2\d\d$/.test(actual.statusCode) && expectedTypes.length === 0 && actualTypes.length === 1 && actualTypes[0] === "application/json" && (reviewedReporting || constructorWitnesses.some(witness => isRecord(witness) && Object.keys(witness).sort().join(",") === "method,sourceFile,statusCode" && witness.method === operationId.split(" ", 1)[0] && witness.statusCode === actual.statusCode && witness.sourceFile === sourceRecord?.file));
     if (!specialized && canonicalJson(toJson(actualTypes, "response media types")) !== canonicalJson(toJson(expectedTypes, "base response media types"))) {
       throw new Error(`${operationId}.contract drops or changes a documented or source-derived response media type`);
     }
@@ -3648,6 +3680,12 @@ function validateOperationContract(value: unknown, base: RecordValue, operationI
     if (source.sha256 !== sqliteIdentity[0] || source.gitBlobSha !== sqliteIdentity[1]
       || canonicalJson(toJson(contract, "SQLite read contract")) !== canonicalJson(toJson(expected, "reviewed SQLite read contract"))) throw new Error(`${operationId} requires the exact source-bound SQLite read contract`);
   }
+  const keyGroupIdentity = keyGroupReadIdentity(operationId);
+  if (keyGroupIdentity) {
+    const source = requireRecord(base.source, `${operationId}.source`);
+    const expected = keyGroupReadContract(operationId, contractFromOperation(base) as unknown as Parameters<typeof keyGroupReadContract>[1]);
+    if (source.sha256 !== keyGroupIdentity[0] || source.gitBlobSha !== keyGroupIdentity[1] || canonicalJson(toJson(contract, 'key-group contract')) !== canonicalJson(toJson(expected, 'reviewed key-group contract'))) throw new Error(`${operationId} requires the exact source-bound key-group contract`);
+  }
   const settingsIdentity = settingsStoreIdentity(operationId);
   if (settingsIdentity) {
     const source = requireRecord(base.source, `${operationId}.source`);
@@ -3659,6 +3697,17 @@ function validateOperationContract(value: unknown, base: RecordValue, operationI
     const source = requireRecord(base.source, `${operationId}.source`);
     const expected = gamificationReadContract(operationId, contractFromOperation(base) as unknown as Parameters<typeof gamificationReadContract>[1]);
     if (source.sha256 !== gameIdentity[0] || source.gitBlobSha !== gameIdentity[1] || canonicalJson(toJson(contract, "gamification contract")) !== canonicalJson(toJson(expected, "reviewed gamification contract"))) throw new Error(`${operationId} requires the exact source-bound gamification contract`);
+  }
+  const reportingIdentity = usageReportingIdentity(operationId);
+  if (reportingIdentity) {
+    const source = requireRecord(base.source, `${operationId}.source`),expected = usageReportingContract(operationId, contractFromOperation(base) as unknown as OperationSourceContract);
+    if (source.sha256 !== reportingIdentity[0] || source.gitBlobSha !== reportingIdentity[1] || canonicalJson(toJson(contract,'usage reporting contract')) !== canonicalJson(toJson(expected,'reviewed usage reporting contract'))) throw new Error(`${operationId} requires exact source-bound usage reporting contract`);
+  }
+  const cacheHealthIdentity = usageCacheHealthIdentity(operationId);
+  if (cacheHealthIdentity) {
+    const source = requireRecord(base.source, `${operationId}.source`);
+    const expected = usageCacheHealthContract(operationId, contractFromOperation(base) as unknown as OperationSourceContract);
+    if (source.sha256 !== cacheHealthIdentity[0] || source.gitBlobSha !== cacheHealthIdentity[1] || canonicalJson(toJson(contract, 'usage cache health contract')) !== canonicalJson(toJson(expected, 'reviewed usage cache health contract'))) throw new Error(`${operationId} requires exact source-bound usage cache health contract`);
   }
   const localIdentity = usageModelsIdentity(operationId);
   if (localIdentity) {
@@ -3714,6 +3763,23 @@ export function embeddedServiceUiMethod(route: RecordValue, method: string): str
     || !Array.isArray(exports.resolved) || !exports.resolved.includes(method)
     || !Array.isArray(exports.reExports) || exports.reExports.length !== 0) return undefined;
   return 'The pinned route rehosts an embedded service browser UI through a generic reverse proxy; its arbitrary paths and forwarded requests do not define an OmniRoute administration operation.';
+}
+
+/** Exact private transport and passive documentation methods from the pinned source. */
+export function internalTransportOrDocumentationMethod(route: RecordValue, method: string): string | undefined {
+  const reviewed: ReadonlyArray<readonly [string, string, string, string, string, string, string]> = [
+    ['POST', '/api/internal/codex-responses-ws', 'src/app/api/internal/codex-responses-ws/route.ts', '78004e9289747f63d58b9170a2b6628b3172afc62d86efe6dbce2433411f96c4', '91f4fde752605b921d8f30ea99cc9ba42538062d', '636c216d6572cb16eec3fc5195fa280e37f8e558c4e01e454de6d9ee9bd8d9e1', 'The pinned route is a secret-gated internal WebSocket bridge protocol for server coordination, rather than an administration operation.'],
+    ['POST', '/api/tools/traffic-inspector/internal/ingest', 'src/app/api/tools/traffic-inspector/internal/ingest/route.ts', 'b858c68a7c54d5831568adf058f4cef79ff218c28be73ba4ef23688752d44baa', '885b48ce5ac8f49c1d0c22c882d8a21b76cb22d1', '2fe17a672eef0989bf25790d0c97ab88045f18da8aace1da275129449479fc5a', 'The pinned route is a local secret-gated internal traffic-ingest protocol for the server traffic buffer, rather than an administration operation.'],
+    ['GET', '/api/docs', 'src/app/api/docs/route.ts', '5be1f31375d5d7cfd2d65c02c33877d239cba28693d473c4439ce68f90c4f5b6', '978449f1d168f565d5036e84f3f43f9922a7155b', '4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945', 'The pinned route serves a passive API reference HTML shell, rather than an administration operation.'],
+    ['GET', '/api/docs/codex-cli', 'src/app/api/docs/codex-cli/route.ts', 'f9e67e4c4f331d3c5ed2b3e6df59bdf45c6db5ffef997a4972ad6f138bf03a3c', 'f9ca26cf466fd870c83caf66a699a5686e8ffeb9', '4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945', 'The pinned route reads a bundled Markdown guide, rather than an administration operation.'],
+  ];
+  const match = reviewed.find(([m, path, file, digest, blob, closure]) => method === m && route.routeTemplate === path && route.sourceFile === file && route.sha256 === digest && route.gitBlobSha === blob && route.resolvedImportsSha256 === closure);
+  if (!match) return undefined;
+  const exports = route.exports;
+  if (!isRecord(exports) || !Array.isArray(exports.direct) || !exports.direct.includes(method)
+    || !Array.isArray(exports.resolved) || !exports.resolved.includes(method)
+    || !Array.isArray(exports.reExports) || exports.reExports.length !== 0) return undefined;
+  return match[6];
 }
 
 /** Project the reviewed effect receipt into the generated runtime qualification. */
@@ -3846,7 +3912,7 @@ function makeOperation(
     }
   }
   const sourceClass = requireString(route.classification, `${String(route.sourceFile)}.classification`);
-  const retiredReason = sourceClass === "external" ? retiredContextComboMethod(route, method) ?? embeddedServiceUiMethod(route, method) : undefined;
+  const retiredReason = sourceClass === "external" ? retiredContextComboMethod(route, method) ?? embeddedServiceUiMethod(route, method) ?? internalTransportOrDocumentationMethod(route, method) : undefined;
   const routeClass = retiredReason ? "source-justified-non-invokable" : sourceClass;
   const reason = retiredReason ?? (routeClass === "source-justified-non-invokable"
     ? requireString(route.classificationReason, `${String(route.sourceFile)}.classificationReason`)

@@ -1,0 +1,22 @@
+import {afterAll,expect,test} from 'bun:test';
+import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {canonicalizeJson,getOperation,projectResponse} from '../src/admin/registry.ts';
+import {operationContractTemplate,operationEvidenceBinding,outcomeArtifactPath,testCaseSourceHash,testOutcomeHash,validateHealthIngressEvidence} from '../scripts/generate-contracts.ts';
+import type {OperationSourceContract} from '../src/admin/eligibility.ts';
+import {USAGE_CACHE_HEALTH_ID,usageCacheHealthContract,usageCacheHealthIdentity,projectUsageCacheHealth} from '../src/admin/source-usage-cache-health.ts';
+import {usageCacheHealthHarness,usageCacheHealthSourceRoot} from './fixtures/usage-cache-health/route-harness.ts';
+import {USAGE_CACHE_HEALTH_INGRESS,USAGE_CACHE_HEALTH_NATIVE,validateUsageCacheHealthReferences,validateUsageCacheHealthResearch} from '../scripts/usage-cache-health-evidence.ts';
+let observed:unknown;
+const contract=()=>usageCacheHealthContract(USAGE_CACHE_HEALTH_ID,operationContractTemplate(USAGE_CACHE_HEALTH_ID) as unknown as OperationSourceContract);
+afterAll(()=>{if(!observed)return;const id=USAGE_CACHE_HEALTH_ID,testId='test/usage-cache-health-candidate.test.ts',caseSha256=testCaseSourceHash(testId),c=contract(),binding=operationEvidenceBinding(id,c),artifact=outcomeArtifactPath(id);mkdirSync(resolve(artifact,'..'),{recursive:true,mode:0o700});writeFileSync(resolve(artifact),`${canonicalizeJson({operationId:id,testId,caseSha256,binding,observation:observed})}\n`,{mode:0o600});testOutcomeHash(id,testId,caseSha256,binding,c,artifact);const effect={artifact:`provenance/qualification/usage-cache-health-native-${USAGE_CACHE_HEALTH_NATIVE}.json`,sha256:USAGE_CACHE_HEALTH_NATIVE},ingress={artifact:`provenance/qualification/ingress-${USAGE_CACHE_HEALTH_INGRESS}.json`,sha256:USAGE_CACHE_HEALTH_INGRESS};validateUsageCacheHealthReferences(effect,ingress,id,binding,artifact,process.cwd());validateHealthIngressEvidence(ingress,binding,id,['400','500'],{contract:c,directOutcomePath:artifact,nativeReference:effect});expect(()=>validateUsageCacheHealthReferences(effect,{...ingress,sha256:'0'.repeat(64)},id,binding,artifact,process.cwd())).toThrow();});
+const sourceRoot=usageCacheHealthSourceRoot();
+test.skipIf(!sourceRoot)('pinned route reads SQLite, filters, fails safely and recovers with a bounded summary',async()=>{
+ validateUsageCacheHealthResearch(process.cwd());const n=JSON.parse(readFileSync(`provenance/qualification/usage-cache-health-native-${USAGE_CACHE_HEALTH_NATIVE}.json`,'utf8')),base=getOperation(USAGE_CACHE_HEALTH_ID)!,descriptor={...base,...contract()},identity=usageCacheHealthIdentity(USAGE_CACHE_HEALTH_ID)!,source={operationId:USAGE_CACHE_HEALTH_ID,sha256:identity[0],gitBlobSha:identity[1]},h=usageCacheHealthHarness(sourceRoot!);
+ const changes=()=>Number((h.db.query('SELECT total_changes() n').get() as {n:number}).n);
+ const call=async(path:string)=>{const r=await h.route.GET(new Request('http://fixture.invalid'+path));return {status:r.status,body:await r.json()};};
+ try{const beforeChanges=changes(),first=await call('/api/usage/cache-health'),filter=await call('/api/usage/cache-health?range=24h&model=fixture-model'),absent=await call('/api/usage/cache-health?range=24h&model=fixture-missing'),invalid=await call('/api/usage/cache-health?range=invalid');
+  expect(first.status).toBe(200);expect(filter.status).toBe(200);expect(absent.status).toBe(200);expect(invalid.status).toBe(400);const before=projectUsageCacheHealth(source,first.body),after=projectUsageCacheHealth(source,filter.body);expect(before).toEqual(n.observations[0].cases.default.projection);expect(after).toEqual(n.observations[1].cases.filter.projection);expect(projectUsageCacheHealth(source,absent.body)).toEqual(n.observations[0].cases.absent.projection);expect(projectResponse(descriptor,{...first.body,apiKey:'fixture-private-value'})).toEqual(before);expect(changes()).toBe(beforeChanges);
+  h.fail(true);let failed;const log=console.error;try{console.error=()=>{};failed=await call('/api/usage/cache-health');}finally{console.error=log;h.fail(false);}const recovered=await call('/api/usage/cache-health');expect(failed.status).toBe(500);expect(JSON.stringify(failed.body)).not.toContain('fixture-private');expect(recovered.status).toBe(200);expect(projectUsageCacheHealth(source,recovered.body)).toEqual(after);expect(changes()).toBe(beforeChanges);observed={before,after,result:{status:recovered.status,body:after}};
+ }finally{h.close();}
+});

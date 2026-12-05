@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "classification": "usage-cache-health-candidate",
+  "operations": [
+    "GET /api/usage/cache-health"
+  ],
+  "nativeSha256": "c9d4b2c9cfae68addd4db99866493e1865c4de10dd3182c648079347605fef4d",
+  "httpSha256": "94a264b4a01e6577a8be8a0099276fd65b479a912107ba5147ea6e2070e982e7"
+}

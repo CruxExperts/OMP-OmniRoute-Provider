@@ -1,3 +1,5 @@
+import {usageReportingIdentity,projectUsageReporting} from './source-usage-reporting.ts';
+import {usageCacheHealthIdentity,projectUsageCacheHealth} from './source-usage-cache-health.ts';
 import { providerInferenceRoute } from "../inference-routes.ts";
 import {settingsClusterIdentity,projectSettingsCluster,assertSettingsClusterRequest} from './source-settings-cluster.ts';
 import { compressionComboIdentity, projectCompressionCombos } from './source-compression-combos.ts';
@@ -1285,6 +1287,16 @@ function projectJsonResponse(descriptor: OperationDescriptor, response: unknown,
   }
   assertJsonValue(response, "response");
   if (Buffer.byteLength(JSON.stringify(response), "utf8") > 8 * 1024 * 1024) throw new RegistryError("invalid-inventory", "response size limit exceeded", descriptor.operationId);
+  if(usageReportingIdentity(descriptor.operationId)){
+    let summary:ReturnType<typeof projectUsageReporting>;
+    try{summary=projectUsageReporting({operationId:descriptor.operationId,sha256:descriptor.source.sha256,gitBlobSha:descriptor.source.gitBlobSha},response);}catch{throw new RegistryError('invalid-input','invalid usage reporting response',descriptor.operationId);}
+    return projectNode(summary,descriptor.response.schema,descriptor,undefined,0,privateTarget,[]);
+  }
+  if(usageCacheHealthIdentity(descriptor.operationId)){
+    let summary:ReturnType<typeof projectUsageCacheHealth>;
+    try{summary=projectUsageCacheHealth({operationId:descriptor.operationId,sha256:descriptor.source.sha256,gitBlobSha:descriptor.source.gitBlobSha},response);}catch{throw new RegistryError('invalid-input','invalid usage cache health response',descriptor.operationId);}
+    return projectNode(summary,descriptor.response.schema,descriptor,undefined,0,privateTarget,[]);
+  }
   if(settingsClusterIdentity(descriptor.operationId)){
     let summary:ReturnType<typeof projectSettingsCluster>;
     try{summary=projectSettingsCluster({operationId:descriptor.operationId,sha256:descriptor.source.sha256,gitBlobSha:descriptor.source.gitBlobSha},response)}catch{throw new RegistryError('invalid-input','invalid settings response',descriptor.operationId)}
@@ -1348,6 +1360,12 @@ function projectJsonResponse(descriptor: OperationDescriptor, response: unknown,
     let summary: ReturnType<typeof projectCliSettings>;
     try { summary = projectCliSettings({ operationId: descriptor.operationId, sha256: descriptor.source.sha256, gitBlobSha: descriptor.source.gitBlobSha }, response); }
     catch { throw new RegistryError('invalid-input', 'invalid CLI settings response', descriptor.operationId); }
+    return projectNode(summary, descriptor.response.schema, descriptor, undefined, 0, privateTarget, []);
+  }
+  if (keyGroupReadIdentity(descriptor.operationId)) {
+    let summary: ReturnType<typeof projectKeyGroupRead>;
+    try { summary = projectKeyGroupRead({ operationId: descriptor.operationId, sha256: descriptor.source.sha256, gitBlobSha: descriptor.source.gitBlobSha }, response); }
+    catch { throw new RegistryError('invalid-input', 'invalid key-group response', descriptor.operationId); }
     return projectNode(summary, descriptor.response.schema, descriptor, undefined, 0, privateTarget, []);
   }
   if (settingsStoreIdentity(descriptor.operationId)) {
@@ -1629,3 +1647,6 @@ export const validateOperationPayload = (operationId: string, input: unknown): V
 export const projectResponseForOperation = (operationId: string, response: unknown): unknown => getOperationRegistry().project(operationId, response);
 import { projectSettingsStore } from './source-settings-store-reads.ts';
 import { settingsStoreIdentity } from './source-settings-store-contracts.ts';
+
+import { projectKeyGroupRead } from './source-key-groups-reads.ts';
+import { keyGroupReadIdentity } from './source-key-groups-contracts.ts';

@@ -1,3 +1,4 @@
+import './cli-projection-family-parity.test.ts';
 import {afterAll,expect,test} from 'bun:test';
 import {mkdirSync,writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';

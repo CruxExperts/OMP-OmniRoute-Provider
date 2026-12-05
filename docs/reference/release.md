@@ -878,16 +878,19 @@ observations and source bindings, checks lifecycle inputs, and writes a held
 candidate to the fresh private output directory. It does not promote eligibility
 or replace the existing generator, fresh backend checks, or release qualification.
 
-When all thirteen CLI settings reads have reviewed replacement captures, the
+When stale CLI settings families have reviewed replacement captures, the
 manifest may include `evidenceReplacements` with signed `previousRevision`,
 `sourceRevision`, and `operations`. The previous revision binds the historical
 source inputs and must precede the baseline; the source revision binds the new
-receipts and must precede the tested revision. Enumerate each masked, seven,
-and OMP read once, with `operationId`, `oldEffect`, `oldIngress`, `newEffect`,
+receipts and must precede the tested revision. Enumerate every read in each
+stale masked, seven, or OMP family once, with `operationId`, `oldEffect`, `oldIngress`, `newEffect`,
 `newIngress`, `oldTest`, and `newTest`. The assembler verifies signed input
-bytes, permits only the reviewed registry or package input change, checks the
-stock observations and owning validators, and matches the current direct test
-outcome. Missing or substituted mappings fail closed.
+bytes, permits only the reviewed registry or package input change or the
+reviewed reduction to the CLI family projection, checks the stock observations
+and owning validators, and matches the current direct test outcome. The reduced
+producer binds the complete rebuilt bundle graph; direct tests compare its
+projection with the registry, including malformed and secret-bearing inputs.
+Missing or substituted mappings fail closed.
 
 When the native evidence for settings reads, management reads, or stored usage
 reads is stale, provide `effectOnlyReplacements` with a signed `sourceRevision`

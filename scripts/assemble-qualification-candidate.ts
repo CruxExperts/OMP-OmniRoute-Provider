@@ -5,9 +5,10 @@ import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, writeFile
 import { basename, dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { CLI_MASKED_IDS } from '../src/admin/source-cli-masked.ts';
 import { CLI_SEVEN_IDS } from '../src/admin/source-cli-seven.ts';
-import { validateCliMaskedReferences } from './cli-masked-evidence.ts';
-import { validateCliSevenReferences } from './cli-seven-evidence.ts';
-import { validateCliOmpReferences } from './cli-settings-omp-evidence.ts';
+import { CLI_MASKED_SOURCE, CLI_MASKED_INGRESS, validateCliMaskedReferences } from './cli-masked-evidence.ts';
+import { CLI_SEVEN_SOURCE, CLI_SEVEN_INGRESS, validateCliSevenReferences } from './cli-seven-evidence.ts';
+import { CLI_OMP_INGRESS_SHA256, validateCliOmpReferences } from './cli-settings-omp-evidence.ts';
+import { CLI_SETTINGS_SOURCE_SHA256 } from './cli-settings-evidence.ts';
 import { OMP_SETTINGS_ID } from '../src/admin/source-omp-settings.ts';
 import { HEALTH_HEAD_ID } from '../src/admin/source-health-head.ts';
 import { SERVICE_STATUS_IDENTITIES } from '../src/admin/source-service-status.ts';
@@ -94,14 +95,27 @@ export function validateRun(log: string, filesText: string, tested: string, expe
 type EvidenceRef = { artifact: string; sha256: string };
 type Replacement = { operationId: string; oldEffect: EvidenceRef; oldIngress: EvidenceRef; newEffect: EvidenceRef; newIngress: EvidenceRef };
 type FamilyReplacement = Replacement & { oldTest: Record<string, any>; newTest: Record<string, any> };
-const replacementIds: readonly string[] = [...CLI_MASKED_IDS, ...CLI_SEVEN_IDS, OMP_SETTINGS_ID];
+const cliCurrent = [
+ {ids: CLI_MASKED_IDS, effect: {artifact: `provenance/qualification/cli-masked-source-${CLI_MASKED_SOURCE}.json`, sha256: CLI_MASKED_SOURCE}, ingress: {artifact: `provenance/qualification/ingress-${CLI_MASKED_INGRESS}.json`, sha256: CLI_MASKED_INGRESS}},
+ {ids: CLI_SEVEN_IDS, effect: {artifact: `provenance/qualification/cli-seven-source-${CLI_SEVEN_SOURCE}.json`, sha256: CLI_SEVEN_SOURCE}, ingress: {artifact: `provenance/qualification/ingress-${CLI_SEVEN_INGRESS}.json`, sha256: CLI_SEVEN_INGRESS}},
+ {ids: [OMP_SETTINGS_ID], effect: {artifact: `provenance/qualification/cli-settings-source-${CLI_SETTINGS_SOURCE_SHA256}.json`, sha256: CLI_SETTINGS_SOURCE_SHA256}, ingress: {artifact: `provenance/qualification/ingress-${CLI_OMP_INGRESS_SHA256}.json`, sha256: CLI_OMP_INGRESS_SHA256}},
+];
 function exactKeys(value: Record<string, any>, keys: readonly string[]): void {
   need(same(Object.keys(value).sort(), [...keys].sort()), 'unexpected replacement fields');
 }
-/** Bind all three CLI groups to signed source inputs, observations and direct cases. */
-export function validateCliReplacements(value: unknown, baseline: readonly Record<string, any>[], readEvidence: (ref: EvidenceRef, old: boolean) => Buffer, validateOwner: (row: Record<string, any>, replacement: FamilyReplacement) => void, readInput: (path:string,old:boolean)=>Buffer): Map<string, FamilyReplacement> {
+function staleCliIds(baseline: readonly Record<string,any>[], current: readonly {ids:readonly string[];effect:EvidenceRef;ingress:EvidenceRef}[]): string[] {
+ const required:string[]=[];
+ for(const group of current){const rows=group.ids.map(id=>{const matches=baseline.filter(row=>row.operationId===id);need(matches.length===1,`replacement baseline missing: ${id}`);return matches[0]!;});const stale=rows.map(row=>!same(row.effectEvidence,group.effect)||!same(row.ingressEvidence,group.ingress));need(stale.every(x=>x===stale[0]),'inconsistent CLI baseline family');if(stale[0])required.push(...group.ids);}
+ return required;
+}
+export function requireCurrentCliEvidence(baseline: readonly Record<string,any>[], value: unknown, current: readonly {ids:readonly string[];effect:EvidenceRef;ingress:EvidenceRef}[]=cliCurrent): void {
+ need(value !== undefined || staleCliIds(baseline,current).length===0,'stale CLI evidence requires replacements');
+}
+/** Bind every stale CLI group to signed source inputs, observations and direct cases. */
+export function validateCliReplacements(value: unknown, baseline: readonly Record<string, any>[], readEvidence: (ref: EvidenceRef, old: boolean) => Buffer, validateOwner: (row: Record<string, any>, replacement: FamilyReplacement) => void, readInput: (path:string,old:boolean)=>Buffer, current: readonly {ids:readonly string[];effect:EvidenceRef;ingress:EvidenceRef}[]=cliCurrent): Map<string, FamilyReplacement> {
  const input=object(value);exactKeys(input,['previousRevision','sourceRevision','operations']);need(typeof input.previousRevision==='string'&&/^[a-f0-9]{40}$/.test(input.previousRevision)&&typeof input.sourceRevision==='string'&&/^[a-f0-9]{40}$/.test(input.sourceRevision)&&Array.isArray(input.operations),'invalid replacement manifest');
- const mappings=input.operations.map((x:unknown)=>object(x));need(mappings.length===replacementIds.length&&new Set(mappings.map((x:Record<string,any>)=>x.operationId)).size===replacementIds.length&&replacementIds.every(id=>mappings.some((x:Record<string,any>)=>x.operationId===id)),'replacement operation set mismatch');
+ const required=staleCliIds(baseline,current);
+ const mappings=input.operations.map((x:unknown)=>object(x));need(mappings.length===required.length&&new Set(mappings.map((x:Record<string,any>)=>x.operationId)).size===required.length&&required.every(id=>mappings.some((x:Record<string,any>)=>x.operationId===id)),'replacement operation set mismatch');
  const result=new Map<string,FamilyReplacement>(),groupRefs=new Map<string,unknown>(),checked=new Set<string>();
  const read=(ref:EvidenceRef,old:boolean)=>{const r=object(ref);exactKeys(r,['artifact','sha256']);need(typeof r.artifact==='string'&&/^provenance\/qualification\/[A-Za-z0-9-]+\.json$/.test(r.artifact)&&typeof r.sha256==='string'&&/^[a-f0-9]{64}$/.test(r.sha256),'invalid replacement reference');const bytes=readEvidence(ref,old);need(hash(bytes)===r.sha256,'replacement digest mismatch');return object(JSON.parse(bytes.toString()));};
  for(const item of mappings){
@@ -112,10 +126,13 @@ export function validateCliReplacements(value: unknown, baseline: readonly Recor
   if(!checked.has(kind)){
    const oldSource=read(item.oldEffect,true),newSource=read(item.newEffect,false),oldIngress=read(item.oldIngress,true),newIngress=read(item.newIngress,false);
    need(oldSource.classification==='research-only-not-qualification'&&newSource.classification===oldSource.classification,'invalid CLI source');
-   const {inputSha256:oi,...oldRest}=oldSource,{inputSha256:ni,...newRest}=newSource,oldInputs=object(oi),newInputs=object(ni);need(same(oldRest,newRest)&&same(Object.keys(oldInputs).sort(),Object.keys(newInputs).sort()),'CLI source observations or input closure changed');
-   const allowed=kind==='cli-settings-omp'?'package.json':'src/admin/registry.ts';let changed=0;
-   for(const name of Object.keys(oldInputs)){need(!isAbsolute(name)&&!name.includes('\\')&&name.split('/').every(x=>x&&x!=='.'&&x!=='..')&&typeof oldInputs[name]==='string'&&/^[a-f0-9]{64}$/.test(oldInputs[name])&&typeof newInputs[name]==='string'&&/^[a-f0-9]{64}$/.test(newInputs[name]),'invalid CLI input');need(hash(readInput(name,true))===oldInputs[name]&&hash(readInput(name,false))===newInputs[name],`CLI signed input mismatch: ${name}`);if(oldInputs[name]!==newInputs[name]){need(name===allowed,'unexpected CLI input changed');changed++;}}
-   need(changed===1,'expected CLI input did not change');
+   const {inputSha256:oi,...oldRest}=oldSource,{inputSha256:ni,...newRest}=newSource,oldInputs=object(oi),newInputs=object(ni);need(same(oldRest,newRest),'CLI source observations changed');
+   const oldKeys=Object.keys(oldInputs).sort(),newKeys=Object.keys(newInputs).sort(),migration=kind!=='cli-settings-omp'&&!same(oldKeys,newKeys);
+   if(migration){const testPath=`test/${kind}-source.test.ts`,common=['src/admin/source-cli-settings-reads.ts','test/fixtures/cli-settings/route-harness.ts',testPath];need(same(oldKeys,[...common,'src/admin/source-cli-settings-contracts.ts','src/admin/registry.ts'].sort())&&same(newKeys,[...common].sort()),'unexpected CLI migration input closure');}
+   else need(same(oldKeys,newKeys),'CLI input closure changed');
+   for(const [inputs,old] of [[oldInputs,true],[newInputs,false]] as const)for(const name of Object.keys(inputs)){need(!isAbsolute(name)&&!name.includes('\\')&&name.split('/').every(x=>x&&x!=='.'&&x!=='..')&&typeof inputs[name]==='string'&&/^[a-f0-9]{64}$/.test(inputs[name]),'invalid CLI input');need(hash(readInput(name,old))===inputs[name],`CLI signed input mismatch: ${name}`);}
+   if(migration){const testPath=`test/${kind}-source.test.ts`;need(oldInputs[testPath]!==newInputs[testPath]&&oldInputs['src/admin/source-cli-settings-reads.ts']===newInputs['src/admin/source-cli-settings-reads.ts']&&oldInputs['test/fixtures/cli-settings/route-harness.ts']===newInputs['test/fixtures/cli-settings/route-harness.ts'],'invalid CLI family migration');}
+   else {const allowed=kind==='cli-settings-omp'?'package.json':'src/admin/registry.ts',changed=oldKeys.filter(name=>oldInputs[name]!==newInputs[name]);need(changed.length===1&&changed[0]===allowed,'unexpected CLI input changed');}
    if(kind==='cli-settings-omp'){
     for(const envelope of [oldIngress,newIngress]){exactKeys(envelope,['schemaVersion','classification','profile','controller','result']);need(envelope.schemaVersion===1&&envelope.classification==='research-only-not-qualification'&&envelope.profile===kind,'invalid OMP ingress');}
     const oldController=read(oldIngress.controller,true),newController=read(newIngress.controller,false),oldResult=read(oldIngress.result,true),newResult=read(newIngress.result,false);
@@ -625,6 +642,7 @@ export function assemble(manifestPath: string, output: string): void {
   const hasher = createTestCaseSourceHasher(), caseHashes = new Map<string, string>();
   for (const id of tests) { const digest = hasher.hash(id); need(digest === hasher.hash(id, m.testedRevision), `test source changed: ${id}`); caseHashes.set(id, digest); }
   requireCurrentFamilyEvidence(baseline,m.familyEvidenceReplacements);
+  requireCurrentCliEvidence(baseline,m.evidenceReplacements);
   let replacements = new Map<string, FamilyReplacement>();
   if (m.evidenceReplacements !== undefined) {
     const replacement = object(m.evidenceReplacements); const sourceRevision = replacement.sourceRevision, previousRevision = replacement.previousRevision;
