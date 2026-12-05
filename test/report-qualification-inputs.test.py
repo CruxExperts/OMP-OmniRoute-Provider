@@ -2,6 +2,7 @@ import importlib.util
 import json
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 spec = importlib.util.spec_from_file_location('report_inputs', Path(__file__).resolve().parents[1] / 'scripts/report-qualification-inputs.py')
@@ -28,7 +29,15 @@ class ReceiptReportTest(unittest.TestCase):
             self.assertEqual(module.report(root, 'source')['producers'], [])
             receipt['inputs']['source'] = 'c' * 64
             path.write_text(json.dumps(receipt))
-            groups = module.report(root, 'source')['producers']
+            original_read = Path.read_bytes
+            reads = []
+            def count_read(value):
+                if value == path:
+                    reads.append(value)
+                return original_read(value)
+            with patch.object(Path, 'read_bytes', count_read):
+                groups = module.report(root, 'source')['producers']
+            self.assertEqual(len(reads), 1)
             self.assertEqual(groups[0]['producer'], 'ingress-cohort:public-readiness')
             self.assertEqual(groups[0]['artifacts'][0]['operations'], ['GET /a', 'HEAD /a'])
             self.assertEqual(groups[0]['artifacts'][0]['bindings'], {'inputs': 'c' * 64, 'export.inputs': 'b' * 64})

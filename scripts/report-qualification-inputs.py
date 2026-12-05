@@ -24,6 +24,7 @@ def report(root, input_name):
     if inventory.get('recordKind') != 'omniroute-release-eligibility' or not isinstance(inventory.get('operations'), list):
         raise ValueError('invalid eligibility inventory')
     groups = {}
+    receipts = {}
     for operation in inventory['operations']:
         if operation.get('status') != 'verified' or not isinstance(operation.get('operationId'), str):
             raise ValueError('invalid operation')
@@ -33,7 +34,9 @@ def report(root, input_name):
             artifact = reference['artifact']
             if not ARTIFACT.fullmatch(artifact):
                 raise ValueError('invalid qualification artifact path')
-            receipt = json.loads((root / artifact).read_bytes())
+            if artifact not in receipts:
+                receipts[artifact] = json.loads((root / artifact).read_bytes())
+            receipt = receipts[artifact]
             # The export is a patched staging tree. Keep it distinct from the
             # original checkout inputs and never compare its other files to HEAD.
             maps = [('inputSha256', receipt.get('inputSha256')),
