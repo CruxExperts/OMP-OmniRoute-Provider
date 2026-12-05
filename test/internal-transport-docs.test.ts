@@ -41,7 +41,7 @@ test('pinned transport handlers implement secret-gated server protocols',()=>{
 test('pinned documentation handlers return the reference shell and bundled guide',async()=>{
  const shell=load(routes[2].sourceFile,name=>{throw Error(`Unexpected dependency: ${name}`);});const response:Response=shell.GET();expect(response.status).toBe(200);expect(response.headers.get('content-type')).toContain('text/html');expect(await response.text()).toContain('/openapi.yaml');
  let requested='';const guide=load(routes[3].sourceFile,name=>{if(name==='fs/promises')return {readFile:async(path:string)=>{requested=path;return 'fixture guide';}};if(name==='path')return {default:require('node:path')};if(name==='next/server')return {NextResponse:{json:(body:unknown,init?:ResponseInit)=>Response.json(body,init)}};throw Error(`Unexpected dependency: ${name}`);});
- const result:Response=await guide.GET();expect(await result.json()).toEqual({content:'fixture guide'});expect(requested.endsWith('/docs/guides/CODEX-CLI-CONFIGURATION.md')).toBe(true);
+ const result:Response=await guide.GET();expect(await result.json()).toEqual({content:'fixture guide'});expect(requested).toBe(resolve(process.cwd(),'docs/guides/CODEX-CLI-CONFIGURATION.md'));
 });
 
 test('generation retains the complete route inventory and classifies the four methods',()=>{
