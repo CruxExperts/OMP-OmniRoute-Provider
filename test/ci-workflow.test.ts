@@ -122,3 +122,17 @@ test("change classification selects source checks for code and unknown bases", (
     expect(classify("", docs)).toBe("docs_only=false");
   } finally { rmSync(directory, { recursive: true, force: true }); }
 });
+
+test("qualification input drift stops reviewed builds before backend staging", () => {
+  const steps = jobs.package.steps;
+  const index = steps.findIndex((step: any) => step.name === "Check retained qualification test inputs");
+  const check = steps[index];
+  expect(index).toBeGreaterThan(-1);
+  expect(index).toBeLessThan(steps.findIndex((step: any) => step.id === "ingress_stage"));
+  expect(check.if).toContain("github.event_name == 'pull_request'");
+  expect(check.if).toContain("steps.mode.outputs.full == 'true'");
+  expect(check.if).toContain("refs/heads/fix/omp19-mainline");
+  expect(check.run).toContain("bun scripts/qualify-update.ts --changed-tests");
+  expect(check.run).toContain("set -euo pipefail");
+  expect(check.run).toContain("jq -e '.changedOperations == 0'");
+});
