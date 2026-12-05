@@ -16,6 +16,26 @@ latest reachable release tag, or the root commit's `VERSION` before the first
 tag. Setting and committing a proposed version does not count the same changes
 again as an extra bump on the next plan.
 
+## Testing consecutive updates
+
+Push the update branch for quick feedback. Source changes run typechecking and
+focused provider, transport, versioning, and workflow tests. Documentation-only
+pushes check documentation and marketplace metadata. Every pull request verifies
+the package and runs the two required OMP host smoke tests in parallel. Trusted
+full validation uses the complete host list from the package manifest.
+
+Before starting release qualification, run `bun scripts/qualify-update.ts` from
+the candidate checkout. To select its workflow branch and revision explicitly, pass `--ref BRANCH` and
+`--revision FULL_COMMIT_SHA`. The command reads existing GitHub Actions results.
+A verified match lets you reuse the package and native platform results for
+that exact revision and destination. If no result qualifies, check for an
+ongoing run before dispatching the release qualification workflow. Changed
+source and expired artifacts require fresh evidence. Automatic reuse accepts a
+successful first attempt. Review rerun attempts separately.
+
+Platform qualification is one input to release approval. Check operation
+coverage and the release gate before publishing.
+
 ## 1.0.x GitHub distribution
 
 Versions `1.0.0`, `1.0.1`, `1.0.2`, and `1.0.3` are distributed through GitHub Releases and signed

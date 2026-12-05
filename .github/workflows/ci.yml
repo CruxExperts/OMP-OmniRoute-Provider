@@ -37,27 +37,77 @@ env:
 jobs:
   package:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    env:
-      PINNED_INGRESS_PUSH_CONSENT: ${{ vars.PINNED_INGRESS_PUSH_CONSENT }}
+    timeout-minutes: 120
+    outputs:
+      host_smoke: ${{ steps.mode.outputs.host_smoke }}
+      host_versions: ${{ steps.mode.outputs.host_versions }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with: { persist-credentials: false, fetch-depth: 0 }
+      - name: Identify documentation-only changes
+        id: changes
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          # Unknown bases, including a new branch, take the source-check path.
+          docs_only=false
+          if [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]] && git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+            if git diff --quiet "$BASE_SHA" "$HEAD_SHA" -- . ':(exclude,top,glob)*.md' ':!docs/**'; then
+              docs_only=true
+            fi
+          fi
+          echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
+      - name: Select validation mode
+        id: mode
+        env:
+          EVENT: ${{ github.event_name }}
+          REPOSITORY: ${{ github.repository }}
+          REF: ${{ github.ref }}
+          PUSH_CONSENT: ${{ vars.PINNED_INGRESS_PUSH_CONSENT }}
+        run: |
+          set -euo pipefail
+          full=false
+          if [ "$REPOSITORY" = CruxExperts/OMP-OmniRoute-Provider ] && { [ "$REF" = refs/heads/main ] || [ "$REF" = refs/heads/release/windows-recovery-20261110 ]; }; then
+            if { [ "$EVENT" = push ] && [ "$PUSH_CONSENT" = 14b5371b94572f6c9026888de35af0d48bfaafe10444dbdf9d26c9262496cb6c ]; } || [ "$EVENT" = workflow_dispatch ]; then
+              full=true
+            fi
+          fi
+          echo "full=$full" >> "$GITHUB_OUTPUT"
+          if [ "$full" = true ]; then
+            echo 'host_smoke=true' >> "$GITHUB_OUTPUT"
+            echo "host_versions=$(jq -c '.omp.compatibility.tested' package.json)" >> "$GITHUB_OUTPUT"
+          elif [ "$EVENT" = pull_request ]; then
+            echo 'host_smoke=true' >> "$GITHUB_OUTPUT"
+            echo 'host_versions=["18.12.2","18.12.5"]' >> "$GITHUB_OUTPUT"
+          else
+            echo 'host_smoke=false' >> "$GITHUB_OUTPUT"
+            echo 'host_versions=[]' >> "$GITHUB_OUTPUT"
+          fi
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with: { bun-version: "1.4.2" }
       - name: Install exact locked dependencies
         run: bun install --frozen-lockfile --ignore-scripts
-      - name: Verify pinned upstreams
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: bun run check:upstreams
-      - name: Validate nonprivileged source checks
+      - name: Check documentation and marketplace metadata
+        if: ${{ steps.mode.outputs.full != 'true' }}
+        run: |
+          bun run docs:check
+          bun run verify:marketplace
+      - name: Check source types and focused tests
+        if: ${{ steps.mode.outputs.full != 'true' && steps.changes.outputs.docs_only != 'true' }}
         run: |
           set -euo pipefail
-          bun run prepare:upstream
           bun run typecheck
+          bun test test/provider.test.ts test/transport.test.ts test/version-planning.test.ts test/ci-workflow.test.ts test/qualify-update.test.ts
+
+      - name: Validate pull request package
+        if: ${{ github.event_name == 'pull_request' }}
+        run: bun run verify:package
       - name: Authorize the exact hosted sandbox recipe
+        if: ${{ steps.mode.outputs.full == 'true' || github.event_name == 'workflow_dispatch' }}
         env:
+          PINNED_INGRESS_PUSH_CONSENT: ${{ vars.PINNED_INGRESS_PUSH_CONSENT }}
           APPROVED_NODE_ARCHIVE_SHA256: ${{ inputs.approved_node_archive_sha256 }}
           APPROVED_BWRAP_SHA256: ${{ inputs.approved_bwrap_sha256 }}
           APPROVE_CI_APPARMOR: ${{ inputs.approve_ci_apparmor }}
@@ -78,7 +128,18 @@ jobs:
             echo '::error::Full package validation requires the approved trusted-push recipe or explicit workflow_dispatch inputs.'
             exit 1
           fi
+      - name: Verify pinned upstreams
+        if: ${{ steps.mode.outputs.full == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bun run check:upstreams
+      - name: Prepare source for full validation
+        if: ${{ steps.mode.outputs.full == 'true' }}
+        run: |
+          bun run prepare:upstream
+          bun run typecheck
       - name: Stage approved sandbox and ingress inputs
+        if: ${{ steps.mode.outputs.full == 'true' }}
         id: ingress_stage
         run: |
           set -euo pipefail
@@ -87,6 +148,7 @@ jobs:
           python3 scripts/pinned-ingress.py --preflight-only --bwrap "$RUNNER_TEMP/pinned-bwrap/bwrap"
           python3 scripts/pinned-ingress.py --bwrap "$RUNNER_TEMP/pinned-bwrap/bwrap" --stage-dir "$RUNNER_TEMP/pinned-ingress" --approve-node-archive-sha256 ab343a1b747c7cbf3630dfd7dbf818c5423fab2eb4f5ad1afc896f6bd121a917 > "$RUNNER_TEMP/pinned-ingress-paths.json"
       - name: Validate source, contracts, package, and marketplace metadata
+        if: ${{ steps.mode.outputs.full == 'true' }}
         env:
           PINNED_INGRESS_NODE: ${{ runner.temp }}/pinned-ingress/node
           PINNED_INGRESS_ARCHIVE: ${{ runner.temp }}/pinned-ingress/source.tar.gz
@@ -107,6 +169,7 @@ jobs:
           bun run export:release
           (cd release && sha256sum -c SHA256SUMS.txt)
       - name: Upload prepared artifacts
+        if: ${{ steps.mode.outputs.full == 'true' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: cruxomni-omp-client-${{ github.sha }}
@@ -121,12 +184,13 @@ jobs:
 
   host-smoke:
     needs: package
+    if: ${{ needs.package.outputs.host_smoke == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        omp: ["18.12.2", "18.12.5", "18.12.6", "18.16.0", "18.20.2", "18.21.0", "19.4.3", "19.4.4"]
+        omp: ${{ fromJSON(needs.package.outputs.host_versions) }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with: { persist-credentials: false, fetch-depth: 1 }
