@@ -5,8 +5,10 @@ import json
 import os
 from pathlib import Path
 import re
+import signal
 import subprocess
 import sys
+import time
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -28,6 +30,61 @@ def test_files(inventory, additions):
                 or path.resolve() != path or not path.is_file()):
             raise ValueError(f'invalid qualification test file: {name}')
     return files
+
+
+def run_supervised(command, cwd, log):
+    """Run tests in their own process group and forward cancellation to that group."""
+    received = None
+    process = None
+
+    def cancel(signum, _frame):
+        nonlocal received
+        if received is None:
+            received = signum
+        if process is not None:
+            try:
+                os.killpg(process.pid, received)
+            except ProcessLookupError:
+                pass
+
+    signals = (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)
+    previous = {sig: signal.signal(sig, cancel) for sig in signals}
+    try:
+        process = subprocess.Popen(command, cwd=cwd, stdout=log, stderr=subprocess.STDOUT,
+                                   start_new_session=True)
+        while received is None:
+            try:
+                code = process.wait(timeout=0.1)
+                if received is None:
+                    return code
+            except subprocess.TimeoutExpired:
+                pass
+        # A signal may have arrived while Popen was still returning the child.
+        try:
+            os.killpg(process.pid, received)
+        except ProcessLookupError:
+            pass
+        deadline = time.monotonic() + 2.0
+        while time.monotonic() < deadline:
+            process.poll()
+            try:
+                os.killpg(process.pid, 0)
+            except ProcessLookupError:
+                break
+            time.sleep(0.05)
+        else:
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+        process.wait()
+    finally:
+        for sig, handler in previous.items():
+            signal.signal(sig, handler)
+    # Preserve the original terminating signal for callers and shell status.
+    signal.signal(received, signal.SIG_DFL)
+    os.kill(os.getpid(), received)
+    raise AssertionError('terminating signal returned')
 
 
 def main():
@@ -60,12 +117,12 @@ def main():
     print(f'Running {len(files)} test files with {args.workers} workers. Log: {out / "direct.log"}', flush=True)
     with (out / 'direct.log').open('x') as log:
         print(f'Source {revision} files {len(files)}', file=log, flush=True)
-        result = subprocess.run(['bun', 'test', f'--max-concurrency={args.workers}',
+        result = run_supervised(['bun', 'test', f'--max-concurrency={args.workers}',
                                  f'--parallel={args.workers}', '--timeout=120000', *files],
-                                cwd=ROOT, stdout=log, stderr=subprocess.STDOUT)
+                                cwd=ROOT, log=log)
     if git('rev-parse', 'HEAD') != revision or git('status', '--porcelain', '--untracked-files=all'):
         raise ValueError('candidate changed during the run')
-    code = result.returncode if result.returncode >= 0 else 128 - result.returncode
+    code = result if result >= 0 else 128 - result
     (out / 'direct.exit').write_text(f'{code}\n')
     return code
 
