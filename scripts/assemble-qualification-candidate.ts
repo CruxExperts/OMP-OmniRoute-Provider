@@ -3,6 +3,10 @@ import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { basename, isAbsolute, relative, resolve, sep } from 'node:path';
+import { CLI_MASKED_IDS } from '../src/admin/source-cli-masked.ts';
+import { CLI_SEVEN_IDS } from '../src/admin/source-cli-seven.ts';
+import { validateCliMaskedReferences } from './cli-masked-evidence.ts';
+import { validateCliSevenReferences } from './cli-seven-evidence.ts';
 import { canonicalJson, createTestCaseSourceHasher, operationEvidenceBinding, outcomeArtifactPath, testOutcomeHash, validateAcpNativeEvidence } from './generate-contracts.ts';
 
 const root = realpathSync(resolve(import.meta.dir, '..'));
@@ -52,6 +56,45 @@ export function validateRun(log: string, filesText: string, tested: string, expe
   for (const item of requiredPasses) need(passed.has(item.name), `required case did not pass in ${item.testId}: ${item.name}`);
 }
 
+type EvidenceRef = { artifact: string; sha256: string };
+type Replacement = { operationId: string; oldEffect: EvidenceRef; oldIngress: EvidenceRef; newEffect: EvidenceRef; newIngress: EvidenceRef };
+const replacementIds: readonly string[] = [...CLI_MASKED_IDS, ...CLI_SEVEN_IDS];
+function exactKeys(value: Record<string, any>, keys: readonly string[]): void {
+  need(same(Object.keys(value).sort(), [...keys].sort()), 'unexpected replacement fields');
+}
+/** Validate the complete explicit mapping and its old/new semantic equivalence. */
+export function validateCliReplacements(value: unknown, baseline: readonly Record<string, any>[], readEvidence: (ref: EvidenceRef, old: boolean) => Buffer, validateOwner: (row: Record<string, any>, replacement: Replacement) => void): Map<string, Replacement> {
+  const input = object(value); exactKeys(input, ['sourceRevision', 'operations']);
+  need(typeof input.sourceRevision === 'string' && /^[a-f0-9]{40}$/.test(input.sourceRevision) && Array.isArray(input.operations), 'invalid replacement manifest');
+  const mappings = input.operations.map((value: unknown) => object(value));
+  need(mappings.length === replacementIds.length && new Set(mappings.map((x: Record<string, any>) => x.operationId)).size === replacementIds.length && replacementIds.every(id => mappings.some((x: Record<string, any>) => x.operationId === id)), 'replacement operation set mismatch');
+  const result = new Map<string, Replacement>(), groupRefs = new Map<string, unknown>();
+  for (const item of mappings) {
+    exactKeys(item, ['operationId', 'oldEffect', 'oldIngress', 'newEffect', 'newIngress']);
+    const id = item.operationId as string, rows = baseline.filter(row => row.operationId === id);
+    need(rows.length === 1, `replacement baseline missing: ${id}`);
+    const row = rows[0]!;
+    for (const key of ['oldEffect', 'oldIngress', 'newEffect', 'newIngress'] as const) {
+      const ref = object(item[key]); exactKeys(ref, ['artifact', 'sha256']);
+      need(typeof ref.artifact === 'string' && /^provenance\/qualification\/[A-Za-z0-9-]+\.json$/.test(ref.artifact) && typeof ref.sha256 === 'string' && /^[a-f0-9]{64}$/.test(ref.sha256), 'invalid replacement reference');
+    }
+    need(same(item.oldEffect, row.effectEvidence) && same(item.oldIngress, row.ingressEvidence) && !same(item.oldEffect, item.newEffect) && !same(item.oldIngress, item.newIngress), `replacement baseline mismatch: ${id}`);
+    const oldSource = object(JSON.parse(readEvidence(item.oldEffect, true).toString())), newSource = object(JSON.parse(readEvidence(item.newEffect, false).toString()));
+    const oldIngress = object(JSON.parse(readEvidence(item.oldIngress, true).toString())), newIngress = object(JSON.parse(readEvidence(item.newIngress, false).toString()));
+    const kind = CLI_MASKED_IDS.includes(id as typeof CLI_MASKED_IDS[number]) ? 'cli-masked' : 'cli-seven';
+    const expected = kind === 'cli-masked' ? CLI_MASKED_IDS : CLI_SEVEN_IDS;
+    need(oldSource.classification === 'research-only-not-qualification' && newSource.classification === oldSource.classification && same(object(oldSource.cases), object(newSource.cases)) && Object.hasOwn(object(oldSource.cases), id), `replacement case semantics changed: ${id}`);
+    const {inputSha256: _oldInputs, ...oldRest} = oldSource, {inputSha256: _newInputs, ...newRest} = newSource;
+    need(same(oldRest, newRest), `replacement source semantics changed: ${id}`);
+    for (const [receipt, effect] of [[oldIngress, item.oldEffect], [newIngress, item.newEffect]] as const) need(receipt.schemaVersion === 1 && receipt.classification === 'research-only-not-qualification' && receipt.profile === kind && same(receipt.operations, expected) && receipt.sourceSha256 === effect.sha256 && typeof receipt.httpSha256 === 'string' && /^[a-f0-9]{64}$/.test(receipt.httpSha256), `replacement ingress mismatch: ${id}`);
+    need(oldIngress.httpSha256 === newIngress.httpSha256, `replacement HTTP result changed: ${id}`);
+    const refs = [item.oldEffect, item.oldIngress, item.newEffect, item.newIngress];
+    if (groupRefs.has(kind)) need(same(groupRefs.get(kind), refs), `inconsistent replacement group: ${id}`); else groupRefs.set(kind, refs);
+    validateOwner(row, item as Replacement); result.set(id, item as Replacement);
+  }
+  return result;
+}
+
 /** Produce only a private candidate; normal release gates still own acceptance. */
 export function assemble(manifestPath: string, output: string): void {
   privatePath(manifestPath); privatePath(output);
@@ -83,6 +126,22 @@ export function assemble(manifestPath: string, output: string): void {
   need(Array.isArray(inventory.operations) && inventory.operations.length > 0, 'empty baseline');
   const baseline = inventory.operations.map(object), baselineIds = baseline.map(x => x.operationId);
   need(new Set(baselineIds).size === baseline.length && wanted.every((x: any) => !baselineIds.includes(x.operationId)), 'operation collision');
+  let replacements = new Map<string, Replacement>();
+  if (m.evidenceReplacements !== undefined) {
+    const replacement = object(m.evidenceReplacements); const sourceRevision = replacement.sourceRevision;
+    need(typeof sourceRevision === 'string' && /^[a-f0-9]{40}$/.test(sourceRevision), 'invalid replacement source revision');
+    signed(sourceRevision); git('merge-base', '--is-ancestor', m.baselineRevision, sourceRevision); git('merge-base', '--is-ancestor', sourceRevision, m.testedRevision);
+    const readEvidence = (ref: EvidenceRef, old: boolean): Buffer => {
+      const bytes = file(resolve(root, ref.artifact));
+      need(hash(bytes) === ref.sha256 && Buffer.from(git('show', `${old ? m.baselineRevision : sourceRevision}:${ref.artifact}`)).equals(bytes), `replacement evidence mismatch: ${ref.artifact}`);
+      return bytes;
+    };
+    replacements = validateCliReplacements(replacement, baseline, readEvidence, (row, item) => {
+      const binding = operationEvidenceBinding(row.operationId, row.contract);
+      if (CLI_MASKED_IDS.includes(row.operationId as typeof CLI_MASKED_IDS[number])) validateCliMaskedReferences(item.newEffect, item.newIngress, row.operationId, binding, root);
+      else validateCliSevenReferences(item.newEffect, item.newIngress, row.operationId, binding, root);
+    });
+  }
   const builders = m.builders.map((path: string) => {
     const candidate = object(JSON.parse(file(path).toString()));
     need(candidate.status === 'held-not-production-qualification' && candidate.baselineRevision === m.evidenceRevision
@@ -135,6 +194,8 @@ export function assemble(manifestPath: string, output: string): void {
     need(testOutcomeHash(id, test.id, currentCase, binding, row.contract, freshPath) === test.outcomeSha256, `fresh outcome mismatch: ${id}`);
     const digest = hash(canonicalJson(freshRecord as never)); cases.set(digest, fresh);
     const updated = structuredClone(row); updated.test = { id: test.id, caseSha256: currentCase, outcomeSha256: test.outcomeSha256, observedOutcome: `provenance/qualification/${digest}.json` };
+    const replacement = old ? replacements.get(id) : undefined;
+    if (replacement) { updated.effectEvidence = replacement.newEffect; updated.ingressEvidence = replacement.newIngress; }
     for (const [field, value] of Object.entries(row)) {
       if (!field.endsWith('Evidence') || !value || typeof value !== 'object' || Array.isArray(value) || !('artifact' in value)) continue;
       checkedReference(value, old);
@@ -152,7 +213,7 @@ export function assemble(manifestPath: string, output: string): void {
   mkdirSync(output, { mode: 0o700 }); mkdirSync(resolve(output, 'cases'), { mode: 0o700 });
   for (const [digest, bytes] of cases) writeFileSync(resolve(output, 'cases', `${digest}.json`), bytes, { mode: 0o600, flag: 'wx' });
   writeFileSync(resolve(output, 'candidate.json'), `${JSON.stringify({ ...inventory, operations: rows }, null, 2)}\n`, { mode: 0o600, flag: 'wx' });
-  writeFileSync(resolve(output, 'audit.json'), `${JSON.stringify({ status: 'held-not-production-qualification', baselineRevision: m.baselineRevision, testedRevision: m.testedRevision, evidenceRevision: m.evidenceRevision, acpSha256: m.acpSha256, baselineOperations: baseline.length, newOperations: additions.length, testFiles: tests.size, manifestSha256: hash(manifestBytes), pending: ['existing generator verification', 'fresh source and platform qualification'] }, null, 2)}\n`, { mode: 0o600, flag: 'wx' });
+  writeFileSync(resolve(output, 'audit.json'), `${JSON.stringify({ status: 'held-not-production-qualification', baselineRevision: m.baselineRevision, testedRevision: m.testedRevision, evidenceRevision: m.evidenceRevision, acpSha256: m.acpSha256, baselineOperations: baseline.length, newOperations: additions.length, testFiles: tests.size, manifestSha256: hash(manifestBytes), ...(m.evidenceReplacements === undefined ? {} : { replacementSourceRevision: m.evidenceReplacements.sourceRevision, replacementOperations: replacements.size }), pending: ['existing generator verification', 'fresh source and platform qualification'] }, null, 2)}\n`, { mode: 0o600, flag: 'wx' });
   console.log(JSON.stringify({ status: 'held', baselineOperations: baseline.length, newOperations: additions.length, caseFiles: cases.size }));
 }
 if (import.meta.main) {
