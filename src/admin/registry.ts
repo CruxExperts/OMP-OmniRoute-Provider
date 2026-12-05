@@ -1,3 +1,4 @@
+import {settingsClusterIdentity,projectSettingsCluster} from './source-settings-cluster.ts';
 import { compressionComboIdentity, projectCompressionCombos } from './source-compression-combos.ts';
 import { serviceStatusIdentity, projectServiceStatus } from './source-service-status.ts';
 import { isPinnedVscodeCatalog, projectVscodeCatalog, vscodeCatalogIdentity, VSCODE_PATH_PLACEHOLDER } from './source-vscode-catalog.ts';
@@ -1283,6 +1284,11 @@ function projectJsonResponse(descriptor: OperationDescriptor, response: unknown,
   }
   assertJsonValue(response, "response");
   if (Buffer.byteLength(JSON.stringify(response), "utf8") > 8 * 1024 * 1024) throw new RegistryError("invalid-inventory", "response size limit exceeded", descriptor.operationId);
+  if(settingsClusterIdentity(descriptor.operationId)){
+    let summary:ReturnType<typeof projectSettingsCluster>;
+    try{summary=projectSettingsCluster({operationId:descriptor.operationId,sha256:descriptor.source.sha256,gitBlobSha:descriptor.source.gitBlobSha},response)}catch{throw new RegistryError('invalid-input','invalid settings response',descriptor.operationId)}
+    return projectNode(summary,descriptor.response.schema,descriptor,undefined,0,privateTarget,[]);
+  }
   if (compressionComboIdentity(descriptor.operationId)) {
     let summary: ReturnType<typeof projectCompressionCombos>;
     try {summary=projectCompressionCombos({operationId:descriptor.operationId,sha256:descriptor.source.sha256,gitBlobSha:descriptor.source.gitBlobSha},response);}catch{throw new RegistryError('invalid-input','invalid combo response',descriptor.operationId);}

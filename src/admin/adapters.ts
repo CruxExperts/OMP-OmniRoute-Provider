@@ -1,5 +1,6 @@
 import {ompMutationIdentity} from './source-omp-mutations.ts';
 import {assertOmpMutationBody} from './omp-mutation-transport.ts';
+import { settingsClusterIdentity, projectSettingsCluster, assertSettingsClusterRequest } from './source-settings-cluster.ts';
 import { compressionComboIdentity, projectCompressionCombos, safeCompressionComboRequestId } from './source-compression-combos.ts';
 import { serviceStatusIdentity, projectServiceStatus } from './source-service-status.ts';
 import { serviceToggleIdentity } from './source-service-toggles.ts';
@@ -410,6 +411,8 @@ export async function invokeJsonAdapter(invocation: AdapterInvocation): Promise<
   if (body && new TextEncoder().encode(body).byteLength > ADMIN_ADAPTER_LIMITS.maxRequestBytes) throw new AdminAdapterError("body_too_large", "request exceeds the bounded size limit");
   const headers = headersFor(invocation.credential);
   if (body) headers.set("content-type", "application/json");
+  const settingsIdentity=settingsClusterIdentity(invocation.descriptor.operationId);
+  if(settingsIdentity){if(!isSettingsClusterDescriptor(invocation.descriptor)||invocation.resolvedPath!==invocation.descriptor.pathTemplate||invocation.queryParameters.length!==0)throw new AdminAdapterError('adapter_unavailable','invalid settings request');try{assertSettingsClusterRequest(invocation.descriptor.operationId,invocation.body)}catch{throw new AdminAdapterError('invalid_payload','invalid settings request')}}
   const comboIdentity=compressionComboIdentity(invocation.descriptor.operationId);
   if(comboIdentity){const d=invocation.descriptor,part=invocation.resolvedPath.match(/^\/api\/context\/combos\/([^/]+)(?:\/assignments)?$/);if(!isCompressionComboDescriptor(d)||invocation.body!==undefined||invocation.queryParameters.length!==0||(d.pathTemplate.includes('{id}')?(!part||!safeCompressionComboRequestId(part[1])||invocation.resolvedPath!==d.pathTemplate.replace('{id}',part[1]!)):invocation.resolvedPath!==d.pathTemplate))throw new AdminAdapterError('invalid_path','invalid combo request');}
   const statusIdentity = serviceStatusIdentity(invocation.descriptor.operationId);
@@ -423,9 +426,9 @@ export async function invokeJsonAdapter(invocation: AdapterInvocation): Promise<
   let lifetime: FetchLifetime;
   try { lifetime = await fetchTyped(invocation, body, headers); }
   catch (error) {
-    if (!identity && !statusIdentity && !comboIdentity) throw error;
-    if (error instanceof AdminAdapterError) throw new AdminAdapterError(error.code, "service setting request failed", error.status);
-    throw new AdminAdapterError("request_failed", "service setting request failed");
+    if (!identity && !statusIdentity && !comboIdentity && !settingsIdentity) throw error;
+    if (error instanceof AdminAdapterError) throw new AdminAdapterError(error.code, settingsIdentity ? "settings request failed" : "service setting request failed", error.status);
+    throw new AdminAdapterError("request_failed", settingsIdentity ? "settings request failed" : "service setting request failed");
   }
   try {
     if (identity) try {
@@ -444,6 +447,12 @@ export async function invokeJsonAdapter(invocation: AdapterInvocation): Promise<
       if (error instanceof AdminAdapterError) throw new AdminAdapterError(error.code, "service setting response failed", error.status);
       throw new AdminAdapterError("request_failed", "service setting response failed");
     }
+    if(settingsIdentity)try{
+      const response=lifetime.response;if(!response.ok){if(response.body)void response.body.cancel().catch(()=>undefined);return {status:response.status,headers:{}};}
+      if(response.status!==200||response.headers.get('content-type')?.split(';',1)[0]?.trim().toLowerCase()!=='application/json')throw new AdminAdapterError('invalid_payload','invalid settings response',response.status);
+      const bytes=await readBounded(response,ADMIN_ADAPTER_LIMITS.maxResponseBytes,invocation.onProgress,lifetime.signal,invocation.signal),source=invocation.descriptor.source!;
+      const data=projectSettingsCluster({operationId:invocation.descriptor.operationId,sha256:source.sha256,gitBlobSha:source.gitBlobSha},parseJson(bytes));return {status:response.status,headers:{},data};
+    }catch(error){if(error instanceof AdminAdapterError)throw new AdminAdapterError(error.code,'settings response failed',error.status);throw new AdminAdapterError('request_failed','settings response failed');}
     if (comboIdentity) try {
       const response=lifetime.response;
       if(!response.ok){if(response.body)void response.body.cancel().catch(()=>undefined);return {status:response.status,headers:{}};}
@@ -753,6 +762,10 @@ function isCompressionComboDescriptor(descriptor: RegisteredOperation): boolean 
  const identity=compressionComboIdentity(descriptor.operationId);return !!identity&&typeof descriptor.adapterId==='string'&&descriptor.method==='GET'&&descriptor.operationId===`GET ${descriptor.pathTemplate}`&&descriptor.source?.sha256===identity[0]&&descriptor.source.gitBlobSha===identity[1]&&descriptor.coverage?.status==='invokable'&&descriptor.request?.body===null&&descriptor.mediaType?.response==='application/json';
 }
 
+function isSettingsClusterDescriptor(descriptor: RegisteredOperation): boolean {
+ const identity=settingsClusterIdentity(descriptor.operationId),read=descriptor.method==='GET';return !!identity&&typeof descriptor.adapterId==='string'&&descriptor.operationId===`${descriptor.method} ${descriptor.pathTemplate}`&&descriptor.source?.sha256===identity[0]&&descriptor.source.gitBlobSha===identity[1]&&descriptor.coverage?.status==='invokable'&&descriptor.mediaType?.response==='application/json'&&(read?descriptor.request?.body===null:descriptor.request?.body?.mediaType==='application/json');
+}
+
 export function adapterFor(descriptor: RegisteredOperation): "json" | "text" | "head" | "options" | "multipart" | "binary" | "sse" | "websocket" | "operator-required" | "unavailable" {
   ensureDescriptor(descriptor);
   if (descriptor.coverage?.status === "operator-required") return "operator-required";
@@ -766,6 +779,7 @@ export function adapterFor(descriptor: RegisteredOperation): "json" | "text" | "
   if (serviceToggleIdentity(descriptor.operationId)) return isServiceToggleDescriptor(descriptor) ? 'json' : 'unavailable';
   if (serviceStatusIdentity(descriptor.operationId)) return isServiceStatusDescriptor(descriptor) ? 'json' : 'unavailable';
   if (compressionComboIdentity(descriptor.operationId)) return isCompressionComboDescriptor(descriptor) ? 'json' : 'unavailable';
+  if (settingsClusterIdentity(descriptor.operationId)) return isSettingsClusterDescriptor(descriptor) ? 'json' : 'unavailable';
   const request = descriptor.request?.body?.mediaType ?? descriptor.mediaType?.request ?? null;
   const response = descriptor.mediaType?.response?.split(";", 1)[0]?.trim().toLowerCase();
   const mode = descriptor.streaming?.mode ?? "unknown";

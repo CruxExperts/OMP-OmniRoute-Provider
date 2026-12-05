@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "classification": "research-only-not-qualification",
+  "profile": "settings-cluster",
+  "operations": [
+    "PUT /api/settings/auto-disable-accounts",
+    "PUT /api/settings/background-degradation",
+    "PUT /api/settings/cli-versions",
+    "PUT /api/settings/memory",
+    "PUT /api/settings/payload-rules",
+    "PUT /api/settings/qdrant",
+    "PUT /api/settings/quota-store",
+    "PUT /api/settings/system-prompt",
+    "PUT /api/settings/task-routing",
+    "PUT /api/settings/thinking-budget",
+    "PUT /api/settings/model-aliases",
+    "POST /api/settings/model-aliases",
+    "GET /api/settings/model-aliases"
+  ],
+  "nativeSha256": "2cea8ff154b928c31ded8af10d26e6e8e571a53d58476e5c0580d54fff985bcb",
+  "httpSha256": "5daa16da51d70b3377e15a31aeddd423359e5c5038c84ecb04c0f696fc09238e",
+  "controllerSha256": "a4812ec3ff7918af441acbe1c4ae41c1f026d1ef9d40aaaab1683a0fe4c63d7c"
+}

@@ -884,3 +884,15 @@ names, descriptions and pipeline content are excluded. These reads may create
 tables, seed a default or upgrade a legacy default, so they require confirmation
 and do not retry. The isolated proof uses synthetic rows and a storage fault;
 concurrent writes and other failures remain outside that proof.
+
+The held settings cluster binds 12 bounded writes and the model-alias read to
+individual pinned sources and a shared isolated store proof. It keeps raw
+errors, credentials, prompt text and configuration values outside the public
+projection. Selected inputs cover toggles, one CLI version override, SQLite
+quota mode, empty payload rules, thinking mode and safe model aliases. Payload
+rule replacement clears all rule arrays; system-prompt writes replace the
+stored prompt configuration, quota-store writes replace any stored Redis URL,
+and alias PUT replaces the custom map. Thinking-budget writes reset unspecified
+runtime values. A failed write can still alter in-memory state; confirmation is
+required, settlement is unknown and automatic retry is disabled. The stock proof
+uses synthetic settings and no external network or live services.
