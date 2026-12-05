@@ -12,7 +12,7 @@ const model = 'fixture-model';
 const prefix = 'fixtureprobe';
 const image='sha256:2be638c210c7a559643e8f68bdcac2167e4eacfef370fdd9eabb825eebe56d32';
 const result = { classification:'research-only-not-qualification',image,seedCounts:{synthetic_home:0},cases:{},rowsUnchanged:false,stage: 'preflight', checks: {}, statuses: {} };
-let fake,proxy;let stage = 'preflight';const observedPaths=[];
+let fake,proxy;let stage = 'preflight';const observedPaths=[]; const requestKinds=[];
 function requireCheck(ok, code) { if (!ok) throw Error(code); }
 function checkpoint(name) { stage = result.stage = name; }
 async function request(method, path, body, headers = {}) {
@@ -55,6 +55,7 @@ try {
     }
     if(req.method==='POST' && req.url?.split('?')[0]==='/v1/chat/completions') {
       counts.inference++; let body;try{body=JSON.parse(Buffer.concat(chunks).toString());}catch{};
+      const messages=body?.messages; const probe=body?.stream===true && !body?.tools?.length && Array.isArray(messages) && messages.length===1 && messages[0]?.role==='user' && messages[0]?.content==='What is 17 times 23? Answer with only the number.\n'; const user=body?.stream===true && Array.isArray(messages) && messages.some(m=>m?.role==='user' && JSON.stringify(m.content).includes('Reply briefly.')); requestKinds.push(probe?'thinking-probe':user?'user':'unknown');
       if(body?.stream){res.writeHead(200,{'content-type':'text/event-stream'}); for(const chunk of [{id:'fixture',object:'chat.completion.chunk',created:1,model,choices:[{index:0,delta:{role:'assistant',content:marker},finish_reason:null}]},{id:'fixture',object:'chat.completion.chunk',created:1,model,choices:[{index:0,delta:{},finish_reason:'stop'}],usage:{prompt_tokens:3,completion_tokens:5,total_tokens:8}}]) res.write(`data: ${JSON.stringify(chunk)}\n\n`); res.end('data: [DONE]\n\n');}
       else res.writeHead(200,{'content-type':'application/json'}).end(JSON.stringify({id:'fixture',object:'chat.completion',created:1,model,choices:[{index:0,message:{role:'assistant',content:marker},finish_reason:'stop'}],usage:{prompt_tokens:3,completion_tokens:5,total_tokens:8}})); return;
     }
@@ -97,12 +98,15 @@ try {
   for(const [name,choice,suffix,selectedModel] of cases){
     child=await run(process.env.OMP_PROBE_BINARY,['--profile=fixture-probe','plugin','config','set',manifest.name,'vscodeInferenceAlias',choice],env);
     const configured=child.code===0;
-    const before=observedPaths.length,previous=counts.inference;
+    const before=observedPaths.length,previous=counts.inference,kindBefore=requestKinds.length;
     child=await run(process.env.OMP_PROBE_BINARY,['--profile=fixture-probe','--no-session','--print','--mode=json','--model',`omniroute/${prefix}/${selectedModel}`,'Reply briefly.'],env);
     const expected=choice==='canonical'?`/v1/${suffix}`:`/api/v1/vscode/${choice.startsWith('raw-')?'raw/':''}fixed-placeholder/${suffix}`;
-    const paths=observedPaths.slice(before),providerRequests=counts.inference-previous;
-    result.cases[name]={configured,exitOk:child.code===0,reply:child.out.includes(marker),exactPath:paths.length===1&&paths[0]===expected,requestCount:paths.length,providerRequests,keyInOutput:child.out.includes(key)||child.err.includes(key)};
-    const item=result.cases[name];requireCheck(item.configured&&item.exitOk&&item.reply&&item.exactPath&&item.requestCount===1&&item.providerRequests===1&&!item.keyInOutput,'inference_case_failed');
+    const paths=observedPaths.slice(before),kinds=requestKinds.slice(kindBefore),total=counts.inference-previous;
+    const events=child.out.split('\n').flatMap(line=>{try{return [JSON.parse(line)];}catch{return [];}});
+    const reply=events.some(e=>e?.type==='message_end' && e.message?.role==='assistant' && e.message?.stopReason==='stop' && Array.isArray(e.message.content) && e.message.content.length===1 && e.message.content[0]?.type==='text' && e.message.content[0]?.text===marker);
+    const thinkingProbes=kinds.filter(kind=>kind==='thinking-probe').length;
+    result.cases[name]={configured,exitOk:child.code===0,reply,exactPath:paths.length===total && paths.every(path=>path===expected),requestCount:kinds.filter(kind=>kind==='user').length,providerRequests:kinds.filter(kind=>kind==='user').length,thinkingProbes,keyInOutput:child.out.includes(key)||child.err.includes(key)};
+    const item=result.cases[name];requireCheck(item.configured&&item.exitOk&&item.reply&&item.exactPath&&item.requestCount===1&&item.providerRequests===1&&thinkingProbes<=40&&kinds.length===total&&total===thinkingProbes+1&&!item.keyInOutput,'inference_case_failed');
   }
   result.checks.complete=true; checkpoint('complete');
 } catch(e) { result.error = typeof e?.message==='string' && /^[a-z_]+$/.test(e.message) ? e.message : 'operation_failed'; result.stage=stage; }

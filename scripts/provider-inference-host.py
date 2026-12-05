@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CASES = ('normal_chat', 'normal_alias', 'normal_responses', 'raw_chat', 'raw_alias', 'raw_responses', 'canonical_chat', 'canonical_responses')
 EXPECTED = {'configured': True, 'exitOk': True, 'reply': True, 'exactPath': True, 'requestCount': 1, 'providerRequests': 1, 'keyInOutput': False}
 NATIVE_SHA = '51ae5ac0fe0479deabe159f9887bc8834485e4e4b2bc422569d683c05f6b490f'
-GROUP_SHA = 'e7cebf397d5d80f060a6779afe134255b86a1e56d803a3c38574e09c16907e84'
+GROUP_SHA = '9a0400669d06e57eba563002a2f052defef5ba785066a05825465a3116be9d20'
 HOSTS = {'ea713a087e5627cc4aecfba4385e6a47c8f428df85cf1ba61a8ec103e2f7388d': '19.4.3', '4dd0a99606debdb0cc3bf374583ef687216cf977837d06c6d3cc998ce550f9f6': '19.4.4'}
 
 def sha(data):
@@ -62,14 +62,14 @@ def main():
         env = dict(os.environ, OMP_PROBE_BINARY=str(binary), OMP_PROBE_BINARY_SHA256=binary_sha, OMP_PROBE_ARCHIVE=str(archive), OMP_PROBE_ARCHIVE_SHA256=archive_sha)
         require(Path(env.get('PINNED_INGRESS_PODMAN', '')).is_absolute())
         owner = stage / 'scripts/official-image-ingress.py'
-        require(sha(owner.read_bytes()) == 'f345478ebb72d4d242f8131c0ed6856537beb963a95d649a1421f7c15d008322')
+        require(sha(owner.read_bytes()) == '6573f6451baf5dff04dad3a19eff65a2ba30f28200ac3c1d530f6c9cb6a327ea')
         subprocess.run([sys.executable, str(owner), '--profile', 'sqlite-read', '--group', 'vscode-inference-omp', '--native-capsule', str(native), '--output-dir', str(output)], cwd=ROOT, env=env, check=True, stdout=subprocess.DEVNULL, timeout=900)
     for name in ('controller.json', 'result.json'):
         require((output / name).is_file() and not (output / name).is_symlink())
     controller_bytes, result_bytes = (output / 'controller.json').read_bytes(), (output / 'result.json').read_bytes()
     controller, result = json.loads(controller_bytes), json.loads(result_bytes)
     require(controller['ompBinarySha256'] == binary_sha and controller['packageArchiveSha256'] == archive_sha and controller['nativeCapsuleSha256'] == sha(native_bytes))
-    require(controller['groupSha256'] == GROUP_SHA and controller['producerSha256'] == 'f345478ebb72d4d242f8131c0ed6856537beb963a95d649a1421f7c15d008322' and controller['driverSha256'] == driver_sha and controller['resultSha256'] == sha(result_bytes))
+    require(controller['groupSha256'] == GROUP_SHA and controller['producerSha256'] == '6573f6451baf5dff04dad3a19eff65a2ba30f28200ac3c1d530f6c9cb6a327ea' and controller['driverSha256'] == driver_sha and controller['resultSha256'] == sha(result_bytes))
     require(controller['backend'] == 'rootless-podman' and controller['profile'] == 'sqlite-read' and controller['group'] == 'vscode-inference-omp' and controller['platform'] == 'linux/amd64' and controller['uid'] == 1000 and controller['network'] == 'none')
     require(controller['manifest'] == 'sha256:2be638c210c7a559643e8f68bdcac2167e4eacfef370fdd9eabb825eebe56d32' and controller['config'] == 'sha256:cf67388f4ca15d982600551f0ebbbe748719097f416588db1ead81720d304680')
     require(controller['cpuQuota'] == 200000 and controller['memoryBytes'] == 4294967296)
@@ -77,7 +77,7 @@ def main():
     require(all(result['checks'].get(key) is True for key in ('complete', 'freshDatabase', 'gatewayModelDiscovered', 'ompInstallExit', 'localArchiveFetched', 'ompDiscoveryExit', 'ompModelPresent')))
     require(result['statuses']['initialModels'] == 401 and result['statuses']['login'] == 200 and result['statuses']['nodeCreate'] == 201 and result['statuses']['providerCreate'] == 201 and result['statuses']['runtimeModels'] == 200 and result['statuses']['modelCreate'] in (200, 201) and result['statuses']['keyCreate'] in (200, 201))
     require(result['seedCounts'] == {'synthetic_home': 0} and result['rowsUnchanged'] is False)
-    require(result['stage'] == 'complete' and result['classification'] == 'research-only-not-qualification' and result['image'] == controller['manifest'] and 'error' not in result and result['checks']['complete'] is True and result['cases'] == {name: EXPECTED for name in CASES})
+    require(result['stage'] == 'complete' and result['classification'] == 'research-only-not-qualification' and result['image'] == controller['manifest'] and 'error' not in result and result['checks']['complete'] is True and set(result['cases']) == set(CASES) and all({k: v for k, v in row.items() if k != 'thinkingProbes'} == EXPECTED and type(row.get('thinkingProbes')) is int and 0 <= row['thinkingProbes'] <= 40 for row in result['cases'].values()))
     print(json.dumps({'status': 'research-observed', 'qualification': False, 'version': HOSTS[binary_sha], 'operations': len(CASES), 'archiveSha256': archive_sha, 'binarySha256': binary_sha, 'controllerSha256': sha(controller_bytes), 'resultSha256': sha(result_bytes)}))
 
 if __name__ == '__main__':

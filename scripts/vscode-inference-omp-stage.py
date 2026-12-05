@@ -44,7 +44,7 @@ def main():
         raise ValueError('unexpected image mount validation')
     source = source.replace(marker, marker + extra)
     old_validation = "and isinstance(result.get('cases'), dict) and set(result['cases']) == set(group_binding['caseKeys']), 'incomplete SQLite read observation')"
-    new_validation = "and isinstance(result.get('cases'), dict) and set(result['cases']) == set(group_binding['caseKeys']) and result.get('checks', {}).get('complete') is True and 'error' not in result and all(row == {'configured': True, 'exitOk': True, 'reply': True, 'exactPath': True, 'requestCount': 1, 'providerRequests': 1, 'keyInOutput': False} for row in result['cases'].values()), 'incomplete OMP inference observation')"
+    new_validation = "and isinstance(result.get('cases'), dict) and set(result['cases']) == set(group_binding['caseKeys']) and result.get('checks', {}).get('complete') is True and 'error' not in result and all({k: v for k, v in row.items() if k != 'thinkingProbes'} == {'configured': True, 'exitOk': True, 'reply': True, 'exactPath': True, 'requestCount': 1, 'providerRequests': 1, 'keyInOutput': False} and type(row.get('thinkingProbes')) is int and 0 <= row['thinkingProbes'] <= 40 for row in result['cases'].values()), 'incomplete OMP inference observation')"
     if source.count(old_validation) != 1:
         raise ValueError('unexpected image result validation')
     source = source.replace(old_validation, new_validation)
