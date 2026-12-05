@@ -1,0 +1,170 @@
+{
+  "testCaseSha256": "72187f5db2c4aa54a6a4929a62b9aefec49a4e39a4a66f4d4641d0553aa5833d",
+  "sourceArchiveSha256": "263fc515823b2e99e7694e4ae5294ce4c284da774ce8471061744cff7fffbca0",
+  "effectiveTreeSha256": "1cbc191d385292ab32db2ff56cfce3cfcefc4843096fd0c531649dcbb429e8e4",
+  "status": "research-observed",
+  "qualification": false,
+  "boundary": "Pinned handler modules with synthetic database and mocked external boundaries; no HTTP authentication or live provider claim.",
+  "sourceIdentities": {
+    "GET /api/models/alias": [
+      "7de16f08dc148b3d50b5e17d726aaa2919b5d7f021bea25ef4ef2416c0389a32",
+      "54523060c735a2c7e5ee34b13c6e80af1785bd3d"
+    ],
+    "GET /api/models/catalog": [
+      "1251331255bc3fa2037fd267ea75d8a2958e9a70e7011065bae8bb260fc21a0c",
+      "31d3a480ba9181685c2d4fe7b575f5aaeae27f37"
+    ],
+    "GET /api/pricing/models": [
+      "f7c4eb0458121d3bbc403aca2e80789131cd01e5a84aed585c592e4ef7030b47",
+      "0544a979d64de54630b243f6bc865a8c7b27378b"
+    ],
+    "GET /api/provider-models": [
+      "994198e6024931590307a89d8f874db9d126e20d5f859b778d7031b9e0ff2cf3",
+      "265d8e7b606e96fac1719aa1f0092a646022fc7d"
+    ]
+  },
+  "inputs": {
+    "src/admin/source-discovery-catalog.ts": "cdd55dca4cf23430d2cc23954ec92b022737639218e03ff8ba89fb855f63a66f",
+    "test/fixtures/discovery-catalog.fixture.ts": "49f168863cdbdf0b095a43833d170056f898acbefe4394744655d724d04bac2d",
+    "test/discovery-catalog-source.test.ts": "afa8b22c2c322889a9141ba9852b16432c4561f0f8f57057e9464d906d0c64cb"
+  },
+  "observations": {
+    "GET /api/models/alias": {
+      "success": {
+        "status": 200,
+        "projection": {
+          "aliases": [
+            {
+              "alias": "shortcut",
+              "target": "fixture/model-a"
+            }
+          ]
+        },
+        "rowsUnchanged": true
+      },
+      "empty": {
+        "status": 200,
+        "projection": {
+          "aliases": []
+        },
+        "rowsUnchanged": true
+      },
+      "unauthorized": {
+        "status": 401,
+        "reads": 0,
+        "rowsUnchanged": true
+      },
+      "sourceFailure": {
+        "status": 500,
+        "rowsUnchanged": true,
+        "rawMarkerObserved": false
+      }
+    },
+    "GET /api/models/catalog": {
+      "success": {
+        "status": 200,
+        "projection": {
+          "providers": [
+            {
+              "provider": "fixture",
+              "models": [
+                {
+                  "id": "model-a"
+                }
+              ]
+            }
+          ]
+        },
+        "rowsUnchanged": true
+      },
+      "empty": {
+        "status": 200,
+        "projection": {
+          "providers": []
+        },
+        "rowsUnchanged": true
+      },
+      "directHandlerWithoutCredential": {
+        "status": 200,
+        "centralAuthTested": false
+      },
+      "sourceFailure": {
+        "status": 500,
+        "rowsUnchanged": true,
+        "rawMarkerObserved": false
+      },
+      "delegatedFailure": {
+        "status": 503,
+        "rawMarkerObserved": true
+      }
+    },
+    "GET /api/pricing/models": {
+      "success": {
+        "status": 200,
+        "projection": {
+          "providers": [
+            {
+              "provider": "fixture",
+              "models": [
+                {
+                  "id": "model-a"
+                }
+              ]
+            }
+          ]
+        },
+        "rowsUnchanged": true
+      },
+      "empty": {
+        "status": 200,
+        "projection": {
+          "providers": []
+        },
+        "rowsUnchanged": true
+      },
+      "directHandlerWithoutCredential": {
+        "status": 200,
+        "centralAuthTested": false
+      },
+      "sourceFailure": {
+        "status": 500,
+        "rowsUnchanged": true,
+        "rawMarkerObserved": false
+      },
+      "partialSyncedFailure": {
+        "status": 200,
+        "partialResultPossible": true
+      }
+    },
+    "GET /api/provider-models": {
+      "success": {
+        "status": 200,
+        "projection": {
+          "models": [
+            {
+              "id": "model-a"
+            }
+          ]
+        },
+        "rowsUnchanged": true
+      },
+      "empty": {
+        "status": 200,
+        "projection": {
+          "models": []
+        },
+        "rowsUnchanged": true
+      },
+      "unauthorized": {
+        "status": 401,
+        "reads": 0,
+        "rowsUnchanged": true
+      },
+      "sourceFailure": {
+        "status": 500,
+        "rowsUnchanged": true,
+        "rawMarkerObserved": false
+      }
+    }
+  }
+}

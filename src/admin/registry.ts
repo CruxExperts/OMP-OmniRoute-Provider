@@ -1,5 +1,9 @@
+import { V1_CATALOG_IDENTITIES, projectV1Catalog } from './source-v1-catalog-reads.ts';
+import { cliSettingsIdentity, projectCliSettings } from './source-cli-settings-reads.ts';
 import { projectSqliteRead } from "./source-sqlite-settings-usage-reads.ts";
 import { sqliteReadIdentity } from "./source-sqlite-settings-usage-contracts.ts";
+import { discoveryCatalogIdentity } from "./source-discovery-catalog-contracts.ts";
+import { projectDiscoveryCatalog } from "./source-discovery-catalog.ts";
 import { usageModelsIdentity, projectUsageModels } from "./source-usage-models.ts";
 import { compressionConfigIdentity, projectCompressionConfig } from "./source-compression-config.ts";
 import { keyTemplateIdentity } from "./source-key-templates.ts";
@@ -1270,6 +1274,18 @@ function projectJsonResponse(descriptor: OperationDescriptor, response: unknown,
   }
   assertJsonValue(response, "response");
   if (Buffer.byteLength(JSON.stringify(response), "utf8") > 8 * 1024 * 1024) throw new RegistryError("invalid-inventory", "response size limit exceeded", descriptor.operationId);
+  if (Object.hasOwn(V1_CATALOG_IDENTITIES, descriptor.operationId)) {
+    let summary: ReturnType<typeof projectV1Catalog>;
+    try { summary = projectV1Catalog({ operationId: descriptor.operationId, sha256: descriptor.source.sha256, gitBlobSha: descriptor.source.gitBlobSha }, response); }
+    catch { throw new RegistryError("invalid-input", "invalid v1 catalog response", descriptor.operationId); }
+    return projectNode(summary, descriptor.response.schema, descriptor, undefined, 0, privateTarget, []);
+  }
+  if (discoveryCatalogIdentity(descriptor.operationId)) {
+    let summary: ReturnType<typeof projectDiscoveryCatalog>;
+    try { summary = projectDiscoveryCatalog({ operationId: descriptor.operationId, sha256: descriptor.source.sha256, gitBlobSha: descriptor.source.gitBlobSha }, response); }
+    catch { throw new RegistryError("invalid-input", "invalid discovery catalogue response", descriptor.operationId); }
+    return projectNode(summary, descriptor.response.schema, descriptor, undefined, 0, privateTarget, []);
+  }
   if (sqliteReadIdentity(descriptor.operationId)) {
     let summary: ReturnType<typeof projectSqliteRead>;
     try { summary = projectSqliteRead({ operationId: descriptor.operationId, sha256: descriptor.source.sha256, gitBlobSha: descriptor.source.gitBlobSha }, response); }
@@ -1286,6 +1302,12 @@ function projectJsonResponse(descriptor: OperationDescriptor, response: unknown,
     let summary: ReturnType<typeof projectCompressionConfig>;
     try { summary = projectCompressionConfig({ operationId: descriptor.operationId, sha256: descriptor.source.sha256, gitBlobSha: descriptor.source.gitBlobSha }, response); }
     catch { throw new RegistryError("invalid-input", "invalid compression response", descriptor.operationId); }
+    return projectNode(summary, descriptor.response.schema, descriptor, undefined, 0, privateTarget, []);
+  }
+  if (cliSettingsIdentity(descriptor.operationId)) {
+    let summary: ReturnType<typeof projectCliSettings>;
+    try { summary = projectCliSettings({ operationId: descriptor.operationId, sha256: descriptor.source.sha256, gitBlobSha: descriptor.source.gitBlobSha }, response); }
+    catch { throw new RegistryError('invalid-input', 'invalid CLI settings response', descriptor.operationId); }
     return projectNode(summary, descriptor.response.schema, descriptor, undefined, 0, privateTarget, []);
   }
   if (settingsStoreIdentity(descriptor.operationId)) {

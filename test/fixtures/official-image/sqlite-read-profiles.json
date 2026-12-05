@@ -3,6 +3,8 @@
   "groups": {
     "projections": "fad9fdf486bdf2d89a21ef00e9df95a53c542a470738d3033b606100fbba8afb",
     "gamification": "4d8a91e4830a4a244de21955c59ec77af1528b6911335040c35f3c2a0bb4f30d",
-    "settings-store": "a67ed3bcdd4e477cd8c8365f903653b8fe0460cc72cbf71b89ff86dd87860274"
+    "settings-store": "a67ed3bcdd4e477cd8c8365f903653b8fe0460cc72cbf71b89ff86dd87860274",
+    "cli-settings": "4b14ed84a459832df1bcdde2f96b6663fe443d6d5afff8f69cfede939bdd516b",
+    "cli-settings-omp": "91eacb9b3139431a241efd6c475ca1200aeb0fbfbed8e9a6678a6b3d500c41f3"
   }
 }
