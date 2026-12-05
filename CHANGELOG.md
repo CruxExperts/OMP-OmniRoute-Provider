@@ -4,6 +4,18 @@ All notable changes to OMP OmniRoute Provider are recorded here.
 
 ## 1.1.0 (unreleased)
 
+- Set `liveInference` to see text and tool calls as they arrive. Once OMP
+  displays an update, the provider will report a failure without retrying
+  that request. Closing the stream cancels the upstream request.
+- Select a VS Code Chat Completions or Responses path with
+  `vscodeInferenceAlias`. The default remains `canonical`. The six aliases
+  use a fixed placeholder in the URL and send the runtime key in headers.
+- Configure or reset twelve CLI tools on the gateway host after confirmation.
+  Read status for seven managed services and set auto-start and restart policy
+  for eight. If the backend cannot confirm the change, OMP reports the
+  outcome as unknown.
+- List models through the four VS Code catalog paths and check the model
+  health endpoint with a bodyless HEAD request.
 - Read installation, runnability and configuration status for twelve supported
   CLI tools through authenticated OmniRoute settings routes. Status fields can
   be unknown when the backend cannot distinguish an absent or unreadable file.
