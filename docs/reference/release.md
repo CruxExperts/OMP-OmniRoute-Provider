@@ -31,6 +31,8 @@ the affected test files and stops CI before backend setup. The dependency-graph 
 locked dependencies directly. The package and archive checks exercise the
 packed files.
 
+Pushes to `qualification/*` also build and verify the actual npm archive. This catches missing packaged fixture files, unresolved imports and flagged literals before a full backend run. Ordinary development branches retain their focused checks.
+
 For a local update, `bun scripts/qualify-update.ts --changed-tests` compares
 qualified operations with the current test source closures and prints JSON. It
 groups affected operations by test file and supplies deterministic commands for
