@@ -1,3 +1,4 @@
+import { stageUsageImage } from './usage-image-stage.ts';
 import { validateUsageImageComposite, validateUsageImageResearch, validateUsagePortableController } from "./usage-models-image-evidence.ts";
 import type { OperationSourceContract } from "../src/admin/eligibility.ts";
 import { usageModelsIdentity } from "../src/admin/source-usage-models.ts";
@@ -232,11 +233,12 @@ export function verifyFreshUsageModels(entries: readonly unknown[], root: string
       if(canonicalizeJson(fresh)!==canonicalizeJson(lane==="native"?native:retainedFailure)) throw new Error("Fresh usage models native observation changed");
     }
     const output=resolve(parent,"official-image");
-    execFileSync("python3",[safeFile(root,"scripts/official-image-ingress.py"),"--profile","usage-models","--native-capsule",nativePath,"--output-dir",output],{cwd:root,encoding:"utf8",timeout:900000,maxBuffer:1024*1024});
+    const image = stageUsageImage(root,parent,nativeSha);
+    execFileSync("python3",[image.script,"--profile","usage-models","--native-capsule",nativePath,"--output-dir",output],{cwd:root,encoding:"utf8",timeout:900000,maxBuffer:1024*1024});
     const resultBytes=readFileSync(safeFile(output,"result.json")),controller=JSON.parse(readFileSync(safeFile(output,"controller.json"),"utf8"));
-    validateUsagePortableController({controller,resultBytes,nativeBytes:readFileSync(nativePath),driver:readFileSync(safeFile(root,"test/fixtures/official-image/usage-models.mjs")),producer:readFileSync(safeFile(root,"scripts/official-image-ingress.py"))});
+    validateUsagePortableController({controller,resultBytes,nativeBytes:readFileSync(nativePath),driver:image.driver,producer:image.producer});
     const freshResult=JSON.parse(resultBytes.toString("utf8"));
-    for(const entry of selected){const binding=operationEvidenceBinding(entry.operationId as string,entry.contract),test=record(entry.test);validateUsageImageResearch({result:freshResult,native,driver:readFileSync(safeFile(root,"test/fixtures/official-image/usage-models.mjs")),binding,contract:entry.contract as OperationSourceContract,operationId:entry.operationId as string,root,directOutcomePath:String(test.observedOutcome)});}
+    for(const entry of selected){const binding=operationEvidenceBinding(entry.operationId as string,entry.contract),test=record(entry.test);validateUsageImageResearch({result:freshResult,native,driver:image.driver,binding,contract:entry.contract as OperationSourceContract,operationId:entry.operationId as string,root,directOutcomePath:String(test.observedOutcome)});}
     if(canonicalizeJson(freshResult)!==canonicalizeJson(retainedResult)) throw new Error("Fresh usage models image observation changed");
     completed=true;
     return 3;

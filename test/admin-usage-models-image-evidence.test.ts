@@ -32,3 +32,18 @@ test.skipIf(!research)('stock-image evidence binds registry, controller record, 
   expect(()=>validateUsageImageResearch({...input,driver:get('usage-profile/probe.mjs')})).toThrow('unknown probe bytes');
  }
 });
+
+test('usage image controller binds the staged driver to the refreshed native receipt', async () => {
+ const {usageImageInputs}=await import('../scripts/usage-image-stage.ts');
+ const root=process.cwd(), base='provenance/qualification/';
+ const read=(name:string)=>readFileSync(resolve(root,base+name+'.json'));
+ const nativeSha='b396c30521352764747ec87d4ba6d6f1270cd919f14480536304544ff55ca42b';
+ const nativeBytes=read('usage-models-direct-native-'+nativeSha);
+ const resultBytes=read('usage-image-result-90153f08f1eebfa2593ceaebd1550e734c1bb8679a9b7e2c07abe390c6e7648f');
+ const controller=JSON.parse(read('usage-image-controller-412e41cb4903586939c098677d044af8df6946829d7c91307e84f5e910cfc1cf').toString());
+ const inputs={...usageImageInputs(root,nativeSha),controller,resultBytes,nativeBytes};
+ expect(()=>validateUsagePortableController(inputs)).not.toThrow();
+ const old=usageImageInputs(root,'31e8b219ac9a44850f1e2d4f04550a6619f99cc724e51e32a880dff846867fba');
+ expect(()=>validateUsagePortableController({...inputs,...old})).toThrow('portable producer binding');
+ expect(()=>usageImageInputs(root,'0'.repeat(64))).toThrow('Unknown usage native receipt');
+});

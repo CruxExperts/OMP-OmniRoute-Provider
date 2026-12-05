@@ -1,3 +1,4 @@
+import { knownUsageImageDriver, usageImageDriverMatches, usageImageInputs } from './usage-image-stage.ts';
 import { createHash } from 'node:crypto';
 import { lstatSync, readFileSync, realpathSync } from 'node:fs';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
@@ -33,7 +34,7 @@ export function validateUsageImageResearch(input: { result: unknown; driver: Uin
  requireImage(identity && binding.handlerSha256===identity[0] && binding.handlerGitBlobSha===identity[1], 'route identity');
  validateUsageModelsNativeEvidence(native,binding,id,root);
  const digest=hash(driver);
- requireImage(digest==='4414d08c6db7f708a4dbff210ae3e13c1667b68bb3beef69db7886797ed24c06','unknown probe bytes');
+ requireImage(knownUsageImageDriver(digest),'unknown probe bytes');
  const r=asRecord(result),statuses=asRecord(r.statuses),roles=asRecord(statuses.roles),checks=asRecord(r.checks);
  requireImage(equal(Object.keys(r).sort(),['checks','imageClaim','kind','limitations','observation','qualification','setup','stage','statuses']) && r.kind==='official-gateway-usage-models-probe' && r.qualification===false && r.stage==='complete' && r.imageClaim===`sha256:${IMAGE}`, 'probe identity');
  requireImage(equal(Object.keys(statuses).sort(),['anonymous0','anonymous1','anonymous2','create_admin_key','create_admin_token','create_manage_key','create_read_token','create_unscoped_key','create_write_token','empty1','empty2','emptyLocal','login','roles','validation']) && [statuses.anonymous0,statuses.anonymous1,statuses.anonymous2].every(v=>v===401) && statuses.login===200 && ['create_unscoped_key','create_manage_key','create_admin_key'].every(k=>statuses[k]===201) && ['create_read_token','create_write_token','create_admin_token'].every(k=>statuses[k]===200) && statuses.empty1===200 && statuses.empty2===200 && statuses.emptyLocal===404 && equal(statuses.validation,[400,404,400]), 'status cases');
@@ -91,7 +92,7 @@ export function validateUsageImageComposite(value: unknown, binding: OperationEv
  requireImage(equal(Object.keys(envelope).sort(),['classification','controller','failure','profile','result','schemaVersion'])&&envelope.schemaVersion===1&&envelope.classification==='research-only-not-qualification'&&envelope.profile==='usage-models','composite identity');
  const controllerBytes=contentAddressed(root,envelope.controller,'usage-image-controller'),resultBytes=contentAddressed(root,envelope.result,'usage-image-result'),failureBytes=contentAddressed(root,envelope.failure,'usage-models-native-failure'),nativeBytes=contentAddressed(root,nativeReference,'usage-models-direct-native');
  validateUsageModelsFailureEvidence(JSON.parse(failureBytes.toString('utf8')),binding,operationId,root);
- const driver=readOwned(root,'test/fixtures/official-image/usage-models.mjs'),producer=readOwned(root,'scripts/official-image-ingress.py');
+ const {driver,producer}=usageImageInputs(root,hash(nativeBytes));
  validateUsagePortableController({controller:JSON.parse(controllerBytes.toString('utf8')),driver,producer,nativeBytes,resultBytes});
  const prefix='test/fixtures/official-image/registry/';
  validateUsageImageRegistry(readOwned(root,`${prefix}index.json`),readOwned(root,`${prefix}manifest.json`),readOwned(root,`${prefix}attestation-manifest.json`),readOwned(root,`${prefix}provenance.json`));
@@ -102,5 +103,5 @@ export function validateUsageImageComposite(value: unknown, binding: OperationEv
 export function validateUsagePortableController(input: {controller: unknown; driver: Uint8Array; producer: Uint8Array; nativeBytes: Uint8Array; resultBytes: Uint8Array}): void {
  const controller=asRecord(input.controller);
  requireImage(equal(Object.keys(controller).sort(),['backend','completed','config','cpuQuota','driverSha256','freshData','isolatedNamespaceChecksPassed','manifest','memoryBytes','nativeCapsuleSha256','network','platform','producerSha256','profile','readonlyBind','readonlyRoot','removed','resultSha256','schemaVersion','uid']) && controller.schemaVersion===1 && controller.backend==='rootless-podman' && controller.profile==='usage-models' && controller.completed===true && controller.freshData===true && controller.manifest===`sha256:${IMAGE}` && controller.config===`sha256:${CONFIG}` && controller.platform==='linux/amd64' && controller.readonlyBind===true && controller.readonlyRoot===true && controller.uid===1000 && controller.network==='none' && controller.memoryBytes===4294967296 && controller.cpuQuota===200000 && controller.isolatedNamespaceChecksPassed===true && controller.removed===true,'portable controller record');
- requireImage(controller.driverSha256===hash(input.driver)&&controller.driverSha256==='4414d08c6db7f708a4dbff210ae3e13c1667b68bb3beef69db7886797ed24c06'&&controller.producerSha256===hash(input.producer)&&controller.nativeCapsuleSha256===hash(input.nativeBytes)&&controller.resultSha256===hash(input.resultBytes),'portable producer binding');
+ requireImage(controller.driverSha256===hash(input.driver)&&usageImageDriverMatches(hash(input.nativeBytes),controller.driverSha256)&&controller.producerSha256===hash(input.producer)&&controller.nativeCapsuleSha256===hash(input.nativeBytes)&&controller.resultSha256===hash(input.resultBytes),'portable producer binding');
 }
