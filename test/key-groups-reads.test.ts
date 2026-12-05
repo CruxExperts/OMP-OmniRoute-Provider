@@ -29,7 +29,7 @@ afterAll(async()=>{
 });
 test('pinned handlers preserve bounded projections and mask failures',async()=>{
  let fault=false;
- const data={getAllKeyGroups:()=>[{id:'fixture-private-id',name:'fixture-private-name'}],getKeyGroup:()=>({id:'fixture-private-id'}),getKeyGroupWithPermissions:()=>({id:'fixture-private-id',permissions:[{modelPattern:'fixture-private-pattern'}]}),getGroupMembers:()=>[],getGroupPermissions:()=>[{modelPattern:'fixture-private-pattern'}]};
+ const data={getAllKeyGroups:()=>[{id:'fixture-private-id',name:'fixture-private-name'}],getKeyGroup:()=>({id:'fixture-private-id'}),getKeyGroupWithPermissions:()=>({id:'fixture-private-id',permissions:[{modelPattern:'fixture-private-pattern'}]}),getGroupMembers:()=>[{keyId:'fixture-private-key'}],getGroupPermissions:()=>[{modelPattern:'fixture-private-pattern'}]};
  const store=Object.fromEntries(Object.entries(data).map(([key,fn])=>[key,(...args:unknown[])=>{if(fault)throw Error('fixture-private-storage-fault');return fn(...args as []);} ]));
  for(const id of Object.keys(KEY_GROUP_READ_IDENTITIES)){
   const rel=id.slice(4).replace('{id}','[id]')+'/route.ts',route=loadPinnedModule('src/app'+rel,specifier=>{if(specifier==='next/server')return {NextResponse:{json:(body:unknown,init?:ResponseInit)=>Response.json(body,init)}};if(specifier==='zod')return zod;if(specifier==='@/lib/db/apiKeyGroups')return store;if(specifier==='@/shared/validation/helpers')return {};throw Error(`unexpected import ${specifier}`);});

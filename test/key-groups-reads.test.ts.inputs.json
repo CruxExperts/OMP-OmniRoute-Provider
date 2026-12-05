@@ -14,6 +14,7 @@
     "src/transport.ts",
     "src/admin/adapters.ts",
     "src/admin/executor.ts",
-    "src/admin/runtime.ts"
+    "src/admin/runtime.ts",
+    "test/key-groups-transport.test.ts"
   ]
 }

@@ -1,3 +1,5 @@
+import { validateKeyGroupsReferences } from './key-groups-evidence.ts';
+import { keyGroupReadContract, keyGroupReadIdentity } from '../src/admin/source-key-groups-contracts.ts';
 import { providerInferenceContract } from "../src/admin/source-provider-inference-contract.ts";
 import { providerInferenceRoute } from "../src/inference-routes.ts";
 import { validateProviderInferenceEvidence } from "./provider-inference-evidence.ts";
@@ -662,6 +664,11 @@ export function validateHealthIngressEvidence(value: unknown, binding: Operation
     const observedSuccess = operationId.startsWith('POST ')?'201':'200';
     if (!usageContext || specializedStatuses.some(status => status !== observedSuccess)) throw new Error(`${operationId} requires bounded key-template evidence`);
     validateKeyTemplateReferences(usageContext.nativeReference, evidence, operationId, binding, usageContext.directOutcomePath, packageRoot);
+    return;
+  }
+  if (keyGroupReadIdentity(operationId)) {
+    if (!usageContext || specializedStatuses.some(status => !['200','404','500'].includes(status))) throw new Error(`${operationId} requires bounded key-group evidence`);
+    validateKeyGroupsReferences(usageContext.nativeReference,evidence,operationId,binding,usageContext.directOutcomePath,packageRoot);
     return;
   }
   if (settingsStoreIdentity(operationId)) {
@@ -2785,7 +2792,7 @@ function validateEligibility(
     if (typeof ingress.artifact !== "string" || !/^provenance\/qualification\/ingress-[a-f0-9]{64}\.json$/.test(ingress.artifact)) {
       throw new Error(`eligibility ingress artifact must be retained in provenance: ${operationId}`);
     }
-    validateHealthIngressEvidence(ingress, expectedBinding, operationId, specializedStatuses, (settingsClusterIdentity(operationId) || compressionComboIdentity(operationId) || serviceStatusIdentity(operationId) || serviceToggleIdentity(operationId) || operationId === HEALTH_HEAD_ID || vscodeCatalogIdentity(operationId) || ompMutationIdentity(operationId) || cliExtraIdentity(operationId) || cliMutationIdentity(operationId) || cliMaskedIdentity(operationId) || cliSevenIdentity(operationId) || operationId === COMBO_EXPORT_ID || ompSettingsIdentity(operationId) || discoveryCatalogIdentity(operationId) || settingsStoreIdentity(operationId) || supportedKeyTemplateIdentity(operationId) || gamificationReadIdentity(operationId) || usageModelsIdentity(operationId) || sqliteReadIdentity(operationId) || catalogFourIdentity(operationId) || V1_HEAD_IDS.includes(operationId as typeof V1_HEAD_IDS[number]) || specialtyFiveIdentity(operationId)) ? { contract: record.contract as unknown as OperationSourceContract, directOutcomePath: requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), nativeReference: record.effectEvidence } : undefined);
+    validateHealthIngressEvidence(ingress, expectedBinding, operationId, specializedStatuses, (keyGroupReadIdentity(operationId) || settingsClusterIdentity(operationId) || compressionComboIdentity(operationId) || serviceStatusIdentity(operationId) || serviceToggleIdentity(operationId) || operationId === HEALTH_HEAD_ID || vscodeCatalogIdentity(operationId) || ompMutationIdentity(operationId) || cliExtraIdentity(operationId) || cliMutationIdentity(operationId) || cliMaskedIdentity(operationId) || cliSevenIdentity(operationId) || operationId === COMBO_EXPORT_ID || ompSettingsIdentity(operationId) || discoveryCatalogIdentity(operationId) || settingsStoreIdentity(operationId) || supportedKeyTemplateIdentity(operationId) || gamificationReadIdentity(operationId) || usageModelsIdentity(operationId) || sqliteReadIdentity(operationId) || catalogFourIdentity(operationId) || V1_HEAD_IDS.includes(operationId as typeof V1_HEAD_IDS[number]) || specialtyFiveIdentity(operationId)) ? { contract: record.contract as unknown as OperationSourceContract, directOutcomePath: requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), nativeReference: record.effectEvidence } : undefined);
   }
   else if (record.ingressEvidence !== undefined) throw new Error(`ingress evidence is unsupported for ${operationId}`);
   if (ompMutationIdentity(operationId)) {
@@ -2842,6 +2849,9 @@ function validateEligibility(
   } else if (supportedKeyTemplateIdentity(operationId)) {
     if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error(`independent key-template evidence required: ${operationId}`);
     validateKeyTemplateReferences(record.effectEvidence, record.ingressEvidence, operationId, expectedBinding, requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), packageRoot);
+  } else if (keyGroupReadIdentity(operationId)) {
+    if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error(`${operationId} requires independent key-group evidence`);
+    validateKeyGroupsReferences(record.effectEvidence,record.ingressEvidence,operationId,expectedBinding,requireString(test.observedOutcome, `${operationId}.test.observedOutcome`),packageRoot);
   } else if (settingsStoreIdentity(operationId)) {
     if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error(`independent settings-store evidence required: ${operationId}`);
     validateSettingsStoreReferences(record.effectEvidence, record.ingressEvidence, operationId, expectedBinding, requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), packageRoot);
@@ -3647,6 +3657,12 @@ function validateOperationContract(value: unknown, base: RecordValue, operationI
     const expected = sqliteReadContract(operationId, contractFromOperation(base) as unknown as Parameters<typeof sqliteReadContract>[1]);
     if (source.sha256 !== sqliteIdentity[0] || source.gitBlobSha !== sqliteIdentity[1]
       || canonicalJson(toJson(contract, "SQLite read contract")) !== canonicalJson(toJson(expected, "reviewed SQLite read contract"))) throw new Error(`${operationId} requires the exact source-bound SQLite read contract`);
+  }
+  const keyGroupIdentity = keyGroupReadIdentity(operationId);
+  if (keyGroupIdentity) {
+    const source = requireRecord(base.source, `${operationId}.source`);
+    const expected = keyGroupReadContract(operationId, contractFromOperation(base) as unknown as Parameters<typeof keyGroupReadContract>[1]);
+    if (source.sha256 !== keyGroupIdentity[0] || source.gitBlobSha !== keyGroupIdentity[1] || canonicalJson(toJson(contract, 'key-group contract')) !== canonicalJson(toJson(expected, 'reviewed key-group contract'))) throw new Error(`${operationId} requires the exact source-bound key-group contract`);
   }
   const settingsIdentity = settingsStoreIdentity(operationId);
   if (settingsIdentity) {

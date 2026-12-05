@@ -505,6 +505,32 @@ export async function relocatedNativeImports(root: string, files: string[], caps
   return new Map(Object.keys(fixtures).map(name=>[name,new Set(name.includes('/sqlite-read-native/')?[...coreImports,...routeImports]:coreImports)]));
 }
 
+/** Only the reviewed key-group fixtures may import the relocated pinned core. */
+export async function keyGroupsRelocatedImports(root:string,files:string[],capsule:ReadonlySet<string>):Promise<ReadonlyMap<string,ReadonlySet<string>>> {
+ const fixtures:Readonly<Record<string,string>>={
+  'test/fixtures/key-groups-native/lifecycle.mjs':'0121eeeea8b27a3e215bad694121e4c04c5bed9dce60c36d8d30ca1dfd9c6bac',
+  'test/fixtures/key-groups-native/failure.mjs':'624563b8901732da4c89845f00b69f200df2894324291b3ad64b437c908b6da4',
+ };
+ if(!Object.keys(fixtures).some(path=>files.includes(path)))return new Map();
+ const owners:Readonly<Record<string,string>>={
+  'scripts/key-groups-native-stage.ts':'e7975bf824228c75a61c0f4b72f3144c0bcd13c2e31029618f4897e7499d8732',
+  'src/admin/source-key-groups-reads.ts':'a6471ead21f3d06cd85db46c055820e05d556fbe4aca6e4f300c3467122429c0',
+  'scripts/sqlite-read-native-replay.ts':'bedc5656fa72d4c8089f34d6e206424b0284e51d36fd280c274138d488dd0495',
+  'test/fixtures/sqlite-read-native/owner.patch':'288c0583d4f0f01b5724a850c51eea84e50c520c2e8d3078da5cc8c44a1b3db1',
+  'test/fixtures/sqlite-read-native/failure.patch':'4e6942f9cc13024cb266bf159957ea8fa57fb09a7e5e61c7713d3665a2d78820',
+ };
+ if(!capsule.has('provenance/derivations/omniroute-3.8.54-startup/files/src/lib/db/core.ts'))throw Error('Key-group relocated fixtures require the signed core payload');
+ for(const [name,digest] of Object.entries({...fixtures,...owners})){if(!files.includes(name))throw Error(`Incomplete key-group relocated fixture: ${name}`);const info=await lstat(join(root,name));if(!info.isFile()||info.isSymbolicLink()||(info.mode&0o111)!==0||createHash('sha256').update(await readFile(join(root,name))).digest('hex')!==digest)throw Error(`Invalid key-group relocated fixture: ${name}`);}
+ const source=decodeRouteSources(JSON.parse(await readFile(join(root,'provenance/route-sources.json'),'utf8')));if(!recordValue(source)||!recordValue(source.sourceCorpus)||!Array.isArray(source.sourceCorpus.files))throw Error('Missing key-group source corpus');
+ for(const [name,digest] of Object.entries({
+  'src/app/api/keys/groups/route.ts':'d6a88a89bb4a4bb8a7a25c5a11eff1d12ac62029634c5af118c84c095d6f55e9',
+  'src/app/api/keys/groups/[id]/route.ts':'11c7177692483f796fcb0d7470c077c95f69eb4008d3bd0c270f8270446e3806',
+  'src/app/api/keys/groups/[id]/keys/route.ts':'27e1d6c02dbf5c6c5435c9e84837187ed1c2536f0fa74f225f828d2ec6259cb2',
+  'src/app/api/keys/groups/[id]/permissions/route.ts':'3f39765c01bfbbb0133c24239858dad4aa53edd7c4e1679848ef09fe38d0d486',
+ })){const matches=source.sourceCorpus.files.filter(x=>recordValue(x)&&x.path===name);if(matches.length!==1||!recordValue(matches[0])||matches[0].sha256!==digest)throw Error(`Key-group source mismatch: ${name}`);}
+ return new Map(Object.keys(fixtures).map(name=>[name,new Set(['./core.ts'])]));
+}
+
 /** The catalog native driver is staged under the signed upstream SQLite core. */
 export async function v1CatalogRelocatedImports(root: string, files: string[], capsule: ReadonlySet<string>): Promise<ReadonlyMap<string, ReadonlySet<string>>> {
   const fixture = 'test/fixtures/v1-catalog-native/lifecycle.mjs';
@@ -1180,6 +1206,9 @@ export async function scanText(root: string, files: string[], issues: ScanIssue[
     'test/fixtures/sqlite-read-native/failure.patch': '4e6942f9cc13024cb266bf159957ea8fa57fb09a7e5e61c7713d3665a2d78820',
     'test/fixtures/ingress-cohorts/sqlite-read-gamification/http-driver.mjs': 'be2b4b16ae690bc49c0ec63eea8260024f26c000f7826ab3456cdf853304e966',
     'test/fixtures/ingress-cohorts/sqlite-read-projections/http-driver.mjs': '6be7109ec1d7625863dfd0c5c20bb7dfebba4683915378b8236c924a6f64e543',
+    'test/fixtures/ingress-cohorts/sqlite-read-key-groups/http-driver.mjs': 'd11e616568329507843e146cefac85bec8296ac027f73d04a5520a952e787bb3',
+    'test/fixtures/key-groups-native/lifecycle.mjs': '0121eeeea8b27a3e215bad694121e4c04c5bed9dce60c36d8d30ca1dfd9c6bac',
+    'test/fixtures/key-groups-native/failure.mjs': '624563b8901732da4c89845f00b69f200df2894324291b3ad64b437c908b6da4',
     'test/fixtures/ingress-cohorts/sqlite-read-settings-store/http-driver.mjs': '11481f00ffafb4df7e9d0b213dc6ccab55ed183a326be36e743bf4cc064be3d5',
     'test/fixtures/official-image/key-templates.mjs': 'db6ca740ccb93ab28c8913ef2799b8e01f60687ade0bf97c62c8f0b18bc02227',
     'test/fixtures/cli-settings/route-harness.ts': 'a681edd9047f4e2c303a87812e59e2dddeb9f738d3439dc77be964c4555f1236',
@@ -1542,6 +1571,7 @@ export async function verifyPackage(options: { root?: string; keepTemporary?: bo
     if (JSON.stringify(source) !== JSON.stringify(packedSource)) throw new Error("Packed qualification source differs from reviewed source");
     const capsule = await capsulePayloads(extractedRoot, files);
     const relocated = await relocatedNativeImports(extractedRoot, files, capsule, packageRoot);
+    const keyGroupsRelocated = await keyGroupsRelocatedImports(extractedRoot, files, capsule);
     const catalogRelocated = await v1CatalogRelocatedImports(extractedRoot, files, capsule);
     const catalog = async () => catalogRelocated;
     const sharedCatalogRelocated = await sharedCatalogRelocatedImports(extractedRoot, files, capsule);
@@ -1551,7 +1581,7 @@ export async function verifyPackage(options: { root?: string; keepTemporary?: bo
     const heldServiceRelocated = await heldServiceRelocatedImportsImpl(extractedRoot, files, capsule, catalog);
     const heldSettingsRelocated = await heldSettingsRelocatedImportsImpl(extractedRoot, files, capsule, catalog);
     const vscodeInferenceRelocated = await vscodeInferenceRelocatedImportsImpl(extractedRoot, files, capsule, catalog);
-    await scanImports(extractedRoot, files, issues, capsule, new Map([...relocated, ...catalogRelocated, ...sharedCatalogRelocated, ...discoveryRelocated, ...specialtyRelocated, ...comboRelocated, ...heldServiceRelocated, ...heldSettingsRelocated, ...vscodeInferenceRelocated]));
+    await scanImports(extractedRoot, files, issues, capsule, new Map([...relocated, ...keyGroupsRelocated, ...catalogRelocated, ...sharedCatalogRelocated, ...discoveryRelocated, ...specialtyRelocated, ...comboRelocated, ...heldServiceRelocated, ...heldSettingsRelocated, ...vscodeInferenceRelocated]));
     const fileSha256 = await scanText(extractedRoot, files, issues);
     await verifyDocumentation(extractedRoot, files, issues);
     if (issues.length > 0) throw new Error(`package verification failed:\n${issues.map(issue => `${issue.kind}: ${issue.path}: ${issue.detail}`).join("\n")}`);
