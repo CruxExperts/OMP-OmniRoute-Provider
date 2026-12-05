@@ -12,12 +12,13 @@
     "scripts/management-proxy-native-stage.ts",
     "scripts/management-proxy-http-stage.py",
     "scripts/management-proxy-fresh.ts",
-    "provenance/qualification/management-proxy-native-d668e2b2ecd132a97ccdace36a74d0a7355dfbb17c9a6cc9b44c0c0fc9365021.json",
-    "provenance/qualification/management-proxy-fault-bde0d1fe1553c41f2611b8a539de135db4883bb07aa5d3844bdea4e06030e39b.json",
-    "provenance/qualification/management-proxy-http-bda6a711a6b6591f772349d62c7ccd195df91654f0e070ba2e2add64e00c503c.json",
-    "provenance/qualification/management-proxy-controller-8bf855c861f9745a249e684fdbfc5fca0b6cc924ee3286453e8312f5b28fa017.json",
-    "provenance/qualification/ingress-92f70798cc0bebfe5ad4fe03a5e703f09f5287b8696b6d6b3910edf6539e5fd0.json",
+    "provenance/qualification/management-proxy-native-5f296bd89b59eed0088ae21140b225a12318b867978c59955a08ea1bb844da92.json",
+    "provenance/qualification/management-proxy-fault-675382619e42ea60ae4a91d9e4acb4c0b74d5c8b231a46eb90fae6e5b17533e2.json",
+    "provenance/qualification/management-proxy-http-3da537ddedb7f08c9d7b32d9f10626df76d5444416f32e3aa5e264dfac51e6dc.json",
+    "provenance/qualification/management-proxy-controller-bc043b5fd8bc4bae868e7143bc048e647fc385846657cff810387b0ab4475a7e.json",
+    "provenance/qualification/ingress-c051bd158ad92485bda13bd2b6beea4a19dcc2b5f6f80d867e62d18715704cfd.json",
     "test/management-proxy-fresh.test.ts",
-    "test/management-proxy-package.test.ts"
+    "test/management-proxy-package.test.ts",
+    "test/management-proxy-scheduler.test.ts"
   ]
 }

@@ -943,21 +943,25 @@ held pending combined-source qualification and acceptance.
 
 The held management proxy views cover the v1 proxy list, assignments, health,
 subscription list, subscription detail and stored node summary. Results expose
-only counts, page metadata or a presence flag; proxy addresses, credentials,
-subscription URLs, node details and source errors are suppressed. The list
-and assignment reads support bounded limit and offset; the assignment view also
-supports provider scope and scope ID. Lookup, connection resolution and other
-filters remain outside this candidate. Detail and nodes require a caller-supplied
-ID and return a sanitized failure when it is absent upstream.
+only counts, page metadata, a presence flag or a resolved flag; proxy addresses,
+credentials, subscription URLs, node details and source errors are suppressed.
+Registry ID lookup and `where_used` return bounded presence or usage counts.
+Assignments support proxy, scope and scope-ID selectors and connection resolution;
+the latter can advance rotation or invoke upstream fallback probes. Query values
+are redacted from public plans while exact values remain bound to dispatch.
+Health accepts the upstream string form of `hours`; invalid or infinite values
+produce a null displayed window in the observed source behavior.
 
 The subscription list can start the upstream refresh scheduler. Confirmation
 is required and retries are disabled. The native fixture disables timers; the
-stock capture uses disabled synthetic subscriptions and an offline container,
-so it does not prove production refresh behavior. Each of the six native
+stock capture uses disabled synthetic subscriptions and an offline container.
+A source-extracted scheduler test uses a synthetic loopback sync boundary to
+check the timer and due-selection logic; it does not execute the upstream sync
+implementation or prove production refresh behavior. Each of the six native
 handlers returned an error under a counted SQLite failure and recovered after
-the fault was removed. The isolated HTTP capture verified session authorization,
-pagination and missing-record behavior with synthetic data. Production release
-requires the combined-source replay and review.
+the fault was removed. Captures compare the proxy registry, assignment and
+subscription tables; other application state is outside that comparison.
+Production release requires combined-source replay and review.
 
 The combo-export projection proof binds the complete rebuilt client bundle
 graph, its descriptor, and the independently captured native and offline stock
