@@ -1092,7 +1092,8 @@ export const nativeSmokeTimeoutMs = (platform: NodeJS.Platform): number => (plat
 
 export async function cleanupNativeQualification(work: string, stage: string, complete: boolean, operationError?: unknown, remove = rm, platform: NodeJS.Platform = process.platform, pause?: (ms: number) => Promise<void>): Promise<void> {
   const failures: unknown[] = [];
-  const residual = operationError instanceof DockerCommandError && operationError.residualProcesses;
+  const residual = operationError instanceof DockerCommandError && (operationError.residualProcesses
+    || (platform === "win32" && operationError.stderr.split(/\r?\n/).includes('CRUX_SMOKE_DAEMON:{"observed":null,"stopped":false}')));
   if (!residual) {
     try { await removeOwnedTree(work, platform, remove, pause); } catch (error) { failures.push(error); }
   }

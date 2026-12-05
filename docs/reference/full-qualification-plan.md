@@ -31,6 +31,7 @@ on all eight targets.
 | `6595694` | Both Windows architectures passed the [native ACP test](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47417572389) with the OMP 19.4.4 qualification inputs. |
 | `2dd1b1c` | Both readiness methods passed direct, independent HTTP and full inventory verification. |
 | `dda112c` | Both [Windows ACP jobs](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47428075946) passed with the preflight and pricing changes. |
+| `6a9eef3` | Fresh contract replay accepted 207 operations. The full client suite passed 808 tests with five platform skips, and all four walkthrough tests passed. |
 
 The provider-validation change in `64a57ae` changed the test inputs for
 all 56 operations through a shared import. The fresh observations matched
@@ -151,6 +152,13 @@ each mutation whose acknowledgement was interrupted. Both jobs then failed
 while removing the smoke workspace and qualification directory. Neither job
 advanced to the 19.4.3 regression run.
 [Windows administration results](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47448476871)
+
+A second removal attempt using Python identified Windows error 5 on an
+ordinary profile file and an ordinary file in the qualification directory.
+Both had the read-only attribute cleared. OMP can launch a detached daemon.
+The smoke test uses a private daemon directory to test whether stopping that
+specific instance releases the files.
+[Windows file-lock diagnostics](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47450136585)
 
 ## Qualify the operation inventory
 

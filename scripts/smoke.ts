@@ -15,6 +15,7 @@ import { verifyPackage, type PackageVerificationResult } from "./verify-package.
 import { ResearchTraceClient } from "./windows-research-trace-client.ts";
 import { reviewedOmpHostRelease } from "./omp-host-release.ts";
 import { removeOwnedTree } from "./owned-cleanup.ts";
+import { stopOwnedSmokeDaemon } from "./smoke-owned-daemon.ts";
 export { removeOwnedTree as removeOwnedSmokeTree } from "./owned-cleanup.ts";
 
 type JsonObject = Record<string, unknown>;
@@ -2770,10 +2771,15 @@ export async function runSmoke(): Promise<SmokeResult> {
   const workspace = join(root, "workspace");
   const profile = join(root, "profile");
   const environment = cleanEnvironment(process.env, profile);
+  if (process.platform === "win32") {
+    environment.OMP_DAEMON_DIR = join(profile, "daemon");
+    environment.OMP_DAEMON_IDLE_EXIT_GRACE_MS = "600000";
+  }
   const fixture = await startFixtureServer();
   let environmentFixture: FixtureServer | undefined;
   let packageEvidence: PackageVerificationResult | undefined;
   let operationError: unknown;
+  let daemonStopped = process.platform !== "win32";
   try {
     await mkdir(profile, { recursive: true });
     await mkdir(workspace, { recursive: true });
@@ -2847,6 +2853,10 @@ export async function runSmoke(): Promise<SmokeResult> {
     requireGuardedModels(requireModelList(refreshJson, "models refresh"), "models refresh");
 
     const nativeEnvironment = cleanEnvironment(process.env, profile);
+    if (process.platform === "win32") {
+      nativeEnvironment.OMP_DAEMON_DIR = environment.OMP_DAEMON_DIR;
+      nativeEnvironment.OMP_DAEMON_IDLE_EXIT_GRACE_MS = environment.OMP_DAEMON_IDLE_EXIT_GRACE_MS;
+    }
     // OMP 18.20.2 adds onboarding version 3; the fixture tests provider setup,
     // not the host's optional first-run feature installation wizard.
     const setupVersion = await runCommand(binary, ["config", "set", "setupVersion", "3"], { cwd: workspace, env: nativeEnvironment });
@@ -3012,10 +3022,21 @@ export async function runSmoke(): Promise<SmokeResult> {
           closeSync(fd);
         }
       },
+      async () => {
+        if (process.platform !== "win32") return;
+        try {
+          const status = await stopOwnedSmokeDaemon(environment.OMP_DAEMON_DIR!);
+          daemonStopped = status.stopped;
+          process.stderr.write(`CRUX_SMOKE_DAEMON:${JSON.stringify(status)}\n`);
+        } catch (error) {
+          process.stderr.write(`CRUX_SMOKE_DAEMON:${JSON.stringify({ observed: null, stopped: false })}\n`);
+          throw error;
+        }
+      },
       () => fixture.close(),
       () => environmentFixture?.close(),
-      () => packageEvidence ? removeOwnedTree(resolve(packageEvidence.extractedRoot, "..", "..")) : undefined,
-      () => removeOwnedTree(root),
+      () => { if (!daemonStopped) throw new Error("owned daemon exit uncertain; package retained"); return packageEvidence ? removeOwnedTree(resolve(packageEvidence.extractedRoot, "..", "..")) : undefined; },
+      () => { if (!daemonStopped) throw new Error("owned daemon exit uncertain; smoke root retained"); return removeOwnedTree(root); },
     ], operationError);
   }
 }
