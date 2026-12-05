@@ -33,6 +33,15 @@ on all eight targets.
 | `dda112c` | Both [Windows ACP jobs](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47428075946) passed with the preflight and pricing changes. |
 | `6a9eef3` | Fresh contract replay accepted 207 operations. The full client suite passed 808 tests with five platform skips, and all four walkthrough tests passed. |
 
+At `dac9a2b`, the package job passed 865 tests, skipped five and verified
+218 backend operations. OMP 19.4.4 and 19.4.3 both passed on Linux glibc
+and musl, macOS and Windows, each on x64 and ARM64. The aggregate receipt
+bound all 16 native smoke outputs to the package with SHA-256
+`abe86de6a322e39549470c9b7cfa63ab8f30c552eab6e1c62d7bfc2ccfec7375`.
+That is the same package tested against the shipped gateway below. The
+release gate still requires qualification of the remaining backend operations.
+[Eight-platform qualification run](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47478427508)
+
 The provider-validation change in `64a57ae` changed the test inputs for
 all 56 operations through a shared import. The fresh observations matched
 their recorded behavior. Acceptance for a later revision requires refreshed
