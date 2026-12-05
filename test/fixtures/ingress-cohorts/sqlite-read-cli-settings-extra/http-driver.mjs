@@ -1,0 +1,29 @@
+// Pinned image, synthetic home and key, offline loopback only. Never emit bodies, paths or credentials.
+import {DatabaseSync} from 'node:sqlite';
+import {existsSync} from 'node:fs';
+import {chmod,mkdir,readFile,readdir,writeFile} from 'node:fs/promises';
+import {dirname,join} from 'node:path';
+const base='http://127.0.0.1:20128',image='sha256:2be638c210c7a559643e8f68bdcac2167e4eacfef370fdd9eabb825eebe56d32',data='/qualification/usage-data';
+const names=['codex','droid','qwen'];
+const paths={codex:['.codex/config.toml','.codex/auth.json'],droid:['.factory/settings.json'],qwen:['.qwen/settings.json','.qwen/.env']};
+const result={classification:'research-only-not-qualification',stage:'preflight',image,seedCounts:{synthetic_home:0},cases:{},limitations:['Synthetic local key and files only; installed CLI behavior is not exercised.','Success does not prove best-effort secondary files or database updates settled.']};let db;
+const check=(v,c)=>{if(!v)throw Error(c)};
+async function call(path,init={}){const response=await fetch(base+path,{...init,redirect:'error',signal:AbortSignal.timeout(30000)});const text=await response.text();check(text.length<1000000,'body_limit');let body;try{body=JSON.parse(text)}catch{body=null}return {status:response.status,body};}
+try{
+ check(process.env.PROBE_DISPOSABLE==='yes'&&process.env.HOME==='/tmp'&&process.env.DATA_DIR===data&&process.getuid()===1000&&JSON.stringify((await readdir('/sys/class/net')).sort())==='["lo"]','boundary');
+ const native=JSON.parse(await readFile('/qualification/usage/native.json','utf8'));check(native.classification===result.classification&&Object.keys(native.cases).length===3,'native');
+ db=new DatabaseSync(join(data,'storage.sqlite'));const rows=()=>db.prepare("SELECT key,value FROM key_value WHERE namespace='cliToolLastConfig' ORDER BY key").all();const initial=JSON.stringify(rows());
+ result.stage='authentication';const login=await fetch(base+'/api/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({password:process.env.INITIAL_PASSWORD}),redirect:'error',signal:AbortSignal.timeout(15000)});check(login.status===200,'login');const cookie=(login.headers.getSetCookie?.()||[]).map(v=>v.split(';',1)[0]).join('; ');check(cookie.length>0,'cookie');
+ const created=await call('/api/keys',{method:'POST',headers:{cookie,'content-type':'application/json'},body:JSON.stringify({name:'fixture-only'})});check(created.status===201&&typeof created.body?.id==='string'&&typeof created.body?.key==='string','key_setup');const {id:keyId,key}=created.body;
+ for(const name of names){result.stage='case_'+name.replaceAll('-','_');const route='/api/cli-tools/'+name+'-settings',targets=paths[name].map(p=>join('/tmp',p));for(const target of targets){await mkdir(dirname(target),{recursive:true,mode:0o700});await writeFile(target,(name==='codex'&&target.endsWith('.toml'))||(name==='qwen'&&target.endsWith('.env'))?'# original\n':'{}',{mode:0o600});}
+  const body=JSON.stringify({baseUrl:base,model:'fixture-model',keyId});const deniedPost=await call(route,{method:'POST',headers:{'content-type':'application/json'},body});const deniedDelete=await call(route,{method:'DELETE'});const invalidPost=await call(route,{method:'POST',headers:{authorization:['Bearer','fixture-invalid'].join(' '),'content-type':'application/json'},body});const invalidDelete=await call(route,{method:'DELETE',headers:{authorization:['Bearer','fixture-invalid'].join(' ')}});
+  const post=await call(route,{method:'POST',headers:{cookie,'content-type':'application/json'},body});const keyInFile=(await Promise.all(targets.map(p=>readFile(p,'utf8').catch(()=>'')))).some(s=>s.includes(key));const postDbRow=rows().some(x=>x.key===name);
+  const backupDir=join(data,'backups',name);let backups=[];try{backups=(await readdir(backupDir)).filter(x=>!x.endsWith('.meta.json'));}catch{}const backupPreserved=(await Promise.all(backups.map(p=>readFile(join(backupDir,p),'utf8').catch(()=>'')))).some(s=>s==='{}'||s==='# original\n');
+  const catalog=join('/tmp/.codex','omniroute-models.json');if(name==='codex')await writeFile(catalog,'{}');
+  const del=await call(route,{method:'DELETE',headers:{cookie}});let catalogRemoved=false;if(name==='codex'){try{await readFile(catalog);}catch(e){catalogRemoved=e?.code==='ENOENT';}}const deleteDbRowRemoved=!rows().some(x=>x.key===name);
+  await mkdir(dirname(targets[0]),{recursive:true});await writeFile(targets[0],name==='codex'?'# original\n':'{}',{mode:0o600});await chmod(targets[0],0o400);await chmod(dirname(targets[0]),0o500);let fault;try{fault=await call(route,{method:'POST',headers:{cookie,'content-type':'application/json'},body});}finally{await chmod(dirname(targets[0]),0o700);await chmod(targets[0],0o600);}
+  await call(route,{method:'POST',headers:{cookie,'content-type':'application/json'},body});await chmod(targets[0],0o400);await chmod(dirname(targets[0]),0o500);let deleteFault;try{deleteFault=await call(route,{method:'DELETE',headers:{cookie}});}finally{await chmod(dirname(targets[0]),0o700);await chmod(targets[0],0o600);}await call(route,{method:'DELETE',headers:{cookie}});
+  result.cases[name]={...(name==='codex'?{catalogRemoved}:{}),invalidPost:invalidPost.status,invalidDelete:invalidDelete.status,deleteFaultStatus:deleteFault.status,deniedPost:deniedPost.status,deniedDelete:deniedDelete.status,postStatus:post.status,deleteStatus:del.status,credentialLookup:keyInFile,postDbRow,deleteDbRowRemoved,backupPreserved,faultStatus:fault.status,unknownOnFailure:fault.status!==200};
+ }
+ result.rowsUnchanged=JSON.stringify(rows())===initial;check(result.rowsUnchanged,'database_final');result.stage='complete';
+}catch(e){result.error=typeof e?.message==='string'&&/^[a-z_]+$/.test(e.message)?e.message:'operation_failed';process.exitCode=1;}finally{db?.close();console.log(JSON.stringify(result));}

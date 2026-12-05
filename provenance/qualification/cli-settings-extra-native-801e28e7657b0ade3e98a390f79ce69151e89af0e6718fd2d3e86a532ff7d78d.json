@@ -1,0 +1,52 @@
+{
+  "classification": "research-only-not-qualification",
+  "boundary": "confined synthetic home, SQLite, pinned handlers and helpers, synthetic key lookup and management guard",
+  "dependencySha256": "4909da857f775ea729461e552fdc85966e7825c1020605066b3a9ad29642dbdc",
+  "inputSha256": {
+    "test/fixtures/cli-settings-extra/harness.ts": "053a65ab219a3192ba075f9a5e401cc894361a547f9012427b8395816b2761f3",
+    "test/fixtures/cli-settings-extra/source.test.ts": "dd0f2dde132cfda8032cafd2f703a89f07d632480429d44bab6795ac6be47f8b",
+    "provenance/route-sources.json": "287b346b447f446224ac8cbbd23c360375c5c8de849a214f40517a4a60f38d29"
+  },
+  "cases": {
+    "codex": {
+      "catalogRemoved": true,
+      "deniedPost": 401,
+      "deniedDelete": 401,
+      "postStatus": 200,
+      "deleteStatus": 200,
+      "credentialLookup": true,
+      "postDbRow": true,
+      "deleteDbRowRemoved": true,
+      "backupPreserved": true,
+      "faultStatus": 500,
+      "deleteFaultStatus": 500,
+      "unknownOnFailure": true
+    },
+    "droid": {
+      "deniedPost": 401,
+      "deniedDelete": 401,
+      "postStatus": 200,
+      "deleteStatus": 200,
+      "credentialLookup": true,
+      "postDbRow": true,
+      "deleteDbRowRemoved": true,
+      "backupPreserved": true,
+      "faultStatus": 500,
+      "deleteFaultStatus": 500,
+      "unknownOnFailure": true
+    },
+    "qwen": {
+      "deniedPost": 401,
+      "deniedDelete": 401,
+      "postStatus": 200,
+      "deleteStatus": 200,
+      "credentialLookup": true,
+      "postDbRow": true,
+      "deleteDbRowRemoved": true,
+      "backupPreserved": true,
+      "faultStatus": 500,
+      "deleteFaultStatus": 500,
+      "unknownOnFailure": true
+    }
+  }
+}

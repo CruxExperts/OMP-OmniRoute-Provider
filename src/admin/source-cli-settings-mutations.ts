@@ -1,3 +1,4 @@
+import {cliExtraIdentity} from './source-cli-settings-extra.ts';
 /** Held CLI file mutations. A success response does not settle best-effort effects. */
 import type {OperationSourceContract} from './eligibility.ts';
 import {cliSettingsIdentity} from './source-cli-settings-reads.ts';
@@ -6,11 +7,11 @@ export const CLI_MUTATION_IDS=CLI_MUTATION_NAMES.flatMap(name=>['POST','DELETE']
 export function cliMutationIdentity(id:string){if(!CLI_MUTATION_IDS.includes(id))return undefined;return cliSettingsIdentity(`GET ${id.slice(id.indexOf(' ')+1)}`);}
 /** Project no file paths, diagnostics, raw credentials or configuration contents. */
 export function projectCliMutation(identity:{operationId:string;sha256:string;gitBlobSha:string},value:unknown):{success:true}{
- const pin=cliMutationIdentity(identity.operationId);if(!pin||pin[0]!==identity.sha256||pin[1]!==identity.gitBlobSha)throw Error('unreviewed CLI mutation source');
+ const pin=cliMutationIdentity(identity.operationId)??cliExtraIdentity(identity.operationId);if(!pin||pin[0]!==identity.sha256||pin[1]!==identity.gitBlobSha)throw Error('unreviewed CLI mutation source');
  if(!value||typeof value!=='object'||Array.isArray(value)||(value as Record<string,unknown>).success!==true)throw Error('invalid CLI mutation response');return {success:true};
 }
 export function cliMutationContract(id:string,base:OperationSourceContract):OperationSourceContract{
- if(!cliMutationIdentity(id))throw Error('unreviewed CLI mutation');const post=id.startsWith('POST ');
+ if(!cliMutationIdentity(id)&&!cliExtraIdentity(id))throw Error('unreviewed CLI mutation');const post=id.startsWith('POST ');
  const schema={type:'object' as const,properties:{success:{const:true}},required:['success'],additionalProperties:false};
  const payload={type:'object' as const,properties:{baseUrl:{type:'string' as const,minLength:1,maxLength:2048},model:{type:'string' as const,minLength:1,maxLength:512},keyId:{type:'string' as const,minLength:1,maxLength:256}},required:['baseUrl','model','keyId'],additionalProperties:false};
  const variants=base.response.variants.map(v=>v.statusCode==='200'?{...v,content:[{mediaType:'application/json',schema,sourceFile:`src/app${id.slice(id.indexOf(' ')+1)}/route.ts`}]}:v);if(!variants.some(v=>v.statusCode==='200'))throw Error('missing success response');

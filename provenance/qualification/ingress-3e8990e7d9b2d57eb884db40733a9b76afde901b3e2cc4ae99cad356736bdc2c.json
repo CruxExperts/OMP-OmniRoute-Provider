@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "classification": "research-only-not-qualification",
+  "profile": "cli-settings-extra",
+  "operations": [
+    "POST /api/cli-tools/codex-settings",
+    "DELETE /api/cli-tools/codex-settings",
+    "POST /api/cli-tools/droid-settings",
+    "DELETE /api/cli-tools/droid-settings",
+    "POST /api/cli-tools/qwen-settings",
+    "DELETE /api/cli-tools/qwen-settings"
+  ],
+  "sourceSha256": "801e28e7657b0ade3e98a390f79ce69151e89af0e6718fd2d3e86a532ff7d78d",
+  "httpSha256": "7afbfbfd6d77218c428b63768d16573e4550d0e4f0dc1e27c2c8ee994ea83f8c",
+  "controllerSha256": "ad35b146ffc45997ff34ce356e740121655ae76d9eec7bed9db88150a17fcced"
+}

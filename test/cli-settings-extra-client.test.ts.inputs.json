@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "files": [
+    "scripts/cli-settings-extra-evidence.ts",
+    "scripts/cli-settings-extra-fresh.ts",
+    "scripts/cli-settings-extra-stage.ts",
+    "scripts/official-image-ingress.py",
+    "provenance/route-sources.json",
+    "provenance/qualification/cli-settings-extra-native-801e28e7657b0ade3e98a390f79ce69151e89af0e6718fd2d3e86a532ff7d78d.json",
+    "provenance/qualification/cli-settings-extra-http-7afbfbfd6d77218c428b63768d16573e4550d0e4f0dc1e27c2c8ee994ea83f8c.json",
+    "provenance/qualification/cli-settings-extra-controller-ad35b146ffc45997ff34ce356e740121655ae76d9eec7bed9db88150a17fcced.json",
+    "provenance/qualification/ingress-3e8990e7d9b2d57eb884db40733a9b76afde901b3e2cc4ae99cad356736bdc2c.json",
+    "test/fixtures/cli-settings-extra/harness.ts",
+    "test/fixtures/cli-settings-extra/source.test.ts",
+    "test/fixtures/ingress-cohorts/sqlite-read-cli-settings-extra/http-driver.mjs",
+    "test/fixtures/pinned-ingress/dependencies.json"
+  ]
+}
