@@ -1,3 +1,5 @@
+import { HEALTH_HEAD_ID, HEALTH_HEAD_SOURCE, healthHeadContract } from '../src/admin/source-health-head.ts';
+import { validateHealthHeadReferences } from './health-head-evidence.ts';
 import {cliMaskedIdentity} from '../src/admin/source-cli-masked.ts';
 import {validateCliMaskedReferences} from './cli-masked-evidence.ts';
 import {cliSevenIdentity} from '../src/admin/source-cli-seven.ts';
@@ -583,6 +585,11 @@ export function validateHealthIngressEvidence(value: unknown, binding: Operation
   if(vscodeCatalogIdentity(operationId)){
     if(!usageContext || specializedStatuses.some(status=>status!=='200'))throw new Error(`${operationId} requires exact vscode catalog evidence`);
     validateVscodeReferences(usageContext.nativeReference,evidence,operationId,binding,usageContext.directOutcomePath,packageRoot);return;
+  }
+  if (operationId === HEALTH_HEAD_ID) {
+    if (!usageContext || specializedStatuses.length) throw new Error(`${operationId} requires exact health HEAD evidence`);
+    validateHealthHeadReferences(usageContext.nativeReference, evidence, operationId, binding, usageContext.directOutcomePath, packageRoot);
+    return;
   }
   if (V1_HEAD_IDS.includes(operationId as typeof V1_HEAD_IDS[number])) {
     if (!usageContext || specializedStatuses.length) throw new Error(`${operationId} requires exact bodyless HEAD evidence`);
@@ -2709,7 +2716,7 @@ function validateEligibility(
     if (typeof ingress.artifact !== "string" || !/^provenance\/qualification\/ingress-[a-f0-9]{64}\.json$/.test(ingress.artifact)) {
       throw new Error(`eligibility ingress artifact must be retained in provenance: ${operationId}`);
     }
-    validateHealthIngressEvidence(ingress, expectedBinding, operationId, specializedStatuses, (vscodeCatalogIdentity(operationId) || cliMaskedIdentity(operationId) || cliSevenIdentity(operationId) || operationId === COMBO_EXPORT_ID || ompSettingsIdentity(operationId) || discoveryCatalogIdentity(operationId) || settingsStoreIdentity(operationId) || supportedKeyTemplateIdentity(operationId) || gamificationReadIdentity(operationId) || usageModelsIdentity(operationId) || sqliteReadIdentity(operationId) || V1_HEAD_IDS.includes(operationId as typeof V1_HEAD_IDS[number]) || specialtyFiveIdentity(operationId)) ? { contract: record.contract as unknown as OperationSourceContract, directOutcomePath: requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), nativeReference: record.effectEvidence } : undefined);
+    validateHealthIngressEvidence(ingress, expectedBinding, operationId, specializedStatuses, (operationId === HEALTH_HEAD_ID || vscodeCatalogIdentity(operationId) || cliMaskedIdentity(operationId) || cliSevenIdentity(operationId) || operationId === COMBO_EXPORT_ID || ompSettingsIdentity(operationId) || discoveryCatalogIdentity(operationId) || settingsStoreIdentity(operationId) || supportedKeyTemplateIdentity(operationId) || gamificationReadIdentity(operationId) || usageModelsIdentity(operationId) || sqliteReadIdentity(operationId) || V1_HEAD_IDS.includes(operationId as typeof V1_HEAD_IDS[number]) || specialtyFiveIdentity(operationId)) ? { contract: record.contract as unknown as OperationSourceContract, directOutcomePath: requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), nativeReference: record.effectEvidence } : undefined);
   }
   else if (record.ingressEvidence !== undefined) throw new Error(`ingress evidence is unsupported for ${operationId}`);
   if (cliMaskedIdentity(operationId)) {
@@ -2733,6 +2740,9 @@ function validateEligibility(
   } else if(vscodeCatalogIdentity(operationId)){
     if(!binding.databaseInitializationRequired||record.effectEvidence===undefined)throw new Error(`independent vscode catalog evidence required: ${operationId}`);
     validateVscodeReferences(record.effectEvidence,record.ingressEvidence,operationId,expectedBinding,requireString(test.observedOutcome,`${operationId}.test.observedOutcome`),packageRoot);
+  } else if (operationId === HEALTH_HEAD_ID) {
+    if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error('health HEAD native evidence required');
+    validateHealthHeadReferences(record.effectEvidence, record.ingressEvidence, operationId, expectedBinding, requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), packageRoot);
   } else if (V1_HEAD_IDS.includes(operationId as typeof V1_HEAD_IDS[number])) {
     if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error(`independent HEAD evidence required: ${operationId}`);
     validateV1HeadReferences(record.effectEvidence, record.ingressEvidence, operationId, expectedBinding, requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), packageRoot);
@@ -3478,6 +3488,10 @@ function validateOperationContract(value: unknown, base: RecordValue, operationI
     const source = requireRecord(base.source, `${operationId}.source`);
     const expected = ompSettingsContract(operationId, contractFromOperation(base) as unknown as OperationSourceContract);
     if (source.sha256 !== ompIdentity[0] || source.gitBlobSha !== ompIdentity[1] || canonicalJson(toJson(contract, 'OMP settings contract')) !== canonicalJson(toJson(expected, 'reviewed OMP settings contract'))) throw new Error(`${operationId} requires the exact source-bound OMP settings contract`);
+  }
+  if (operationId === HEALTH_HEAD_ID) {
+    const source = requireRecord(base.source, `${operationId}.source`), expected = healthHeadContract(contractFromOperation(base) as unknown as OperationSourceContract);
+    if (source.sha256 !== HEALTH_HEAD_SOURCE[0] || source.gitBlobSha !== HEALTH_HEAD_SOURCE[1] || canonicalJson(toJson(contract, 'health HEAD contract')) !== canonicalJson(toJson(expected, 'reviewed health HEAD contract'))) throw new Error(`${operationId} requires exact source-bound contract`);
   }
   if (v1Identity) {
     const source = requireRecord(base.source, `${operationId}.source`);

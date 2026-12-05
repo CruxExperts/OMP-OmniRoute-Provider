@@ -1,4 +1,5 @@
 import { isPinnedVscodeCatalog, projectVscodeCatalog, vscodeCatalogIdentity, VSCODE_PATH_PLACEHOLDER } from './source-vscode-catalog.ts';
+import { HEALTH_HEAD_ID, HEALTH_HEAD_SOURCE } from './source-health-head.ts';
 import { V1_CATALOG_IDENTITIES, projectV1Catalog } from './source-v1-catalog-reads.ts';
 import { cliSettingsIdentity, projectCliSettings } from './source-cli-settings-reads.ts';
 import { ompSettingsIdentity, projectOmpSettings } from './source-omp-settings.ts';
@@ -1265,6 +1266,10 @@ function projectNode(
 }
 
 function projectJsonResponse(descriptor: OperationDescriptor, response: unknown, privateTarget: boolean): unknown {
+  if (descriptor.operationId === HEALTH_HEAD_ID) {
+    if (descriptor.source.sha256 !== HEALTH_HEAD_SOURCE[0] || descriptor.source.gitBlobSha !== HEALTH_HEAD_SOURCE[1] || response !== undefined) throw new RegistryError("invalid-input", "invalid health HEAD response", descriptor.operationId);
+    return undefined;
+  }
   if (response === undefined && descriptor.response.variants.some(variant => variant.body === "empty")) return undefined;
   if (descriptor.streaming.mode === "text") {
     const schema = descriptor.response.schema;
