@@ -52,3 +52,49 @@ describe("qualification reuse", () => {
     await expect(validateReceipt(manifest, receipt, expected, path => path.includes("linux-x64-glibc") ? Buffer.from("tampered") : read(path))).rejects.toThrow();
   });
 });
+
+describe("local changed-test selection", () => {
+  const digest = (letter: string) => letter.repeat(64);
+  const item = (operationId: string, id: string, caseSha256: string) => ({ operationId, status: "verified", test: { id, caseSha256 } });
+  const inventory = { schemaVersion: 3, recordKind: "omniroute-release-eligibility", operations: [
+    item("GET /z", "test/shared.test.ts", digest("a")),
+    item("GET /b", "test/shared.test.ts", digest("a")),
+    item("GET /current", "test/shared.test.ts", digest("d")),
+    item("GET /unchanged", "test/unchanged.test.ts", digest("b")),
+    item("GET /a", "test/a.test.ts", digest("c")),
+  ] };
+  test("groups changed operations by shared test and leaves exact matches out", async () => {
+    const { summarizeChangedTests } = await import("../scripts/qualify-update.ts");
+    const calls: string[] = [];
+    const report = summarizeChangedTests(inventory, { hash(id) { calls.push(id); return id.includes("unchanged") ? digest("b") : digest("d"); } });
+    expect(report).toMatchObject({ qualifiedOperations: 5, distinctTestFiles: 3, changedOperations: 3, unchangedOperations: 2, changedTestFiles: 2 });
+    expect(calls).toHaveLength(3);
+    expect(report.tests.map(group => group.testId)).toEqual(["test/a.test.ts", "test/shared.test.ts"]);
+    expect(report.tests[1]!.operations).toEqual(["GET /b", "GET /z"]);
+    expect(report.tests[0]!.command).toBe("bun test 'test/a.test.ts' --max-concurrency=1");
+  });
+  test("fails closed for malformed records, duplicate operations and hash failures", async () => {
+    const { summarizeChangedTests } = await import("../scripts/qualify-update.ts");
+    const hasher = { hash: () => digest("a") };
+    expect(() => summarizeChangedTests({ ...inventory, operations: [...inventory.operations, inventory.operations[0]] }, hasher)).toThrow();
+    expect(() => summarizeChangedTests({ ...inventory, operations: [item("GET /bad", "test/a.test.ts", "bad")] }, hasher)).toThrow();
+    expect(() => summarizeChangedTests(inventory, { hash() { throw Error("missing test source"); } })).toThrow("missing test source");
+  });
+  test("rejects mixing local selection with reuse options", () => {
+    const output = Bun.spawnSync([process.execPath, "scripts/qualify-update.ts", "--changed-tests", "--ref", "main"], { cwd: process.cwd(), stdout: "pipe", stderr: "pipe" });
+    expect(output.exitCode).toBe(1);
+    expect(output.stderr.toString()).toContain("cannot be combined");
+  });
+  test("reports the checked-in operation inventory offline", () => {
+    const output = Bun.spawnSync([process.execPath, "scripts/qualify-update.ts", "--changed-tests"], { cwd: process.cwd(), env: { ...process.env, PATH: "/nonexistent" }, stdout: "pipe", stderr: "pipe" });
+    expect(output.exitCode).toBe(0);
+    const report = JSON.parse(output.stdout.toString());
+    const inventory = JSON.parse(readFileSync(new URL("../contracts/release-eligibility.json", import.meta.url), "utf8"));
+    const testFiles = new Set(inventory.operations.map((entry: { test: { id: string } }) => entry.test.id));
+    expect(report).toMatchObject({ mode: "changed-tests", qualifiedOperations: inventory.operations.length, distinctTestFiles: testFiles.size });
+    expect(report.changedOperations + report.unchangedOperations).toBe(inventory.operations.length);
+    expect(report.tests).toHaveLength(report.changedTestFiles);
+    expect(report.tests.reduce((sum: number, group: { operations: string[] }) => sum + group.operations.length, 0)).toBe(report.changedOperations);
+    expect(report.limitation).toContain("final release qualification");
+  }, 120_000);
+});
