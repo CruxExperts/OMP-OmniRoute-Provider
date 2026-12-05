@@ -7,5 +7,8 @@ test('source-backed analytics, cache health and history envelopes can be assembl
  const cache=usageCacheHealthEnvelope(revision,inventory,[{operationId:'GET /api/usage/cache-health'}]);expect(validateFamilyCandidate(cache,revision,inventory)).toBe(cache);
  const analytics=usageReportingEnvelope(revision,inventory,[{operationId:'GET /api/usage/history'},{operationId:'GET /api/usage/analytics'}],'all');expect(validateFamilyCandidate(analytics,revision,inventory)).toBe(analytics);
  expect(()=>usageReportingEnvelope(revision,inventory,[{operationId:'GET /api/usage/analytics'}],'history')).toThrow();
+ const addition=usageReportingEnvelope(revision,inventory,[{operationId:'GET /api/usage/analytics'}],'analytics');
+ expect(validateFamilyCandidate(addition,revision,inventory)).toBe(addition);
+ expect(()=>usageReportingEnvelope(revision,inventory,[{operationId:'GET /api/usage/history'}],'analytics')).toThrow();
  const history=usageReportingEnvelope(revision,inventory,[{operationId:'GET /api/usage/history'}],'history');expect(validateFamilyCandidate(history,revision,inventory)).toBe(history);
 });
