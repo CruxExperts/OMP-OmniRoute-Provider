@@ -1,5 +1,8 @@
+import { validateUsageImageComposite } from "./usage-models-image-evidence.ts";
+import type { OperationSourceContract } from "../src/admin/eligibility.ts";
+import { usageModelsContract, usageModelsIdentity } from "../src/admin/source-usage-models.ts";
 import { compressionConfigContract, compressionConfigIdentity } from "../src/admin/source-compression-config.ts";
-import { validateCompressionConfigHttpEvidence, validateCompressionConfigNativeEvidence } from "./settings-read-native-evidence.ts";
+import { validateCompressionConfigHttpEvidence, validateCompressionConfigNativeEvidence, validateUsageModelsNativeEvidence } from "./settings-read-native-evidence.ts";
 import { storedUsageContract, storedUsageIdentity } from "../src/admin/source-stored-usage.ts";
 import { managementConfigIdentity } from "../src/admin/source-management-config.ts";
 import { validateManagementReadNativeEvidence } from "./management-read-native-evidence.ts";
@@ -480,7 +483,7 @@ const REASONING_SHA256 = "8607798ef6ffb9deed566cea0f25e7c9438be8eb090d1196240fab
 const REASONING_GIT_BLOB = "fd13070fad4b50034e2019cd1d75058d871f93cf";
 
 /** Validate the retained research export separately from the handler receipt. */
-export function validateHealthIngressEvidence(value: unknown, binding: OperationEvidenceBinding, operationId: string = "GET /api/health", specializedStatuses: readonly string[] = []): void {
+export function validateHealthIngressEvidence(value: unknown, binding: OperationEvidenceBinding, operationId: string = "GET /api/health", specializedStatuses: readonly string[] = [], usageContext?: { contract: OperationSourceContract; directOutcomePath: string; nativeReference: unknown }): void {
   const label = `${operationId} ingress evidence`;
   const evidence = requireRecord(value, label);
   assertKeys(evidence, label, ["artifact", "sha256"]);
@@ -499,6 +502,11 @@ export function validateHealthIngressEvidence(value: unknown, binding: Operation
     throw new Error(`${label} artifact digest mismatch`);
   }
   const artifact = requireRecord(JSON.parse(bytes.toString("utf8")) as unknown, label);
+  if (usageModelsIdentity(operationId)) {
+    if (!usageContext) throw new Error(`${operationId} requires image, direct and native evidence context`);
+    validateUsageImageComposite(artifact, binding, operationId, packageRoot, usageContext.contract, usageContext.directOutcomePath, usageContext.nativeReference);
+    return;
+  }
   if (compressionConfigIdentity(operationId)) {
     validateCompressionConfigHttpEvidence(artifact, binding, operationId, packageRoot);
     return;
@@ -2590,10 +2598,21 @@ function validateEligibility(
     if (typeof ingress.artifact !== "string" || !/^provenance\/qualification\/ingress-[a-f0-9]{64}\.json$/.test(ingress.artifact)) {
       throw new Error(`eligibility ingress artifact must be retained in provenance: ${operationId}`);
     }
-    validateHealthIngressEvidence(ingress, expectedBinding, operationId, specializedStatuses);
+    validateHealthIngressEvidence(ingress, expectedBinding, operationId, specializedStatuses, usageModelsIdentity(operationId) ? { contract: record.contract as unknown as OperationSourceContract, directOutcomePath: requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), nativeReference: record.effectEvidence } : undefined);
   }
   else if (record.ingressEvidence !== undefined) throw new Error(`ingress evidence is unsupported for ${operationId}`);
-  if (compressionConfigIdentity(operationId)) {
+  if (usageModelsIdentity(operationId)) {
+    if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error(`independent native usage models evidence required: ${operationId}`);
+    const effect = requireRecord(record.effectEvidence, `${operationId}.effectEvidence`);
+    assertKeys(effect, `${operationId}.effectEvidence`, ["artifact", "sha256"]);
+    const path = requireString(effect.artifact, `${operationId}.effectEvidence.artifact`), digest = requireString(effect.sha256, `${operationId}.effectEvidence.sha256`);
+    if (!/^[a-f0-9]{64}$/.test(digest) || path !== `provenance/qualification/usage-models-direct-native-${digest}.json`) throw new Error(`native usage models evidence path mismatch: ${operationId}`);
+    const full = resolve(packageRoot, path), info = lstatSync(full);
+    if (!info.isFile() || info.isSymbolicLink() || info.size > 2 * 1024 * 1024 || !realpathSync(full).startsWith(`${realpathSync(packageRoot)}${sep}`)) throw new Error(`invalid native usage models evidence: ${operationId}`);
+    const bytes = readFileSync(full);
+    if (createHash("sha256").update(bytes).digest("hex") !== digest) throw new Error(`native usage models evidence digest mismatch: ${operationId}`);
+    validateUsageModelsNativeEvidence(JSON.parse(bytes.toString("utf8")), expectedBinding, operationId, packageRoot);
+  } else if (compressionConfigIdentity(operationId)) {
     if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error(`independent native compression evidence required: ${operationId}`);
     const effect = requireRecord(record.effectEvidence, `${operationId}.effectEvidence`);
     assertKeys(effect, `${operationId}.effectEvidence`, ["artifact", "sha256"]);
@@ -3282,6 +3301,12 @@ function validateOperationContract(value: unknown, base: RecordValue, operationI
   if (!retry.allowed && (retry.maxAttempts !== 1 || retryStatuses.length > 0)) throw new Error(`${operationId}.disabled retry must have one attempt and no statuses`);
   validateReconciliation(contract.reconciliation, operationId);
   validateMutationSafety(contract.mutationSafety, operationId, contract.sideEffect, contract.response);
+  const localIdentity = usageModelsIdentity(operationId);
+  if (localIdentity) {
+    const source = requireRecord(base.source, `${operationId}.source`);
+    const expected = usageModelsContract(operationId, contractFromOperation(base) as unknown as Parameters<typeof usageModelsContract>[1]);
+    if (source.sha256 !== localIdentity[0] || source.gitBlobSha !== localIdentity[1] || canonicalJson(toJson(contract, "usage models contract")) !== canonicalJson(toJson(expected, "reviewed usage models contract"))) throw new Error(`${operationId} requires the exact source-bound usage models contract`);
+  }
   const compressionIdentity = compressionConfigIdentity(operationId);
   if (compressionIdentity) {
     const source = requireRecord(base.source, `${operationId}.source`);

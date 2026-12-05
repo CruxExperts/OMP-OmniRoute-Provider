@@ -543,3 +543,18 @@ Every applicable operation needs qualification. A source-justified exception nee
 its source evidence and reason; unfinished work is not an exception. Each of the
 eight native OMP targets must also test the same final package archive. See the
 [release guide](release.md) for receipt and publication requirements.
+
+The local usage summary, banked-reset history and new-model inbox each need
+three kinds of evidence. The direct tests bind the operation to its original
+handler. Native SQLite tests record cold and warm behavior, storage errors
+and recovery. HTTP tests exercise real credentials and compare the returned
+values with those observed in SQLite. A storage error can produce the same
+empty history as a successful read.
+
+The image verifier binds the OCI index, platform manifest and registry
+provenance to the upstream revision. The controller records the running
+image, isolation settings and test input hashes. The HTTP probe checks that
+a model appears in the inbox and compares row counts across its final three
+session reads. The fault test injects a storage error into the native
+handlers. Registration and a fresh replay of the reviewed producer remain
+required before enabling these operations.

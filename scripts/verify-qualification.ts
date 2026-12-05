@@ -1,5 +1,5 @@
 import { verifyFreshManagementReadNative } from "./management-read-native-verify.ts";
-import { verifyFreshSettingsReadNative, verifyFreshStoredUsageDirect, verifyFreshCompressionConfig } from "./settings-read-native-verify.ts";
+import { verifyFreshSettingsReadNative, verifyFreshStoredUsageDirect, verifyFreshCompressionConfig, verifyFreshUsageModels } from "./settings-read-native-verify.ts";
 import { verifyFreshIngressCohorts } from "./ingress-cohort-verify.ts";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -33,6 +33,7 @@ export function verifyFreshQualification(): { verifiedOperations: number } {
   verifyFreshSettingsReadNative(eligibility.operations, root);
   verifyFreshStoredUsageDirect(eligibility.operations, root);
   verifyFreshCompressionConfig(eligibility.operations, root);
+  verifyFreshUsageModels(eligibility.operations, root);
   verifyFreshManagementReadNative(eligibility.operations, root);
   return { verifiedOperations: eligibility.operations.length };
 }
