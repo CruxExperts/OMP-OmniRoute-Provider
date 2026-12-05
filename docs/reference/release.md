@@ -902,6 +902,9 @@ Missing or substituted mappings fail closed.
 Contract verification first parses every staged eligibility record with the same
 strict runtime parser. A rejected receipt family or duplicate stops validation
 before source generation and backend replay.
+The separate trusted packed-runtime regression runs with
+`RUN_PACKED_RUNTIME=1 bun test test/runtime-eligibility-coverage.test.ts`.
+The package verifier keeps caller-supplied archive contents read-only.
 
 When the native evidence for settings reads, management reads, or stored usage
 reads is stale, provide `effectOnlyReplacements` with a signed `sourceRevision`
@@ -1021,3 +1024,5 @@ inputs requires source-bound schemas and per-field effect evidence. Payload
 rule values currently support only bounded JSON scalars, not nested objects or
 arrays; parameter paths use bounded dot-separated alphanumeric, underscore or
 hyphen segments with numeric indices no greater than 1000. Legacy `default-raw` spelling is excluded in favor of `defaultRaw`.
+
+Source updates check the normal runtime registry before backend setup. The fast check compares operation IDs with the release inventory and catches a registry that silently loads empty.
