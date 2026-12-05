@@ -47,3 +47,8 @@ other modes are observations, not a promise that the client selects them. The
 native HEAD measurements did not change tables; some stock samples overlapped
 traffic-table changes whose cause was not established. The candidate stays held
 until the combined source and qualification records are reviewed and accepted.
+
+Release verification reruns the complete three-route runtime-key image group and
+compares its bodyless status and media type with the retained observation. It
+checks the image, group, native capsule, driver and isolation bindings. Traffic
+table timing is bounded but is not required to reproduce byte-for-byte.
