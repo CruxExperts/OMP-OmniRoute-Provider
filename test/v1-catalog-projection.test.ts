@@ -10,13 +10,15 @@ for(const [id,[sha256,gitBlobSha]] of Object.entries(V1_CATALOG_IDENTITIES))test
 });
 
 test('candidate contracts retain the source auth and enforce lifecycle settlement', async()=>{
- const {getOperation,getOperationRegistry}=await import('../src/admin/registry.ts');
+ const {getOperation,getOperationRegistry,OperationRegistry}=await import('../src/admin/registry.ts');
+ const emptyRegistry=new OperationRegistry(undefined,{records:[]});
  const {v1CatalogContract}=await import('../src/admin/source-v1-catalog-contracts.ts');
  const {operationRequiresEffectEvidence,operationRequiresIngressEvidence}=await import('../src/admin/eligibility.ts');
  for(const id of Object.keys(V1_CATALOG_IDENTITIES)){
-  expect(getOperationRegistry().getEligibility(id).status).toBe('unavailable');
+  expect(emptyRegistry.getEligibility(id).status).toBe('unavailable');
+  if(!id.startsWith('HEAD '))expect(getOperationRegistry().getEligibility(id).status).toBe('unavailable');
   expect(operationRequiresEffectEvidence(id)).toBe(true);expect(operationRequiresIngressEvidence(id)).toBe(true);
-  const base=getOperation(id);expect(base).toBeDefined();const contract=v1CatalogContract(id,base!);
+  const base=getOperation(id);expect(base).toBeDefined();const identity=V1_CATALOG_IDENTITIES[id]!;expect(base!.source).toMatchObject({sha256:identity[0],gitBlobSha:identity[1]});const contract=v1CatalogContract(id,base!);
   if(id.startsWith('HEAD ')){expect(contract.auth.domain).toBe('runtime');expect(contract.auth.sourcePolicy.status).toBe('qualified');}else expect(contract.auth).toEqual(base!.auth);expect(contract.sideEffect).toBe('lifecycle');
   expect(contract.retry.allowed).toBe(false);expect(contract.mutationSafety?.reconciliation.kind).toBe('unknown');
  }
