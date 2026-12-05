@@ -304,6 +304,14 @@ database and HTTP replays. Native-target jobs start after package preparation.
 
 ## Qualify the operation inventory
 
+The combined service, CLI, VS Code catalog and health checks exercised 59
+direct-test files. On the signed test revision `034eeff`, 378 cases passed
+on Linux and two platform-specific cases were skipped there. Both Windows
+architectures passed the [native ACP diagnostic](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47522971316).
+The generator produced 316 invokable operations and 24 source-justified
+exclusions across 1,326 method/path pairs. The production registry exposed
+the same 316 operations.
+
 At commit `5e186e8`, the previous backend inventory contained 1,292 operations. Of these, 55 had passing evidence, 16 had source-justified exclusions, and 1,221 required qualification. Derive the new work queue from the regenerated 3.8.54 inventory. Previously accepted operations also need current source bindings.
 
 Assign exact method/path IDs by owning handler and shared persistence model. Give each worker exclusive source and test files. Integrate shared registry, authorization, eligibility and generated inventory changes centrally.
@@ -332,7 +340,7 @@ confirmation and disable automatic retry. CLI configuration also binds the
 destination to the active gateway before resolving a stored key. Each family
 uses one isolated stock gateway for its full set of cases. See the
 [service toggle fixture](../../test/fixtures/service-toggles/README.md) and
-[CLI mutation cases](../../test/cli-settings-mutations-client.test.ts).
+[CLI settings fixture](../../test/fixtures/cli-settings-mutations/README.md).
 
 Codex, Droid and Qwen accounted for the six additional CLI operations. Their
 configure and reset tests checked selected credentials, files, backups, database
@@ -349,7 +357,13 @@ version lookups and running services were outside the isolated test. The
 9router status handler can create a key and needs its own qualification.
 
 After integrating all groups planned for an update, freeze the shared registry,
-projectors, generator and test inputs. Check retained receipts against their
+projectors, generator and test inputs. Before starting backend replay, run
+`bun test test/key-template-failure-evidence.test.ts`. The rollback receipt
+binds the lockfile, generator, registry, authorization and adapter sources.
+If a bound source changed, run `bun test test/key-template-storage-failure.test.ts`
+against the pinned backend. Compare the new observations to the retained ones,
+then retain the verified receipt and update its pointer. This catches a stale
+rollback receipt before the expensive backend replay. Check retained receipts against their
 complete input hashes. Regenerate affected receipts and run the combined direct
 test list once. Collect Windows ACP evidence for the combined source, then run
 the batch assembler once with all family outputs. It verifies each distinct

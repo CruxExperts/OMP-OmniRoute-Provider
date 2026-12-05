@@ -45,7 +45,7 @@ Qualified means the inventory marks an operation invokable. It does not establis
 | api/cache | 0 | 8 | 0 |
 | api/chaos | 0 | 4 | 0 |
 | api/cli | 0 | 5 | 0 |
-| api/cli-tools | 13 | 66 | 0 |
+| api/cli-tools | 37 | 42 | 0 |
 | api/cloud | 0 | 5 | 0 |
 | api/codex | 0 | 2 | 0 |
 | api/combos | 7 | 8 | 0 |
@@ -113,7 +113,7 @@ Qualified means the inventory marks an operation invokable. It does not establis
 | api/restart | 0 | 1 | 0 |
 | api/routing | 0 | 1 | 0 |
 | api/search | 0 | 2 | 0 |
-| api/services | 0 | 79 | 0 |
+| api/services | 23 | 56 | 0 |
 | api/session-pools | 0 | 2 | 0 |
 | api/sessions | 0 | 1 | 0 |
 | api/settings | 28 | 125 | 0 |
@@ -134,13 +134,13 @@ Qualified means the inventory marks an operation invokable. It does not establis
 | api/upstream-proxy | 0 | 3 | 0 |
 | api/usage | 7 | 36 | 0 |
 | api/v0 | 0 | 3 | 0 |
-| api/v1 | 107 | 151 | 7 |
+| api/v1 | 112 | 146 | 7 |
 | api/v1beta | 2 | 2 | 0 |
 | api/version-manager | 0 | 6 | 0 |
 | api/vnc-session | 0 | 4 | 0 |
 | api/webhooks | 0 | 8 | 0 |
 | authorize | 0 | 1 | 0 |
-| dashboard/providers | 0 | 7 | 0 |
+| dashboard/providers | 0 | 1 | 6 |
 | docs/api | 0 | 0 | 1 |
 | healthz | 2 | 0 | 0 |
 | livez | 2 | 0 | 0 |
