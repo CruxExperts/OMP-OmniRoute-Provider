@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "classification": "research-only-not-qualification",
+  "profile": "cli-masked",
+  "operations": [
+    "GET /api/cli-tools/claude-settings",
+    "GET /api/cli-tools/cline-settings",
+    "GET /api/cli-tools/droid-settings",
+    "GET /api/cli-tools/kilo-settings",
+    "GET /api/cli-tools/openclaw-settings"
+  ],
+  "sourceSha256": "ce6c0c8a7dbcb0bae5b8de70f8156b8fb4a5503f0adbf7815bc4f0bca9e3a273",
+  "httpSha256": "fdc8ad9c16700a40b4a8bf8947f5ca336ca7a54b5c78d59ad10cae23c8317f15",
+  "controllerSha256": "f3620973361d0f512a17731b11703d351a2253fd0a1e3b10aebe452c257b0da9"
+}

@@ -16,7 +16,13 @@ unrecognized text as unconfigured. The failure path is not automatically retried
 and settlement remains unknown.
 
 The original thirteen-route source and empty-image records remain intact and
-supply independent absence evidence. The five sibling routes whose readers mask
-negative/error states remain held in this group; their unknown-state projections
-are unchanged. This group remains a private candidate until combined-source
-review and qualification accept it.
+supply independent absence evidence. The five sibling routes whose readers mask negative/error states have separate
+evidence and retain unknown-state projections. Both groups remain private
+candidates until combined-source review and qualification accept them.
+
+The exact projection rebind records the original signed capture and every input
+in the current Bun build graph. To reproduce the graph with the recorded builder,
+run `bun build test/fixtures/cli-seven/projection.ts --target=node --format=esm
+--outfile /tmp/cli-projection.mjs --metafile=/tmp/cli-projection-meta.json`.
+The rebind also checks the captured bundle, descriptor, driver and producer
+bytes; it does not normalize source changes or alter the original receipt.

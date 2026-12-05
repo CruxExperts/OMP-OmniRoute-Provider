@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "files": [
+    "test/cli-masked-source.test.ts",
+    "test/fixtures/cli-settings/route-harness.ts",
+    "test/fixtures/cli-seven/projection.ts",
+    "test/fixtures/cli-masked/source-inputs-capture.json",
+    "test/fixtures/ingress-cohorts/sqlite-read-cli-masked/http-driver.mjs",
+    "src/admin/source-cli-masked.ts",
+    "src/admin/source-cli-settings-contracts.ts",
+    "src/admin/source-cli-settings-reads.ts",
+    "scripts/cli-masked-evidence.ts",
+    "scripts/cli-seven-stage.ts",
+    "provenance/qualification/cli-masked-source-ce6c0c8a7dbcb0bae5b8de70f8156b8fb4a5503f0adbf7815bc4f0bca9e3a273.json",
+    "provenance/qualification/cli-masked-http-fdc8ad9c16700a40b4a8bf8947f5ca336ca7a54b5c78d59ad10cae23c8317f15.json",
+    "provenance/qualification/cli-masked-controller-f3620973361d0f512a17731b11703d351a2253fd0a1e3b10aebe452c257b0da9.json",
+    "provenance/qualification/ingress-61b3437795275824e76d157f974501f517975a9564e4876ed02881b839eb8715.json",
+    "scripts/cli-masked-fresh.ts",
+    "test/cli-settings-source.test.ts",
+    "test/fixtures/official-image/sqlite-read-profiles.json",
+    "test/fixtures/official-image/sqlite-read-groups/cli-settings.json",
+    "test/fixtures/ingress-cohorts/sqlite-read-cli-settings/http-driver.mjs",
+    "scripts/official-image-ingress.py",
+    "provenance/qualification/cli-settings-source-2cda743793b0562f968f29679a8a4f98307b39eb846fe130388bd96566a176e9.json",
+    "provenance/qualification/cli-settings-controller-cb98fca1279db33f4be1176fada43fe4c8b24fd4bfec514a531b72a15207ac48.json",
+    "provenance/qualification/cli-settings-http-2aa7c2b2a232854a4464933b46a9a149c92878b9e6c103ecf28301c09c41e844.json",
+    "scripts/cli-projection-rebind.ts",
+    "provenance/qualification/cli-masked-projection-rebind-cb3d5fefbe8f421d6ab7f528a90c35fe4d2a4569d42bed560da41f26a0e0bf12.json"
+  ]
+}

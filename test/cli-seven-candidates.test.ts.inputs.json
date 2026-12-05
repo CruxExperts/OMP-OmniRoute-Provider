@@ -23,6 +23,9 @@
     "scripts/official-image-ingress.py",
     "provenance/qualification/cli-settings-source-2cda743793b0562f968f29679a8a4f98307b39eb846fe130388bd96566a176e9.json",
     "provenance/qualification/cli-settings-controller-cb98fca1279db33f4be1176fada43fe4c8b24fd4bfec514a531b72a15207ac48.json",
-    "provenance/qualification/cli-settings-http-2aa7c2b2a232854a4464933b46a9a149c92878b9e6c103ecf28301c09c41e844.json"
+    "provenance/qualification/cli-settings-http-2aa7c2b2a232854a4464933b46a9a149c92878b9e6c103ecf28301c09c41e844.json",
+    "scripts/cli-projection-rebind.ts",
+    "test/fixtures/cli-seven/source-inputs-capture.json",
+    "provenance/qualification/cli-seven-projection-rebind-0de48c9c9849e1162b71e40fc38fd83c0ce3371ac706e61ab2da421e59f0b5ff.json"
   ]
 }
