@@ -1,4 +1,5 @@
 import { sqliteReadIdentity } from "./source-sqlite-settings-usage-contracts.ts";
+import { gamificationReadIdentity } from "./source-gamification-reads.ts";
 import { usageModelsIdentity } from "./source-usage-models.ts";
 import { compressionConfigIdentity } from "./source-compression-config.ts";
 import { keyTemplateIdentity } from "./source-key-templates.ts";
@@ -139,7 +140,7 @@ function freeze<T>(value: T): T {
 function parseRecord(value: unknown): OperationEligibilityRecord | undefined {
   if (!record(value) || typeof value.operationId !== "string" || !value.operationId || value.status !== "verified" || typeof value.reason !== "string" || !value.reason) return undefined;
   // Source candidates cannot become eligible before independent native and hosted owners exist.
-  if (keyTemplateIdentity(value.operationId)) return undefined;
+  if (keyTemplateIdentity(value.operationId) || gamificationReadIdentity(value.operationId)) return undefined;
   const source = value.source;
   const contract = value.contract;
   const binding = value.binding;

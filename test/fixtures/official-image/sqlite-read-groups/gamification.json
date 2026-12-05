@@ -1,0 +1,19 @@
+{
+  "driverSha256": "2b76f02ccdebb6b77cdb3446050764392cfdf2ba2d2e57b092afd21dd2fe1e21",
+  "nativeSha256": "9ab8a1f2f36e954ea99a64981e0eec775011de71e067eac6442afd371be2353d",
+  "sourceArchiveSha256": "263fc515823b2e99e7694e4ae5294ce4c284da774ce8471061744cff7fffbca0",
+  "effectiveTreeSha256": "1cbc191d385292ab32db2ff56cfce3cfcefc4843096fd0c531649dcbb429e8e4",
+  "seedCounts": {
+    "leaderboard": 1,
+    "user_levels": 1,
+    "badge_definitions": 23,
+    "user_badges": 0
+  },
+  "caseKeys": [
+    "anomalies",
+    "badges",
+    "earned",
+    "level",
+    "leaderboard"
+  ]
+}

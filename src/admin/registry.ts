@@ -3,6 +3,7 @@ import { sqliteReadIdentity } from "./source-sqlite-settings-usage-contracts.ts"
 import { usageModelsIdentity, projectUsageModels } from "./source-usage-models.ts";
 import { compressionConfigIdentity, projectCompressionConfig } from "./source-compression-config.ts";
 import { keyTemplateIdentity } from "./source-key-templates.ts";
+import { gamificationReadIdentity, projectGamificationRead } from "./source-gamification-reads.ts";
 import { managementConfigIdentity, projectManagementConfig } from "./source-management-config.ts";
 import { PAYLOAD_RULES_ID, payloadRuleCounts } from "./source-payload-rules.ts";
 import { isQualifiedCohortPreflight, matchesPreflightOperation, preflightOperation } from "./preflight-operations.ts";
@@ -1285,6 +1286,12 @@ function projectJsonResponse(descriptor: OperationDescriptor, response: unknown,
     let summary: ReturnType<typeof projectCompressionConfig>;
     try { summary = projectCompressionConfig({ operationId: descriptor.operationId, sha256: descriptor.source.sha256, gitBlobSha: descriptor.source.gitBlobSha }, response); }
     catch { throw new RegistryError("invalid-input", "invalid compression response", descriptor.operationId); }
+    return projectNode(summary, descriptor.response.schema, descriptor, undefined, 0, privateTarget, []);
+  }
+  if (gamificationReadIdentity(descriptor.operationId)) {
+    let summary: ReturnType<typeof projectGamificationRead>;
+    try { summary = projectGamificationRead({ operationId: descriptor.operationId, sha256: descriptor.source.sha256, gitBlobSha: descriptor.source.gitBlobSha }, response); }
+    catch { throw new RegistryError("invalid-input", "invalid gamification response", descriptor.operationId); }
     return projectNode(summary, descriptor.response.schema, descriptor, undefined, 0, privateTarget, []);
   }
   if (managementConfigIdentity(descriptor.operationId)) {

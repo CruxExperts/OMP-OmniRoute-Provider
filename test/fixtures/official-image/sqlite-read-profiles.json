@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "groups": {
-    "projections": "fad9fdf486bdf2d89a21ef00e9df95a53c542a470738d3033b606100fbba8afb"
+    "projections": "fad9fdf486bdf2d89a21ef00e9df95a53c542a470738d3033b606100fbba8afb",
+    "gamification": "4d8a91e4830a4a244de21955c59ec77af1528b6911335040c35f3c2a0bb4f30d"
   }
 }

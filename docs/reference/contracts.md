@@ -179,6 +179,16 @@ summary for an empty store and a storage failure, so its projected availability 
 unknown. These operations require both evidence inputs and a fresh replay matching the
 qualification workflow.
 
+The local gamification read candidates cover anomalies, badge definitions,
+earned badges, aggregate level, and leaderboard counts. Their projections omit
+key identifiers and display names. Cold database initialization is a lifecycle
+operation; the first badge read also seeds built-in definitions. Confirmation
+is required, automatic retry is disabled, and an interrupted response remains
+unknown. Native storage faults propagate from the source handlers; no HTTP
+error-body or deployment guarantee follows from that observation. These
+candidates remain held until source-bound native and stock-image receipts and
+the final combined qualification replay are accepted.
+
 Key-template reads remain candidates until independent native and hosted
 evidence is available. A policy preview takes a deferred database snapshot and
 can report source warnings, unreadable settings, and unresolved references.
