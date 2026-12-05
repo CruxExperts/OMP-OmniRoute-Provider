@@ -12,7 +12,7 @@ test('source lookup rechecks changed manifest bytes and invalidates derived inde
     // sibling scripts too, so this test also works when new imports are added.
     cpSync(resolve(root, 'scripts'), join(dir, 'scripts'), { recursive: true });
     mkdirSync(join(dir, 'provenance'));
-    for (const name of ['src', 'contracts', 'node_modules']) {
+    for (const name of ['src', 'contracts', 'test', 'node_modules']) {
       symlinkSync(resolve(root, name), join(dir, name), process.platform === 'win32' ? 'junction' : 'dir');
     }
     const generator = await import(pathToFileURL(join(dir, 'scripts/generate-contracts.ts')).href);

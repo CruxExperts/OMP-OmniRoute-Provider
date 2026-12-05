@@ -315,6 +315,10 @@ against synthetic SQLite data, and the other checks the HTTP response and the
 client's projection of it. For each route, record the actual authorization
 boundary, empty and seeded results, query validation, observable state changes
 and errors. Group cases that can share the same disposable database setup.
+Run related lookups in one process. The source reader hashes the manifest bytes
+on every lookup. While those bytes remain identical, the generator reuses the
+route index and validated ingress context. A changed manifest gets a new index.
+
 Keep each group as a held candidate against the same signed inventory. Run its
 focused direct cases and the backend fixtures that exercise its changed behavior.
 A held candidate does not enable an operation or require a separate Windows run.
