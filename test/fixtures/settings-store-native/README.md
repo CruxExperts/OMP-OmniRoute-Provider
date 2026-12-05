@@ -21,3 +21,11 @@ validate their observations and retain a private workspace if replay fails.
 They require the existing approved absolute input paths in the corresponding
 `PINNED_INGRESS_*` environment variables. Neither adapter acquires images or
 dependencies.
+
+The separate synthetic storage-fault lane invokes all three original handlers
+with one counted database-access fault. Each returns 500 and exposes the
+synthetic marker in its upstream error body, then recovers its expected
+projection with the sampled `key_value` rows unchanged. The client transport
+discards non-success bodies; executor tests verify marker redaction and no
+automatic retry. The observation does not establish an HTTP storage fault or
+changes outside the sampled table.
