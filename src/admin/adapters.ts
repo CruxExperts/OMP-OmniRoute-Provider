@@ -1,3 +1,4 @@
+import {managementProxyIdentity} from './source-management-proxy-contracts.ts';
 import {ompMutationIdentity} from './source-omp-mutations.ts';
 import {assertOmpMutationBody} from './omp-mutation-transport.ts';
 import { settingsClusterIdentity, projectSettingsCluster, assertSettingsClusterRequest } from './source-settings-cluster.ts';
@@ -329,10 +330,10 @@ async function fetchTyped(invocation: AdapterInvocation, requestBody?: BodyInit,
   } catch (error) {
     lifetime.dispose();
     if (lifetime.signal.aborted) {
-      if (invocation.signal?.aborted) throw new AdminAdapterError("cancelled", "administration request cancelled", undefined, (vscodeCatalogIdentity(invocation.descriptor.operationId)||cliMutationIdentity(invocation.descriptor.operationId)||cliExtraIdentity(invocation.descriptor.operationId)||ompMutationIdentity(invocation.descriptor.operationId)) ? undefined : { cause: error });
-      throw new AdminAdapterError("timeout", "administration request timed out", undefined, (vscodeCatalogIdentity(invocation.descriptor.operationId)||cliMutationIdentity(invocation.descriptor.operationId)||cliExtraIdentity(invocation.descriptor.operationId)||ompMutationIdentity(invocation.descriptor.operationId)) ? undefined : { cause: error });
+      if (invocation.signal?.aborted) throw new AdminAdapterError("cancelled", "administration request cancelled", undefined, (managementProxyIdentity(invocation.descriptor.operationId)||vscodeCatalogIdentity(invocation.descriptor.operationId)||cliMutationIdentity(invocation.descriptor.operationId)||cliExtraIdentity(invocation.descriptor.operationId)||ompMutationIdentity(invocation.descriptor.operationId)) ? undefined : { cause: error });
+      throw new AdminAdapterError("timeout", "administration request timed out", undefined, (managementProxyIdentity(invocation.descriptor.operationId)||vscodeCatalogIdentity(invocation.descriptor.operationId)||cliMutationIdentity(invocation.descriptor.operationId)||cliExtraIdentity(invocation.descriptor.operationId)||ompMutationIdentity(invocation.descriptor.operationId)) ? undefined : { cause: error });
     }
-    if (vscodeCatalogIdentity(invocation.descriptor.operationId)||cliMutationIdentity(invocation.descriptor.operationId)||cliExtraIdentity(invocation.descriptor.operationId)||ompMutationIdentity(invocation.descriptor.operationId)) throw new AdminAdapterError("request_failed", "administration request failed");
+    if (managementProxyIdentity(invocation.descriptor.operationId)||vscodeCatalogIdentity(invocation.descriptor.operationId)||cliMutationIdentity(invocation.descriptor.operationId)||cliExtraIdentity(invocation.descriptor.operationId)||ompMutationIdentity(invocation.descriptor.operationId)) throw new AdminAdapterError("request_failed", "administration request failed");
     if (error instanceof AdminAdapterError) throw error;
     throw new AdminAdapterError("request_failed", "administration request failed", undefined, { cause: error });
   }
@@ -472,7 +473,7 @@ export async function invokeJsonAdapter(invocation: AdapterInvocation): Promise<
       if(error instanceof AdminAdapterError) throw new AdminAdapterError(error.code,'service status response failed',error.status);
       throw new AdminAdapterError('request_failed','service status response failed');
     }
-    const mutation=cliMutationIdentity(invocation.descriptor.operationId)??cliExtraIdentity(invocation.descriptor.operationId),protectedResponse=!!vscodeCatalogIdentity(invocation.descriptor.operationId)||!!mutation||!!omp;
+    const mutation=cliMutationIdentity(invocation.descriptor.operationId)??cliExtraIdentity(invocation.descriptor.operationId),protectedResponse=!!managementProxyIdentity(invocation.descriptor.operationId)||!!vscodeCatalogIdentity(invocation.descriptor.operationId)||!!mutation||!!omp;
     if(protectedResponse&&!lifetime.response.ok){if(lifetime.response.body)void lifetime.response.body.cancel().catch(()=>undefined);return {status:lifetime.response.status,headers:{}};}
     const contentType = lifetime.response.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase();
     const expected = invocation.descriptor.mediaType?.response?.split(";", 1)[0]?.trim().toLowerCase();

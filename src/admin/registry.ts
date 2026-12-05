@@ -1,3 +1,5 @@
+import {managementProxyIdentity} from './source-management-proxy-contracts.ts';
+import {projectManagementProxy} from './source-management-proxy-views.ts';
 import {teamsReadIdentity,projectTeamsRead} from './source-teams-read.ts';
 import {evalReadIdentity} from './source-eval-contracts.ts';
 import {projectEvalRead} from './source-eval-reads.ts';
@@ -1298,6 +1300,7 @@ function projectJsonResponse(descriptor: OperationDescriptor, response: unknown,
     try{summary=projectEvalRead({operationId:descriptor.operationId,sha256:descriptor.source.sha256,gitBlobSha:descriptor.source.gitBlobSha},response);}catch{throw new RegistryError('invalid-input','invalid evaluation response',descriptor.operationId);}
     return projectNode(summary,descriptor.response.schema,descriptor,undefined,0,privateTarget,[]);
   }
+  if(managementProxyIdentity(descriptor.operationId)){const source=descriptor.source;const identity=managementProxyIdentity(descriptor.operationId)!;if(!source||source.sha256!==identity[0]||source.gitBlobSha!==identity[1])throw new RegistryError('invalid-inventory','unreviewed management proxy source',descriptor.operationId);let summary;try{summary=projectManagementProxy(descriptor.operationId,response);}catch{throw new RegistryError('invalid-input','invalid management proxy response',descriptor.operationId);}return projectNode(summary,descriptor.response.schema,descriptor,undefined,0,privateTarget,[]);}
   if(dbInventoryIdentity(descriptor.operationId)){
     let summary:ReturnType<typeof projectDbInventory>;
     try{summary=projectDbInventory({operationId:descriptor.operationId,sha256:descriptor.source.sha256,gitBlobSha:descriptor.source.gitBlobSha},response);}catch{throw new RegistryError('invalid-input','invalid inventory response',descriptor.operationId);}

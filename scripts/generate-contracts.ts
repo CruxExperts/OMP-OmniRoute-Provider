@@ -1,3 +1,5 @@
+import {validateManagementProxyReferences} from './management-proxy-evidence.ts';
+import {managementProxyContract,managementProxyIdentity} from '../src/admin/source-management-proxy-contracts.ts';
 import {validateTeamsReadReferences} from './teams-read-evidence.ts';
 import {teamsReadContract,teamsReadIdentity} from '../src/admin/source-teams-read.ts';
 import {evalReadContract,evalReadIdentity} from '../src/admin/source-eval-contracts.ts';
@@ -695,6 +697,7 @@ export function validateHealthIngressEvidence(value: unknown, binding: Operation
     validateEvalReadReferences(usageContext.nativeReference,evidence,operationId,binding,usageContext.directOutcomePath,packageRoot);
     return;
   }
+  if(managementProxyIdentity(operationId)){if(!usageContext||specializedStatuses.some(status=>!['200','400','404','500'].includes(status)))throw new Error(`${operationId} requires proxy evidence`);validateManagementProxyReferences(usageContext.nativeReference,evidence,operationId,binding,usageContext.directOutcomePath,packageRoot);return;}
   if (dbInventoryIdentity(operationId)) {
     if (!usageContext || specializedStatuses.some(status => !['200','400','404','500'].includes(status))) throw new Error(`${operationId} requires bounded inventory evidence`);
     validateDbInventoryReferences(usageContext.nativeReference,evidence,operationId,binding,usageContext.directOutcomePath,packageRoot);
@@ -2826,7 +2829,7 @@ function validateEligibility(
     if (typeof ingress.artifact !== "string" || !/^provenance\/qualification\/ingress-[a-f0-9]{64}\.json$/.test(ingress.artifact)) {
       throw new Error(`eligibility ingress artifact must be retained in provenance: ${operationId}`);
     }
-    validateHealthIngressEvidence(ingress, expectedBinding, operationId, specializedStatuses, (teamsReadIdentity(operationId) || evalReadIdentity(operationId) || dbInventoryIdentity(operationId) || keyGroupReadIdentity(operationId) || usageCacheHealthIdentity(operationId) || usageReportingIdentity(operationId) || settingsClusterIdentity(operationId) || compressionComboIdentity(operationId) || serviceStatusIdentity(operationId) || serviceToggleIdentity(operationId) || operationId === HEALTH_HEAD_ID || vscodeCatalogIdentity(operationId) || ompMutationIdentity(operationId) || cliExtraIdentity(operationId) || cliMutationIdentity(operationId) || cliMaskedIdentity(operationId) || cliSevenIdentity(operationId) || operationId === COMBO_EXPORT_ID || ompSettingsIdentity(operationId) || discoveryCatalogIdentity(operationId) || settingsStoreIdentity(operationId) || supportedKeyTemplateIdentity(operationId) || gamificationReadIdentity(operationId) || usageModelsIdentity(operationId) || sqliteReadIdentity(operationId) || catalogFourIdentity(operationId) || V1_HEAD_IDS.includes(operationId as typeof V1_HEAD_IDS[number]) || specialtyFiveIdentity(operationId)) ? { contract: record.contract as unknown as OperationSourceContract, directOutcomePath: requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), nativeReference: record.effectEvidence } : undefined);
+    validateHealthIngressEvidence(ingress, expectedBinding, operationId, specializedStatuses, (teamsReadIdentity(operationId) || evalReadIdentity(operationId) || managementProxyIdentity(operationId) || dbInventoryIdentity(operationId) || keyGroupReadIdentity(operationId) || usageCacheHealthIdentity(operationId) || usageReportingIdentity(operationId) || settingsClusterIdentity(operationId) || compressionComboIdentity(operationId) || serviceStatusIdentity(operationId) || serviceToggleIdentity(operationId) || operationId === HEALTH_HEAD_ID || vscodeCatalogIdentity(operationId) || ompMutationIdentity(operationId) || cliExtraIdentity(operationId) || cliMutationIdentity(operationId) || cliMaskedIdentity(operationId) || cliSevenIdentity(operationId) || operationId === COMBO_EXPORT_ID || ompSettingsIdentity(operationId) || discoveryCatalogIdentity(operationId) || settingsStoreIdentity(operationId) || supportedKeyTemplateIdentity(operationId) || gamificationReadIdentity(operationId) || usageModelsIdentity(operationId) || sqliteReadIdentity(operationId) || catalogFourIdentity(operationId) || V1_HEAD_IDS.includes(operationId as typeof V1_HEAD_IDS[number]) || specialtyFiveIdentity(operationId)) ? { contract: record.contract as unknown as OperationSourceContract, directOutcomePath: requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), nativeReference: record.effectEvidence } : undefined);
   }
   else if (record.ingressEvidence !== undefined) throw new Error(`ingress evidence is unsupported for ${operationId}`);
   if (ompMutationIdentity(operationId)) {
@@ -2895,6 +2898,7 @@ function validateEligibility(
   } else if (evalReadIdentity(operationId)) {
     if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error(`${operationId} requires independent evaluation evidence`);
     validateEvalReadReferences(record.effectEvidence,record.ingressEvidence,operationId,expectedBinding,requireString(test.observedOutcome,`${operationId}.test.observedOutcome`),packageRoot);
+  } else if(managementProxyIdentity(operationId)){if(!binding.databaseInitializationRequired||record.effectEvidence===undefined)throw new Error(`${operationId} requires proxy evidence`);validateManagementProxyReferences(record.effectEvidence,record.ingressEvidence,operationId,expectedBinding,requireString(test.observedOutcome,`${operationId}.test.observedOutcome`),packageRoot);
   } else if (dbInventoryIdentity(operationId)) {
     if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error(`${operationId} requires independent inventory evidence`);
     validateDbInventoryReferences(record.effectEvidence,record.ingressEvidence,operationId,expectedBinding,requireString(test.observedOutcome,`${operationId}.test.observedOutcome`),packageRoot);
@@ -3175,6 +3179,10 @@ export function validateResponseContract(value: unknown, baseValue: unknown, ope
   const expectedMedia = successfulTypes.size === 1 ? [...successfulTypes][0] : null;
   if (response.mediaType !== expectedMedia) throw new Error(`${operationId}.response.mediaType must summarize successful response variants`);
 
+  if(managementProxyIdentity(operationId)){
+    const identity=managementProxyIdentity(operationId)!,template={request:{parameters:[]},auth:{specificationAlternatives:[]},response:baseValue} as unknown as OperationSourceContract,route=`src/app${operationId.slice(4).replace('{id}','[id]')}/route.ts`;
+    if(!isRecord(source)||source.file!==route||source.sha256!==identity[0]||source.gitBlobSha!==identity[1]||canonicalJson(toJson(response,'proxy response'))!==canonicalJson(toJson(managementProxyContract(operationId,template).response,'expected proxy response')))throw new Error(`${operationId} requires its exact source-bound response`);return;
+  }
   const base = requireRecord(baseValue, `${operationId}.base.response`);
   const baseVariants = requireArray(base.variants, `${operationId}.base.response.variants`);
   if(settingsClusterIdentity(operationId)){
@@ -3714,6 +3722,7 @@ function validateOperationContract(value: unknown, base: RecordValue, operationI
     const source=requireRecord(base.source,`${operationId}.source`),expected=evalReadContract(operationId,contractFromOperation(base) as unknown as OperationSourceContract);
     if(source.sha256!==evaluationIdentity[0]||source.gitBlobSha!==evaluationIdentity[1]||canonicalJson(toJson(contract,'evaluation contract'))!==canonicalJson(toJson(expected,'reviewed evaluation contract')))throw new Error(`${operationId} requires the exact source-bound evaluation contract`);
   }
+  const proxyIdentity=managementProxyIdentity(operationId);if(proxyIdentity){const source=requireRecord(base.source,`${operationId}.source`),expected=managementProxyContract(operationId,contractFromOperation(base) as unknown as OperationSourceContract);if(source.sha256!==proxyIdentity[0]||source.gitBlobSha!==proxyIdentity[1]||canonicalJson(toJson(contract,'proxy contract'))!==canonicalJson(toJson(expected,'reviewed proxy contract')))throw new Error(`${operationId} requires the exact proxy contract`);}
   const inventoryIdentity = dbInventoryIdentity(operationId);
   if (inventoryIdentity) {
     const source=requireRecord(base.source,`${operationId}.source`),expected=dbInventoryContract(operationId,contractFromOperation(base) as unknown as OperationSourceContract);

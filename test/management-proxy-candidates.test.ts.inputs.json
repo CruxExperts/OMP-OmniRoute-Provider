@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "files": [
+    "test/management-proxy-adapter.test.ts",
+    "test/management-proxy-runtime.test.ts",
+    "src/admin/source-management-proxy-views.ts",
+    "src/admin/source-management-proxy-contracts.ts",
+    "test/fixtures/management-proxy-native/lifecycle.mjs",
+    "test/fixtures/management-proxy-native/failure.mjs",
+    "test/fixtures/ingress-cohorts/sqlite-read-management-proxy/http-driver.mjs",
+    "scripts/management-proxy-evidence.ts",
+    "scripts/management-proxy-native-stage.ts",
+    "scripts/management-proxy-http-stage.py",
+    "scripts/management-proxy-fresh.ts",
+    "provenance/qualification/management-proxy-native-d668e2b2ecd132a97ccdace36a74d0a7355dfbb17c9a6cc9b44c0c0fc9365021.json",
+    "provenance/qualification/management-proxy-fault-bde0d1fe1553c41f2611b8a539de135db4883bb07aa5d3844bdea4e06030e39b.json",
+    "provenance/qualification/management-proxy-http-bda6a711a6b6591f772349d62c7ccd195df91654f0e070ba2e2add64e00c503c.json",
+    "provenance/qualification/management-proxy-controller-8bf855c861f9745a249e684fdbfc5fca0b6cc924ee3286453e8312f5b28fa017.json",
+    "provenance/qualification/ingress-92f70798cc0bebfe5ad4fe03a5e703f09f5287b8696b6d6b3910edf6539e5fd0.json",
+    "test/management-proxy-fresh.test.ts",
+    "test/management-proxy-package.test.ts"
+  ]
+}

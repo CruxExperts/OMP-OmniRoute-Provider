@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "classification": "research-only-not-qualification",
+  "profile": "management-proxy",
+  "controller": {
+    "artifact": "provenance/qualification/management-proxy-controller-8bf855c861f9745a249e684fdbfc5fca0b6cc924ee3286453e8312f5b28fa017.json",
+    "sha256": "8bf855c861f9745a249e684fdbfc5fca0b6cc924ee3286453e8312f5b28fa017"
+  },
+  "result": {
+    "artifact": "provenance/qualification/management-proxy-http-bda6a711a6b6591f772349d62c7ccd195df91654f0e070ba2e2add64e00c503c.json",
+    "sha256": "bda6a711a6b6591f772349d62c7ccd195df91654f0e070ba2e2add64e00c503c"
+  },
+  "fault": {
+    "artifact": "provenance/qualification/management-proxy-fault-bde0d1fe1553c41f2611b8a539de135db4883bb07aa5d3844bdea4e06030e39b.json",
+    "sha256": "bde0d1fe1553c41f2611b8a539de135db4883bb07aa5d3844bdea4e06030e39b"
+  }
+}
