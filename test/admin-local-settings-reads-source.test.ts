@@ -12,7 +12,7 @@ const read = async (response: Response) => await response.json() as Record<strin
 const observations = new Map<string, { before: unknown; after: unknown; result: { status: number; body: unknown } }>();
 let effectCasesPassed = false;
 afterAll(async () => {
-  if (!effectCasesPassed || observations.size !== 4) return;
+  if (!effectCasesPassed || observations.size !== 5) return;
   const testId = "test/admin-local-settings-reads-source.test.ts", caseSha256 = testCaseSourceHash(testId);
   for (const [name, observation] of observations) {
     const id = `GET /api/settings/${name}`, contract = localSettingsReadContract(name as Parameters<typeof localSettingsReadContract>[0]);
@@ -118,18 +118,20 @@ test("payload rules prefer runtime or settings and fall back to a cached file", 
   } finally { fixture.close(); }
 });
 
-test("four source reads retain bounded projections and expose their warm effects", async () => {
-  for (const name of ["auto-disable-accounts", "combo-defaults", "system-prompt", "payload-rules"] as const) {
+test("five source reads retain bounded projections and expose their warm effects", async () => {
+  for (const name of ["auto-disable-accounts", "combo-defaults", "thinking-budget", "system-prompt", "payload-rules"] as const) {
     const fixture = createLocalSettingsReadsFixture();
     try {
       const state = () => ({ settingsRows: Number((fixture.db.query("SELECT count(*) AS n FROM key_value WHERE namespace = 'settings'").get() as { n: number }).n),
-        systemInitialized: Object.hasOwn(globalThis, "__omniroute_systemPrompt_config__"), fileReads: fixture.fileReads() });
+        systemInitialized: Object.hasOwn(globalThis, "__omniroute_systemPrompt_config__"), fileReads: fixture.fileReads(),
+        ...(name === "thinking-budget" ? { thinkingInitialized: Object.hasOwn(globalThis, "__omniroute_thinkingBudget_config__") } : {}) });
       const before = state(), response = await fixture.handle(name, "oma_fixture-read");
       expect(response.status).toBe(200);
       const body = projectResponse(localSettingsReadDescriptor(name), await read(response));
       const after = state();
       expect(after.settingsRows).toBe(before.settingsRows);
       if (name === "system-prompt") expect(after.systemInitialized).toBe(true);
+      if (name === "thinking-budget") { expect(before.thinkingInitialized).toBe(false); expect(after.thinkingInitialized).toBe(true); }
       if (name === "payload-rules") expect(after.fileReads).toBe(1);
       observations.set(name, { before, after, result: { status: response.status, body } });
     } finally { fixture.close(); }

@@ -576,6 +576,18 @@ database lifecycle observations remain mandatory. The owned fixture does not
 establish confinement of arbitrary production executables. Historical native
 observations cannot substitute for evidence bound to current source and test bytes.
 
+The thinking-budget settings read uses the same shared cold/warm native replay
+as the other reviewed settings reads. Its hosted replay applies a hash-checked,
+process-terminating boundary to the model-capabilities functions that the GET
+must not call. The handler and its management authorization remain upstream
+source. Any call across that boundary fails the sandbox run. Changes to the
+cohort catalog or producer require fresh ingress captures for every affected
+profile before the qualification records can be updated. The five management
+configuration reads also require a separate shared cold/warm native replay;
+their matched HTTP profile stages an exact, read-only fixture patch for the tier
+configuration query and source closure. Their public responses contain bounded
+counts and flags rather than model names, patterns, version overrides or IPs.
+
 The Windows parent smoke deadline is 55 minutes, covering the sequential setup,
 persisted inference, and administration allowances; other native targets retain
 20 minutes. Each target runs both host versions sequentially. Native

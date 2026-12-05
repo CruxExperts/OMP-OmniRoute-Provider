@@ -1,3 +1,4 @@
+import { managementConfigIdentity, projectManagementConfig } from "./source-management-config.ts";
 import { PAYLOAD_RULES_ID, payloadRuleCounts } from "./source-payload-rules.ts";
 import { isQualifiedCohortPreflight, matchesPreflightOperation, preflightOperation } from "./preflight-operations.ts";
 import { createHash } from "node:crypto";
@@ -1244,6 +1245,12 @@ function projectJsonResponse(descriptor: OperationDescriptor, response: unknown,
   }
   assertJsonValue(response, "response");
   if (Buffer.byteLength(JSON.stringify(response), "utf8") > 8 * 1024 * 1024) throw new RegistryError("invalid-inventory", "response size limit exceeded", descriptor.operationId);
+  if (managementConfigIdentity(descriptor.operationId)) {
+    let summary: ReturnType<typeof projectManagementConfig>;
+    try { summary = projectManagementConfig({ operationId: descriptor.operationId, sha256: descriptor.source.sha256, gitBlobSha: descriptor.source.gitBlobSha }, response); }
+    catch { throw new RegistryError("invalid-input", "invalid management configuration response", descriptor.operationId); }
+    return projectNode(summary, descriptor.response.schema, descriptor, undefined, 0, privateTarget, []);
+  }
   if (descriptor.operationId === PAYLOAD_RULES_ID) {
     let counts: ReturnType<typeof payloadRuleCounts>;
     try { counts = payloadRuleCounts({ operationId: descriptor.operationId, sha256: descriptor.source.sha256, gitBlobSha: descriptor.source.gitBlobSha }, response); }

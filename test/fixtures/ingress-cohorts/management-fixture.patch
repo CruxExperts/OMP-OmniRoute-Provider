@@ -1,0 +1,37 @@
+--- a/test/fixtures/pinned-ingress/backend/core.ts
++++ b/test/fixtures/pinned-ingress/backend/core.ts
+@@ -74,6 +74,10 @@
+             const value = state.featureFlags && Object.hasOwn(state.featureFlags, args[1]) ? state.featureFlags[args[1]] : undefined;
+             return value === undefined ? undefined : { value };
+           }
++          if (normalized === "SELECT value FROM tier_config WHERE key = 'tier_config'" && args.length === 0) {
++            event("tier-config:read");
++            return undefined;
++          }
+           if (normalized === "SELECT value FROM key_value WHERE namespace = ? AND key = ?" && args[0] === "ipFilter" && args[1] === "config") {
+             event("ip-filter:read");
+             return state.ipFilter ? { value: JSON.stringify(state.ipFilter) } : undefined;
+--- a/test/fixtures/pinned-ingress/alias-map.json
++++ b/test/fixtures/pinned-ingress/alias-map.json
+@@ -7,7 +7,7 @@
+       "replacement": "backend/core.ts",
+       "kind": "storage-boundary",
+       "sourceSha256": "407e9ff570785ec92e1bb839cd1ecb0db1ed73c4f9dff1f305289834757ba2bc",
+-      "replacementSha256": "4cde80719d6a59084f888673b6b61e2c95e097aeaa5e4f2752c908585032a84a"
++      "replacementSha256": "d5f46bba1e736b9a0fee53236bb0e2a9d03b4fc53b8642975146aba41a2a774d"
+     },
+     {
+       "source": "src/lib/db/settings.ts",
+--- a/test/fixtures/pinned-ingress/source-manifest.json
++++ b/test/fixtures/pinned-ingress/source-manifest.json
+@@ -8120,6 +8120,10 @@
+     "src/shared/utils/cors.ts": {
+       "sha256": "f093c56cbd0b258cadddd298d48bf6e4b79fe6c3ff3cf557252b505379e2fb8a",
+       "gitBlob": "743baeeecd4201d4d4bfe0e5234441588a1b2288"
++    },
++    "open-sse/services/taskAwareRouter.ts": {
++      "sha256": "493deae659fe081a76e06cabf3629ca619593fa54f4cec14750f1986e8da2ea7",
++      "gitBlob": "790c1534db500f494a94342facab91ceaef1867c"
+     }
+   }
+ }

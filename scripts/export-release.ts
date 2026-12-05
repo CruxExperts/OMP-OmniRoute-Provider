@@ -56,15 +56,19 @@ async function reviewedFiles(root: string): Promise<{ paths: string[]; sourceRev
   return { paths, sourceRevision, gitRoot, packagePrefix };
 }
 
-// These ten keys and the complete receipt were checked against the pinned
-// upstream archive. A changed receipt receives no exception and is scanned raw.
-const reviewedSettingsReceipt = "55e1e92f1eb43fe263a9aca734345fedda4d9508a391fb2cee91c059e30e700e";
+// These ten keys and each complete receipt were checked against the pinned
+// upstream archive. A changed or relocated receipt is scanned raw.
+const reviewedNativeReceipts: Readonly<Record<string, string>> = {
+  "settings-read-native": "55e1e92f1eb43fe263a9aca734345fedda4d9508a391fb2cee91c059e30e700e",
+  "management-read-native": "b5b4a1390285ca6ce9c2eb6b5c49d3eccd036d608d196835dd347ef61b11c169",
+  "stored-usage-direct-native": "57cad4731cc77a4ba15d45f82eb7e1375b4ac16948ff97eb3c8e8c6d29cc1475",
+};
 const reviewedDashboardFiles = ["HomePageHeader.tsx", "HomeRecentRequests.tsx", "HomeSystemMetricsCards.tsx", "ProviderQuotaWidget.tsx", "ProviderTopology.tsx", "layout.tsx", "loadHomeSettings.ts", "page.tsx", "topologyLabel.ts", "topologyUtils.ts"];
 
 export function releaseContentRejected(path: string, bytes: Uint8Array): boolean {
   let text = Buffer.from(bytes).toString("utf8");
-  const expectedPath = `provenance/qualification/settings-read-native-${reviewedSettingsReceipt}.json`;
-  if (path === expectedPath && createHash("sha256").update(bytes).digest("hex") === reviewedSettingsReceipt) {
+  const reviewedDigest = Object.entries(reviewedNativeReceipts).find(([kind, digest]) => path === `provenance/qualification/${kind}-${digest}.json`)?.[1];
+  if (reviewedDigest && createHash("sha256").update(bytes).digest("hex") === reviewedDigest) {
     const receipt: unknown = JSON.parse(text);
     if (receipt && typeof receipt === "object" && "sourceIdentity" in receipt) {
       const identity = receipt.sourceIdentity;

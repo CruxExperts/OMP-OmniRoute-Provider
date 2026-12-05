@@ -1,5 +1,8 @@
+import { storedUsageContract, storedUsageIdentity } from "../src/admin/source-stored-usage.ts";
+import { managementConfigIdentity } from "../src/admin/source-management-config.ts";
+import { validateManagementReadNativeEvidence } from "./management-read-native-evidence.ts";
 import { settingsReadIdentity } from "../src/admin/source-settings-read.ts";
-import { validateSettingsReadNativeEvidence } from "./settings-read-native-evidence.ts";
+import { validateSettingsReadNativeEvidence, validateStoredUsageDirectNativeEvidence } from "./settings-read-native-evidence.ts";
 import { preflightResponse } from "./preflight-response.ts";
 import { preflightOperation } from "../src/admin/preflight-operations.ts";
 import { validatePreflightCohortReceipt } from "./ingress-preflight-evidence.ts";
@@ -19,7 +22,7 @@ import { sourceNormalizationBinding, sourceStateViewBinding, sourceRelationViewM
 import { requiredOmaScope } from "../src/admin/authorization-policy.ts";
 import { sourceRequestValidatorBinding } from "../src/admin/source-validation.ts";
 import { isSecretOutputField, type SourceOutputIdentity } from "../src/admin/registry.ts";
-import { FAMILY_INGRESS_OPERATIONS, operationRequiresIngressEvidence } from "../src/admin/eligibility.ts";
+import { FAMILY_INGRESS_OPERATIONS, operationRequiresEffectEvidence, operationRequiresIngressEvidence } from "../src/admin/eligibility.ts";
 import { GITHUB_REPOSITORY } from "../src/identity.ts";
 
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
@@ -2584,7 +2587,18 @@ function validateEligibility(
     validateHealthIngressEvidence(ingress, expectedBinding, operationId, specializedStatuses);
   }
   else if (record.ingressEvidence !== undefined) throw new Error(`ingress evidence is unsupported for ${operationId}`);
-  if (settingsReadIdentity(operationId)) {
+  if (managementConfigIdentity(operationId)) {
+    if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error(`independent native management evidence required: ${operationId}`);
+    const effect = requireRecord(record.effectEvidence, `${operationId}.effectEvidence`);
+    assertKeys(effect, `${operationId}.effectEvidence`, ["artifact", "sha256"]);
+    const path = requireString(effect.artifact, `${operationId}.effectEvidence.artifact`), digest = requireString(effect.sha256, `${operationId}.effectEvidence.sha256`);
+    if (!/^[a-f0-9]{64}$/.test(digest) || path !== `provenance/qualification/management-read-native-${digest}.json`) throw new Error(`native management evidence path mismatch: ${operationId}`);
+    const full = resolve(packageRoot, path), info = lstatSync(full);
+    if (!info.isFile() || info.isSymbolicLink() || info.size > 2 * 1024 * 1024 || !realpathSync(full).startsWith(`${realpathSync(packageRoot)}${sep}`)) throw new Error(`invalid native management evidence: ${operationId}`);
+    const bytes = readFileSync(full);
+    if (createHash("sha256").update(bytes).digest("hex") !== digest) throw new Error(`native management evidence digest mismatch: ${operationId}`);
+    validateManagementReadNativeEvidence(JSON.parse(bytes.toString("utf8")), expectedBinding, operationId, packageRoot);
+  } else if (settingsReadIdentity(operationId)) {
     if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error(`independent native settings evidence required: ${operationId}`);
     const effect = requireRecord(record.effectEvidence, `${operationId}.effectEvidence`);
     assertKeys(effect, `${operationId}.effectEvidence`, ["artifact", "sha256"]);
@@ -2596,6 +2610,17 @@ function validateEligibility(
     const bytes = readFileSync(full);
     if (createHash("sha256").update(bytes).digest("hex") !== digest) throw new Error(`native settings evidence digest mismatch: ${operationId}`);
     validateSettingsReadNativeEvidence(JSON.parse(bytes.toString("utf8")), expectedBinding, operationId, packageRoot);
+  } else if (storedUsageIdentity(operationId)) {
+    if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error(`independent native stored usage evidence required: ${operationId}`);
+    const effect = requireRecord(record.effectEvidence, `${operationId}.effectEvidence`);
+    assertKeys(effect, `${operationId}.effectEvidence`, ["artifact", "sha256"]);
+    const path = requireString(effect.artifact, `${operationId}.effectEvidence.artifact`), digest = requireString(effect.sha256, `${operationId}.effectEvidence.sha256`);
+    if (!/^[a-f0-9]{64}$/.test(digest) || path !== `provenance/qualification/stored-usage-direct-native-${digest}.json`) throw new Error(`native stored usage evidence path mismatch: ${operationId}`);
+    const full = resolve(packageRoot, path), info = lstatSync(full);
+    if (!info.isFile() || info.isSymbolicLink() || info.size > 2 * 1024 * 1024 || !realpathSync(full).startsWith(`${realpathSync(packageRoot)}${sep}`)) throw new Error(`invalid native stored usage evidence: ${operationId}`);
+    const bytes = readFileSync(full);
+    if (createHash("sha256").update(bytes).digest("hex") !== digest) throw new Error(`native stored usage evidence digest mismatch: ${operationId}`);
+    validateStoredUsageDirectNativeEvidence(JSON.parse(bytes.toString("utf8")), expectedBinding, operationId, packageRoot);
   } else if (operationId === "GET /api/providers/deprecated" || operationId === "GET /api/auth/csrf" || comboMetrics || operationId === "GET /api/admin/concurrency") {
     if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error(`independent effect evidence required: ${operationId}`);
     const effect = requireRecord(record.effectEvidence, `${operationId}.effectEvidence`);
@@ -3240,6 +3265,15 @@ function validateOperationContract(value: unknown, base: RecordValue, operationI
   if (!retry.allowed && (retry.maxAttempts !== 1 || retryStatuses.length > 0)) throw new Error(`${operationId}.disabled retry must have one attempt and no statuses`);
   validateReconciliation(contract.reconciliation, operationId);
   validateMutationSafety(contract.mutationSafety, operationId, contract.sideEffect, contract.response);
+  const usageIdentity = storedUsageIdentity(operationId);
+  if (usageIdentity) {
+    const source = requireRecord(base.source, `${operationId}.source`);
+    const expected = storedUsageContract(operationId, contractFromOperation(base) as unknown as Parameters<typeof storedUsageContract>[1]);
+    if (source.sha256 !== usageIdentity[0] || source.gitBlobSha !== usageIdentity[1]
+      || canonicalJson(toJson(contract, "stored usage contract")) !== canonicalJson(toJson(expected, "reviewed stored usage contract"))) {
+      throw new Error(`${operationId} requires the exact source-bound stored usage contract`);
+    }
+  }
   return contract;
 }
 
@@ -3251,6 +3285,13 @@ export function retiredContextComboMethod(route: RecordValue, method: string): s
     || route.sha256 !== "5142e03acbdfa65ceb5210a09a516110791a9bae9947c5de41d47f9aa8e902c7"
     || route.gitBlobSha !== "40a6516fe4ce1c8d2a4ee5eba2ff0661557157ea") return undefined;
   return "The pinned handler rejects this retired method with HTTP 410 after management authorization; use the compression settings operation instead.";
+}
+
+/** Project the reviewed effect receipt into the generated runtime qualification. */
+export function qualificationEffectEvidence(operationId: string, eligibilityRecord: RecordValue): { effectSha256?: unknown } {
+  return operationRequiresEffectEvidence(operationId)
+    ? { effectSha256: requireRecord(eligibilityRecord.effectEvidence, `${operationId}.effectEvidence`).sha256 }
+    : {};
 }
 
 function makeOperation(
@@ -3470,7 +3511,7 @@ function makeOperation(
       },
       ...(operationRequiresIngressEvidence(operationId) ? { ingressSha256: requireRecord(eligibilityRecord.ingressEvidence, `${operationId}.ingressEvidence`).sha256 } : {}),
       ...(binding.databaseInitializationRequired ? { lifecycleSha256: requireRecord(eligibilityRecord.lifecycleEvidence, `${operationId}.lifecycleEvidence`).sha256 } : {}),
-      ...(settingsReadIdentity(operationId) || operationId === "GET /api/providers/deprecated" || operationId === "GET /api/auth/csrf" || operationId === "GET /api/admin/concurrency" || operationId === "GET /api/combos/metrics" || operationId === "DELETE /api/combos/metrics" ? { effectSha256: requireRecord(eligibilityRecord.effectEvidence, `${operationId}.effectEvidence`).sha256 } : {}),
+      ...qualificationEffectEvidence(operationId, eligibilityRecord),
       ...(operationId === "GET /api/acp/agents" ? { nativeEvidenceSha256: requireRecord(eligibilityRecord.nativeEvidence, `${operationId}.nativeEvidence`).sha256 } : {}),
       ...(operationId === "GET /api/a2a/status" ? { a2aEvidenceSha256: requireRecord(eligibilityRecord.a2aEvidence, `${operationId}.a2aEvidence`).sha256 } : {}),
     };

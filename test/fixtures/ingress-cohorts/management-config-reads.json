@@ -1,0 +1,253 @@
+{
+  "schemaVersion": 1,
+  "id": "management-config-reads",
+  "lane": "matched-json-read",
+  "sourceCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
+  "sources": {
+    "src/app/api/settings/task-routing/route.ts": [
+      "12f9666924b15d7df470e5d711ae487cbf828cef6a7b57219867093fcd9e84ec",
+      "0b06c033f62f8259240c787ebc7d165703912aa0"
+    ],
+    "src/app/api/settings/background-degradation/route.ts": [
+      "cd06809c2aadd96d54f72386c7bc1fc69bcd05adf6318e0fee9e5e02064856d0",
+      "87744edd98977f9e0fc5561555af675440bf7e66"
+    ],
+    "src/app/api/settings/cli-versions/route.ts": [
+      "5588a47f67c3c3ab25d9000554124007917f56077f2e4310dabf2a2412562796",
+      "62260fe1b5d3fc4ebdce9905cc871c3b651982d9"
+    ],
+    "src/app/api/settings/ip-filter/route.ts": [
+      "38186854541ce8ab88b35f73fb7915908b6cc0ab23cd3c8ef996eea487161011",
+      "0eda32bc886fc52f54b2c2fec55f0eb0dc2f0826"
+    ],
+    "src/app/api/settings/tier-config/route.ts": [
+      "22d815e0abb9271d3f2ac2b34ff15fe49a71acf66f0ff0e3f2c42372dfdd24aa",
+      "668cc919f24a44653fb70e2adae0191ad5c39ad2"
+    ]
+  },
+  "operations": [
+    {
+      "method": "GET",
+      "path": "/api/settings/task-routing",
+      "source": "src/app/api/settings/task-routing/route.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/settings/background-degradation",
+      "source": "src/app/api/settings/background-degradation/route.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/settings/cli-versions",
+      "source": "src/app/api/settings/cli-versions/route.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/settings/ip-filter",
+      "source": "src/app/api/settings/ip-filter/route.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/settings/tier-config",
+      "source": "src/app/api/settings/tier-config/route.ts"
+    }
+  ],
+  "readyStatus": 401,
+  "cases": [
+    {
+      "method": "GET",
+      "path": "/api/settings/task-routing",
+      "credential": "anonymous",
+      "result": {
+        "status": 401,
+        "bodySha256": "a1b759bda580ba3b17132e0ad84635a9f4f3b8f83183ec2f3a23277088c01dfb",
+        "bytes": 65,
+        "contentType": "application/json",
+        "routeClass": "MANAGEMENT",
+        "correlated": true
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/settings/task-routing",
+      "credential": "invalidCredential",
+      "result": {
+        "status": 403,
+        "bodySha256": "6cfb642a3dac806d6d489c2c99d71e2f584b3210fab149f50ca3052fa338ef1b",
+        "bytes": 66,
+        "contentType": "application/json",
+        "routeClass": "MANAGEMENT",
+        "correlated": true
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/settings/task-routing",
+      "credential": "session",
+      "result": {
+        "status": 200,
+        "bodySha256": "a2f0913e417add68718957178c139349f1f80dd9b6e880e11b924f5cfd577ae6",
+        "bytes": 1789,
+        "contentType": "application/json",
+        "routeClass": "MANAGEMENT",
+        "correlated": false
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/settings/background-degradation",
+      "credential": "anonymous",
+      "result": {
+        "status": 401,
+        "bodySha256": "a1b759bda580ba3b17132e0ad84635a9f4f3b8f83183ec2f3a23277088c01dfb",
+        "bytes": 65,
+        "contentType": "application/json",
+        "routeClass": "MANAGEMENT",
+        "correlated": true
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/settings/background-degradation",
+      "credential": "invalidCredential",
+      "result": {
+        "status": 403,
+        "bodySha256": "6cfb642a3dac806d6d489c2c99d71e2f584b3210fab149f50ca3052fa338ef1b",
+        "bytes": 66,
+        "contentType": "application/json",
+        "routeClass": "MANAGEMENT",
+        "correlated": true
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/settings/background-degradation",
+      "credential": "session",
+      "result": {
+        "status": 200,
+        "bodySha256": "9bc390fbe5406ae95f3c55278e8862b5d560258143cb8373ba49c2d3bca645be",
+        "bytes": 814,
+        "contentType": "application/json",
+        "routeClass": "MANAGEMENT",
+        "correlated": false
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/settings/cli-versions",
+      "credential": "anonymous",
+      "result": {
+        "status": 401,
+        "bodySha256": "a1b759bda580ba3b17132e0ad84635a9f4f3b8f83183ec2f3a23277088c01dfb",
+        "bytes": 65,
+        "contentType": "application/json",
+        "routeClass": "MANAGEMENT",
+        "correlated": true
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/settings/cli-versions",
+      "credential": "invalidCredential",
+      "result": {
+        "status": 403,
+        "bodySha256": "6cfb642a3dac806d6d489c2c99d71e2f584b3210fab149f50ca3052fa338ef1b",
+        "bytes": 66,
+        "contentType": "application/json",
+        "routeClass": "MANAGEMENT",
+        "correlated": true
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/settings/cli-versions",
+      "credential": "session",
+      "result": {
+        "status": 200,
+        "bodySha256": "77e240655397b4719b56fec069721c8cc8a0f5f7d392536cd79a38aadfb3398c",
+        "bytes": 194,
+        "contentType": "application/json",
+        "routeClass": "MANAGEMENT",
+        "correlated": false
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/settings/ip-filter",
+      "credential": "anonymous",
+      "result": {
+        "status": 401,
+        "bodySha256": "a1b759bda580ba3b17132e0ad84635a9f4f3b8f83183ec2f3a23277088c01dfb",
+        "bytes": 65,
+        "contentType": "application/json",
+        "routeClass": "MANAGEMENT",
+        "correlated": true
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/settings/ip-filter",
+      "credential": "invalidCredential",
+      "result": {
+        "status": 403,
+        "bodySha256": "6cfb642a3dac806d6d489c2c99d71e2f584b3210fab149f50ca3052fa338ef1b",
+        "bytes": 66,
+        "contentType": "application/json",
+        "routeClass": "MANAGEMENT",
+        "correlated": true
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/settings/ip-filter",
+      "credential": "session",
+      "result": {
+        "status": 200,
+        "bodySha256": "9f5498e260937ecc0810f7bb94fdb7a739f845058d68e6dedc5293cbdd1493e3",
+        "bytes": 80,
+        "contentType": "application/json",
+        "routeClass": "MANAGEMENT",
+        "correlated": false
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/settings/tier-config",
+      "credential": "anonymous",
+      "result": {
+        "status": 401,
+        "bodySha256": "a1b759bda580ba3b17132e0ad84635a9f4f3b8f83183ec2f3a23277088c01dfb",
+        "bytes": 65,
+        "contentType": "application/json",
+        "routeClass": "MANAGEMENT",
+        "correlated": true
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/settings/tier-config",
+      "credential": "invalidCredential",
+      "result": {
+        "status": 403,
+        "bodySha256": "6cfb642a3dac806d6d489c2c99d71e2f584b3210fab149f50ca3052fa338ef1b",
+        "bytes": 66,
+        "contentType": "application/json",
+        "routeClass": "MANAGEMENT",
+        "correlated": true
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/settings/tier-config",
+      "credential": "session",
+      "result": {
+        "status": 200,
+        "bodySha256": "b7da27a2f03717a72afee2580676270a4ca17fad6f7bb8ec47bbcc5f8902dd5b",
+        "bytes": 340,
+        "contentType": "application/json",
+        "routeClass": "MANAGEMENT",
+        "correlated": false
+      }
+    }
+  ]
+}

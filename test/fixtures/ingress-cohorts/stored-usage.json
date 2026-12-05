@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "id": "stored-usage",
+  "lane": "stored-usage-read",
+  "sourceCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
+  "sources": {
+    "src/app/api/usage/by-run/route.ts": [
+      "a07ea8704f1cf86aab5538a4c328d3d18aa3f8fb7e83f3e1c38cdd81c89b2dfd",
+      "e074e9caba16ce1787a1ba68750d0be28b3c4655"
+    ],
+    "src/app/api/usage/model-latency-stats/route.ts": [
+      "bbf5bae04dd85446038f1654a0735885ba5a9c81c45483b0c7adf69fa5d88228",
+      "bd096d94960e96b73596ace951f4c5282c0fc453"
+    ]
+  },
+  "operations": [
+    {
+      "method": "GET",
+      "path": "/api/usage/by-run",
+      "source": "src/app/api/usage/by-run/route.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/usage/model-latency-stats",
+      "source": "src/app/api/usage/model-latency-stats/route.ts"
+    }
+  ],
+  "native": {
+    "driver": "node:sqlite",
+    "migrationCount": 240,
+    "migrationSha256": "57d3e75d83e97ed2a49b8dff78f1692507284df692df904dd42c230fcc18888c",
+    "empty": true
+  },
+  "cases": {
+    "denied": {
+      "byRun": 401,
+      "latency": 401
+    },
+    "invalid": {
+      "run": 400,
+      "latency": 400
+    },
+    "mediaType": "application/json",
+    "emptyRun": {
+      "rows": []
+    },
+    "emptyLatency": {
+      "windowHours": 24,
+      "entries": []
+    },
+    "run": {
+      "rows": [
+        {
+          "amountUsd": 1.25
+        }
+      ]
+    },
+    "latency": {
+      "windowHours": 24,
+      "entries": [
+        {
+          "totalRequests": 2,
+          "successfulRequests": 1,
+          "successRate": 0.5,
+          "avgLatencyMs": 2000,
+          "p50LatencyMs": 3000,
+          "p95LatencyMs": 3000
+        }
+      ]
+    },
+    "limited": {
+      "windowHours": 24,
+      "entries": [
+        {
+          "totalRequests": 1,
+          "successfulRequests": 0,
+          "successRate": 0,
+          "avgLatencyMs": 3000,
+          "p50LatencyMs": 3000,
+          "p95LatencyMs": 3000
+        }
+      ]
+    },
+    "rawPrivateTextObserved": true,
+    "projectedPrivateTextExcluded": true,
+    "rowCountsUnchanged": true
+  },
+  "closure": {
+    "src/app/api/usage/by-run/route.ts": "a07ea8704f1cf86aab5538a4c328d3d18aa3f8fb7e83f3e1c38cdd81c89b2dfd",
+    "src/app/api/usage/model-latency-stats/route.ts": {
+      "originalSha256": "bbf5bae04dd85446038f1654a0735885ba5a9c81c45483b0c7adf69fa5d88228",
+      "executedSha256": "ff5d6f387955bdc46f0b83ef0957039c4367ba973fe12fc29ae5c9ab24e7b5cb",
+      "extractedFromSha256": "c75f89731ba156135bee66849d71658aec998ee5c2c3639e2e8d6c133ed84696",
+      "facadeSha256": "6240ef801b09ffc192b104eb271936d72a8719441af71a437df8a739250159b4"
+    },
+    "src/lib/db/costLedger.ts": "fea6dfe73258a16c5f7fcadf9e0b16108e29b091e0a315b94ede60a907df2817",
+    "src/lib/db/logicalCallSql.ts": "5f59112ddcce301c4095635b7ec56456412c75465586371e256235707cf2b617",
+    "src/lib/usage/usageHistory.ts": "c75f89731ba156135bee66849d71658aec998ee5c2c3639e2e8d6c133ed84696"
+  }
+}

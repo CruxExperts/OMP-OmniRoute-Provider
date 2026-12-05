@@ -11,6 +11,8 @@ type Profile = { id: string; lane: string; sources: Record<string, string[]>; op
 function receiptInputs(profileId: string) {
  const declared: string[] = JSON.parse(readFileSync(resolve(root,"test/pinned-ingress.test.ts.inputs.json"),"utf8")).files;
  const extra = ["scripts/ingress-cohort.py","scripts/ingress-cohort-driver.mjs","scripts/ingress-cohort-bootstrap.mjs",`${base}catalog.json`,`${base}owner.patch`,`${base}${profileId}.json`];
+ if (profileId === "management-config-reads") extra.push(`${base}management-fixture.patch`);
+ if (profileId === "settings-thinking-budget") extra.push(...["thinking-owner.patch", "thinking-capabilities-abort.ts", "thinking-alias-map.json", "thinking-inputs.json"].map(name => `${base}${name}`));
  const paths = [...new Set(["test/pinned-ingress.test.ts","test/pinned-ingress.test.ts.inputs.json",...declared,...extra])], inputs = Object.fromEntries(paths.map(p=>[p,digest(p)]));
  const baseline = Object.fromEntries(paths.filter(p=>!extra.includes(p)).map(p=>[p,inputs[p]]));baseline["scripts/pinned-ingress.py"]="42f04d05082b0fa789182aa63bc2a87f4581e85e918b50ca95f703d8045512fc";
  return { inputs, baseline };
@@ -88,4 +90,54 @@ test("ambiguous catalog associations fail closed", () => {
   writeFileSync(resolve(folder, "catalog.json"), JSON.stringify({ schemaVersion: 1, profiles }));
   expect(() => ingressCohortOwnsOperation(dir, "GET /api/pricing/defaults")).toThrow();
  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+
+test("thinking-budget binds the actual matched HTTP capture and the exact abort boundary", () => {
+ const id = "GET /api/settings/thinking-budget", profileId = "settings-thinking-budget";
+ const profile = JSON.parse(readFileSync(resolve(root, `${base}${profileId}.json`), "utf8"));
+ const raw = JSON.parse(readFileSync(resolve(root, `${base}thinking-pilot-export.json`), "utf8"));
+ const { inputs } = receiptInputs(profileId);
+ const value = { schemaVersion: 1, classification: "research-only-not-qualification", producer: "ingress-cohort", profile: profileId, inputs, export: raw };
+ const identity = profile.sources["src/app/api/settings/thinking-budget/route.ts"];
+ const binding = { handlerSha256: identity[0], handlerGitBlobSha: identity[1], sideEffect: "lifecycle", databaseInitializationRequired: true } as OperationEvidenceBinding;
+ expect(ingressCohortOwnsOperation(root, id)).toBe(true);
+ expect(() => validateIngressCohortReceipt(value, binding, id, root)).not.toThrow();
+ for (const kind of ["owner", "sidecar", "alias", "stub", "source", "status"] as const) {
+  const changed = structuredClone(value);
+  if (kind === "owner") changed.export.inputs["scripts/pinned-ingress.py"] = "0".repeat(64);
+  if (kind === "sidecar") changed.export.inputs["test/pinned-ingress.test.ts.inputs.json"] = "0".repeat(64);
+  if (kind === "alias") changed.export.inputs["test/fixtures/pinned-ingress/alias-map.json"] = "0".repeat(64);
+  if (kind === "stub") changed.export.inputs["test/fixtures/pinned-ingress/extracted/model-capabilities-abort.ts"] = "0".repeat(64);
+  if (kind === "source") changed.export.sourceIdentity["src/app/api/settings/thinking-budget/route.ts"][0] = "0".repeat(64);
+  if (kind === "status") changed.export.observation.cases[2].result.status = 500;
+  expect(() => validateIngressCohortReceipt(changed, binding, id, root)).toThrow();
+ }
+ expect(() => validateIngressCohortReceipt(value, { ...binding, sideEffect: "read" }, id, root)).toThrow();
+ expect(() => validateIngressCohortReceipt(value, binding, "HEAD /api/settings/thinking-budget", root)).toThrow();
+});
+
+test("every unused model capability terminates even when the caller catches exceptions", () => {
+ const boundary = resolve(root, `${base}thinking-capabilities-abort.ts`);
+ for (const name of ["capThinkingBudget", "getDefaultThinkingBudget", "getNativeGeminiThinkingSpec", "getResolvedModelCapabilities", "supportsReasoning"]) {
+  const script = `import { ${name} as call } from ${JSON.stringify(boundary)}; try { call("fixture"); } catch {} process.exit(0);`;
+  const result = Bun.spawnSync([process.execPath, "-e", script], { stdout: "pipe", stderr: "pipe" });
+  expect(result.exitCode).toBe(86);
+  expect(result.stderr.toString()).toContain("Unexpected model-capabilities access");
+ }
+});
+
+
+test("management reads bind the actual matched pilot and scoped native database fixture", () => {
+ const profileId = "management-config-reads", profile = JSON.parse(readFileSync(resolve(root, `${base}${profileId}.json`), "utf8"));
+ const raw = JSON.parse(readFileSync(resolve(root, `${base}management-pilot-export.json`), "utf8")), { inputs } = receiptInputs(profileId);
+ const value = { schemaVersion: 1, classification: "research-only-not-qualification", producer: "ingress-cohort", profile: profileId, inputs, export: raw };
+ for (const op of profile.operations as {path:string; source:string}[]) {
+  const id = `GET ${op.path}`, source = profile.sources[op.source];
+  const binding = { handlerSha256: source[0], handlerGitBlobSha: source[1], sideEffect: "lifecycle", databaseInitializationRequired: true } as OperationEvidenceBinding;
+  expect(() => validateIngressCohortReceipt(value, binding, id, root)).not.toThrow();
+  expect(() => validateIngressCohortReceipt(value, { ...binding, sideEffect: "read" }, id, root)).toThrow();
+  const altered = structuredClone(value); altered.export.inputs["test/fixtures/pinned-ingress/backend/core.ts"] = "0".repeat(64);
+  expect(() => validateIngressCohortReceipt(altered, binding, id, root)).toThrow();
+ }
 });

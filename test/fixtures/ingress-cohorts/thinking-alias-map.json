@@ -1,0 +1,56 @@
+{
+  "purpose": "Research-only disposable source overlays; no operation qualification or production equivalence claimed.",
+  "originalConfigSha256": "4520a0ac70196defb89f445ee810010c9d982fc3c05b57f690574f5fd1245fe5",
+  "aliases": [
+    {
+      "source": "src/lib/db/core.ts",
+      "replacement": "backend/core.ts",
+      "kind": "storage-boundary",
+      "sourceSha256": "407e9ff570785ec92e1bb839cd1ecb0db1ed73c4f9dff1f305289834757ba2bc",
+      "replacementSha256": "4cde80719d6a59084f888673b6b61e2c95e097aeaa5e4f2752c908585032a84a"
+    },
+    {
+      "source": "src/lib/db/settings.ts",
+      "replacement": "backend/settings.ts",
+      "kind": "storage-boundary",
+      "sourceSha256": "acbe109d53f467443ee1787a05b207d47044cea3ab7c909aa7fc7e67d37615de",
+      "replacementSha256": "0f50d7add65bb63371059a1501e04b8cd7c9dd4012389ac65f3f1d8a43d70bfb"
+    },
+    {
+      "source": "src/sse/services/auth.ts",
+      "replacement": "extracted/auth.ts",
+      "kind": "declaration-extraction",
+      "sourceSha256": "a88398282eb9145737e99460bdf39fe944126424c1503f6f31dae857639fdcec",
+      "replacementSha256": "416b39265d37ddd5dc166978913a77997290f8171a677b8ef871b92d62347f96"
+    },
+    {
+      "source": "src/lib/config/runtimeSettings.ts",
+      "replacement": "extracted/runtime-settings.ts",
+      "kind": "declaration-extraction",
+      "sourceSha256": "b1865590d44fd84a0b551c4d35e282e617fc0873d90b18f52294eda5293c4079",
+      "replacementSha256": "e07414a99f9c97ddd402cabfa3f25382ff8e8a33593be2971fa0fd3864af1d3a"
+    },
+    {
+      "source": "src/shared/services/modelSyncScheduler.ts",
+      "replacement": "extracted/sync.ts",
+      "kind": "declaration-extraction",
+      "sourceSha256": "b90e92d44b38331a3efe3fa2b4ac52ceb17344756852515b102134c45a19ed17",
+      "replacementSha256": "114aa1fae5a4b335f6cb32819ecf52a3bee97b179a5655ca08cfb9100167e508"
+    },
+    {
+      "source": "src/lib/gracefulShutdown.ts",
+      "replacement": "extracted/shutdown.ts",
+      "kind": "declaration-extraction",
+      "sourceSha256": "f197b1826ff3c5ee23aceefd1ff5336efdc263db1f71c0b1e774885bde06d1aa",
+      "replacementSha256": "f6191212cb27a5e6119959bebbd25bc451fc16cd71eb50543d9f89bceb7b3753"
+    },
+    {
+      "source": "src/lib/modelCapabilities.ts",
+      "replacement": "extracted/model-capabilities-abort.ts",
+      "kind": "abort-boundary",
+      "sourceSha256": "3e31728c48f079ec55270c6f2cfe0ba20c228998a179951d3edb5b47023345b1",
+      "replacementSha256": "b2107afbb9ccbd0505625c78759ae4e30ae0607c8c29230f425ad2fc5a34e65e"
+    }
+  ],
+  "note": "Six verified disposable overlays and three archive-verified read closures are provisioned. API-key validation and metadata retain upstream backfill and policy parsing; feature-flag and settings reads retain upstream caches. Storage is bounded in-memory. Runtime closure remains unverified until isolated build and HTTP observations succeed."
+}

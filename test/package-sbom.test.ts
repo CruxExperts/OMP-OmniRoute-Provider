@@ -143,6 +143,25 @@ test("settings native fixture is opaque only with its exact reviewed relocation 
   } finally { await rm(root, { recursive: true, force: true }); }
 });
 
+for (const [label, directory] of [["management", "management-config-native"], ["stored usage", "stored-usage-direct-native"]] as const) test(`${label} native relocation is bound to its exact fixture and owner`, async () => {
+  const root = await mkdtemp(join(tmpdir(), "crux-package-native-capsule-"));
+  const source = join(import.meta.dir, "..", "provenance"), fixture = `test/fixtures/${directory}/lifecycle.mjs`, patch = `test/fixtures/${directory}/owner.patch`;
+  try {
+    await cp(source, join(root, "provenance"), { recursive: true, filter: path => path === source || path === join(source, "upstreams.json") || path.startsWith(join(source, "derivations")) });
+    await mkdir(join(root, "test/fixtures", directory), { recursive: true });
+    await cp(join(import.meta.dir, "..", fixture), join(root, fixture)); await cp(join(import.meta.dir, "..", patch), join(root, patch));
+    const capsule = dirname(resolveQualificationSource(root).derivation!.record);
+    const files = ["provenance/upstreams.json", `${capsule}/manifest.json`, `${capsule}/manifest.json.asc`, `${capsule}/files/src/lib/db/core.ts`, `${capsule}/files/tests/unit/db-async-fresh-startup.test.ts`, `${capsule}/files/changelog.d/fixes/async-fresh-database-startup.md`, fixture, patch];
+    expect((await capsulePayloads(root, files)).has(fixture)).toBe(true);
+    await writeFile(join(root, fixture), "import './missing';\n");
+    await expect(capsulePayloads(root, files)).rejects.toThrow(`Invalid ${label} native source fixture`);
+    await cp(join(import.meta.dir, "..", fixture), join(root, fixture));
+    await writeFile(join(root, patch), "altered");
+    await expect(capsulePayloads(root, files)).rejects.toThrow(`Invalid ${label} native source fixture`);
+    await expect(capsulePayloads(root, files.filter(value => value !== patch))).rejects.toThrow(`Incomplete ${label} native source fixture`);
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
 test("package secret scanning recognizes declared public identifiers without exempting other values", async () => {
   const root = await mkdtemp(join(tmpdir(), "crux-package-public-identifiers-"));
   const file = "identifiers.ts";

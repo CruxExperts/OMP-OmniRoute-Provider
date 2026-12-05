@@ -385,19 +385,22 @@ export async function capsulePayloads(root: string, files: string[]): Promise<Se
   const expectedFiles = new Set([record, `${record}.asc`, ...payloads]);
   const capsuleFiles = files.filter(path => path.startsWith("provenance/derivations/"));
   if (capsuleFiles.length !== expectedFiles.size || capsuleFiles.some(path => !expectedFiles.has(path))) throw new Error("Unexpected or missing capsule file");
-  // This fixture is a source-replay input, copied by its reviewed owner patch
-  // beside the signed derived core at src/lib/db/pinnedSettingsReads.mjs.
-  // It is not runnable from its package location; authenticate both exact
-  // fixture and owner bytes before excluding its imports from package closure.
-  const settingsFixture = "test/fixtures/settings-read-native/lifecycle.mjs";
-  const settingsPatch = "test/fixtures/settings-read-native/owner.patch";
-  if (files.includes(settingsFixture) || files.includes(settingsPatch)) {
-    if (!files.includes(settingsFixture) || !files.includes(settingsPatch) || !payloads.has(`${directory}files/src/lib/db/core.ts`)) throw new Error("Incomplete settings native source fixture");
-    for (const [path, expected] of [[settingsFixture, "562c14b85d254c1980351571e048b79a0e4db0e4eaca7db5520a0cd1219ae016"], [settingsPatch, "8d22ed8808cd19c01c7be54abdad1c9f1b61cf2b477444c4c539c75debc2eef5"]]) {
+  // These exact fixture/owner pairs are relocated beside the pinned native core.
+  // They are not runnable from their package location; all other imports stay checked.
+  const nativeFixtures = [
+    { label: "settings", directory: "settings-read-native", fixtureSha: "562c14b85d254c1980351571e048b79a0e4db0e4eaca7db5520a0cd1219ae016", patchSha: "8d22ed8808cd19c01c7be54abdad1c9f1b61cf2b477444c4c539c75debc2eef5" },
+    { label: "management", directory: "management-config-native", fixtureSha: "b3caeb78b77f61c7437ed9392fd572bc39c73ccf6386fd18a81af6b7a9dccaa5", patchSha: "799ac20aa4b17470eb2020fba0f0d048dd414007995ff8aec41cbe667de668aa" },
+    { label: "stored usage", directory: "stored-usage-direct-native", fixtureSha: "4298d71de61bd10f3c0e801e2e8b55250d1f147bd9cdcbda02016603093dd0b6", patchSha: "f340435d7897d3407936c3462c7a61d0202cb2e4579c48782d2bc52584b37f23" },
+  ] as const;
+  for (const item of nativeFixtures) {
+    const fixture = `test/fixtures/${item.directory}/lifecycle.mjs`, patch = `test/fixtures/${item.directory}/owner.patch`;
+    if (!files.includes(fixture) && !files.includes(patch)) continue;
+    if (!files.includes(fixture) || !files.includes(patch) || !payloads.has(`${directory}files/src/lib/db/core.ts`)) throw new Error(`Incomplete ${item.label} native source fixture`);
+    for (const [path, expected] of [[fixture, item.fixtureSha], [patch, item.patchSha]]) {
       const info = await lstat(join(root, path!));
-      if (!info.isFile() || info.isSymbolicLink() || (info.mode & 0o111) !== 0 || createHash("sha256").update(await readFile(join(root, path!))).digest("hex") !== expected) throw new Error(`Invalid settings native source fixture: ${path}`);
+      if (!info.isFile() || info.isSymbolicLink() || (info.mode & 0o111) !== 0 || createHash("sha256").update(await readFile(join(root, path!))).digest("hex") !== expected) throw new Error(`Invalid ${item.label} native source fixture: ${path}`);
     }
-    payloads.add(settingsFixture);
+    payloads.add(fixture);
   }
   return payloads;
 }

@@ -1849,3 +1849,17 @@ it("release scan exempts only the exact reviewed upstream dashboard receipt", as
     JSON.stringify({ sourceIdentity: { sourceFilesSha256: { [unreviewedSource]: "a".repeat(64) } } }),
   ]) expect(releaseContentRejected(path, Buffer.from(value))).toBe(true);
 });
+
+
+it("release scan admits only exact reviewed management and stored native receipts", async () => {
+  for (const [kind, digest] of [
+    ["management-read-native", "b5b4a1390285ca6ce9c2eb6b5c49d3eccd036d608d196835dd347ef61b11c169"],
+    ["stored-usage-direct-native", "57cad4731cc77a4ba15d45f82eb7e1375b4ac16948ff97eb3c8e8c6d29cc1475"],
+  ] as const) {
+    const path = `provenance/qualification/${kind}-${digest}.json`, bytes = await readFile(join(import.meta.dir, "..", path));
+    expect(createHash("sha256").update(bytes).digest("hex")).toBe(digest);
+    expect(releaseContentRejected(path, bytes)).toBe(false);
+    expect(releaseContentRejected("other.json", bytes)).toBe(true);
+    expect(releaseContentRejected(path, Buffer.concat([bytes, Buffer.from(" ")]))).toBe(true);
+  }
+});

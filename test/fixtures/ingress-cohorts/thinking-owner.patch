@@ -1,0 +1,20 @@
+--- a/scripts/pinned-ingress.py
++++ b/scripts/pinned-ingress.py
+@@ -1162,7 +1162,7 @@
+     mapping = json.loads((fixture / 'alias-map.json').read_text())
+     require(file_sha(app / 'next.config.upstream.mjs') == mapping['originalConfigSha256'] == manifest['nextConfig']['sha256'], 'config identity mismatch')
+     aliases = mapping['aliases']
+-    expected = {'src/lib/db/core.ts', 'src/lib/db/settings.ts', 'src/sse/services/auth.ts', 'src/lib/config/runtimeSettings.ts', 'src/shared/services/modelSyncScheduler.ts', 'src/lib/gracefulShutdown.ts'}
++    expected = {'src/lib/db/core.ts', 'src/lib/db/settings.ts', 'src/sse/services/auth.ts', 'src/lib/config/runtimeSettings.ts', 'src/shared/services/modelSyncScheduler.ts', 'src/lib/gracefulShutdown.ts', 'src/lib/modelCapabilities.ts'}
+     require(isinstance(aliases, list) and len(aliases) == len(expected) and {a['source'] for a in aliases} == expected, 'overlay boundary mismatch')
+     replacements = set()
+     for alias in aliases:
+@@ -1186,6 +1186,8 @@
+             text = '\n'.join(line for line in data.decode('utf-8').split('\n') if not line.startswith('import '))
+             declarations = [part.strip() for part in re.split(r'(?=^(?:export |type |interface |const |let |function ))', text, flags=re.M) if part.strip()]
+             require(declarations and all(part in original.decode('utf-8') for part in declarations), 'overlay declaration mismatch: ' + name)
++        elif alias['kind'] == 'abort-boundary':
++            require(name == 'src/lib/modelCapabilities.ts' and replacement == 'extracted/model-capabilities-abort.ts' and alias['sourceSha256'] == '3e31728c48f079ec55270c6f2cfe0ba20c228998a179951d3edb5b47023345b1' and alias['replacementSha256'] == 'b2107afbb9ccbd0505625c78759ae4e30ae0607c8c29230f425ad2fc5a34e65e', 'abort boundary identity mismatch')
+         else:
+             require(alias['kind'] == 'storage-boundary' and name in {'src/lib/db/core.ts', 'src/lib/db/settings.ts'}, 'overlay kind mismatch')
+     return aliases

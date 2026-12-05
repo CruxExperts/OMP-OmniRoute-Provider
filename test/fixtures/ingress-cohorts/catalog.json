@@ -16,6 +16,18 @@
     "settings-local-reads": {
       "manifestSha256": "229886fa533abe7befc76ac4754596511f8d98e0e221da1a2aeabdc575120e89",
       "lane": "matched-json-read"
+    },
+    "settings-thinking-budget": {
+      "manifestSha256": "cb48cff27010a92cd2e538e796ca36889a6d804fc3e49803489b8a280c465a79",
+      "lane": "matched-json-read"
+    },
+    "management-config-reads": {
+      "manifestSha256": "0c9738fe94a42f5c042e293fd888f0502ea56904a129252103d4bfccb2c1c01d",
+      "lane": "matched-json-read"
+    },
+    "stored-usage": {
+      "manifestSha256": "c90e65761a5d1e9da45563e53107aa2511a35a5b0ab0aeed95ff2487901761e2",
+      "lane": "stored-usage-read"
     }
   }
 }

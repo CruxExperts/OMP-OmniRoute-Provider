@@ -1,0 +1,158 @@
+--- a/scripts/pinned-ingress-driver.mjs
++++ b/scripts/pinned-ingress-driver.mjs
+@@ -10,0 +11 @@
++import { observeStoredUsage } from '/work/fixture/stored-usage-cases.mjs';
+@@ -21,0 +23 @@
++const storedUsageDb = new DatabaseSync('/work/stored-usage-data/storage.sqlite');
+@@ -271,0 +274 @@
++  const storedUsageHttp = await observeStoredUsage({ db: storedUsageDb, request, headers: { cookie } });
+@@ -745 +748 @@
+-  await writeFile(`${dir}/pinned-ingress-observations.json`, JSON.stringify({ identity, results, events, optionsAnomalies, liveness, livenessHead, livenessMatcherMatched, reasoningHttp, deprecatedHttp, wellKnown, acpHttp, authStatusHttp, csrfHttp, mfaStatusHttp, ssoConfigHttp, requireLoginHttp, a2aHttp, a2aHistoryHttp, proxyVisibilityHttp, analyticsHttp, compressionHttp, diversityHttp, concurrencyHttp, oidcHttp, metricsHttp }, null, 2) + '\n', { mode: 0o600, flag: 'wx' });
++  await writeFile(`${dir}/pinned-ingress-observations.json`, JSON.stringify({ identity, results, events, optionsAnomalies, liveness, livenessHead, livenessMatcherMatched, reasoningHttp, deprecatedHttp, wellKnown, acpHttp, authStatusHttp, csrfHttp, mfaStatusHttp, ssoConfigHttp, requireLoginHttp, a2aHttp, a2aHistoryHttp, proxyVisibilityHttp, analyticsHttp, storedUsageHttp, compressionHttp, diversityHttp, concurrencyHttp, oidcHttp, metricsHttp }, null, 2) + '\n', { mode: 0o600, flag: 'wx' });
+@@ -756,0 +760 @@
++  storedUsageDb.close();
+--- a/scripts/pinned-ingress.py
++++ b/scripts/pinned-ingress.py
+@@ -8,0 +9 @@
++import math
+@@ -404,0 +406,17 @@
++STORED_USAGE_ROUTES = ('src/app/api/usage/by-run/route.ts', 'src/app/api/usage/model-latency-stats/route.ts')
++STORED_USAGE_SOURCES = ('src/lib/usageDb.ts', 'src/lib/usage/usageHistory.ts', 'src/lib/usage/usageHistory/helpers.ts', 'src/lib/db/costLedger.ts', 'src/lib/db/logicalCallSql.ts', 'src/lib/usage/storedUsageEvidence.ts', 'src/lib/usage/usageEvidence.ts', 'open-sse/utils/usageEvidence.ts', 'src/shared/utils/logTps.ts', 'src/shared/utils/numeric.ts', 'open-sse/utils/numeric.ts')
++ROUTES += STORED_USAGE_ROUTES + STORED_USAGE_SOURCES
++
++def stored_usage_facade(source):
++    text = source.decode('utf-8')
++    start = 'export async function getModelLatencyStats('
++    end = '// ──────────────── Request Log Compatibility Shim ────────────────'
++    require(text.count(start) == 1 and text.count(end) == 1, 'latency source boundary drift')
++    body = text[text.index(start):text.index(end)]
++    prefix = '''import { getDbInstance } from "@/lib/db/core";
++import { resolvePositiveOption, toStringOrNull, toNumber, createLatencyBucket, accumulateLatencySample, buildLatencyStatsEntry } from "@/lib/usage/usageHistory/helpers";
++import type { ModelLatencyStatsEntry } from "@/lib/usage/usageHistory/helpers";
++'''
++    return (prefix + body).encode()
++
++
+@@ -1149 +1167 @@
+-        '      if (normalized === "SELECT 1 AS ok" || (/^SELECT /i.test(normalized) && /\\bFROM usage_history\\b/i.test(normalized))) {\n'
++        '      if (normalized === "SELECT 1 AS ok" || (/^SELECT /i.test(normalized) && /\\bFROM usage_history\\b/i.test(normalized) && !normalized.startsWith("SELECT provider, model, success, latency_ms, ttft_ms, tokens_output, tokens_reasoning FROM usage_history "))) {\n'
+@@ -1250,0 +1269,8 @@
++    history_source = (app / 'src/lib/usage/usageHistory.ts').read_bytes()
++    latency_route = STORED_USAGE_ROUTES[1]
++    latency_original = (app / latency_route).read_bytes()
++    latency_executed = replace_once(latency_original.decode(), '@/lib/usageDb', '@/lib/usage/fixtureLatency').encode()
++    (app / latency_route).write_bytes(latency_executed)
++    facade = stored_usage_facade(history_source)
++    put(app, 'src/lib/usage/fixtureLatency.ts', facade)
++    identities[latency_route] = {'originalSha256': sha(latency_original), 'executedSha256': sha(latency_executed), 'extractedFromSha256': sha(history_source), 'facadeSha256': sha(facade)}
+@@ -1413 +1439 @@
+-FAILURE_STAGES = ('preflight', 'materialize', 'provision', 'build', 'authHTTP', 'pinnedHTTP', 'coldLifecycle', 'warmLifecycle', 'export')
++FAILURE_STAGES = ('preflight', 'materialize', 'provision', 'build', 'authHTTP', 'pinnedHTTP', 'storedUsageHTTP', 'coldLifecycle', 'warmLifecycle', 'export')
+@@ -2021 +2047 @@
+-def worker(real_core=False):
++def worker(real_core=False, stored_usage_only=False):
+@@ -2040,0 +2067,12 @@
++    # Native core initializes this private database before the ingress storage
++    # overlay is installed. The server later uses only the two allowlisted reads.
++    native_dir = Path('/work/stored-usage-data')
++    native_dir.mkdir(mode=0o700)
++    native_entry = Path('/work/pinnedStoredUsageInit.mjs')
++    require(not native_entry.exists(), 'stored usage native fixture collision')
++    shutil.copyfile('/work/fixture/stored-usage-native-init.mjs', native_entry)
++    native_env = {'PATH': '/runtime', 'HOME': '/work/home', 'TMPDIR': '/work/tmp', 'LANG': 'C.UTF-8', 'LC_ALL': 'C.UTF-8', 'NODE_ENV': 'production', 'DATA_DIR': str(native_dir), 'INGRESS_APPROVED_SANDBOX': '1', 'API_KEY_SECRET': os.urandom(32).hex(), 'TSX_TSCONFIG_PATH': '/work/effective-source/tsconfig.json'}
++    worker_stage('coldLifecycle')
++    run_bounded(['/runtime/node', '--import', 'tsx/esm', str(native_entry)], Path('/work/stored-usage-init.private'), deadline, native_env)
++    validate_lifecycle_log(Path('/work/stored-usage-init.private'))
++    require((native_dir / 'storage.sqlite').is_file(), 'stored usage native database missing')
+@@ -2055,0 +2094,5 @@
++    if stored_usage_only:
++        worker_stage('storedUsageHTTP')
++        run_bounded(isolate + ['/runtime/node', '/work/fixture/stored-usage-pilot.mjs'], Path('/work/stored-usage-http.private'), deadline, env)
++        save(Path('/work/result.json'), {'status': 'research-observed', 'qualification': False, 'materialization': material})
++        return
+@@ -2099,0 +2143,11 @@
++def export_stored_usage_pilot(output, hashes):
++    stored = bounded_json(output / 'data/stored-usage-pilot.json')
++    native, stored = validate_stored_usage(output, stored)
++    preflight = bounded_json(output / 'preflight.json')
++    require(preflight['memoryMax'] == MEMORY and 0 < len(preflight['cpuAffinity']) <= 2 and preflight['network'] == 'private-loopback-only' and preflight['nodeSha256'] == NODE_SHA, 'isolation evidence mismatch')
++    material = bounded_json(output / 'materialization.json')
++    result = bounded_json(output / 'result.json')
++    require(result == {'status': 'research-observed', 'qualification': False, 'materialization': material}, 'pilot materialization mismatch')
++    save(output / 'stored-usage-pilot-observation.json', {'classification': 'research-only-not-qualification', 'inputSha256': hashes, 'archiveSha256': ARCHIVE_SHA, 'nodeSha256': NODE_SHA, 'native': native, 'storedUsageHttp': stored, 'limitations': ['Controlled native migration and hosted fixture storage boundary; not production database or operation qualification.']})
++
++
+@@ -2207,0 +2262,13 @@
++def validate_stored_usage(output, stored):
++    native = bounded_json(output / 'stored-usage-native.json')
++    require(set(native) == {'driver', 'migrationCount', 'migrationSha256', 'empty'} and native['driver'] == 'node:sqlite' and type(native['migrationCount']) is int and native['migrationCount'] > 0 and re.fullmatch(r'[0-9a-f]{64}', native['migrationSha256']) and native['empty'] is True, 'stored usage native initialization receipt invalid')
++    require(isinstance(stored, dict) and set(stored) == {'denied', 'invalid', 'mediaType', 'emptyRun', 'emptyLatency', 'run', 'latency', 'limited', 'rawPrivateTextObserved', 'projectedPrivateTextExcluded', 'rowCountsUnchanged'}, 'stored usage observation shape mismatch')
++    require(stored['denied'] == {'byRun': 401, 'latency': 401} and stored['invalid'] == {'run': 400, 'latency': 400} and stored['mediaType'] == 'application/json' and stored['emptyRun'] == {'rows': []} and stored['emptyLatency'] == {'windowHours': 24, 'entries': []}, 'stored usage empty, denial, or validation mismatch')
++    require(stored['run'] == {'rows': [{'amountUsd': 1.25}]} and stored['latency'] == {'windowHours': 24, 'entries': [{'totalRequests': 2, 'successfulRequests': 1, 'successRate': 0.5, 'avgLatencyMs': 2000, 'p50LatencyMs': 3000, 'p95LatencyMs': 3000}]} and stored['rawPrivateTextObserved'] is True and stored['projectedPrivateTextExcluded'] is True and stored['rowCountsUnchanged'] is True, 'stored usage populated or projection mismatch')
++    limited = stored['limited']
++    require(isinstance(limited, dict) and set(limited) == {'windowHours', 'entries'} and limited['windowHours'] == 24 and isinstance(limited['entries'], list) and len(limited['entries']) == 1, 'stored usage limit shape mismatch')
++    limited_entry = limited['entries'][0]
++    require(isinstance(limited_entry, dict) and set(limited_entry) == {'totalRequests', 'successfulRequests', 'successRate', 'avgLatencyMs', 'p50LatencyMs', 'p95LatencyMs'} and limited_entry['totalRequests'] == 1 and limited_entry['successfulRequests'] in (0, 1) and all(type(value) in (int, float) and math.isfinite(value) for value in limited_entry.values()), 'stored usage limit mismatch')
++    return native, stored
++
++
+@@ -2226,0 +2294,4 @@
++    latency_original = source[STORED_USAGE_ROUTES[1]]
++    latency_executed = replace_once(latency_original.decode(), '@/lib/usageDb', '@/lib/usage/fixtureLatency').encode()
++    source_hashes[STORED_USAGE_ROUTES[1]] = {'originalSha256': sha(latency_original), 'executedSha256': sha(latency_executed), 'extractedFromSha256': sha(source['src/lib/usage/usageHistory.ts']), 'facadeSha256': sha(stored_usage_facade(source['src/lib/usage/usageHistory.ts']))}
++
+@@ -2320,0 +2392 @@
++    native, stored = validate_stored_usage(output, ingress['storedUsageHttp'])
+@@ -2569,0 +2642,3 @@
++    artifact['storedUsageHttp'] = stored
++    artifact['storedUsageNative'] = native
++    artifact['limitations'].append('Stored usage HTTP uses a separate native-initialized database through an allowlisted fixture storage adapter; the latency facade extracts one pinned declaration. These are research observations, not operation qualification or production lifecycle evidence.')
+@@ -2614 +2689 @@
+-def bridge(output, real_core=False):
++def bridge(output, real_core=False, stored_usage_only=False):
+@@ -2625,0 +2701,2 @@
++    if stored_usage_only:
++        command.append('--stored-usage-only')
+@@ -2631,0 +2709 @@
++    parser.add_argument('--stored-usage-only', action='store_true', help='run only the two research stored usage HTTP observations')
+@@ -2654 +2732 @@
+-            worker(args.real_core)
++            worker(args.real_core, args.stored_usage_only)
+@@ -2684 +2762 @@
+-        bridge(args.bridge, args.real_core)
++        bridge(args.bridge, args.real_core, args.stored_usage_only)
+@@ -2685,0 +2764 @@
++    require(not (args.real_core and args.stored_usage_only), 'stored usage and core modes are exclusive')
+@@ -2704,0 +2784,2 @@
++    if args.stored_usage_only:
++        command.append('--stored-usage-only')
+@@ -2734,0 +2816,2 @@
++        elif args.stored_usage_only:
++            export_stored_usage_pilot(output, hashes)
+@@ -2737 +2820 @@
+-        print(json.dumps({'output': str(output), 'exitCode': code, 'researchOnly': True, 'scenario': 'actual-core-cold-warm' if args.real_core else 'pinned-ingress'}))
++        print(json.dumps({'output': str(output), 'exitCode': code, 'researchOnly': True, 'scenario': 'actual-core-cold-warm' if args.real_core else ('stored-usage-pilot' if args.stored_usage_only else 'pinned-ingress')}))
+--- a/test/fixtures/pinned-ingress/alias-map.json
++++ b/test/fixtures/pinned-ingress/alias-map.json
+@@ -10 +10 @@
+-      "replacementSha256": "4cde80719d6a59084f888673b6b61e2c95e097aeaa5e4f2752c908585032a84a"
++      "replacementSha256": "49cf9ba564a62fbe326451d30dc590946ba35c930a75f14e99b48d1458b53618"
+--- a/test/fixtures/pinned-ingress/backend/core.ts
++++ b/test/fixtures/pinned-ingress/backend/core.ts
+@@ -35,0 +36 @@
++let storedUsageDb: DatabaseSync | undefined;
+@@ -108,0 +110,6 @@
++          if (/^SELECT r\.provider, r\.model, r\.tokens_input, r\.tokens_output, r\.tokens_cache_read, r\.tokens_cache_creation, r\.tokens_reasoning, r\.amount_usd, r\.request_id, r\.timestamp, r\.usage_evidence FROM call_logs c JOIN request_cost_ledger r ON r\.request_id = c\.correlation_id WHERE \(c\.request_type IS NULL OR c\.request_type <> 'upstream_http_attempt'\) AND c\.session_tag = \? ORDER BY r\.timestamp DESC$/.test(normalized)
++            || /^SELECT provider, model, success, latency_ms, ttft_ms, tokens_output, tokens_reasoning FROM usage_history WHERE timestamp >= @sinceIso AND provider IS NOT NULL AND model IS NOT NULL(?: AND provider = @provider)?(?: AND model = @model)? ORDER BY timestamp DESC LIMIT @maxRows$/.test(normalized)) {
++            event("stored-usage:read");
++            storedUsageDb ??= new DatabaseSync("/work/stored-usage-data/storage.sqlite");
++            return storedUsageDb.prepare(sql).all(...args as []);
++          }
+--- a/test/pinned-ingress.test.ts.inputs.json
++++ b/test/pinned-ingress.test.ts.inputs.json
+@@ -35 +35,4 @@
+-    "test/fixtures/pinned-ingress/source-manifest.json"
++    "test/fixtures/pinned-ingress/source-manifest.json",
++    "test/fixtures/pinned-ingress/stored-usage-cases.mjs",
++    "test/fixtures/pinned-ingress/stored-usage-native-init.mjs",
++    "test/fixtures/pinned-ingress/stored-usage-pilot.mjs"
