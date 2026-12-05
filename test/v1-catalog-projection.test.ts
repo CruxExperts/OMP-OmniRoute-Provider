@@ -16,10 +16,10 @@ test('candidate contracts retain the source auth and enforce lifecycle settlemen
  const {operationRequiresEffectEvidence,operationRequiresIngressEvidence}=await import('../src/admin/eligibility.ts');
  for(const id of Object.keys(V1_CATALOG_IDENTITIES)){
   expect(emptyRegistry.getEligibility(id).status).toBe('unavailable');
-  if(!id.startsWith('HEAD '))expect(getOperationRegistry().getEligibility(id).status).toBe('unavailable');
+  if(['GET /api/v1/models','GET /api/v1/models/query','POST /api/v1/models/query','GET /api/v1/models/{model}'].includes(id))expect(getOperationRegistry().getEligibility(id).status).toBe('unavailable');
   expect(operationRequiresEffectEvidence(id)).toBe(true);expect(operationRequiresIngressEvidence(id)).toBe(true);
   const base=getOperation(id);expect(base).toBeDefined();const identity=V1_CATALOG_IDENTITIES[id]!;expect(base!.source).toMatchObject({sha256:identity[0],gitBlobSha:identity[1]});const contract=v1CatalogContract(id,base!);
-  if(id.startsWith('HEAD ')){expect(contract.auth.domain).toBe('runtime');expect(contract.auth.sourcePolicy.status).toBe('qualified');}else expect(contract.auth).toEqual(base!.auth);expect(contract.sideEffect).toBe('lifecycle');
+  if(id.startsWith('HEAD ')||['GET /api/v1/embeddings','GET /api/v1/multimodal-embeddings','GET /api/v1/images/generations','GET /api/v1/music/generations','GET /api/v1/videos/generations'].includes(id)){expect(contract.auth.domain).toBe('runtime');expect(contract.auth.sourcePolicy.status).toBe('qualified');}else expect(contract.auth).toEqual(base!.auth);expect(contract.sideEffect).toBe('lifecycle');
   expect(contract.retry.allowed).toBe(false);expect(contract.mutationSafety?.reconciliation.kind).toBe('unknown');
  }
 });

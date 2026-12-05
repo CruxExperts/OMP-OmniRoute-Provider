@@ -1,3 +1,4 @@
+import { verifyFreshSpecialtyFive } from './specialty-five-fresh.ts';
 import { verifyFreshV1CatalogHeads } from './v1-catalog-head-fresh.ts';
 import { verifyFreshKeyTemplates } from './key-template-fresh.ts';
 import { verifyFreshSettingsStore } from "./settings-store-fresh.ts";
@@ -36,6 +37,7 @@ export function verifyFreshQualification(): { verifiedOperations: number } {
     const freshOutcome = testOutcomeHash(entry.operationId, test.id, currentCase, binding, entry.contract, outcomeArtifactPath(entry.operationId));
     if (freshOutcome !== referenceOutcome) throw new Error(`Fresh outcome differs from reviewed qualification: ${entry.operationId}`);
   }
+  verifyFreshSpecialtyFive(eligibility.operations, root);
   verifyFreshV1CatalogHeads(eligibility.operations, root);
   verifyFreshIngressCohorts(eligibility.operations, root);
   verifyFreshSettingsReadNative(eligibility.operations, root);
