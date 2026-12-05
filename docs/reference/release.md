@@ -28,6 +28,14 @@ from the package manifest. The dependency-graph test reads the manifest and
 locked dependencies directly. The package and archive checks exercise the
 packed files.
 
+To run all direct operation tests on a prepared Linux fixture host, use
+`python3 scripts/run-qualification-tests.py RUN_NAME`. Add a test file for a
+new operation with `--add-test test/NEW.test.ts`. Each file runs once, even
+when several operations use it. Use `--list` to preview the selection or
+`--workers N` to share CPU capacity with another job. From a clean, signed
+checkout, the runner records its revision, file list, test log and exit code
+under `.agents/state/RUN_NAME/`. Each run needs a fresh directory.
+
 Before starting release qualification, run `bun scripts/qualify-update.ts` from
 the candidate checkout. To select its workflow branch and revision explicitly, pass `--ref BRANCH` and
 `--revision FULL_COMMIT_SHA`. The command reads existing GitHub Actions results.
