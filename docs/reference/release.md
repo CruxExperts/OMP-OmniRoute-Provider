@@ -1029,4 +1029,4 @@ rule values currently support only bounded JSON scalars, not nested objects or
 arrays; parameter paths use bounded dot-separated alphanumeric, underscore or
 hyphen segments with numeric indices no greater than 1000. Legacy `default-raw` spelling is excluded in favor of `defaultRaw`.
 
-Source updates check the normal runtime registry before backend setup. The fast check compares operation IDs with the release inventory and catches a registry that silently loads empty.
+Source updates check the normal runtime registry and scan the management proxy fixtures before backend setup. The fast check compares operation IDs with the release inventory and catches a registry that silently loads empty.
