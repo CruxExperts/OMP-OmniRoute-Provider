@@ -1,0 +1,47 @@
+--- a/scripts/pinned-ingress.py
++++ b/scripts/pinned-ingress.py
+@@ -1691,6 +1691,23 @@
+         log = Path('/work/sqlite-read-native-' + phase + '.private')
+         run_bounded(isolate + ['/runtime/node', '--import', 'tsx/esm', str(template_entry), phase], log, deadline, {**env, 'DATA_DIR': str(template_dir)})
+         validate_lifecycle_log(log)
++    # Scoped synthetic failure; pinned handlers are unchanged.
++    failure_entry = app / 'src/lib/db/pinnedSqliteReadFailure.mjs'
++    require(not failure_entry.exists(), 'sqlite read failure fixture collision')
++    shutil.copyfile('/work/fixture/sqlite-read-native-failure.mjs', failure_entry)
++    core_file = app / 'src/lib/db/core.ts'
++    core_original = core_file.read_bytes()
++    require(sha(core_original) == material['configSupportSha256']['src/lib/db/core.ts'], 'sqlite failure original core mismatch')
++    core_executed = replace_once(core_original.decode(), 'export function getDbInstance(): SqliteDatabase {', 'export function getDbInstance(): SqliteDatabase {\n  if ((globalThis as any).__sqliteReadFail === true) { (globalThis as any).__sqliteReadFailCount++; throw new Error("fixture-private-storage-fault"); }').encode()
++    save(Path('/work/sqlite-read-native-failure-source.json'), {'coreOriginalSha256': sha(core_original), 'coreExecutedSha256': sha(core_executed)})
++    core_file.write_bytes(core_executed)
++    try:
++        worker_stage('warmLifecycle')
++        log = Path('/work/sqlite-read-native-failure.private')
++        run_bounded(isolate + ['/runtime/node', '--import', 'tsx/esm', str(failure_entry)], log, deadline, {**env, 'DATA_DIR': str(template_dir)})
++        validate_lifecycle_log(log)
++    finally:
++        core_file.write_bytes(core_original)
+     auth_dir = Path('/work/auth-data')
+     auth_dir.mkdir(mode=0o700)
+     auth_env = {**env, 'DATA_DIR': str(auth_dir), 'JWT_SECRET': 'research-only-jwt-secret-32-byte-minimum', 'INITIAL_PASSWORD': 'fixture-only-initial-password'}
+@@ -2752,6 +2769,9 @@
+         if args.real_core:
+             export_core_lifecycle(output, hashes)
+             export_sqlite_read_native(output, hashes)
++            failure = bounded_json(output / 'sqlite-read-native-failure.json')
++            require(failure.get('status') == 'research-observed' and failure.get('qualification') is False and failure.get('driver') == 'node:sqlite' and set(failure.get('cases', {})) == {'dates', 'filters', 'utilization', 'wakeups', 'pii', 'database'}, 'sqlite read failure observation invalid')
++            save(output / 'export/sqlite-read-native-failure.json', {**failure, 'inputSha256': hashes, 'sourceIdentity': bounded_json(output / 'sqlite-read-native-failure-source.json')})
+         else:
+             export_observations(output, hashes)
+         print(json.dumps({'output': str(output), 'exitCode': code, 'researchOnly': True, 'scenario': 'actual-core-cold-warm' if args.real_core else 'pinned-ingress'}))
+--- a/test/pinned-ingress.test.ts.inputs.json
++++ b/test/pinned-ingress.test.ts.inputs.json
+@@ -34,6 +34,7 @@
+     "test/fixtures/pinned-ingress/runtime.json",
+     "test/fixtures/pinned-ingress/source-manifest.json",
+     "test/fixtures/pinned-ingress/sqlite-read-native-lifecycle.mjs",
+-    "test/fixtures/pinned-ingress/sqlite-read-projection.ts"
++    "test/fixtures/pinned-ingress/sqlite-read-projection.ts",
++    "test/fixtures/pinned-ingress/sqlite-read-native-failure.mjs"
+   ]
+ }

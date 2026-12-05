@@ -1853,6 +1853,7 @@ it("release scan exempts only the exact reviewed upstream dashboard receipt", as
 
 it("release scan admits only exact reviewed native receipts", async () => {
   for (const [kind, digest] of [
+    ["sqlite-read-native", "a2a12f8b1c45a98759b615b95fd29afccb26b06c4926e4ecd641a9ac4c8a76f0"],
     ["settings-read-native", "ebe4795a104c6567070a46d4584329db93701ca44ad228a47f9a18e7c4b91b11"],
     ["management-read-native", "b5b4a1390285ca6ce9c2eb6b5c49d3eccd036d608d196835dd347ef61b11c169"],
     ["management-read-native", "643b61733ce7fd2ff7fe2deed3290ecbf1b2abfa241c2e4be895baea5255e368"],

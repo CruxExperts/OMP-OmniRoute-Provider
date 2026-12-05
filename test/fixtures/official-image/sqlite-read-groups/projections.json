@@ -1,0 +1,19 @@
+{
+  "driverSha256": "a2f54e75bc6ba41d5774a59a96c62189227026c57c54b9c753eae92838d363eb",
+  "nativeSha256": "a2a12f8b1c45a98759b615b95fd29afccb26b06c4926e4ecd641a9ac4c8a76f0",
+  "sourceArchiveSha256": "263fc515823b2e99e7694e4ae5294ce4c284da774ce8471061744cff7fffbca0",
+  "effectiveTreeSha256": "1cbc191d385292ab32db2ff56cfce3cfcefc4843096fd0c531649dcbb429e8e4",
+  "seedCounts": {
+    "usage_history": 1,
+    "quota_snapshots": 1,
+    "call_logs": 1
+  },
+  "caseKeys": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+  ]
+}

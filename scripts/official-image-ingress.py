@@ -24,6 +24,7 @@ DRIVER_SHA = '7b5542517c1ff7a16e33cd006776cc790536d140dba8e938705140b3f7fac446'
 NATIVE_SHA = '2c67ebec038c3debf484444b57c10ea4a94d01240b5d7111e1edac47db81aa22'
 PROFILES = {
     'usage-models': ('usage-models.mjs', DRIVER_SHA, NATIVE_SHA, 'usage', 'usage-data'),
+    'sqlite-read': ('http-driver.mjs', None, None, 'usage', 'usage-data'),
     'key-templates': ('key-templates.mjs', '1040b1c2d4dee8d2663793ea6aeea293cab41c39a7b7f20fe921f69feb00c9b7',
                       'd0613595a3df6137d7dc2fead4395752181f96d1fa4c6c11140077686640bae4', 'templates', 'template-data'),
 }
@@ -45,10 +46,39 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def verified_inputs(native, profile='usage-models'):
+def reviewed_sqlite_group(group):
+    require(isinstance(group, str) and re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', group) is not None, 'invalid SQLite read group')
+    catalog = json.loads(read_file(FIXTURE / 'sqlite-read-profiles.json'))
+    require(isinstance(catalog, dict) and set(catalog) == {'schemaVersion', 'groups'} and catalog['schemaVersion'] == 1
+            and isinstance(catalog['groups'], dict) and group in catalog['groups'], 'unknown SQLite read group')
+    recorded = catalog['groups'][group]
+    require(isinstance(recorded, str) and re.fullmatch(r'[a-f0-9]{64}', recorded) is not None, 'invalid SQLite group digest')
+    descriptor = read_file(FIXTURE / 'sqlite-read-groups' / (group + '.json'))
+    require(sha(descriptor) == recorded, 'SQLite group descriptor mismatch')
+    selected = json.loads(descriptor)
+    digest_keys = {'driverSha256', 'nativeSha256', 'sourceArchiveSha256', 'effectiveTreeSha256'}
+    require(isinstance(selected, dict) and set(selected) == digest_keys | {'seedCounts', 'caseKeys'}
+            and all(isinstance(selected[k], str) and re.fullmatch(r'[a-f0-9]{64}', selected[k]) for k in digest_keys), 'invalid SQLite read group binding')
+    counts, cases = selected['seedCounts'], selected['caseKeys']
+    require(isinstance(counts, dict) and 1 <= len(counts) <= 32 and all(isinstance(k, str) and re.fullmatch(r'[a-z][a-z0-9_]{0,63}', k) and type(v) is int and 0 <= v <= 1000 for k, v in counts.items())
+            and isinstance(cases, list) and 1 <= len(cases) <= 64 and all(isinstance(k, str) and re.fullmatch(r'[a-zA-Z0-9_-]{1,64}', k) for k in cases)
+            and len(set(cases)) == len(cases), 'invalid SQLite read group expectations')
+    source = json.loads(read_file(ROOT / 'provenance/route-sources.json', 64_000_000))['root']
+    require(source.get('sourceArchiveSha256') == selected['sourceArchiveSha256'] and source.get('effectiveTreeSha256') == selected['effectiveTreeSha256'], 'SQLite read source binding mismatch')
+    return selected
+
+
+def verified_inputs(native, profile='usage-models', group=None):
     require(profile in PROFILES, 'unsupported profile')
     filename, driver_sha, native_sha, _, _ = PROFILES[profile]
-    driver = read_file(FIXTURE / filename)
+    if profile == 'sqlite-read':
+        binding = reviewed_sqlite_group(group)
+        driver_sha, native_sha = binding['driverSha256'], binding['nativeSha256']
+        driver_root = ROOT / 'test/fixtures/ingress-cohorts' / ('sqlite-read-' + group)
+    else:
+        require(group is None, 'group applies only to SQLite read profile')
+        driver_root = FIXTURE
+    driver = read_file(driver_root / filename)
     capsule = read_file(native)
     require(sha(driver) == driver_sha and sha(capsule) == native_sha, 'driver or native capsule identity mismatch')
     for name, expected in REGISTRY.items():
@@ -89,10 +119,11 @@ def save_state(output, state):
         os.close(descriptor)
 
 
-def run(profile, output, native):
+def run(profile, output, native, group=None):
     require(profile in PROFILES, 'unsupported profile')
     filename, _, _, mount, data = PROFILES[profile]
-    driver, capsule = verified_inputs(native, profile)
+    driver, capsule = verified_inputs(native, profile, group)
+    group_binding = reviewed_sqlite_group(group) if profile == 'sqlite-read' else None
     producer = read_file(ROOT / 'scripts/official-image-ingress.py')
     os.umask(0o077)
     wrapper = Path(os.environ.get('PINNED_INGRESS_PODMAN', ''))
@@ -116,7 +147,7 @@ def run(profile, output, native):
         require(text(wrapper, 'info', '--format', '{{.Host.Security.Rootless}}') == 'true', 'Podman is not rootless')
         image = text(wrapper, 'image', 'inspect', '--format', '{{.Digest}} {{.Id}} {{.Architecture}} {{.Os}}', REF).split()
         require(image == [MANIFEST, CONFIG, 'amd64', 'linux'], 'image identity mismatch')
-        name = 'omniroute-' + ('usage' if profile == 'usage-models' else 'templates') + '-' + secrets.token_hex(8)
+        name = 'omniroute-' + ('usage' if profile == 'usage-models' else 'sqlite-read' if profile == 'sqlite-read' else 'templates') + '-' + secrets.token_hex(8)
         state.update(phase='create-pending', name=name)
         save_state(output, state)
         container_env = {'NEXT_TELEMETRY_DISABLED': '1'}
@@ -158,11 +189,17 @@ def run(profile, output, native):
         save_state(output, state)
         result_bytes = command(wrapper, 'exec', '--workdir', '/app', cid, 'node', f'/qualification/{mount}/{filename}', timeout=240).stdout
         result = json.loads(result_bytes)
-        require(result.get('stage') == 'complete' and result.get('qualification') is False and result.get('imageClaim') == MANIFEST, 'incomplete observation')
-        counts = (result.get('setup', [{}]) if profile == 'usage-models' else result.get('snapshots', [{}]))[0]
-        fresh_keys = ('provider_connections', 'usage_history', 'seen_models', 'bankedRows', 'api_keys', 'cli_access_tokens') if profile == 'usage-models' else ('api_keys', 'key_templates', 'cli_access_tokens')
-        require(counts.get('stage') == 'fresh' and all(counts.get('counts', {}).get(key) == 0 for key in fresh_keys), 'fresh data not observed')
-        require(verified_inputs(native, profile) == (driver, capsule) and read_file(ROOT / 'scripts/official-image-ingress.py') == producer, 'inputs changed during observation')
+        if profile == 'sqlite-read':
+            require(result.get('stage') == 'complete' and result.get('classification') == 'research-only-not-qualification'
+                    and result.get('image') == MANIFEST and result.get('rowsUnchanged') is True
+                    and result.get('seedCounts') == group_binding['seedCounts']
+                    and isinstance(result.get('cases'), dict) and set(result['cases']) == set(group_binding['caseKeys']), 'incomplete SQLite read observation')
+        else:
+            require(result.get('stage') == 'complete' and result.get('qualification') is False and result.get('imageClaim') == MANIFEST, 'incomplete observation')
+            counts = (result.get('setup', [{}]) if profile == 'usage-models' else result.get('snapshots', [{}]))[0]
+            fresh_keys = ('provider_connections', 'usage_history', 'seen_models', 'bankedRows', 'api_keys', 'cli_access_tokens') if profile == 'usage-models' else ('api_keys', 'key_templates', 'cli_access_tokens')
+            require(counts.get('stage') == 'fresh' and all(counts.get('counts', {}).get(key) == 0 for key in fresh_keys), 'fresh data not observed')
+        require(verified_inputs(native, profile, group) == (driver, capsule) and (profile != 'sqlite-read' or reviewed_sqlite_group(group) == group_binding) and read_file(ROOT / 'scripts/official-image-ingress.py') == producer, 'inputs changed during observation')
     finally:
         envfile.unlink(missing_ok=True)
     # Failed or ambiguous operations stop above, preserving state for observation.
@@ -180,6 +217,8 @@ def run(profile, output, native):
     removed = command(wrapper, 'container', 'exists', cid, allowed=(1,)).returncode == 1
     require(removed, 'container removal unconfirmed')
     record = dict(schemaVersion=1, backend='rootless-podman', manifest=MANIFEST, config='sha256:' + CONFIG, platform='linux/amd64', profile=profile, readonlyBind=True, readonlyRoot=True, uid=1000, network='none', memoryBytes=4294967296, cpuQuota=200000, producerSha256=sha(producer), driverSha256=sha(driver), nativeCapsuleSha256=sha(capsule), isolatedNamespaceChecksPassed=True, resultSha256=sha(result_bytes), removed=True, freshData=True, completed=True)
+    if group_binding is not None:
+        record.update(group=group, groupSha256=sha(json.dumps(group_binding, sort_keys=True, separators=(',', ':')).encode()))
     shutil.rmtree(case)
     (output / 'state.json').unlink()
     (output / 'controller.json').write_text(json.dumps(record, indent=2) + '\n')
@@ -190,11 +229,12 @@ def run(profile, output, native):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--profile', required=True, choices=list(PROFILES))
+    parser.add_argument('--group', help='reviewed SQLite read group from the source-bound catalogue')
     parser.add_argument('--output-dir', required=True, type=Path)
     parser.add_argument('--native-capsule', required=True, type=Path)
     args = parser.parse_args(argv)
     try:
-        run(args.profile, args.output_dir, args.native_capsule)
+        run(args.profile, args.output_dir, args.native_capsule, args.group)
     except (OSError, ValueError, subprocess.SubprocessError, json.JSONDecodeError) as error:
         # Preserve no raw tool output or host paths in public diagnostics.
         print('official-image ingress failed; inspect private case and reconcile any uncertain container operation', file=sys.stderr)

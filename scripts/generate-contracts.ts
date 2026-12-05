@@ -1,3 +1,5 @@
+import { sqliteReadContract, sqliteReadIdentity } from "../src/admin/source-sqlite-settings-usage-contracts.ts";
+import { validateSqliteReadBinding, validateSqliteReadReferences } from "./sqlite-read-evidence.ts";
 import { validateUsageImageComposite } from "./usage-models-image-evidence.ts";
 import type { OperationSourceContract } from "../src/admin/eligibility.ts";
 import { usageModelsContract, usageModelsIdentity } from "../src/admin/source-usage-models.ts";
@@ -503,6 +505,12 @@ export function validateHealthIngressEvidence(value: unknown, binding: Operation
     throw new Error(`${label} artifact digest mismatch`);
   }
   const artifact = requireRecord(JSON.parse(bytes.toString("utf8")) as unknown, label);
+  if (sqliteReadIdentity(operationId)) {
+    if (!usageContext || specializedStatuses.length) throw new Error(`${operationId} requires SQLite evidence with no unobserved conditional media`);
+    validateSqliteReadBinding(operationId, binding);
+    validateSqliteReadReferences(usageContext.nativeReference, evidence);
+    return;
+  }
   if (usageModelsIdentity(operationId)) {
     if (!usageContext) throw new Error(`${operationId} requires image, direct and native evidence context`);
     validateUsageImageComposite(artifact, binding, operationId, packageRoot, usageContext.contract, usageContext.directOutcomePath, usageContext.nativeReference);
@@ -2600,10 +2608,15 @@ function validateEligibility(
     if (typeof ingress.artifact !== "string" || !/^provenance\/qualification\/ingress-[a-f0-9]{64}\.json$/.test(ingress.artifact)) {
       throw new Error(`eligibility ingress artifact must be retained in provenance: ${operationId}`);
     }
-    validateHealthIngressEvidence(ingress, expectedBinding, operationId, specializedStatuses, usageModelsIdentity(operationId) ? { contract: record.contract as unknown as OperationSourceContract, directOutcomePath: requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), nativeReference: record.effectEvidence } : undefined);
+    validateHealthIngressEvidence(ingress, expectedBinding, operationId, specializedStatuses, (usageModelsIdentity(operationId) || sqliteReadIdentity(operationId)) ? { contract: record.contract as unknown as OperationSourceContract, directOutcomePath: requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), nativeReference: record.effectEvidence } : undefined);
   }
   else if (record.ingressEvidence !== undefined) throw new Error(`ingress evidence is unsupported for ${operationId}`);
-  if (usageModelsIdentity(operationId)) {
+  if (sqliteReadIdentity(operationId)) {
+    if (!binding.databaseInitializationRequired || record.effectEvidence === undefined
+      || binding.sourceDerivation?.sha256 !== "f2b898a24644ee6f08fb08d06a1246bba31aeaa85577af233aa4097fe1d39f07"
+      || binding.effectiveTreeSha256 !== "1cbc191d385292ab32db2ff56cfce3cfcefc4843096fd0c531649dcbb429e8e4") throw new Error(`independent SQLite native evidence required: ${operationId}`);
+    validateSqliteReadReferences(record.effectEvidence, record.ingressEvidence);
+  } else if (usageModelsIdentity(operationId)) {
     if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error(`independent native usage models evidence required: ${operationId}`);
     const effect = requireRecord(record.effectEvidence, `${operationId}.effectEvidence`);
     assertKeys(effect, `${operationId}.effectEvidence`, ["artifact", "sha256"]);
@@ -3309,6 +3322,13 @@ function validateOperationContract(value: unknown, base: RecordValue, operationI
   if (!retry.allowed && (retry.maxAttempts !== 1 || retryStatuses.length > 0)) throw new Error(`${operationId}.disabled retry must have one attempt and no statuses`);
   validateReconciliation(contract.reconciliation, operationId);
   validateMutationSafety(contract.mutationSafety, operationId, contract.sideEffect, contract.response);
+  const sqliteIdentity = sqliteReadIdentity(operationId);
+  if (sqliteIdentity) {
+    const source = requireRecord(base.source, `${operationId}.source`);
+    const expected = sqliteReadContract(operationId, contractFromOperation(base) as unknown as Parameters<typeof sqliteReadContract>[1]);
+    if (source.sha256 !== sqliteIdentity[0] || source.gitBlobSha !== sqliteIdentity[1]
+      || canonicalJson(toJson(contract, "SQLite read contract")) !== canonicalJson(toJson(expected, "reviewed SQLite read contract"))) throw new Error(`${operationId} requires the exact source-bound SQLite read contract`);
+  }
   const localIdentity = usageModelsIdentity(operationId);
   if (localIdentity) {
     const source = requireRecord(base.source, `${operationId}.source`);
