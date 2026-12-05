@@ -21,7 +21,8 @@ again as an extra bump on the next plan.
 Push the update branch for quick feedback. Source changes run typechecking and
 focused provider, transport, versioning, and workflow tests. Documentation-only
 pushes check documentation and marketplace metadata. Every pull request verifies
-the package and runs the two required OMP host smoke tests in parallel. Trusted
+the package and tests the two OMP versions required by branch protection plus
+the newest version in the package manifest. Overlapping versions run once. Trusted
 full validation checks the packed files before staging the backend or running
 the full suite. It retains that package report and uses the complete host list
 from the package manifest. Pull requests, trusted builds and the OMP 19
