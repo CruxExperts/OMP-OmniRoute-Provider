@@ -508,9 +508,7 @@ an existing signed tag alone cannot publish a release.
 For a full manual qualification of OmniRoute 3.8.54, set the workflow input
 `approved_official_image_sha256` to
 `2be638c210c7a559643e8f68bdcac2167e4eacfef370fdd9eabb825eebe56d32`
-when the hosted image pull is approved. The full workflow checks the pinned source, types, documentation, marketplace
-metadata and package before running the backend fixtures. Research-only runs
-prepare the pinned source and run their selected fixtures. The Linux package job pulls that
+when the hosted image pull is approved. The Linux package job pulls that
 manifest once into a private rootless Podman store. The backend tests use
 that store with disabled network access and disposable data. The preflight
 and ingress-only modes leave the image unstaged.
