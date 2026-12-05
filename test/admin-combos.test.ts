@@ -266,6 +266,7 @@ test("metrics outcome hashes reject nonsemantic and drifted receipts", async () 
       }
     }
     await symlink(join(packageRoot, "src"), join(fixtureRoot, "src"), "junction");
+    await symlink(join(packageRoot, "test"), join(fixtureRoot, "test"), "junction");
     await symlink(join(packageRoot, "node_modules"), join(fixtureRoot, "node_modules"), "junction");
     // A subprocess loads the copied module with the fixture as its package root.
     const program = `
