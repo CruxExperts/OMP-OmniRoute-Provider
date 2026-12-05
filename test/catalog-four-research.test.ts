@@ -22,3 +22,19 @@ test('matched catalog research binds source, isolated image and bounded cases',(
   for(const phase of native.observations){expect(phase.cases[name].first).toMatchObject(observation);expect(phase.cases[name].warm).toMatchObject(observation);}
  }
 });
+
+test('storage faults and recovery remain bounded research observations',()=>{
+ const read=(kind:string,digest:string)=>{const bytes=readFileSync(`provenance/qualification/catalog-four-${kind}-${digest}.json`);expect(hash(bytes)).toBe(digest);return JSON.parse(bytes.toString());};
+ const native=read('fault-native','adf8ab9722ba2601aaf2f431ea4011d08bc971bc981fe5cd62aa366edc8e253a');
+ const stock=read('fault-http','0325b2d5b293c88d606b88be7fdb37587e40169377ffa8b6133cf5b8d69ff8ed');
+ const controller=read('fault-controller','71c3a9fe6bf3b52fbc4c4ad4b3c3f9e228fb487bdd83edd9e658a0853ab6e832');
+ expect(native).toMatchObject({status:'research-observed',qualification:false,driver:'node:sqlite'});
+ expect(native.inputSha256['test/fixtures/pinned-ingress/sqlite-read-native-failure.mjs']).toBe(hash(readFileSync('test/fixtures/catalog-four-native/storage-fault.mjs')));
+ expect(controller).toMatchObject({group:'catalog-four-fault',resultSha256:'0325b2d5b293c88d606b88be7fdb37587e40169377ffa8b6133cf5b8d69ff8ed',nativeCapsuleSha256:digests.native,network:'none',removed:true,completed:true});
+ expect(controller.driverSha256).toBe(hash(readFileSync('test/fixtures/ingress-cohorts/sqlite-read-catalog-four-fault/http-driver.mjs')));
+ for(const [name,status,recovery,leaked] of [['models',401,200,false],['query_get',500,404,true],['query_post',500,200,true],['model_get',500,404,true]] as const){
+  expect(native.cases[name]).toMatchObject({status,recoveredStatus:recovery,leaked,threw:false,recoveredThrew:false});expect(native.cases[name].faultCalls).toBeGreaterThan(0);
+ }
+ for(const [name,recovery] of [['models_get',200],['query_get',404],['query_post',200],['model_get',200],['model_missing',404]] as const)
+  expect(stock.storageFault[name]).toMatchObject({status:500,leaked:true,threw:false,recoveredStatus:recovery,recoveredThrew:false});
+});
