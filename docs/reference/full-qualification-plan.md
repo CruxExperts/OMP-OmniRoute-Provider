@@ -340,10 +340,18 @@ inference routes against archive SHA-256
 `cbe40115a0d8c3f01ff3ceb016f980bd866c2edb6fd8a0d18d43529ce16832b3`
 on Linux x64 glibc.
 
-The next combined run covers 20 additions in six families. Use one direct test
-run for key groups, usage reporting, cache health, discovery and credential
-inventories, evaluation suites, and teams. Check HTTP evidence registration
-before starting backend replay. These candidates await inventory acceptance.
+The combined update added 20 operations across key groups, usage reporting,
+cache health, discovery and credential inventories, evaluation suites, and
+teams. On signed source `e2b16dc`, the direct run passed 469 tests in
+70 files in 6 minutes 55 seconds. Both Linux skips passed on native Windows
+x64 and ARM64. [Windows qualification run](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47564036462)
+
+Fresh verification passed all 20 additions and eight inference routes on
+OmniRoute 3.8.54. On Linux x64, OMP 19.4.3 and 19.4.4 both used candidate
+archive SHA-256 `b30a26f31b5fc551c4b303bbc69f049928fa190db6d09f6c5f6622023e3164d9`. The resulting inventory has 348 administration
+operations, eight inference routes, 28 source exclusions and 942 operations
+awaiting qualification. Final release qualification still requires the same
+release archive on all eight native targets.
 
 The native and stock evaluation fixtures distinguish two detail endpoints.
 `GET /api/evals/{suiteId}` accepts built-in and custom suites.
