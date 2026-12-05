@@ -104,7 +104,7 @@ Qualified means the inventory marks an operation invokable. It does not establis
 | api/provider-stats | 0 | 1 | 0 |
 | api/providers | 10 | 70 | 0 |
 | api/proxy-fallback | 0 | 1 | 0 |
-| api/quota | 0 | 19 | 0 |
+| api/quota | 10 | 9 | 0 |
 | api/radar | 11 | 15 | 0 |
 | api/rate-limit | 0 | 2 | 0 |
 | api/rate-limits | 0 | 2 | 0 |
@@ -134,7 +134,7 @@ Qualified means the inventory marks an operation invokable. It does not establis
 | api/upstream-proxy | 0 | 3 | 0 |
 | api/usage | 10 | 33 | 0 |
 | api/v0 | 0 | 3 | 0 |
-| api/v1 | 126 | 132 | 7 |
+| api/v1 | 141 | 117 | 7 |
 | api/v1beta | 2 | 2 | 0 |
 | api/version-manager | 0 | 6 | 0 |
 | api/vnc-session | 0 | 4 | 0 |

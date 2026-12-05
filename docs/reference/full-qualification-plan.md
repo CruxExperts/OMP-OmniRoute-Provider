@@ -340,7 +340,7 @@ inference routes against archive SHA-256
 `cbe40115a0d8c3f01ff3ceb016f980bd866c2edb6fd8a0d18d43529ce16832b3`
 on Linux x64 glibc.
 
-The next candidate adds nine VS Code model views, six management proxy views,
+The 381-operation checkpoint adds nine VS Code model views, six management proxy views,
 and ten quota reads. The combined runtime check admitted all 25 alongside the
 356 previously qualified operations. Both static version endpoints work without
 database initialization. The regular source CI check now loads the runtime
@@ -351,8 +351,19 @@ Native and offline stock proxy fixtures exercised registry lookup and usage,
 assignment filters, connection resolution, and health-window selection. Public
 plans redact lookup IDs. Applying a confirmed resolution may advance rotation
 or initiate fallback probes. Listing subscriptions can start the refresh
-scheduler. The scheduler check used a synthetic sync boundary. These candidate
-observations await the combined release checks.
+scheduler. The scheduler check used a synthetic sync boundary. The 79-file Linux run passed 494 tests in seven minutes and ten
+seconds. Both platform-specific skips passed on native Windows x64 and ARM64.
+[Windows diagnostic](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47572671210)
+
+The package verifier and the Linux backend replay used archive SHA-256
+`7739b320605065996aeb6235811cd2b9611b40f4a09207a2ad38a89dbde73afa`.
+Fresh verification passed all 25 additions and eight provider routes. Both OMP
+19.4.3 and 19.4.4 loaded that archive and completed all eight inference routes
+against the isolated OmniRoute 3.8.54 image. A package-scanner correction
+required refreshing the test bindings for six proxy operations. Their observed
+behavior was unchanged. The generated inventory contains 373 admin operations,
+eight provider routes, 28 documented exclusions and 917 operations awaiting
+qualification. The final eight-platform release matrix remains outstanding.
 
 The combined update added 20 operations across key groups, usage reporting,
 cache health, discovery and credential inventories, evaluation suites, and
