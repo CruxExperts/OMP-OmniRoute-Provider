@@ -1,0 +1,22 @@
+import {afterAll,expect,test} from 'bun:test';
+import {mkdirSync,writeFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {canonicalizeJson} from '../src/admin/registry.ts';
+import {operationContractTemplate,operationEvidenceBinding,outcomeArtifactPath,testCaseSourceHash,testOutcomeHash,validateHealthIngressEvidence} from '../scripts/generate-contracts.ts';
+import type {OperationSourceContract} from '../src/admin/eligibility.ts';
+import {USAGE_REPORTING_NATIVE,USAGE_REPORTING_INGRESS,validateUsageReportingResearch,validateUsageReportingReferences} from '../scripts/usage-reporting-evidence.ts';
+import {USAGE_REPORTING_IDS,usageReportingIdentity,usageReportingContract,projectUsageReporting} from '../src/admin/source-usage-reporting.ts';
+import {usageReportingCache,usageReportingHarness,usageReportingSourceRoot} from './fixtures/usage-reporting/route-harness.ts';
+const root=usageReportingSourceRoot(),seen=new Map<string,unknown>();
+afterAll(()=>{if(seen.size!==USAGE_REPORTING_IDS.length)return;const testId='test/usage-reporting-source.test.ts',caseSha256=testCaseSourceHash(testId);for(const id of USAGE_REPORTING_IDS){const c=usageReportingContract(id,operationContractTemplate(id) as unknown as OperationSourceContract),binding=operationEvidenceBinding(id,c),artifact=outcomeArtifactPath(id);mkdirSync(resolve(artifact,'..'),{recursive:true,mode:0o700});writeFileSync(resolve(artifact),`${canonicalizeJson({operationId:id,testId,caseSha256,binding,observation:seen.get(id)})}\n`,{mode:0o600});testOutcomeHash(id,testId,caseSha256,binding,c,artifact);const effect={artifact:`provenance/qualification/usage-reporting-native-${USAGE_REPORTING_NATIVE}.json`,sha256:USAGE_REPORTING_NATIVE},ingress={artifact:`provenance/qualification/ingress-${USAGE_REPORTING_INGRESS}.json`,sha256:USAGE_REPORTING_INGRESS};validateUsageReportingReferences(effect,ingress,id,binding,artifact,process.cwd());validateHealthIngressEvidence(ingress,binding,id,['200'],{contract:c,directOutcomePath:artifact,nativeReference:effect});expect(()=>validateUsageReportingReferences(effect,{...ingress,sha256:'0'.repeat(64)},id,binding,artifact,process.cwd())).toThrow();}});
+for(const id of USAGE_REPORTING_IDS)test.skipIf(!root)(`${id} invokes its pinned route, observes SQLite and recovers`,async()=>{
+ validateUsageReportingResearch(process.cwd());const h=usageReportingHarness(root!),name=id.endsWith('/history')?'history':'analytics',identity=usageReportingIdentity(id)!,source={operationId:id,sha256:identity[0],gitBlobSha:identity[1]},request=()=>new Request('http://fixture.invalid/api/usage/'+name,{headers:{authorization:'Bearer fixture-manage'}}),call=async()=>{const response=await h.routes[name]!.GET(request());return {status:response.status,body:await response.json()};};
+ const count=()=>Number((h.db.query('SELECT total_changes() n').get() as {n:number}).n);
+ try{const before=count(),first=await call(),second=await call();expect(first.status).toBe(200);expect(second.status).toBe(200);const projection=projectUsageReporting(source,first.body);expect(projection).toEqual({window:name==='history'?'all-available':'30d',totalRequests:1,promptUnits:10,completionUnits:9,estimated:false,unknownEvidence:true});expect(projectUsageReporting(source,second.body)).toEqual(projection);expect(count()).toBe(before);
+  h.fail(true);let failed;const log=console.error;try{console.error=()=>{};failed=await call();}finally{console.error=log;h.fail(false);}const recovered=await call();expect(failed.status).toBe(500);expect(recovered.status).toBe(200);expect(projectUsageReporting(source,recovered.body)).toEqual(projection);expect(count()).toBe(before);seen.set(id,{before:projection,after:projection,result:{status:200,body:projection}});
+ }finally{h.close();}
+});
+
+test.skipIf(!root)('upstream analytics cache can retain an earlier successful summary',async()=>{
+ const cache=usageReportingCache(root!),first=await cache.serveAnalyticsCached('fixture',async()=>Response.json({count:1}),{ttlMs:60000,minComputeMs:0}),second=await cache.serveAnalyticsCached('fixture',async()=>Response.json({count:2}),{ttlMs:60000,minComputeMs:0});expect(await first.json()).toEqual({count:1});expect(await second.json()).toEqual({count:1});expect(second.headers.get('x-analytics-cache')).toBe('hit');cache.clearAnalyticsResponseCache();const fresh=await cache.serveAnalyticsCached('fixture',async()=>Response.json({count:2}),{ttlMs:60000,minComputeMs:0});expect(await fresh.json()).toEqual({count:2});
+});

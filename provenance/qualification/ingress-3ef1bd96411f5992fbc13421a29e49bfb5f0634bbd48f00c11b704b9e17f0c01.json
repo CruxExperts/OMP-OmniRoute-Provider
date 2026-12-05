@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "classification": "usage-reporting-candidate",
+  "operations": [
+    "GET /api/usage/history",
+    "GET /api/usage/analytics"
+  ],
+  "nativeSha256": "d7b72b278db3777a826ee05035f9dbdec260f56b4b722d7444d9877e2179b3fc",
+  "httpSha256": "b22139a194ea28c1909536fb4b985b2849c5be0d426bcc97530b5cfb02ecd754"
+}

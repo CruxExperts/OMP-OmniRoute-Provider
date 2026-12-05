@@ -1,3 +1,4 @@
+import {usageReportingIdentity,projectUsageReporting} from './source-usage-reporting.ts';
 import {usageCacheHealthIdentity,projectUsageCacheHealth} from './source-usage-cache-health.ts';
 import { providerInferenceRoute } from "../inference-routes.ts";
 import {settingsClusterIdentity,projectSettingsCluster,assertSettingsClusterRequest} from './source-settings-cluster.ts';
@@ -1286,6 +1287,11 @@ function projectJsonResponse(descriptor: OperationDescriptor, response: unknown,
   }
   assertJsonValue(response, "response");
   if (Buffer.byteLength(JSON.stringify(response), "utf8") > 8 * 1024 * 1024) throw new RegistryError("invalid-inventory", "response size limit exceeded", descriptor.operationId);
+  if(usageReportingIdentity(descriptor.operationId)){
+    let summary:ReturnType<typeof projectUsageReporting>;
+    try{summary=projectUsageReporting({operationId:descriptor.operationId,sha256:descriptor.source.sha256,gitBlobSha:descriptor.source.gitBlobSha},response);}catch{throw new RegistryError('invalid-input','invalid usage reporting response',descriptor.operationId);}
+    return projectNode(summary,descriptor.response.schema,descriptor,undefined,0,privateTarget,[]);
+  }
   if(usageCacheHealthIdentity(descriptor.operationId)){
     let summary:ReturnType<typeof projectUsageCacheHealth>;
     try{summary=projectUsageCacheHealth({operationId:descriptor.operationId,sha256:descriptor.source.sha256,gitBlobSha:descriptor.source.gitBlobSha},response);}catch{throw new RegistryError('invalid-input','invalid usage cache health response',descriptor.operationId);}

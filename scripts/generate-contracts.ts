@@ -1,5 +1,7 @@
 import { validateKeyGroupsReferences } from './key-groups-evidence.ts';
 import { keyGroupReadContract, keyGroupReadIdentity } from '../src/admin/source-key-groups-contracts.ts';
+import {usageReportingContract,usageReportingIdentity} from '../src/admin/source-usage-reporting.ts';
+import {validateUsageReportingReferences} from './usage-reporting-evidence.ts';
 import {usageCacheHealthContract,usageCacheHealthIdentity} from '../src/admin/source-usage-cache-health.ts';
 import {validateUsageCacheHealthReferences} from './usage-cache-health-evidence.ts';
 import { providerInferenceContract } from "../src/admin/source-provider-inference-contract.ts";
@@ -650,6 +652,11 @@ export function validateHealthIngressEvidence(value: unknown, binding: Operation
   if (operationId === HEALTH_HEAD_ID) {
     if (!usageContext || specializedStatuses.length) throw new Error(`${operationId} requires exact health HEAD evidence`);
     validateHealthHeadReferences(usageContext.nativeReference, evidence, operationId, binding, usageContext.directOutcomePath, packageRoot);
+    return;
+  }
+  if (usageReportingIdentity(operationId)) {
+    if (!usageContext || specializedStatuses.some(status => !['200','500'].includes(status))) throw new Error(`${operationId} requires bounded usage reporting evidence`);
+    validateUsageReportingReferences(usageContext.nativeReference,evidence,operationId,binding,usageContext.directOutcomePath,packageRoot);
     return;
   }
   if (usageCacheHealthIdentity(operationId)) {
@@ -2799,7 +2806,7 @@ function validateEligibility(
     if (typeof ingress.artifact !== "string" || !/^provenance\/qualification\/ingress-[a-f0-9]{64}\.json$/.test(ingress.artifact)) {
       throw new Error(`eligibility ingress artifact must be retained in provenance: ${operationId}`);
     }
-    validateHealthIngressEvidence(ingress, expectedBinding, operationId, specializedStatuses, (keyGroupReadIdentity(operationId) || usageCacheHealthIdentity(operationId) || settingsClusterIdentity(operationId) || compressionComboIdentity(operationId) || serviceStatusIdentity(operationId) || serviceToggleIdentity(operationId) || operationId === HEALTH_HEAD_ID || vscodeCatalogIdentity(operationId) || ompMutationIdentity(operationId) || cliExtraIdentity(operationId) || cliMutationIdentity(operationId) || cliMaskedIdentity(operationId) || cliSevenIdentity(operationId) || operationId === COMBO_EXPORT_ID || ompSettingsIdentity(operationId) || discoveryCatalogIdentity(operationId) || settingsStoreIdentity(operationId) || supportedKeyTemplateIdentity(operationId) || gamificationReadIdentity(operationId) || usageModelsIdentity(operationId) || sqliteReadIdentity(operationId) || catalogFourIdentity(operationId) || V1_HEAD_IDS.includes(operationId as typeof V1_HEAD_IDS[number]) || specialtyFiveIdentity(operationId)) ? { contract: record.contract as unknown as OperationSourceContract, directOutcomePath: requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), nativeReference: record.effectEvidence } : undefined);
+    validateHealthIngressEvidence(ingress, expectedBinding, operationId, specializedStatuses, (keyGroupReadIdentity(operationId) || usageCacheHealthIdentity(operationId) || usageReportingIdentity(operationId) || settingsClusterIdentity(operationId) || compressionComboIdentity(operationId) || serviceStatusIdentity(operationId) || serviceToggleIdentity(operationId) || operationId === HEALTH_HEAD_ID || vscodeCatalogIdentity(operationId) || ompMutationIdentity(operationId) || cliExtraIdentity(operationId) || cliMutationIdentity(operationId) || cliMaskedIdentity(operationId) || cliSevenIdentity(operationId) || operationId === COMBO_EXPORT_ID || ompSettingsIdentity(operationId) || discoveryCatalogIdentity(operationId) || settingsStoreIdentity(operationId) || supportedKeyTemplateIdentity(operationId) || gamificationReadIdentity(operationId) || usageModelsIdentity(operationId) || sqliteReadIdentity(operationId) || catalogFourIdentity(operationId) || V1_HEAD_IDS.includes(operationId as typeof V1_HEAD_IDS[number]) || specialtyFiveIdentity(operationId)) ? { contract: record.contract as unknown as OperationSourceContract, directOutcomePath: requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), nativeReference: record.effectEvidence } : undefined);
   }
   else if (record.ingressEvidence !== undefined) throw new Error(`ingress evidence is unsupported for ${operationId}`);
   if (ompMutationIdentity(operationId)) {
@@ -2847,6 +2854,9 @@ function validateEligibility(
   } else if (operationId === HEALTH_HEAD_ID) {
     if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error('health HEAD native evidence required');
     validateHealthHeadReferences(record.effectEvidence, record.ingressEvidence, operationId, expectedBinding, requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), packageRoot);
+  } else if (usageReportingIdentity(operationId)) {
+    if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error(`${operationId} requires independent usage reporting storage evidence`);
+    validateUsageReportingReferences(record.effectEvidence,record.ingressEvidence,operationId,expectedBinding,requireString(test.observedOutcome,`${operationId}.test.observedOutcome`),packageRoot);
   } else if (usageCacheHealthIdentity(operationId)) {
     if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error(`${operationId} requires independent cache health storage evidence`);
     validateUsageCacheHealthReferences(record.effectEvidence,record.ingressEvidence,operationId,expectedBinding,requireString(test.observedOutcome,`${operationId}.test.observedOutcome`),packageRoot);
@@ -3225,7 +3235,9 @@ export function validateResponseContract(value: unknown, baseValue: unknown, ope
     const expectedTypes = requireArray(expected.content, "base response content")
       .map(content => requireRecord(content, "base response content variant").mediaType);
     const sourceRecord = isRecord(source) ? source : undefined;
-    const specialized = typeof actual.statusCode === "string" && /^2\d\d$/.test(actual.statusCode) && expectedTypes.length === 0 && actualTypes.length === 1 && actualTypes[0] === "application/json" && constructorWitnesses.some(witness => isRecord(witness) && Object.keys(witness).sort().join(",") === "method,sourceFile,statusCode" && witness.method === operationId.split(" ", 1)[0] && witness.statusCode === actual.statusCode && witness.sourceFile === sourceRecord?.file);
+    const reporting = usageReportingIdentity(operationId);
+    const reviewedReporting = !!reporting && actual.statusCode === "200" && sourceRecord?.sha256 === reporting[0] && sourceRecord?.gitBlobSha === reporting[1] && sourceRecord?.file === `src/app/api/usage/${operationId.endsWith("/history") ? "history" : "analytics"}/route.ts`;
+    const specialized = typeof actual.statusCode === "string" && /^2\d\d$/.test(actual.statusCode) && expectedTypes.length === 0 && actualTypes.length === 1 && actualTypes[0] === "application/json" && (reviewedReporting || constructorWitnesses.some(witness => isRecord(witness) && Object.keys(witness).sort().join(",") === "method,sourceFile,statusCode" && witness.method === operationId.split(" ", 1)[0] && witness.statusCode === actual.statusCode && witness.sourceFile === sourceRecord?.file));
     if (!specialized && canonicalJson(toJson(actualTypes, "response media types")) !== canonicalJson(toJson(expectedTypes, "base response media types"))) {
       throw new Error(`${operationId}.contract drops or changes a documented or source-derived response media type`);
     }
@@ -3685,6 +3697,11 @@ function validateOperationContract(value: unknown, base: RecordValue, operationI
     const source = requireRecord(base.source, `${operationId}.source`);
     const expected = gamificationReadContract(operationId, contractFromOperation(base) as unknown as Parameters<typeof gamificationReadContract>[1]);
     if (source.sha256 !== gameIdentity[0] || source.gitBlobSha !== gameIdentity[1] || canonicalJson(toJson(contract, "gamification contract")) !== canonicalJson(toJson(expected, "reviewed gamification contract"))) throw new Error(`${operationId} requires the exact source-bound gamification contract`);
+  }
+  const reportingIdentity = usageReportingIdentity(operationId);
+  if (reportingIdentity) {
+    const source = requireRecord(base.source, `${operationId}.source`),expected = usageReportingContract(operationId, contractFromOperation(base) as unknown as OperationSourceContract);
+    if (source.sha256 !== reportingIdentity[0] || source.gitBlobSha !== reportingIdentity[1] || canonicalJson(toJson(contract,'usage reporting contract')) !== canonicalJson(toJson(expected,'reviewed usage reporting contract'))) throw new Error(`${operationId} requires exact source-bound usage reporting contract`);
   }
   const cacheHealthIdentity = usageCacheHealthIdentity(operationId);
   if (cacheHealthIdentity) {
