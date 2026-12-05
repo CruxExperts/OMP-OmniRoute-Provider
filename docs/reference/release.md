@@ -47,6 +47,12 @@ ongoing run before dispatching the release qualification workflow. Changed
 source and expired artifacts require fresh evidence. Automatic reuse accepts a
 successful first attempt. Review rerun attempts separately.
 
+Fresh ingress cohort profiles run in at most two independent lanes when the
+available CPU affinity contains four identified physical cores and permits at
+least six CPUs. Each lane inherits a separate two-core affinity; smaller or
+unidentified topologies run sequentially. Every selected result is still
+compared with its retained evidence before qualification can pass.
+
 The exporter stages the bytes it compared against Git. The graphics ZIP uses
 the assets and notices from that same source snapshot.
 

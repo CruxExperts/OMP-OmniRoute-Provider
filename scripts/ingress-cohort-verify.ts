@@ -141,24 +141,26 @@ export function verifyFreshIngressCohorts(entries: readonly unknown[], root: str
     if (!value) throw new Error(`Fresh ingress cohort replay requires ${name}`);
     return value;
   });
-  for (const [profile, expected] of selected) {
-    const parent = mkdtempSync(resolve(tmpdir(), "ingress-cohort-"));
-    try {
-      const output = resolve(parent, "capture");
-      const args = [
-        resolve(root, "scripts/ingress-cohort.py"), "--profile", profile,
-        "--node", paths[0]!, "--source-archive", paths[1]!,
-        "--dependency-dir", paths[2]!, "--bwrap", paths[3]!, "--output-dir", output,
-      ];
-      const child = spawnSync("python3", args, {
-        cwd: root, encoding: "utf8", timeout: 660_000, maxBuffer: 1024 * 1024,
-      });
-      if (child.status !== 0) throw new Error(`Ingress cohort replay failed: ${profile}`);
+  const parent = mkdtempSync(resolve(tmpdir(), "ingress-cohort-"));
+  try {
+    const rows = [...selected].map(([profile, expected], index) => ({
+      profile, expected, output: resolve(parent, `capture-${index}`),
+    }));
+    const commands = rows.map(({ profile, output }) => [
+      "python3", resolve(root, "scripts/ingress-cohort.py"), "--profile", profile,
+      "--node", paths[0]!, "--source-archive", paths[1]!,
+      "--dependency-dir", paths[2]!, "--bwrap", paths[3]!, "--output-dir", output,
+    ]);
+    const child = spawnSync("python3", [resolve(root, "scripts/ingress-cohort-lanes.py")], {
+      cwd: root, input: JSON.stringify(commands), encoding: "utf8", maxBuffer: 1024 * 1024,
+    });
+    if (child.status !== 0) throw new Error("Ingress cohort replay failed");
+    for (const { profile, expected, output } of rows) {
       const fresh = record(JSON.parse(readFileSync(resolve(output, "ingress-cohort-replay.json"), "utf8")));
       assertFreshCohortMatches(fresh, expected, profile);
-    } finally {
-      rmSync(parent, { recursive: true, force: true });
     }
+  } finally {
+    rmSync(parent, { recursive: true, force: true });
   }
   return selected.size;
 }

@@ -24,6 +24,14 @@ test("preflight promotion requires the entire cohort and a fresh replay", () => 
     expect(() => verifyFreshIngressCohorts(rows.slice(1), root)).toThrow(/Incomplete cohort/);
     expect(() => verifyFreshIngressCohorts(rows, root)).toThrow(/requires PINNED_INGRESS_NODE/);
     expect(() => verifyFreshIngressCohorts([{ ...rows[0]!, operationId: "OPTIONS /api/unreviewed" }], root)).toThrow(/not bound/);
+    const scripts = resolve(root, "scripts"); mkdirSync(scripts);
+    copyFileSync(resolve(import.meta.dir, "../scripts/ingress-cohort-lanes.py"), resolve(scripts, "ingress-cohort-lanes.py"));
+    const producer = resolve(scripts, "ingress-cohort.py");
+    writeFileSync(producer, `import json,pathlib,sys\np=pathlib.Path(sys.argv[sys.argv.index('--output-dir')+1]);p.mkdir()\np.joinpath('ingress-cohort-replay.json').write_text(${JSON.stringify(bytes.toString())})\n`);
+    for (const name of names) process.env[name] = "/synthetic";
+    expect(verifyFreshIngressCohorts(rows, root)).toBe(1);
+    writeFileSync(producer, `import pathlib,sys\np=pathlib.Path(sys.argv[sys.argv.index('--output-dir')+1]);p.mkdir()\np.joinpath('ingress-cohort-replay.json').write_text('{}')\n`);
+    expect(() => verifyFreshIngressCohorts(rows, root)).toThrow(/differs from retained evidence/);
   } finally {
     for (const [index, name] of names.entries()) {
       const value = previous[index]; if (value === undefined) delete process.env[name]; else process.env[name] = value;
