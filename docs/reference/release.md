@@ -22,7 +22,9 @@ Push the update branch for quick feedback. Source changes run typechecking and
 focused provider, transport, versioning, and workflow tests. Documentation-only
 pushes check documentation and marketplace metadata. Every pull request verifies
 the package and runs the two required OMP host smoke tests in parallel. Trusted
-full validation uses the complete host list from the package manifest.
+full validation checks the packed files before staging the backend or running
+the full suite. It retains that package report and uses the complete host list
+from the package manifest.
 
 For a local update, `bun scripts/qualify-update.ts --changed-tests` compares
 qualified operations with the current test source closures and prints JSON. It
