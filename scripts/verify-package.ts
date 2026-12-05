@@ -563,14 +563,14 @@ export async function sharedCatalogRelocatedImports(root:string,files:string[],c
 }
 
 /** Three fixtures run only after their exact reviewed owners relocate them beside the pinned core. */
-export async function heldServiceRelocatedImports(root:string,files:string[],capsule:ReadonlySet<string>):Promise<ReadonlyMap<string,ReadonlySet<string>>> {
+async function heldServiceRelocatedImportsImpl(root:string,files:string[],capsule:ReadonlySet<string>,catalog:()=>Promise<ReadonlyMap<string,ReadonlySet<string>>>):Promise<ReadonlyMap<string,ReadonlySet<string>>> {
  const groups=[
   {fixture:'test/fixtures/health-head/native-lifecycle.mjs',fixtureSha:'18a5988486aec8409f9a2a9957afc97bd1b04be157d65b89bdb1f5fe6e53e459',stage:'test/fixtures/health-head/native-stage.ts',stageSha:'976ba036acc56ec48e6194fd60ef204907c8b1ef187d0e8e1d9961aa582c8379',identity:'src/admin/source-health-head.ts',identitySha:'c00a8728c3730bf56e2cc0474f8249438e4eab4984542acca1d6223292fa0f96',imports:['../../app/api/v1/models/health/route.ts','./core.ts']},
   {fixture:'test/fixtures/service-status/native-lifecycle.mjs',fixtureSha:'f8d344d0933057ada0792a306502c0e48eb88c664d5e85d45bec3eba596cf1c7',stage:'test/fixtures/service-status/native-stage.ts',stageSha:'d100c6c4b6efc379fd159ec70dd7b325d4bd5814d727cb9b806e443dd0f6fdd8',identity:'src/admin/source-service-status.ts',identitySha:'8f12ce200be1d66b3651fbd887eddea86fe251be3a9d143687fdd9ee2bc48540',imports:['./core.ts','./versionManager.ts']},
   {fixture:'test/fixtures/service-toggles/native-lifecycle.mjs',fixtureSha:'d27a718b3f932c99f87de32d2ebe45a5bd1c7d2da48258bc6bb1ef992602c337',stage:'test/fixtures/service-toggles/native-stage.ts',stageSha:'554172cc66558d6a49057e4d7fe23a0301b64470ae7a4161b4eb6715b5766758',identity:'src/admin/source-service-toggles.ts',identitySha:'3f7a2416f4fcf941744c54c4159d105b9401cc784b0f60aef0cf36d04fd481f1',imports:['./core.ts','./versionManager.ts']},
  ];
  const present=groups.filter(x=>files.includes(x.fixture)||files.includes(x.stage));if(!present.length)return new Map();
- const prior=await v1CatalogRelocatedImports(root,files,capsule);if(!prior.has('test/fixtures/v1-catalog-native/lifecycle.mjs'))throw Error('Held service fixtures require the pinned catalog staging owner');
+ const prior=await catalog();if(!prior.has('test/fixtures/v1-catalog-native/lifecycle.mjs'))throw Error('Held service fixtures require the pinned catalog staging owner');
  const source=decodeRouteSources(JSON.parse(await readFile(join(root,'provenance/route-sources.json'),'utf8')));if(!recordValue(source)||!recordValue(source.sourceCorpus)||!Array.isArray(source.sourceCorpus.files))throw Error('Missing held service source corpus');
  const corpus=source.sourceCorpus.files;
  const checkSource=(path:string,digest:string)=>{const rows=corpus.filter(v=>recordValue(v)&&v.path===path);if(rows.length!==1||!recordValue(rows[0])||rows[0].sha256!==digest)throw Error(`Held service source mismatch: ${path}`)};
@@ -585,15 +585,17 @@ export async function heldServiceRelocatedImports(root:string,files:string[],cap
  }
  return map;
 }
+export async function heldServiceRelocatedImports(root:string,files:string[],capsule:ReadonlySet<string>):Promise<ReadonlyMap<string,ReadonlySet<string>>>{return heldServiceRelocatedImportsImpl(root,files,capsule,()=>v1CatalogRelocatedImports(root,files,capsule));}
+
 
 /** Pinned compression and settings drivers are executable only in the reviewed staged core. */
-export async function heldSettingsRelocatedImports(root:string,files:string[],capsule:ReadonlySet<string>):Promise<ReadonlyMap<string,ReadonlySet<string>>> {
+async function heldSettingsRelocatedImportsImpl(root:string,files:string[],capsule:ReadonlySet<string>,catalog:()=>Promise<ReadonlyMap<string,ReadonlySet<string>>>):Promise<ReadonlyMap<string,ReadonlySet<string>>> {
  const groups=[
   {fixture:'test/fixtures/compression-combos/native-lifecycle.mjs',fixtureSha:'6294b1ce717bdb697f987a7470830b4c057b4502f3bcbae8c71af879ebf592b7',stage:'test/fixtures/compression-combos/native-stage.ts',stageSha:'558f0aed48b8406c2c0a27eebfd4f0f481d28e447a6f9d5c730319f2b0389d16',identity:'src/admin/source-compression-combos.ts',identitySha:'1f00d79945657cf27303151e1cc96bf13a9178f864ac208243dc6baaaea328f4',imports:['../../app/api/context/combos/route.ts','../../app/api/context/combos/[id]/route.ts','../../app/api/context/combos/[id]/assignments/route.ts','./core.ts','./settings.ts']},
   {fixture:'test/fixtures/settings-cluster/native-lifecycle.mjs',fixtureSha:'fe9692c250d1e4ca136d5d984fbdda7e77960ed35672f1f664afe5d76ecdc973',stage:'test/fixtures/settings-cluster/native-stage.ts',stageSha:'8a85c4078c32c01c8ff967800a3ece37d3228823342e3ea85a41a0d4dd8dccc4',identity:'src/admin/source-settings-cluster.ts',identitySha:'433fc3ff9bdaf4b08992f44a2069f9e325c5d87301c5bb295d78faa6bf59c6f5',imports:['./core.ts','./settings.ts']},
  ];
  const present=groups.filter(x=>files.includes(x.fixture)||files.includes(x.stage));if(!present.length)return new Map();
- const prior=await v1CatalogRelocatedImports(root,files,capsule);if(!prior.has('test/fixtures/v1-catalog-native/lifecycle.mjs'))throw Error('Held settings fixtures require the pinned catalog staging owner');
+ const prior=await catalog();if(!prior.has('test/fixtures/v1-catalog-native/lifecycle.mjs'))throw Error('Held settings fixtures require the pinned catalog staging owner');
  const source=decodeRouteSources(JSON.parse(await readFile(join(root,'provenance/route-sources.json'),'utf8')));if(!recordValue(source)||!recordValue(source.sourceCorpus)||!Array.isArray(source.sourceCorpus.files))throw Error('Missing held settings source corpus');const corpus=source.sourceCorpus.files;
  const checkSource=(path:string,digest:string)=>{const rows=corpus.filter(v=>recordValue(v)&&v.path===path);if(rows.length!==1||!recordValue(rows[0])||rows[0].sha256!==digest)throw Error(`Held settings source mismatch: ${path}`)};
  const checkFile=async(path:string,digest:string)=>{if(!files.includes(path))throw Error(`Incomplete held settings fixture: ${path}`);const info=await lstat(join(root,path));if(!info.isFile()||info.isSymbolicLink()||(info.mode&0o111)!==0||createHash('sha256').update(await readFile(join(root,path))).digest('hex')!==digest)throw Error(`Invalid held settings fixture input: ${path}`)};
@@ -605,27 +607,52 @@ export async function heldSettingsRelocatedImports(root:string,files:string[],ca
  }
  return map;
 }
+export async function heldSettingsRelocatedImports(root:string,files:string[],capsule:ReadonlySet<string>):Promise<ReadonlyMap<string,ReadonlySet<string>>>{return heldSettingsRelocatedImportsImpl(root,files,capsule,()=>v1CatalogRelocatedImports(root,files,capsule));}
+
+
+/** Exact VS Code inference fixture executes only in the pinned relocated core. */
+async function vscodeInferenceRelocatedImportsImpl(root:string,files:string[],capsule:ReadonlySet<string>,catalog:()=>Promise<ReadonlyMap<string,ReadonlySet<string>>>):Promise<ReadonlyMap<string,ReadonlySet<string>>> {
+ const fixture='test/fixtures/vscode-inference-native/lifecycle.mjs',stage='scripts/vscode-inference-native-stage.ts';if(!files.includes(fixture)&&!files.includes(stage))return new Map();
+ const prior=await catalog();if(!prior.has('test/fixtures/v1-catalog-native/lifecycle.mjs'))throw Error('VS Code inference requires the pinned catalog staging owner');
+ for(const [name,digest] of [[fixture,'8e7625d2d2cbab899f5c43104947d3bf5c3cce46136d44bd0285b6d0e3f56b50'],[stage,'25c9fc48e1f6fa563d71bba615c540c5ed6c5d503143de69619bdad409a68cfe']]){if(!files.includes(name!))throw Error(`Incomplete VS Code inference fixture: ${name}`);const info=await lstat(join(root,name!));if(!info.isFile()||info.isSymbolicLink()||(info.mode&0o111)!==0||createHash('sha256').update(await readFile(join(root,name!))).digest('hex')!==digest)throw Error(`Invalid VS Code inference fixture input: ${name}`);}
+ const source=decodeRouteSources(JSON.parse(await readFile(join(root,'provenance/route-sources.json'),'utf8')));if(!recordValue(source)||!recordValue(source.sourceCorpus)||!Array.isArray(source.sourceCorpus.files))throw Error('Missing VS Code inference source corpus');
+ const routes:Readonly<Record<string,string>>={
+  'src/app/api/v1/vscode/[token]/chat/completions/route.ts':'557f4202f0e2493be391fa27df173bc0584cb22b512a29ed3b3980902c4bc9b4',
+  'src/app/api/v1/vscode/[token]/v1/chat/completions/route.ts':'557f4202f0e2493be391fa27df173bc0584cb22b512a29ed3b3980902c4bc9b4',
+  'src/app/api/v1/vscode/[token]/responses/route.ts':'eefeac26bf9fde315b0df627cfd14f5a346a67952479b5c33c0d40be292f5044',
+  'src/app/api/v1/vscode/raw/[token]/chat/completions/route.ts':'e1ac248d11f3910c9979a382f7a8ad1c14f17bfa824a648900383de1faf9676d',
+  'src/app/api/v1/vscode/raw/[token]/v1/chat/completions/route.ts':'e1ac248d11f3910c9979a382f7a8ad1c14f17bfa824a648900383de1faf9676d',
+  'src/app/api/v1/vscode/raw/[token]/responses/route.ts':'ba4efd8d4504dc7472c6fa61c9ad3b4577b4d3f93fed89159d4dc559ebe03820',
+ };
+ for(const [name,digest] of Object.entries(routes)){const rows=source.sourceCorpus.files.filter(v=>recordValue(v)&&v.path===name);if(rows.length!==1||!recordValue(rows[0])||rows[0].sha256!==digest)throw Error(`VS Code inference source mismatch: ${name}`);}
+ return new Map([[fixture,new Set(['./core.ts','./settings.ts','./apiKeys.ts'])]]);
+}
+export async function vscodeInferenceRelocatedImports(root:string,files:string[],capsule:ReadonlySet<string>):Promise<ReadonlyMap<string,ReadonlySet<string>>>{return vscodeInferenceRelocatedImportsImpl(root,files,capsule,()=>v1CatalogRelocatedImports(root,files,capsule));}
 
 /** Discovery handlers are relocated only by these exact reviewed staging owners. */
 /** Additional exact fixture staged beside the pinned v1 catalog core. */
-export async function specialtyFiveRelocatedImports(root:string,files:string[],capsule:ReadonlySet<string>):Promise<ReadonlyMap<string,ReadonlySet<string>>> {
+async function specialtyFiveRelocatedImportsImpl(root:string,files:string[],capsule:ReadonlySet<string>,catalog:()=>Promise<ReadonlyMap<string,ReadonlySet<string>>>):Promise<ReadonlyMap<string,ReadonlySet<string>>> {
   const fixture='test/fixtures/specialty-five-native/lifecycle.mjs';if(!files.includes(fixture))return new Map();
-  const prior=await v1CatalogRelocatedImports(root,files,capsule);if(!prior.has('test/fixtures/v1-catalog-native/lifecycle.mjs'))throw new Error('Specialty fixture requires the pinned v1 catalog staging owner');
+  const prior=await catalog();if(!prior.has('test/fixtures/v1-catalog-native/lifecycle.mjs'))throw new Error('Specialty fixture requires the pinned v1 catalog staging owner');
   const expected:Record<string,string>={[fixture]:'a8fdebae3afc340713a2734f4cba0556d69ae74826d7c7f5ae5e981f3816b6cb','scripts/specialty-five-native-stage.ts':'76f48677bdf03c12919646e50a7422224c71f105eb5a2c0c2c132f35de268e03'};
   for(const [name,digest] of Object.entries(expected)){if(!files.includes(name))throw new Error(`Incomplete specialty fixture: ${name}`);const info=await lstat(join(root,name));if(!info.isFile()||info.isSymbolicLink()||(info.mode&0o111)!==0||createHash('sha256').update(await readFile(join(root,name))).digest('hex')!==digest)throw new Error(`Invalid specialty fixture input: ${name}`);}
   const source=decodeRouteSources(JSON.parse(await readFile(join(root,'provenance/route-sources.json'),'utf8')));if(!recordValue(source)||!recordValue(source.sourceCorpus)||!Array.isArray(source.sourceCorpus.files))throw new Error('Missing specialty source corpus');
   const matches=source.sourceCorpus.files.filter(value=>recordValue(value)&&value.path==='src/app/api/v1/models/catalog.ts');if(matches.length!==1||!recordValue(matches[0])||matches[0].sha256!=='f706d64537dc83b03bbe21cdbfeaac8d447f90318b68de8debf539c34a8bc156')throw new Error('Specialty catalog source mismatch');
   return new Map([[fixture,new Set(['../../app/api/v1/embeddings/route.ts','../../app/api/v1/multimodal-embeddings/route.ts','../../app/api/v1/images/generations/route.ts','../../app/api/v1/music/generations/route.ts','../../app/api/v1/videos/generations/route.ts','./core.ts','./settings.ts','./apiKeys.ts','./providers.ts','./models.ts','../../../open-sse/services/aihordeImageCatalog.ts','../../app/api/v1/models/catalog.ts'])]]);
 }
+export async function specialtyFiveRelocatedImports(root:string,files:string[],capsule:ReadonlySet<string>):Promise<ReadonlyMap<string,ReadonlySet<string>>>{return specialtyFiveRelocatedImportsImpl(root,files,capsule,()=>v1CatalogRelocatedImports(root,files,capsule));}
 
-export async function comboExportRelocatedImports(root:string,files:string[],capsule:ReadonlySet<string>):Promise<ReadonlyMap<string,ReadonlySet<string>>> {
+
+async function comboExportRelocatedImportsImpl(root:string,files:string[],capsule:ReadonlySet<string>,catalog:()=>Promise<ReadonlyMap<string,ReadonlySet<string>>>):Promise<ReadonlyMap<string,ReadonlySet<string>>> {
  const fixtures=['test/fixtures/combo-export-native/lifecycle.mjs','test/fixtures/combo-export-native/failure.mjs'];if(!fixtures.some(f=>files.includes(f)))return new Map();
- const prior=await v1CatalogRelocatedImports(root,files,capsule);if(!prior.has('test/fixtures/v1-catalog-native/lifecycle.mjs'))throw new Error('Combo export requires pinned native staging');
+ const prior=await catalog();if(!prior.has('test/fixtures/v1-catalog-native/lifecycle.mjs'))throw new Error('Combo export requires pinned native staging');
  const expected:Record<string,string>={[fixtures[0]!]: 'f20fc27c4e8c9f1ba88f431ed16e0899be4e2be098b180bf0cce79396a69ca87',[fixtures[1]!]: 'e3efaa136b4262ba75ca1879081ef3972513d1c24aeb40f4786fea56674df9de','scripts/combo-export-native-stage.ts':'297dac7a840e585dd4d38e412e232a462fba9ac62b047119939423c55feef153','scripts/combo-export-failure-run.ts':'84e8ba87ef9e05600fbeaed24032b2e8b2b639ea26df2adb00b30bfce640c5de'};
  for(const [name,digest] of Object.entries(expected)){if(!files.includes(name))throw new Error(`Incomplete combo export fixture: ${name}`);const info=await lstat(join(root,name));if(!info.isFile()||info.isSymbolicLink()||(info.mode&0o111)!==0||createHash('sha256').update(await readFile(join(root,name))).digest('hex')!==digest)throw new Error(`Invalid combo export fixture input: ${name}`);}
  const source=decodeRouteSources(JSON.parse(await readFile(join(root,'provenance/route-sources.json'),'utf8')));if(!recordValue(source)||!recordValue(source.sourceCorpus)||!Array.isArray(source.sourceCorpus.files)||!source.sourceCorpus.files.some(value=>recordValue(value)&&value.path==='src/app/api/combos/export/route.ts'&&value.sha256==='4fc582cb308fbe3e6bcc30401991bb3f7217a3353307d904fbbae71d04202c30'))throw new Error('Invalid combo export source');
  return new Map(fixtures.map(f=>[f,new Set(['../../app/api/combos/export/route.ts','./core.ts','./settings.ts','./apiKeys.ts'])]));
 }
+export async function comboExportRelocatedImports(root:string,files:string[],capsule:ReadonlySet<string>):Promise<ReadonlyMap<string,ReadonlySet<string>>>{return comboExportRelocatedImportsImpl(root,files,capsule,()=>v1CatalogRelocatedImports(root,files,capsule));}
+
 
 export async function discoveryRelocatedImports(root: string, files: string[], capsule: ReadonlySet<string>, sourceRoot = root): Promise<ReadonlyMap<string, ReadonlySet<string>>> {
   const fixtures: Readonly<Record<string, string>> = {
@@ -1087,6 +1114,7 @@ export async function scanText(root: string, files: string[], issues: ScanIssue[
   const reviewedLiteralDigests: Readonly<Record<string, string>> = {
     'test/fixtures/compression-combos/http-driver.mjs': 'b71e9fc721e8135daae1ebaccbd07dbfe5f539fc2e454904906748fa5f20d2be',
     'test/fixtures/settings-cluster/http-driver.mjs': '42337332bf1fc734864ac317723c26d0386534ca0171b50a4085ee100e267973',
+    'test/fixtures/ingress-cohorts/sqlite-read-vscode-inference/http-driver.mjs': '70cd5df5d2a4d45f6f4f12855b19c2db3004a8513258448ba0ab95aac34c1b53',
     'test/fixtures/held-bodyless/stock/fresh.ts': 'c21389576deab350f4c2ad64fd4c7bb26a9da2f294696c48ac5e62bd63e1fbc9',
     'test/fixtures/held-bodyless/stock/http-driver.mjs': 'aed5834a182f13387425e9ae5a241d72df3a0feeeea4659d97f9800727a9182a',
     'test/fixtures/service-status/http-driver.mjs': '8eb24e34887fa067035b149f9b6aeef776ddd45edbff142965077565f24d6318',
@@ -1175,7 +1203,7 @@ export async function scanText(root: string, files: string[], issues: ScanIssue[
     if (absolutePathPattern.test(text) || privateTempPathPattern.test(text)) issues.push({ kind: "private-path", path: relativePath, detail: "private filesystem path marker" });
     for (const match of text.matchAll(credentialAssignmentPattern)) {
       const rawValue = match[1] ?? match[2] ?? "";
-      if (reviewed && (((['test/fixtures/held-bodyless/stock/http-driver.mjs','test/fixtures/service-status/http-driver.mjs','test/fixtures/service-toggles/http-driver.mjs','test/fixtures/compression-combos/http-driver.mjs','test/fixtures/settings-cluster/http-driver.mjs'].includes(relativePath)) && rawValue==='Bearer fixture-invalid') || ((relativePath==='test/fixtures/ingress-cohorts/sqlite-read-shared-catalog/http-driver.mjs'||relativePath==='test/fixtures/ingress-cohorts/sqlite-read-vscode-catalog/http-driver.mjs')&&rawValue==='Bearer fixture-invalid') || (relativePath==='test/fixtures/shared-catalog/storage-fault.mjs'&&rawValue==='fixed-placeholder') || (relativePath==='test/fixtures/ingress-cohorts/sqlite-read-combo-export/http-driver.mjs' && hashes[relativePath]==='d95424519b3fe0acdc83f7be5abf47f924bb4cf42f514dd5f2b418489369d979' && rawValue==='Bearer fixture-invalid')
+      if (reviewed && (((['test/fixtures/held-bodyless/stock/http-driver.mjs','test/fixtures/service-status/http-driver.mjs','test/fixtures/service-toggles/http-driver.mjs','test/fixtures/compression-combos/http-driver.mjs','test/fixtures/settings-cluster/http-driver.mjs'].includes(relativePath)) && rawValue==='Bearer fixture-invalid') || ((relativePath==='test/fixtures/ingress-cohorts/sqlite-read-shared-catalog/http-driver.mjs'||relativePath==='test/fixtures/ingress-cohorts/sqlite-read-vscode-catalog/http-driver.mjs'||relativePath==='test/fixtures/ingress-cohorts/sqlite-read-vscode-inference/http-driver.mjs')&&rawValue==='Bearer fixture-invalid') || (relativePath==='test/fixtures/shared-catalog/storage-fault.mjs'&&rawValue==='fixed-placeholder') || (relativePath==='test/fixtures/ingress-cohorts/sqlite-read-combo-export/http-driver.mjs' && hashes[relativePath]==='d95424519b3fe0acdc83f7be5abf47f924bb4cf42f514dd5f2b418489369d979' && rawValue==='Bearer fixture-invalid')
         || (relativePath.startsWith('test/fixtures/ingress-cohorts/sqlite-read-') && rawValue===['Bearer', ['invalid', 'fixture', 'token'].join('-')].join(' '))
         || (relativePath === 'test/fixtures/cli-settings/route-harness.ts' && rawValue === 'Bearer fixture-manage')
         || (relativePath === 'test/fixtures/discovery-catalog.fixture.ts' && rawValue === 'Bearer fixture-session')
@@ -1467,13 +1495,15 @@ export async function verifyPackage(options: { root?: string; keepTemporary?: bo
     const capsule = await capsulePayloads(extractedRoot, files);
     const relocated = await relocatedNativeImports(extractedRoot, files, capsule, packageRoot);
     const catalogRelocated = await v1CatalogRelocatedImports(extractedRoot, files, capsule);
+    const catalog = async () => catalogRelocated;
     const sharedCatalogRelocated = await sharedCatalogRelocatedImports(extractedRoot, files, capsule);
     const discoveryRelocated = await discoveryRelocatedImports(extractedRoot, files, capsule, packageRoot);
-    const specialtyRelocated = await specialtyFiveRelocatedImports(extractedRoot, files, capsule);
-    const comboRelocated = await comboExportRelocatedImports(extractedRoot, files, capsule);
-    const heldServiceRelocated = await heldServiceRelocatedImports(extractedRoot, files, capsule);
-    const heldSettingsRelocated = await heldSettingsRelocatedImports(extractedRoot, files, capsule);
-    await scanImports(extractedRoot, files, issues, capsule, new Map([...relocated, ...catalogRelocated, ...sharedCatalogRelocated, ...discoveryRelocated, ...specialtyRelocated, ...comboRelocated, ...heldServiceRelocated, ...heldSettingsRelocated]));
+    const specialtyRelocated = await specialtyFiveRelocatedImportsImpl(extractedRoot, files, capsule, catalog);
+    const comboRelocated = await comboExportRelocatedImportsImpl(extractedRoot, files, capsule, catalog);
+    const heldServiceRelocated = await heldServiceRelocatedImportsImpl(extractedRoot, files, capsule, catalog);
+    const heldSettingsRelocated = await heldSettingsRelocatedImportsImpl(extractedRoot, files, capsule, catalog);
+    const vscodeInferenceRelocated = await vscodeInferenceRelocatedImportsImpl(extractedRoot, files, capsule, catalog);
+    await scanImports(extractedRoot, files, issues, capsule, new Map([...relocated, ...catalogRelocated, ...sharedCatalogRelocated, ...discoveryRelocated, ...specialtyRelocated, ...comboRelocated, ...heldServiceRelocated, ...heldSettingsRelocated, ...vscodeInferenceRelocated]));
     const fileSha256 = await scanText(extractedRoot, files, issues);
     await verifyDocumentation(extractedRoot, files, issues);
     if (issues.length > 0) throw new Error(`package verification failed:\n${issues.map(issue => `${issue.kind}: ${issue.path}: ${issue.detail}`).join("\n")}`);
