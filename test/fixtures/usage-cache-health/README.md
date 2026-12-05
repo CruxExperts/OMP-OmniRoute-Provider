@@ -19,6 +19,5 @@ other server configurations.
 `test/usage-cache-health-ranges.test.ts` executes the hash-checked route and
 SQLite-backed source helpers across 1h, 24h, 7d and 30d windows. It covers
 boundary-separated rows, unsuccessful and unmeasured rows, alias filtering,
-invalid inputs, storage failures and recovery. This is source-level evidence;
-matching stock-image observations for the added range variants remain necessary
-before treating the candidate as complete.
+invalid inputs, storage failures and recovery. The matched pinned-native and isolated-stock fixtures also cover these windows,
+filter boundaries, invalid inputs, and storage-fault recovery for each range.

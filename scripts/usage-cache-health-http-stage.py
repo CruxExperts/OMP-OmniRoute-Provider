@@ -26,9 +26,9 @@ def main():
     if not isinstance(observations, list) or [row.get('phase') for row in observations] != ['cold', 'warm']:
         raise ValueError('native phases missing')
     for row in observations:
-        if row.get('driver') != 'node:sqlite' or set(row.get('cases', {})) != {'default', 'filter', 'absent', 'invalid'}:
+        if row.get('driver') != 'node:sqlite' or set(row.get('cases', {})) != {'default', 'filter', 'absent', 'invalid', 'one', 'seven', 'thirty', 'empty-model', 'long-model', 'too-long-model', 'empty-range'}:
             raise ValueError('invalid native cases')
-        for name, status in [('default', 200), ('filter', 200), ('absent', 200), ('invalid', 400)]:
+        for name, status in [('default', 200), ('filter', 200), ('absent', 200), ('invalid', 400), ('one', 200), ('seven', 200), ('thirty', 200), ('empty-model', 200), ('long-model', 200), ('too-long-model', 400), ('empty-range', 400)]:
             if row['cases'][name].get('status') != status:
                 raise ValueError('incomplete native case')
     inputs = native['inputSha256']
@@ -72,7 +72,7 @@ def main():
     shutil.copy2(driver, stage / ('test/fixtures/ingress-cohorts/sqlite-read-' + group_name))
     group = {'driverSha256': digest(driver.read_bytes()), 'nativeSha256': digest(capsule.read_bytes()),
              'sourceArchiveSha256': source['sourceArchiveSha256'], 'effectiveTreeSha256': source['effectiveTreeSha256'],
-             'seedCounts': {'synthetic_logs': 1}, 'caseKeys': ['default','filter','absent','invalid']}
+             'seedCounts': {'synthetic_logs': 4}, 'caseKeys': ['default','filter','absent','invalid','one','seven','thirty','empty-model','long-model','too-long-model','empty-range']}
     descriptor = (json.dumps(group, indent=2) + '\n').encode()
     fixture = stage / 'test/fixtures/official-image'
     (fixture / 'sqlite-read-groups' / (group_name + '.json')).write_bytes(descriptor)

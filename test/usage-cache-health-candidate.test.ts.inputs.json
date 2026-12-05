@@ -11,11 +11,12 @@
     "scripts/usage-cache-health-http-stage.py",
     "provenance/route-sources.json",
     "provenance/upstreams.json",
-    "provenance/qualification/usage-cache-health-native-d3a7262964bbcbf1594897e7938439afdd117791a423b5f5f9a237b9652b979b.json",
-    "provenance/qualification/usage-cache-health-http-8dccf1da4cec762784442110bef02554cc4a9b85500b766e159897dea8135472.json",
-    "provenance/qualification/usage-cache-health-controller-38e17d909d8772063735a8f3c72734d7cc27a9df12c902cec0ba4bdc77f1a255.json",
-    "provenance/qualification/ingress-d113379a71211247c16b2d8a100d26873858732834415bf4ed1ffaef1948b975.json",
+    "provenance/qualification/usage-cache-health-native-c9d4b2c9cfae68addd4db99866493e1865c4de10dd3182c648079347605fef4d.json",
+    "provenance/qualification/usage-cache-health-http-94a264b4a01e6577a8be8a0099276fd65b479a912107ba5147ea6e2070e982e7.json",
+    "provenance/qualification/usage-cache-health-controller-0bc27eecfa72b4a782eeae5ae25be08e68e4e0290421c2a0da4c25b615b23ad1.json",
+    "provenance/qualification/ingress-3950b8e8a2c387d007ea66d8f90cd3a5bb45f8ae23c8b88aa76d6932ba4aa95d.json",
     "test/usage-cache-health.test.ts",
-    "test/usage-cache-health-executor.test.ts"
+    "test/usage-cache-health-executor.test.ts",
+    "test/usage-cache-health-ranges.test.ts"
   ]
 }
