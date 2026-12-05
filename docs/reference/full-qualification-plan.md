@@ -294,8 +294,18 @@ against synthetic SQLite data, and the other checks the HTTP response and the
 client's projection of it. For each route, record the actual authorization
 boundary, empty and seeded results, query validation, observable state changes
 and errors. Group cases that can share the same disposable database setup.
-Integrate a group before refreshing shared receipts. Defer the eight-platform
-package run until the release inputs are final.
+Keep each group as a held candidate against the same signed inventory. Run its
+focused direct cases and the backend fixtures that exercise its changed behavior.
+A held candidate does not enable an operation or require a separate Windows run.
+
+After integrating all groups planned for an update, freeze the shared registry,
+projectors, generator and test inputs. Check retained receipts against their
+complete input hashes. Regenerate affected receipts and run the combined direct
+test list once. Collect Windows ACP evidence for the combined source, then run
+the batch assembler once with all family outputs. A changed test, producer or
+source binding invalidates affected evidence even if the operation count stays
+the same. The final release still requires full fresh backend qualification and
+the eight-platform run against one immutable package.
 
 1. Start with supporting reads used by mutations, including collection pagination, keys, proxies, provider configuration and capabilities. Exercise success, denial, validation, errors and projection of sensitive fields against the pinned implementation.
 2. Qualify mutations after their prerequisite reads. Use disposable processes and data. Exercise confirmed effects, stale state, credential changes, cancellation, racing plans and lost responses. Verify effects through independent reads where possible. Preserve an unknown outcome when a request may already have taken effect.
