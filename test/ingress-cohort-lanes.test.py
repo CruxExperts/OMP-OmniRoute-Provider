@@ -8,6 +8,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('cohort_lanes', ROOT / 'scripts/ingress-cohort-lanes.py')
@@ -23,6 +24,33 @@ class CohortLanesTest(unittest.TestCase):
         self.assertEqual(lanes.affinity_lanes(cpus[:5], topology), [None])
         self.assertEqual(lanes.affinity_lanes(cpus, {}), [None])
         self.assertEqual(lanes.affinity_lanes(cpus, {cpu: (0, cpu // 4) for cpu in cpus}), [None])
+
+    def test_capture_is_exclusive_bounded_and_uses_cwd(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / 'out'
+            cmd = {'argv': [sys.executable, '-c', 'import os;print(os.getcwd())'],
+                   'cwd': directory, 'stdout': str(output), 'timeout': 900}
+            self.assertTrue(lanes.run_lane(cmd, None))
+            self.assertEqual(output.read_text().strip(), directory)
+            with self.assertRaises(FileExistsError):
+                lanes.run_lane(cmd, None)
+            cmd['stdout'] = str(Path(directory) / 'large')
+            cmd['argv'] = [sys.executable, '-c', 'print("x" * (1024 * 1024))']
+            self.assertFalse(lanes.run_lane(cmd, None))
+            self.assertLessEqual(Path(cmd['stdout']).stat().st_size, 1024 * 1024)
+
+    def test_capture_rejects_descendant_holding_stdout(self):
+        with tempfile.TemporaryDirectory() as directory:
+            command = {'argv': [sys.executable, '-c',
+                       'import subprocess,sys;subprocess.Popen([sys.executable,"-c","import time;time.sleep(7)"])'],
+                       'cwd': directory, 'stdout': str(Path(directory) / 'out'), 'timeout': 900}
+            started = time.monotonic()
+            self.assertFalse(lanes.run_lane(command, None))
+            self.assertLess(time.monotonic() - started, 6.5)
+
+    def test_memory_gate_falls_back_to_serial(self):
+        with patch.object(lanes, 'memory_sufficient', return_value=False):
+            self.assertEqual(lanes.available_lanes(require_memory=True), [None])
 
     def test_worker_inherits_assigned_affinity(self):
         selected = lanes.available_lanes()

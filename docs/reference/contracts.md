@@ -623,3 +623,9 @@ registered mapping binds method, source and request paths, protocol, and route
 selector; an unknown or altered mapping is rejected. Provider retry limits describe
 the inference client and do not change the admin executor's retry limits. Existing
 unqualified routes remain held until their own fresh evidence is validated.
+
+Fresh evaluation, database-inventory, and key-group qualification stages the native
+and induced-failure inputs independently. Their producers may run on two disjoint
+physical-core lanes when CPU topology and memory headroom qualify; otherwise they
+run serially. Both captured receipts and observations must match before the stock
+image replay runs. Each producer retains its original timeout.
