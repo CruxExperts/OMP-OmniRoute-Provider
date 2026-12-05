@@ -47,3 +47,18 @@ against the registry serializer for equivalent JSON bytes. Its input binding
 covers the source test, fixture, projection, package manifest and lockfile; it
 does not depend on unrelated registry or route-manifest changes. The registry
 projection and held-contract checks remain separate tests.
+
+The separate OMP detection test runs the pinned source route and `which` using a
+private PATH containing an inert, nonfunctional synthetic `omp` file. It also
+checks both the `agent.db` and home-bin fallback, denial, configured and
+malformed files, and a synthetic file-read error. The home-bin check observes
+that upstream checks existence even for a non-executable file. Its management backend and JSON-subset YAML parser
+remain fixture boundaries; it does not run or qualify an installed CLI.
+
+The separate `cli-settings-omp` stock image group observes the real image route
+with an initially empty disposable home, a synthetic `agent.db`, seeded and
+malformed config, and an unreadable-file failure. The evidence preserves its
+source capsule, group, driver, and isolated container bindings. Read-only effects
+are measured for the settings table and the synthetic home targets on successful
+and masked-error reads; the fault case checks the database and status. These
+observations do not promote eligibility or prove behavior of installed CLIs.
