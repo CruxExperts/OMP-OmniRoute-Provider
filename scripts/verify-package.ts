@@ -154,7 +154,7 @@ function parseBunLock(text: string): unknown {
 }
 
 
-async function readBunLock(manifest: PackageManifest, packageRoot: string): Promise<LockEvidence> {
+export async function readBunLock(manifest: PackageManifest, packageRoot: string): Promise<LockEvidence> {
   const lockPath = join(packageRoot, "bun.lock");
   let bytes: Uint8Array;
   try {
@@ -1014,6 +1014,7 @@ export async function scanText(root: string, files: string[], issues: ScanIssue[
   // Public syntax and synthetic-only values in exact reviewed producer bytes.
   // Only the listed match is exempt; every other value in the file is scanned.
   const reviewedLiteralDigests: Readonly<Record<string, string>> = {
+    'scripts/key-template-evidence.ts': '1c79796d26c29e9b5d74648971dcfc77faf73f49a1262ddb3be45fe71fc22f18',
     'scripts/gamification-read-evidence.ts': '7d6efbe8255f6964d541b7fbf3bc1d8c1630cc9a0511ef5daf46c16537dccd23',
     'test/fixtures/v1-catalog-native/lifecycle.mjs': '7cd15c203cf4bf71b4849932bcffa9eac3673e81599fef990fec09ef55c0c963',
     'provenance/qualification/v1-catalog-head-open-controller-6fc0018f54154ea9f861efbf90d1926dd4f25d86eef2002d7af62be8fa707100.json': '6fc0018f54154ea9f861efbf90d1926dd4f25d86eef2002d7af62be8fa707100',
@@ -1137,7 +1138,8 @@ export async function scanText(root: string, files: string[], issues: ScanIssue[
         ? value.replace(/\{[A-Za-z_][A-Za-z0-9_]*(?:\([A-Za-z_][A-Za-z0-9_]*\))?\}/g, "").replace(/\\[0abfnrtv\\]/g, "")
         : value;
       const sourceLiteral = !jsonLiterals && !python && /\.[cm]?[jt]sx?$/.test(relativePath);
-      if (reviewed && ((relativePath==='scripts/gamification-read-evidence.ts' && value===[',GAMIFICATION_', 'FAULT_', 'SHA256)}),'].join(''))
+      if (reviewed && ((relativePath==='scripts/key-template-evidence.ts' && value===[',KEY_TEMPLATE_NATIVE_', 'SHA256),', 'ingressRef=reference('].join(''))
+        || (relativePath==='scripts/gamification-read-evidence.ts' && value===[',GAMIFICATION_', 'FAULT_', 'SHA256)}),'].join(''))
         || (relativePath==='test/fixtures/v1-catalog-native/lifecycle.mjs' && value===['text', 'embedding', '3', 'small'].join('-'))
         || (relativePath.startsWith('provenance/qualification/v1-catalog-head-open-controller-') && value===['v1', 'catalog', 'head', 'open'].join('-'))
         || (relativePath==='scripts/official-image-ingress.py' && value===['[a-z]', '[a-z0-9_]', '{0,63}'].join(''))
