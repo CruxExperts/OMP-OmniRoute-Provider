@@ -8,7 +8,7 @@ import { exportRelease, releaseContentRejected } from "../scripts/export-release
 import { cleanupNativeQualification, createQualificationSourceSnapshot, DockerCommandError, fetchPinned, nativeSmokeTimeoutMs, prepareQualificationDependencyMount, runBoundedQualificationCommand, runOwnedMuslDockerTask, validateNativeSmokeOutput, validateRegressionSmokeEvidence, writeNativeQualificationEvidence, type OwnedMuslDockerResources } from "../scripts/qualify-release.ts";
 import { validateMuslRuntimeEvidence } from "../scripts/musl-runtime.ts";
 import { createReleaseApprovalReceipt, publishApprovedRelease, readAcpEvidenceArchive, recoverPublication, validateAcpNativeReceipt, validateAcpRunMetadata, validateAcpStage, verifyAcpArchiveDigest, verifyQualificationRunMetadata, verifyReleaseApproval, verifyReleaseEnvironmentMetadata, type AcpNativeInputs } from "../scripts/release-gate.ts";
-import { cleanEnvironment, nativeAdminIoTimeoutMs, nativeInferenceTimeoutMs } from "../scripts/smoke.ts";
+import { cleanEnvironment, nativeAdminIoTimeoutMs, nativeInferenceTimeoutMs, portableConcurrencyObservation } from "../scripts/smoke.ts";
 import { reviewedOmpHostRelease } from "../scripts/omp-host-release.ts";
 import { checkVersion, planVersion, setVersion } from "../scripts/version.ts";
 import type { PackageVerificationResult } from "../scripts/verify-package.ts";
@@ -233,7 +233,7 @@ async function syntheticNativeSmoke(id: typeof qualificationTargetIds[number], a
       cleaned: { rateLimits: 0, comboQueues: 0, semaphores: 0 },
       readOnly: true, expiryObserved: true, cleanupObserved: true, networkDispatches: 0,
       auxiliarySha256: "a62dcc8a1260148fde067d36acc601a20532a34626e3b862b5f9eea140d97060",
-      fixtureInputSha256: "bd6145260bee3a5f064f4e8d76fada1629aef79b8ec1aae483128ad052e084a7",
+      fixtureInputSha256: "c1e231bdfd89314dcd7c0cf4e33efa2fed993ec44ac71db403417c7428c5e85b",
     },
     native: {
       prompt: true, cancellation: true, wizardRendered: true, wizardCancellation: true, maskedPrompt: true, persisted: true,
@@ -1363,7 +1363,7 @@ describe("release automation", () => {
         cleaned: { rateLimits: 0, comboQueues: 0, semaphores: 0 },
         readOnly: true, expiryObserved: true, cleanupObserved: true, networkDispatches: 0,
         auxiliarySha256: "a62dcc8a1260148fde067d36acc601a20532a34626e3b862b5f9eea140d97060",
-        fixtureInputSha256: "bd6145260bee3a5f064f4e8d76fada1629aef79b8ec1aae483128ad052e084a7",
+        fixtureInputSha256: "c1e231bdfd89314dcd7c0cf4e33efa2fed993ec44ac71db403417c7428c5e85b",
       },
       native: {
         prompt: true,
@@ -1388,8 +1388,28 @@ describe("release automation", () => {
       },
     };
     expect(validateNativeSmokeOutput(actualSmokeShape, "linux-x64-glibc", hashA).status).toBe("verified");
+    // When approved local inputs are supplied, exercise the real producer through
+    // the release validator and confirm byte tampering fails at the source boundary.
+    const sourceRoot = process.env.OMP_QUALIFICATION_EFFECTIVE_SOURCE_ROOT;
+    const auxiliaryRoot = process.env.OMP_QUALIFICATION_BOTTLENECK_ROOT;
+    if (sourceRoot || auxiliaryRoot) {
+      if (!sourceRoot || !auxiliaryRoot) throw new Error("Both approved concurrency inputs are required");
+      const observed = await portableConcurrencyObservation();
+      expect(validateNativeSmokeOutput({ ...actualSmokeShape, concurrency: observed }, "linux-x64-glibc", hashA).status).toBe("verified");
+      const temp = await temporaryDirectory("concurrency-altered-source-");
+      const copy = join(temp, "source"), first = "open-sse/services/rateLimitSemaphore.ts";
+      await mkdir(dirname(join(copy, first)), { recursive: true });
+      await writeFile(`${copy}.receipt.json`, await readFile(`${sourceRoot}.receipt.json`));
+      await writeFile(join(copy, first), Buffer.concat([await readFile(join(sourceRoot, first)), Buffer.from("\n// altered\n")]));
+      try {
+        process.env.OMP_QUALIFICATION_EFFECTIVE_SOURCE_ROOT = copy;
+        await expect(portableConcurrencyObservation()).rejects.toThrow("concurrency source receipt mismatch");
+      } finally { process.env.OMP_QUALIFICATION_EFFECTIVE_SOURCE_ROOT = sourceRoot; }
+    }
+
     expect(() => validateNativeSmokeOutput({ ...actualSmokeShape, concurrency: undefined }, "linux-x64-glibc", hashA)).toThrow("portable pinned concurrency evidence");
     expect(() => validateNativeSmokeOutput({ ...actualSmokeShape, concurrency: { ...actualSmokeShape.concurrency, fixtureInputSha256: hashB } }, "linux-x64-glibc", hashA)).toThrow("fixture input digest mismatch");
+    expect(() => validateNativeSmokeOutput({ ...actualSmokeShape, concurrency: { ...actualSmokeShape.concurrency, fixtureInputSha256: "bd6145260bee3a5f064f4e8d76fada1629aef79b8ec1aae483128ad052e084a7" } }, "linux-x64-glibc", hashA)).toThrow("fixture input digest mismatch");
     expect(() => validateNativeSmokeOutput({ ...actualSmokeShape, concurrency: { ...actualSmokeShape.concurrency, expiryObserved: false } }, "linux-x64-glibc", hashA)).toThrow("portable concurrency omitted");
     expect(() => validateNativeSmokeOutput({ ...actualSmokeShape, concurrency: { ...actualSmokeShape.concurrency, populated: { rateLimits: 0, comboQueues: 1, semaphores: 1 } } }, "linux-x64-glibc", hashA)).toThrow("observations are incomplete");
     expect(() => validateNativeSmokeOutput({ ...actualSmokeShape, installation: { method: "npm", version: "0.1.1" } }, "linux-x64-glibc", hashA)).toThrow("exact release archive");

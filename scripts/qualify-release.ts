@@ -31,7 +31,7 @@ const approvedAuxiliaryBytes = 122422;
 const approvedSourceSha256 = "263fc515823b2e99e7694e4ae5294ce4c284da774ce8471061744cff7fffbca0";
 const approvedSourceDerivationSha256 = "f2b898a24644ee6f08fb08d06a1246bba31aeaa85577af233aa4097fe1d39f07";
 const approvedSourceTreeSha256 = "1cbc191d385292ab32db2ff56cfce3cfcefc4843096fd0c531649dcbb429e8e4";
-const concurrencyFixtureInputSha256 = "bd6145260bee3a5f064f4e8d76fada1629aef79b8ec1aae483128ad052e084a7";
+const concurrencyFixtureInputSha256 = "c1e231bdfd89314dcd7c0cf4e33efa2fed993ec44ac71db403417c7428c5e85b";
 const targets = {
   "linux-x64-glibc": { os: "linux", architecture: "x64", libc: "glibc", asset: "omp-linux-x64" },
   "linux-arm64-glibc": { os: "linux", architecture: "arm64", libc: "glibc", asset: "omp-linux-arm64" },

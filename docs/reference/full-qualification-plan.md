@@ -160,6 +160,13 @@ The smoke test uses a private daemon directory to test whether stopping that
 specific instance releases the files.
 [Windows file-lock diagnostics](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47450136585)
 
+With private daemon shutdown, both Windows runners completed the 19.4.4
+smoke and its teardown. The parent verifier then rejected the concurrency
+fixture digest. Its expected value came from OmniRoute 3.8.53. Recomputing
+the digest from the nine reviewed 3.8.54 source files and running the
+concurrency fixture independently produced the same new value.
+[Windows concurrency verification results](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47452022135)
+
 ## Qualify the operation inventory
 
 At commit `5e186e8`, the previous backend inventory contained 1,292 operations. Of these, 55 had passing evidence, 16 had source-justified exclusions, and 1,221 required qualification. Derive the new work queue from the regenerated 3.8.54 inventory. Previously accepted operations also need current source bindings.
