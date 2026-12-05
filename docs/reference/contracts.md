@@ -187,7 +187,9 @@ is required, automatic retry is disabled, and an interrupted response remains
 unknown. Native storage faults propagate from the source handlers; no HTTP
 error-body or deployment guarantee follows from that observation. These
 candidates remain held until source-bound native and stock-image receipts and
-the final combined qualification replay are accepted.
+the final combined qualification replay are accepted. The private candidate builder
+binds each direct result to those receipts; fresh qualification replays both native
+lanes and the isolated image observation for the complete five-operation group.
 
 Key-template reads remain candidates until independent native and hosted
 evidence is available. A policy preview takes a deferred database snapshot and

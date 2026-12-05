@@ -1,3 +1,4 @@
+import { validateGamificationReadReferences } from "./gamification-read-evidence.ts";
 import { sqliteReadContract, sqliteReadIdentity } from "../src/admin/source-sqlite-settings-usage-contracts.ts";
 import { validateSqliteReadBinding, validateSqliteReadReferences } from "./sqlite-read-evidence.ts";
 import { validateUsageImageComposite } from "./usage-models-image-evidence.ts";
@@ -507,6 +508,11 @@ export function validateHealthIngressEvidence(value: unknown, binding: Operation
     throw new Error(`${label} artifact digest mismatch`);
   }
   const artifact = requireRecord(JSON.parse(bytes.toString("utf8")) as unknown, label);
+  if (gamificationReadIdentity(operationId)) {
+    if (!usageContext || specializedStatuses.length) throw new Error(`${operationId} requires bounded gamification evidence`);
+    validateGamificationReadReferences(usageContext.nativeReference, evidence, operationId, binding, usageContext.directOutcomePath, packageRoot);
+    return;
+  }
   if (sqliteReadIdentity(operationId)) {
     if (!usageContext || specializedStatuses.length) throw new Error(`${operationId} requires SQLite evidence with no unobserved conditional media`);
     validateSqliteReadBinding(operationId, binding);
@@ -2508,7 +2514,6 @@ function validateEligibility(
     if (!binding.databaseInitializationRequired || route.sourceFile !== "src/app/api/analytics/compression/route.ts" || route.sha256 !== "4159741eb6a3a6f0529bf290d0ec2287c56ff604af7ffb7a1689f36353c40fd5" || route.gitBlobSha !== "7006cac6eba75683d773afe1b1a1967607063e0f") throw new Error("compression requires exact lifecycle source");
   }
   if (!record) return false;
-  if (gamificationReadIdentity(operationId)) throw new Error(`${operationId} awaits independent gamification evidence owners`);
   if (keyTemplateIdentity(operationId)) throw new Error(`${operationId} awaits independent template evidence owners`);
   const comboMetrics = operationId === "GET /api/combos/metrics" || operationId === "DELETE /api/combos/metrics";
   if (comboMetrics) {
@@ -2611,10 +2616,13 @@ function validateEligibility(
     if (typeof ingress.artifact !== "string" || !/^provenance\/qualification\/ingress-[a-f0-9]{64}\.json$/.test(ingress.artifact)) {
       throw new Error(`eligibility ingress artifact must be retained in provenance: ${operationId}`);
     }
-    validateHealthIngressEvidence(ingress, expectedBinding, operationId, specializedStatuses, (usageModelsIdentity(operationId) || sqliteReadIdentity(operationId)) ? { contract: record.contract as unknown as OperationSourceContract, directOutcomePath: requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), nativeReference: record.effectEvidence } : undefined);
+    validateHealthIngressEvidence(ingress, expectedBinding, operationId, specializedStatuses, (gamificationReadIdentity(operationId) || usageModelsIdentity(operationId) || sqliteReadIdentity(operationId)) ? { contract: record.contract as unknown as OperationSourceContract, directOutcomePath: requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), nativeReference: record.effectEvidence } : undefined);
   }
   else if (record.ingressEvidence !== undefined) throw new Error(`ingress evidence is unsupported for ${operationId}`);
-  if (sqliteReadIdentity(operationId)) {
+  if (gamificationReadIdentity(operationId)) {
+    if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error(`independent gamification evidence required: ${operationId}`);
+    validateGamificationReadReferences(record.effectEvidence, record.ingressEvidence, operationId, expectedBinding, requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), packageRoot);
+  } else if (sqliteReadIdentity(operationId)) {
     if (!binding.databaseInitializationRequired || record.effectEvidence === undefined
       || binding.sourceDerivation?.sha256 !== "f2b898a24644ee6f08fb08d06a1246bba31aeaa85577af233aa4097fe1d39f07"
       || binding.effectiveTreeSha256 !== "1cbc191d385292ab32db2ff56cfce3cfcefc4843096fd0c531649dcbb429e8e4") throw new Error(`independent SQLite native evidence required: ${operationId}`);

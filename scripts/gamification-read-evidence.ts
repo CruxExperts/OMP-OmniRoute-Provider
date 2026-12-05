@@ -58,3 +58,23 @@ export function validateGamificationReadHttp(input:{controller:unknown;resultByt
  for(const [key,name] of Object.entries(mapping)){const row=object(cse[key]);requireEvidence(row.anonymousStatus===401&&[401,403].includes(Number(row.invalidStatus))&&row.denialUnchanged===true&&row.status===200&&row.readUnchanged===true&&row.nativeColdMatched===true&&row.nativeWarmMatched===true&&same(row.projection,projections[name]),'image route');}
  requireEvidence(!/fixture-private|Bearer |\/home\//.test(Buffer.from(resultBytes).toString('utf8')),'private image output');
 }
+
+export const GAMIFICATION_NATIVE_SHA256='9ab8a1f2f36e954ea99a64981e0eec775011de71e067eac6442afd371be2353d';
+export const GAMIFICATION_FAULT_SHA256='a3f6ecde3b8ed52daf620fc8d2be710b280b0cf88e96122fe359e3ab4204619a';
+export const GAMIFICATION_INGRESS_SHA256='cb97dcf93522871a904fafafba50ec2e66c90245a9980256f7056e5245ffd038';
+const CONTROLLER_SHA='463748cc80d3df96ad981bd68c387a8ae60214844076ce131dc9838c864249bc';
+const RESULT_SHA='753d6304e396b644f9cc93bc869e582281178ee32d6f0acd3377659c85b983af';
+const reference=(prefix:string,digest:string)=>({artifact:`provenance/qualification/${prefix}-${digest}.json`,sha256:digest});
+/** Check all independent witnesses and the per-operation direct projection without promoting a record. */
+export function validateGamificationReadReferences(effect:unknown,ingress:unknown,id:string,binding:unknown,directPath:string,root:string):void{
+ const identity=GAMIFICATION_READ_IDENTITIES[id],b=object(binding);requireEvidence(identity&&b.handlerSha256===identity[0]&&b.handlerGitBlobSha===identity[1]&&b.sideEffect==='lifecycle'&&b.databaseInitializationRequired===true&&same(b.sourceDerivation,{record:'provenance/derivations/omniroute-3.8.54-startup/manifest.json',sha256:'f2b898a24644ee6f08fb08d06a1246bba31aeaa85577af233aa4097fe1d39f07'})&&b.effectiveTreeSha256==='1cbc191d385292ab32db2ff56cfce3cfcefc4843096fd0c531649dcbb429e8e4','operation binding');
+ const nativeRef=reference('gamification-read-native',GAMIFICATION_NATIVE_SHA256), ingressRef=reference('ingress',GAMIFICATION_INGRESS_SHA256);
+ requireEvidence(same(effect,nativeRef)&&same(ingress,ingressRef),'reference identity');
+ const readRef=(r:{artifact:string;sha256:string})=>{const bytes=file(root,r.artifact);requireEvidence(hash(bytes)===r.sha256,'reference digest');return bytes;};
+ const envelope=object(JSON.parse(readRef(ingressRef).toString()));requireEvidence(same(envelope,{schemaVersion:1,classification:'research-only-not-qualification',profile:'gamification-read',controller:reference('gamification-read-controller',CONTROLLER_SHA),result:reference('gamification-read-http',RESULT_SHA),fault:reference('gamification-read-failure',GAMIFICATION_FAULT_SHA256)}),'envelope');
+ const nativeBytes=readRef(nativeRef),fault=JSON.parse(readRef(reference('gamification-read-failure',GAMIFICATION_FAULT_SHA256)).toString()),controller=JSON.parse(readRef(reference('gamification-read-controller',CONTROLLER_SHA)).toString()),resultBytes=readRef(reference('gamification-read-http',RESULT_SHA));
+ validateGamificationReadFailure(fault,root);validateGamificationReadHttp({controller,resultBytes,nativeBytes,root});
+ const route=id.slice('GET /api/gamification/'.length),key=route==='badges/earned'?'earned':route,result=object(JSON.parse(resultBytes.toString())),row=object(object(result.cases)[key]);
+ const direct=object(JSON.parse(file(root,directPath).toString())),observation=object(direct.observation),outcome=object(observation.result);
+ requireEvidence(direct.operationId===id&&outcome.status===200&&same(outcome.body,row.projection),'direct and image projection mismatch');
+}

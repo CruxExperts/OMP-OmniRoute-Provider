@@ -1,3 +1,4 @@
+import { verifyFreshGamificationReads } from "./gamification-read-fresh.ts";
 import { verifyFreshSqliteReads } from "./sqlite-read-fresh.ts";
 import { verifyFreshManagementReadNative } from "./management-read-native-verify.ts";
 import { verifyFreshSettingsReadNative, verifyFreshStoredUsageDirect, verifyFreshCompressionConfig, verifyFreshUsageModels } from "./settings-read-native-verify.ts";
@@ -36,6 +37,7 @@ export function verifyFreshQualification(): { verifiedOperations: number } {
   verifyFreshCompressionConfig(eligibility.operations, root);
   verifyFreshUsageModels(eligibility.operations, root);
   verifyFreshSqliteReads(eligibility.operations, root);
+  verifyFreshGamificationReads(eligibility.operations, root);
   verifyFreshManagementReadNative(eligibility.operations, root);
   return { verifiedOperations: eligibility.operations.length };
 }
