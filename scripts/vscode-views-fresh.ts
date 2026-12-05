@@ -5,6 +5,7 @@ import {mkdtempSync,readFileSync,realpathSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {isAbsolute,relative,resolve} from 'node:path';
 import {operationEvidenceBinding} from './generate-contracts.ts';
+import {replayFreshVscodeViewsNative} from './vscode-views-native-replay.ts';
 import {VSCODE_VIEW_IDS,VSCODE_NATIVE,VSCODE_VIEW_HTTP,validateVscodeViewReferences,validateVscodeViews} from './vscode-views-evidence.ts';
 const hash=(bytes:Uint8Array)=>createHash('sha256').update(bytes).digest('hex');
 function need(value:unknown):asserts value{if(!value)throw Error('Invalid fresh VS Code views observation');}
@@ -21,6 +22,7 @@ export function verifyFreshVscodeViews(entries:readonly unknown[],root:string):n
  const selected=entries.map(object).filter(row=>VSCODE_VIEW_IDS.includes(row.operationId));if(!selected.length)return 0;
  need(selected.length===VSCODE_VIEW_IDS.length&&new Set(selected.map(row=>row.operationId)).size===selected.length&&selected.every(row=>row.status==='verified')&&isAbsolute(root)&&realpathSync(root)===root);validateVscodeViews(root);
  for(const row of selected){const binding=operationEvidenceBinding(row.operationId,row.contract);validateVscodeViewReferences(row.effectEvidence,row.ingressEvidence,row.operationId,binding,row.test.observedOutcome,root);}
+ replayFreshVscodeViewsNative(root);
  const wrapper=process.env.PINNED_INGRESS_PODMAN;need(wrapper&&isAbsolute(wrapper)&&realpathSync(wrapper)===wrapper);
  const native=resolve(root,`provenance/qualification/vscode-catalog-native-${VSCODE_NATIVE}.json`),prior=JSON.parse(readFileSync(resolve(root,`provenance/qualification/vscode-views-http-${VSCODE_VIEW_HTTP}.json`),'utf8'));
  const driverSha=hash(readFileSync(resolve(root,'test/fixtures/ingress-cohorts/sqlite-read-vscode-views/http-driver.mjs'))),parent=mkdtempSync(resolve(realpathSync(tmpdir()),'vscode-views-fresh-'));let stage:string|undefined;

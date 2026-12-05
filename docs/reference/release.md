@@ -926,10 +926,13 @@ path-token requests also embedded it in the response. Those paths must not be
 used as credential transport. The combo slug handler returns a list for an
 arbitrary slug, with special version and tags forms; it is not a detail lookup.
 The new offline stock evidence uses synthetic data and records different
-conflicting-credential behavior for version and combo-list routes. Existing
-storage-fault observations cover the previously qualified model routes only;
-they are not fault coverage for these nine views. Their private candidate
-remains held pending combined-source qualification and acceptance.
+conflicting-credential behavior for version and combo-list routes. The two version handlers share an identical pinned source file: their GET
+returns the fixed compatibility version and has no database import. The
+central ingress still requires a runtime key. The other seven handlers were
+exercised with a SQLite fault and recovered after it was removed. Five of the
+source errors included the synthetic fault marker; the client suppresses those
+error bodies and headers. Their private candidate remains
+held pending combined-source qualification and acceptance.
 
 The combo-export projection proof binds the complete rebuilt client bundle
 graph, its descriptor, and the independently captured native and offline stock

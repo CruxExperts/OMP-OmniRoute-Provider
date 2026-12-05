@@ -61,6 +61,11 @@
     "provenance/qualification/vscode-views-http-683f8dbdc9bd1253c9d6a7266e96852230272bc3579dd0d35034084d1b5774d0.json",
     "provenance/qualification/vscode-views-controller-0a7a4e7f0ee212530347b4a1e7d13405cd9a445b39292798fedbaf380d160719.json",
     "provenance/qualification/ingress-2755b32937bc97da9648f602a1d9bf01e1b8907a6896bf461ba8ba35019cd2d7.json",
-    "scripts/vscode-views-fresh.ts"
+    "scripts/vscode-views-fresh.ts",
+    "test/vscode-views-runtime.test.ts",
+    "scripts/vscode-views-native-replay.ts",
+    "scripts/vscode-views-native-stage.ts",
+    "test/fixtures/vscode-views/storage-fault.mjs",
+    "provenance/qualification/vscode-views-fault-4ed2573171a7a63f06bc14c0a2fb306f42f9836c79e760e9696f276239e66433.json"
   ]
 }

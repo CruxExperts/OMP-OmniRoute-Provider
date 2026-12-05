@@ -1,12 +1,16 @@
 /** Source-bound observations for the fixed-path VS Code view candidates. */
 import {createHash} from 'node:crypto';
-import {readFileSync,realpathSync} from 'node:fs';
+import {mkdtempSync,readFileSync,realpathSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
 import {resolve} from 'node:path';
 import {canonicalizeJson} from '../src/admin/registry.ts';
 import {VSCODE_VIEW_IDENTITIES} from '../src/admin/source-vscode-views.ts';
+import {stageVscodeViews} from './vscode-views-native-stage.ts';
+import {validateVscodeViewsFault,validateVscodeViewsNativeClosure} from './vscode-views-native-replay.ts';
 import {VSCODE_NATIVE,validateVscodeResearch} from './vscode-catalog-evidence.ts';
 export {VSCODE_NATIVE};
 export const VSCODE_VIEW_IDS=Object.keys(VSCODE_VIEW_IDENTITIES);
+export const VSCODE_VIEW_FAULT='4ed2573171a7a63f06bc14c0a2fb306f42f9836c79e760e9696f276239e66433';
 export const VSCODE_VIEW_HTTP='683f8dbdc9bd1253c9d6a7266e96852230272bc3579dd0d35034084d1b5774d0';
 export const VSCODE_VIEW_CONTROLLER='0a7a4e7f0ee212530347b4a1e7d13405cd9a445b39292798fedbaf380d160719';
 export const VSCODE_VIEW_INGRESS='2755b32937bc97da9648f602a1d9bf01e1b8907a6896bf461ba8ba35019cd2d7';
@@ -17,6 +21,7 @@ function obj(x:unknown):Record<string,any>{need(x&&typeof x==='object'&&!Array.i
 function load(root:string,prefix:string,digest:string){const b=readFileSync(resolve(root,`provenance/qualification/${prefix}-${digest}.json`));need(hash(b)===digest);return obj(JSON.parse(b.toString()));}
 export function validateVscodeViews(root:string):void{
  need(realpathSync(root)===root);validateVscodeResearch(root);
+ const fault=load(root,'vscode-views-fault',VSCODE_VIEW_FAULT),parent=mkdtempSync(resolve(realpathSync(tmpdir()),'vscode-views-fault-input-'));try{const {stage}=stageVscodeViews(root,parent,'failure');validateVscodeViewsNativeClosure(fault,stage);validateVscodeViewsFault(fault);}finally{rmSync(parent,{recursive:true,force:true});}
  const native=load(root,'vscode-catalog-native',VSCODE_NATIVE),stock=load(root,'vscode-views-http',VSCODE_VIEW_HTTP),c=load(root,'vscode-views-controller',VSCODE_VIEW_CONTROLLER),i=load(root,'ingress',VSCODE_VIEW_INGRESS);
  need(c.schemaVersion===1&&c.backend==='rootless-podman'&&c.profile==='sqlite-read'&&c.group==='vscode-views'&&c.manifest==='sha256:2be638c210c7a559643e8f68bdcac2167e4eacfef370fdd9eabb825eebe56d32'&&c.config==='sha256:cf67388f4ca15d982600551f0ebbbe748719097f416588db1ead81720d304680'&&c.platform==='linux/amd64'&&c.network==='none'&&c.uid===1000&&c.readonlyBind===true&&c.readonlyRoot===true&&c.isolatedNamespaceChecksPassed===true&&c.removed===true&&c.freshData===true&&c.completed===true&&c.nativeCapsuleSha256===VSCODE_NATIVE&&c.resultSha256===VSCODE_VIEW_HTTP&&c.producerSha256==='cb036e4e1fb2afab7483b9c783bac014399487c4f2c0fc6400d8e1cb6b5dd7a8'&&c.groupSha256==='aa7d78c6e3cbf6b288ac48517e1d24b4046733248f92f65228783359a7558571'&&c.driverSha256===hash(readFileSync(resolve(root,'test/fixtures/ingress-cohorts/sqlite-read-vscode-views/http-driver.mjs'))));
  const group={driverSha256:c.driverSha256,nativeSha256:VSCODE_NATIVE,sourceArchiveSha256:native.sourceIdentity.sourceArchiveSha256,effectiveTreeSha256:native.sourceIdentity.effectiveTreeSha256,seedCounts:{synthetic_home:0},caseKeys:['normal_root','normal_tags','normal_version','normal_combos','raw_root','raw_tags','raw_version','raw_combos','combo_slug']};

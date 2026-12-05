@@ -678,12 +678,16 @@ export async function sharedCatalogRelocatedImports(root:string,files:string[],c
  const models = 'test/fixtures/catalog-four-native/lifecycle.mjs', modelsFault = 'test/fixtures/catalog-four-native/storage-fault.mjs';
  const shared = files.includes(native) || files.includes(fault);
  const catalog = files.includes(models) || files.includes(modelsFault);
+ const viewsFault='test/fixtures/vscode-views/storage-fault.mjs',viewsStage='scripts/vscode-views-native-stage.ts';
+ const views=files.includes(viewsFault)||files.includes(viewsStage);
  const query = 'test/fixtures/catalog-query-native/lifecycle.mjs';
  const refresh = 'test/fixtures/catalog-refresh-native/lifecycle.mjs';
- if (!shared && !catalog && !files.includes(query) && !files.includes(refresh)) return new Map();
+ if (!shared && !catalog && !views && !files.includes(query) && !files.includes(refresh)) return new Map();
+ if(views&&!shared)throw Error('VS Code view fault fixture requires shared catalog owner');
  if(!capsule.has('provenance/derivations/omniroute-3.8.54-startup/files/src/lib/db/core.ts'))throw Error('Shared catalog fixture requires signed core payload');
  const reviewed:Record<string,string>={'scripts/sqlite-read-native-replay.ts':'bedc5656fa72d4c8089f34d6e206424b0284e51d36fd280c274138d488dd0495','test/fixtures/sqlite-read-native/owner.patch':'288c0583d4f0f01b5724a850c51eea84e50c520c2e8d3078da5cc8c44a1b3db1','test/fixtures/sqlite-read-native/failure.patch':'4e6942f9cc13024cb266bf159957ea8fa57fb09a7e5e61c7713d3665a2d78820','provenance/route-sources.json':'287b346b447f446224ac8cbbd23c360375c5c8de849a214f40517a4a60f38d29'};
  if (shared) Object.assign(reviewed, {[native]:'78e2a6499a917971474cc9f889d2e576d0771cd30186a433df4b156461364a12',[fault]:'5a4f842fa04716ec57b296b931eb85871686fa07a3933ad52027178daf63c3b8','scripts/shared-catalog-fault-stage.ts':'8b7689dc338b5e6deb5725677f21203728dde2b93140e8022b3be16e01d238d4',});
+ if(views)Object.assign(reviewed,{[viewsFault]:'1cbc0b49a21641295810d1f086a21913d3fad9b95c46a11bbcabfd05ab427ee9',[viewsStage]:'b4621879e1bbf93abdf7567dfd8136a9af7b9ef7a7629f5e063ffd2a46d4712f'});
  if (catalog) Object.assign(reviewed, {
    [models]: 'e7a9eac5f3ece0b522167fb8f78c4a3b2d39f12368df97282e5b50dc8fe14665',
    [modelsFault]: '8b6c6515a09d8aecd93c09ec068bab754d6daa57a6ee287111ead41663a595f5',
@@ -714,6 +718,7 @@ export async function sharedCatalogRelocatedImports(root:string,files:string[],c
    result.set(modelsFault, new Set(routeImports));
    result.set(models, new Set(modelImports));
  }
+ if(views)result.set(viewsFault,new Set(['./core.ts','../../../open-sse/services/aihordeImageCatalog.ts','../../app/api/v1/vscode/combos/[token]/[[...slug]]/route.ts']));
  if (files.includes(query)) result.set(query, new Set([...modelImports, '../../app/api/combos/route.ts']));
  if (files.includes(refresh)) result.set(refresh, new Set(modelImports));
  return result;
@@ -1298,6 +1303,7 @@ export async function scanText(root: string, files: string[], issues: ScanIssue[
     'test/fixtures/v1-catalog-native/lifecycle.mjs': '7cd15c203cf4bf71b4849932bcffa9eac3673e81599fef990fec09ef55c0c963',
     'test/fixtures/shared-catalog/native-lifecycle.mjs':'78e2a6499a917971474cc9f889d2e576d0771cd30186a433df4b156461364a12',
     'test/fixtures/shared-catalog/storage-fault.mjs':'5a4f842fa04716ec57b296b931eb85871686fa07a3933ad52027178daf63c3b8',
+    'test/fixtures/vscode-views/storage-fault.mjs':'1cbc0b49a21641295810d1f086a21913d3fad9b95c46a11bbcabfd05ab427ee9',
     'test/fixtures/ingress-cohorts/sqlite-read-shared-catalog/http-driver.mjs':'4a2a8a9a8319ea6e4a49f9fdae31766b72fc6d87a5f1067848e123432e47fcc6',
     'test/fixtures/ingress-cohorts/sqlite-read-vscode-catalog/http-driver.mjs':'0033126f0665777eb62322589b968735a105cdb9478320788b520a358c77e824',
     'test/fixtures/ingress-cohorts/sqlite-read-vscode-views/http-driver.mjs':'36aa41d4acff04438f2855a3df96c1c792625a9e589549d17afda6c66c6a1107',
@@ -1387,7 +1393,7 @@ export async function scanText(root: string, files: string[], issues: ScanIssue[
     if (absolutePathPattern.test(text) || privateTempPathPattern.test(text)) issues.push({ kind: "private-path", path: relativePath, detail: "private filesystem path marker" });
     for (const match of text.matchAll(credentialAssignmentPattern)) {
       const rawValue = match[1] ?? match[2] ?? "";
-      if (reviewed && (((['test/fixtures/ingress-cohorts/sqlite-read-teams-read/http-driver.mjs','test/fixtures/ingress-cohorts/sqlite-read-usage-analytics-variants/http-driver.mjs','test/fixtures/ingress-cohorts/sqlite-read-usage-reporting/http-driver.mjs','test/fixtures/ingress-cohorts/sqlite-read-usage-cache-health/http-driver.mjs','test/fixtures/catalog-query-native/lifecycle.mjs','test/fixtures/ingress-cohorts/sqlite-read-catalog-four-open/http-driver.mjs','test/fixtures/ingress-cohorts/sqlite-read-catalog-query/http-driver.mjs','test/fixtures/held-bodyless/stock/http-driver.mjs','test/fixtures/service-status/http-driver.mjs','test/fixtures/service-toggles/http-driver.mjs','test/fixtures/compression-combos/http-driver.mjs','test/fixtures/settings-cluster/http-driver.mjs','test/fixtures/settings-cluster/alias-http-driver.mjs'].includes(relativePath)) && rawValue==='Bearer fixture-invalid') || ((relativePath==='test/fixtures/ingress-cohorts/sqlite-read-shared-catalog/http-driver.mjs'||relativePath==='test/fixtures/ingress-cohorts/sqlite-read-vscode-catalog/http-driver.mjs'||relativePath==='test/fixtures/ingress-cohorts/sqlite-read-vscode-views/http-driver.mjs'||relativePath==='test/fixtures/ingress-cohorts/sqlite-read-vscode-inference/http-driver.mjs')&&rawValue==='Bearer fixture-invalid') || (relativePath==='test/fixtures/shared-catalog/storage-fault.mjs'&&rawValue==='fixed-placeholder') || (relativePath==='test/fixtures/ingress-cohorts/sqlite-read-combo-export/http-driver.mjs' && hashes[relativePath]==='d95424519b3fe0acdc83f7be5abf47f924bb4cf42f514dd5f2b418489369d979' && rawValue==='Bearer fixture-invalid')
+      if (reviewed && (((['test/fixtures/ingress-cohorts/sqlite-read-teams-read/http-driver.mjs','test/fixtures/ingress-cohorts/sqlite-read-usage-analytics-variants/http-driver.mjs','test/fixtures/ingress-cohorts/sqlite-read-usage-reporting/http-driver.mjs','test/fixtures/ingress-cohorts/sqlite-read-usage-cache-health/http-driver.mjs','test/fixtures/catalog-query-native/lifecycle.mjs','test/fixtures/ingress-cohorts/sqlite-read-catalog-four-open/http-driver.mjs','test/fixtures/ingress-cohorts/sqlite-read-catalog-query/http-driver.mjs','test/fixtures/held-bodyless/stock/http-driver.mjs','test/fixtures/service-status/http-driver.mjs','test/fixtures/service-toggles/http-driver.mjs','test/fixtures/compression-combos/http-driver.mjs','test/fixtures/settings-cluster/http-driver.mjs','test/fixtures/settings-cluster/alias-http-driver.mjs'].includes(relativePath)) && rawValue==='Bearer fixture-invalid') || ((relativePath==='test/fixtures/ingress-cohorts/sqlite-read-shared-catalog/http-driver.mjs'||relativePath==='test/fixtures/ingress-cohorts/sqlite-read-vscode-catalog/http-driver.mjs'||relativePath==='test/fixtures/ingress-cohorts/sqlite-read-vscode-views/http-driver.mjs'||relativePath==='test/fixtures/ingress-cohorts/sqlite-read-vscode-inference/http-driver.mjs')&&rawValue==='Bearer fixture-invalid') || ((relativePath==='test/fixtures/shared-catalog/storage-fault.mjs'||relativePath==='test/fixtures/vscode-views/storage-fault.mjs')&&rawValue==='fixed-placeholder') || (relativePath==='test/fixtures/ingress-cohorts/sqlite-read-combo-export/http-driver.mjs' && hashes[relativePath]==='d95424519b3fe0acdc83f7be5abf47f924bb4cf42f514dd5f2b418489369d979' && rawValue==='Bearer fixture-invalid')
         || (relativePath.startsWith('test/fixtures/ingress-cohorts/sqlite-read-') && rawValue===['Bearer', ['invalid', 'fixture', 'token'].join('-')].join(' '))
         || (relativePath === 'test/fixtures/cli-settings/route-harness.ts' && rawValue === 'Bearer fixture-manage')
         || (relativePath === 'test/fixtures/discovery-catalog.fixture.ts' && rawValue === 'Bearer fixture-session')
