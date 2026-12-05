@@ -61,6 +61,7 @@ async function reviewedFiles(root: string): Promise<{ paths: string[]; sourceRev
 const reviewedNativeReceipts: Readonly<Record<string, readonly string[]>> = {
   "teams-read-native": ["49a71d0dee5555c80154e8abc00a8037d4ee748fd1b5545a062d411da9526ace"],
   "eval-read-native": ["45448c91ccc83bba3b7cd18c73d31a06a42d4731e1e6e14f87d4a25619169551"],
+  "management-proxy-native": ["d668e2b2ecd132a97ccdace36a74d0a7355dfbb17c9a6cc9b44c0c0fc9365021"],
   "db-inventory-native": ["1f86a1b4ed9efc646ddc073ff4368187046178545b25163ee0e8421ad73931b8"],
   "key-groups-native": ["0c744a0934c7bb065773ded5d95d695446bb8fddd0728b8024a3a95b26861be6", "ba9e911a46193011d6c553dfa3896a77413ab95cf879acfc384957608f095341"],
   "usage-analytics-variants-native": ["178cf0f3d8277afe7f7d08bbaa53f3f82c42c0f77feb79afb933a5020ff114b5", "c05007a10f4e8d904f4d55b6e9f4f2efde229b2eab663e0e1ca9b7b8e5c6582d"],

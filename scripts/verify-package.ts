@@ -559,6 +559,25 @@ export async function dbInventoryRelocatedImports(root:string,files:string[],cap
  return new Map(Object.keys(fixtures).map(name=>[name,new Set(['./core.ts'])]));
 }
 
+/** Only exact proxy fixtures may import their relocated pinned core. */
+export async function managementProxyRelocatedImports(root:string,files:string[],capsule:ReadonlySet<string>):Promise<ReadonlyMap<string,ReadonlySet<string>>> {
+ const fixtures:Readonly<Record<string,string>>={'test/fixtures/management-proxy-native/lifecycle.mjs':'baacfa94b5b474ab917e1b4fa2632536ec3ccf58e26262af955cde51c6b6cb6e','test/fixtures/management-proxy-native/failure.mjs':'d4264d9dfec1a109a548f4c6abdb6bac267aa70f9fbab9104fd2b29c0d3280b6'};
+ if(!Object.keys(fixtures).some(path=>files.includes(path)))return new Map();
+ const owners:Readonly<Record<string,string>>={'scripts/management-proxy-native-stage.ts':'bf9b08583298eff10af297ba76bcc87be6063e24a848fd007c739c41e6f69163','src/admin/source-management-proxy-views.ts':'f0e9973f572ea6b3e63ccb19e266b9923e85685df06ef45f45bcd5376ab2f277','scripts/sqlite-read-native-replay.ts':'bedc5656fa72d4c8089f34d6e206424b0284e51d36fd280c274138d488dd0495','test/fixtures/sqlite-read-native/owner.patch':'288c0583d4f0f01b5724a850c51eea84e50c520c2e8d3078da5cc8c44a1b3db1','test/fixtures/sqlite-read-native/failure.patch':'4e6942f9cc13024cb266bf159957ea8fa57fb09a7e5e61c7713d3665a2d78820'};
+ if(!capsule.has('provenance/derivations/omniroute-3.8.54-startup/files/src/lib/db/core.ts'))throw Error('Management proxy fixtures require the signed core payload');
+ for(const [name,digest] of Object.entries({...fixtures,...owners})){if(!files.includes(name))throw Error(`Incomplete proxy fixture: ${name}`);const info=await lstat(join(root,name));if(!info.isFile()||info.isSymbolicLink()||(info.mode&0o111)!==0||createHash('sha256').update(await readFile(join(root,name))).digest('hex')!==digest)throw Error(`Invalid proxy fixture: ${name}`);}
+ const source=decodeRouteSources(JSON.parse(await readFile(join(root,'provenance/route-sources.json'),'utf8')));if(!recordValue(source)||!recordValue(source.sourceCorpus)||!Array.isArray(source.sourceCorpus.files))throw Error('Missing proxy source corpus');
+ for(const [name,digest] of Object.entries({
+  "src/app/api/v1/management/proxies/route.ts": "c4a2cb3f49cc1536c85025a9da223b3cb1b8706e392d4a99f2b87b8ccb6640f1",
+  "src/app/api/v1/management/proxies/assignments/route.ts": "5e7c2a63454f4b4d4950389d2082aa137bb744f539ac16508b0c4a6dded152dc",
+  "src/app/api/v1/management/proxies/health/route.ts": "4fe74364915954c1c917da2ec351b5298ad7d07afc9df69046ae0f7b31af4597",
+  "src/app/api/v1/management/proxy-subscriptions/route.ts": "d5aa109e27c053f719778bb7dec67ebf9adb3b8b91ceda52c84828ed59bacd8c",
+  "src/app/api/v1/management/proxy-subscriptions/[id]/route.ts": "125615c1833319c23833319843bac453fbc1c92a3781b8d3c21d80da054ba61b",
+  "src/app/api/v1/management/proxy-subscriptions/[id]/nodes/route.ts": "2c8a52e2129c7a0267ed835f46ebfb1e1da99b0ae06ae568c9af676d7ef3eb56"
+})){const matches=source.sourceCorpus.files.filter(x=>recordValue(x)&&x.path===name);if(matches.length!==1||!recordValue(matches[0])||matches[0].sha256!==digest)throw Error(`Proxy source mismatch: ${name}`);}
+ return new Map(Object.keys(fixtures).map(name=>[name,new Set(['./core.ts'])]));
+}
+
 
 /** Only exact evaluation fixtures may import the relocated pinned core. */
 export async function evalReadRelocatedImports(root:string,files:string[],capsule:ReadonlySet<string>):Promise<ReadonlyMap<string,ReadonlySet<string>>> {
@@ -1320,6 +1339,7 @@ export async function scanText(root: string, files: string[], issues: ScanIssue[
     'test/fixtures/eval-read-native/lifecycle.mjs': 'fd44b48a2eb1c352b6ffff7a228a9695b65311b812e7cb6486a53e8af53c04c1',
     'test/fixtures/eval-read-native/failure.mjs': 'beb0e72a0d50984a401462a024bd9deecfdb3b8d0197907d7a5be3a5a606bc05',
     'test/fixtures/ingress-cohorts/sqlite-read-db-inventory/http-driver.mjs': 'f095825e275abc424ceb113d2ed9933db0c53ebe49a9c43af57aaec4cd924afe',
+    'test/fixtures/ingress-cohorts/sqlite-read-management-proxy/http-driver.mjs': '7fa0907ec615a6aff58372d25c5e72cb199f45a2cee68293bd2c46567bb0faa4',
     'test/fixtures/db-inventory-native/lifecycle.mjs': '3a909feeee2df0a94bca795ed2d123d994fd31b40038e77a8e068ee4b872aca6',
     'test/fixtures/db-inventory-native/failure.mjs': '59e43bb9a90f93c2adcc4abca6855e1e2cf5a6e572cb30ed2d1b7cc6777c9c99',
     'test/fixtures/ingress-cohorts/sqlite-read-key-groups/http-driver.mjs': 'd11e616568329507843e146cefac85bec8296ac027f73d04a5520a952e787bb3',
@@ -1689,6 +1709,7 @@ export async function verifyPackage(options: { root?: string; keepTemporary?: bo
     const relocated = await relocatedNativeImports(extractedRoot, files, capsule, packageRoot);
     const keyGroupsRelocated = await keyGroupsRelocatedImports(extractedRoot, files, capsule);
     const dbInventoryRelocated = await dbInventoryRelocatedImports(extractedRoot, files, capsule);
+    const managementProxyRelocated = await managementProxyRelocatedImports(extractedRoot, files, capsule);
     const evalReadRelocated = await evalReadRelocatedImports(extractedRoot, files, capsule);
     const catalogRelocated = await v1CatalogRelocatedImports(extractedRoot, files, capsule);
     const catalog = async () => catalogRelocated;
@@ -1703,7 +1724,7 @@ export async function verifyPackage(options: { root?: string; keepTemporary?: bo
     const heldServiceRelocated = await heldServiceRelocatedImportsImpl(extractedRoot, files, capsule, catalog);
     const heldSettingsRelocated = await heldSettingsRelocatedImportsImpl(extractedRoot, files, capsule, catalog);
     const vscodeInferenceRelocated = await vscodeInferenceRelocatedImportsImpl(extractedRoot, files, capsule, catalog);
-    await scanImports(extractedRoot, files, issues, capsule, new Map([...relocated, ...keyGroupsRelocated, ...dbInventoryRelocated, ...evalReadRelocated, ...usageCacheRelocated, ...usageReportingRelocated, ...teamsReadRelocated, ...usageAnalyticsVariantsRelocated, ...catalogRelocated, ...sharedCatalogRelocated, ...discoveryRelocated, ...specialtyRelocated, ...comboRelocated, ...heldServiceRelocated, ...heldSettingsRelocated, ...vscodeInferenceRelocated]));
+    await scanImports(extractedRoot, files, issues, capsule, new Map([...relocated, ...keyGroupsRelocated, ...dbInventoryRelocated, ...managementProxyRelocated, ...evalReadRelocated, ...usageCacheRelocated, ...usageReportingRelocated, ...teamsReadRelocated, ...usageAnalyticsVariantsRelocated, ...catalogRelocated, ...sharedCatalogRelocated, ...discoveryRelocated, ...specialtyRelocated, ...comboRelocated, ...heldServiceRelocated, ...heldSettingsRelocated, ...vscodeInferenceRelocated]));
     const fileSha256 = await scanText(extractedRoot, files, issues);
     await verifyDocumentation(extractedRoot, files, issues);
     if (issues.length > 0) throw new Error(`package verification failed:\n${issues.map(issue => `${issue.kind}: ${issue.path}: ${issue.detail}`).join("\n")}`);

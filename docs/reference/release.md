@@ -934,6 +934,24 @@ source errors included the synthetic fault marker; the client suppresses those
 error bodies and headers. Their private candidate remains
 held pending combined-source qualification and acceptance.
 
+The held management proxy views cover the v1 proxy list, assignments, health,
+subscription list, subscription detail and stored node summary. Results expose
+only counts, page metadata or a presence flag; proxy addresses, credentials,
+subscription URLs, node details and source errors are suppressed. The list
+and assignment reads support bounded limit and offset; the assignment view also
+supports provider scope and scope ID. Lookup, connection resolution and other
+filters remain outside this candidate. Detail and nodes require a caller-supplied
+ID and return a sanitized failure when it is absent upstream.
+
+The subscription list can start the upstream refresh scheduler. Confirmation
+is required and retries are disabled. The native fixture disables timers; the
+stock capture uses disabled synthetic subscriptions and an offline container,
+so it does not prove production refresh behavior. Each of the six native
+handlers returned an error under a counted SQLite failure and recovered after
+the fault was removed. The isolated HTTP capture verified session authorization,
+pagination and missing-record behavior with synthetic data. Production release
+requires the combined-source replay and review.
+
 The combo-export projection proof binds the complete rebuilt client bundle
 graph, its descriptor, and the independently captured native and offline stock
 observations. Changes to a bundled source require a fresh projection capture;

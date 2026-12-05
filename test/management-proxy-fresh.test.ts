@@ -1,0 +1,6 @@
+import {expect,test} from 'bun:test';
+import {readFileSync} from 'node:fs';
+import {compareFreshManagementProxyNative,verifyFreshManagementProxy} from '../scripts/management-proxy-fresh.ts';
+import {MANAGEMENT_PROXY_FAULT,MANAGEMENT_PROXY_NATIVE} from '../scripts/management-proxy-evidence.ts';
+import {MANAGEMENT_PROXY_IDENTITIES} from '../src/admin/source-management-proxy-views.ts';
+test('fresh native comparison rejects semantic drift and incomplete group',()=>{const native=JSON.parse(readFileSync(`provenance/qualification/management-proxy-native-${MANAGEMENT_PROXY_NATIVE}.json`,'utf8')),fault=JSON.parse(readFileSync(`provenance/qualification/management-proxy-fault-${MANAGEMENT_PROXY_FAULT}.json`,'utf8'));expect(()=>compareFreshManagementProxyNative(native,native,fault,fault)).not.toThrow();const changed=structuredClone(native);changed.observations[0].cases.nodes.projection.nodeCount++;expect(()=>compareFreshManagementProxyNative(changed,native,fault,fault)).toThrow();const bad=structuredClone(fault);bad.cases.proxies.recoveredStatus=500;expect(()=>compareFreshManagementProxyNative(native,native,bad,fault)).toThrow();expect(()=>verifyFreshManagementProxy([{operationId:Object.keys(MANAGEMENT_PROXY_IDENTITIES)[0],status:'verified'}],process.cwd())).toThrow();});
