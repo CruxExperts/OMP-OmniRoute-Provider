@@ -26,7 +26,7 @@ def main():
     if not isinstance(observations, list) or [row.get('phase') for row in observations] != ['cold', 'warm']:
         raise ValueError('native phases missing')
     for row in observations:
-        if row.get('driver') != 'node:sqlite' or set(row.get('cases', {})) != {'day','week','month','all','unknown','empty','keys','missing','keyInjection','malformedDate','dates','presets','flat','flatFalse','view','unknownView','fault','recovered'}:
+        if row.get('driver') != 'node:sqlite' or set(row.get('cases', {})) != {'day','week','month','quarter','half','year','ytd','all','unknown','empty','keys','multipleKeys','missing','keyInjection','malformedDate','dates','presets','presetsFlat','flat','flatFalse','flatOther','period','view','unknownView','fault','recovered'}:
             raise ValueError('invalid native cases')
         if row['cases']['day']['status'] != 200 or row['cases']['fault']['status'] != 500 or row['cases']['recovered']['status'] != 200:
             raise ValueError('incomplete native cases')
@@ -75,7 +75,7 @@ def main():
     shutil.copy2(driver, stage / ('test/fixtures/ingress-cohorts/sqlite-read-' + group_name))
     group = {'driverSha256': digest(driver.read_bytes()), 'nativeSha256': digest(capsule.read_bytes()),
              'sourceArchiveSha256': source['sourceArchiveSha256'], 'effectiveTreeSha256': source['effectiveTreeSha256'],
-             'seedCounts': {'synthetic_usage': 3, 'synthetic_keys': 2}, 'caseKeys': ['day','week','month','all','unknown','empty','keys','missing','keyInjection','malformedDate','dates','presets','flat','flatFalse','view','unknownView']}
+             'seedCounts': {'synthetic_usage': 3, 'synthetic_keys': 2}, 'caseKeys': ['day','week','month','quarter','half','year','ytd','all','unknown','empty','keys','multipleKeys','missing','keyInjection','malformedDate','dates','presets','presetsFlat','flat','flatFalse','flatOther','period','view','unknownView']}
     descriptor = (json.dumps(group, indent=2) + '\n').encode()
     fixture = stage / 'test/fixtures/official-image'
     (fixture / 'sqlite-read-groups' / (group_name + '.json')).write_bytes(descriptor)

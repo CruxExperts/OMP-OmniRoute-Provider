@@ -9,8 +9,8 @@ test demonstrates this behavior; it does not establish stock fault observability
 Native and stock fault and recovery observations use a zero cache TTL so that
 each request reaches storage.
 
-The native and stock fixtures use one synthetic SQLite row and check that its
-row count remains unchanged. The direct handler test uses hash-checked route
+The default native and stock fixtures use one synthetic SQLite row and check
+that its row count remains unchanged. The direct handler test uses hash-checked route
 sources with synthetic data adapters and also observes database writes. Stock
 analytics exposes a synthetic storage error in its raw response; the client
 executor regression verifies that this body is not returned to callers.
@@ -18,14 +18,14 @@ executor regression verifies that this body is not returned to callers.
 `test/usage-analytics-parameters.test.ts` characterizes the pinned analytics
 handler's range, date, API-key and API-key-view dispatch using synthetic data
 adapters. It observes parameters passed to the data-source seam; it does not
-prove database filtering or stock-image behavior for those inputs. Analytics
-remains a partial-input candidate pending those observations and the remaining
-preset, flat-rate, and view variants.
+prove database filtering or stock-image behavior for those inputs. Additional
+pinned-native and stock observations cover those input families.
 
 The separate `usage-analytics-variants` probes seed three dated usage records
 and two keys in disposable SQLite. Pinned-native and isolated-stock observations
 agree on date and key filters, range fallbacks, preset selection, API-key view,
 and a flat-rate stored-cost difference. The raw upstream storage-fault response
 contains a synthetic marker; the reporting executor test checks client redaction.
-Analytics remains partial: these observations do not cover every date, preset,
-filter and view combination or qualify them for the client contract.
+The client contract exposes the source-defined query inputs and projects summary,
+preset-cost and API-key-view aggregates without returning key identities. Unknown
+ranges are projected as `other`; the upstream treats them as all available data.

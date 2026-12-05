@@ -16,6 +16,15 @@
     "provenance/qualification/usage-reporting-controller-69fba8a9b60185693676e21f0834a88b9ffd4ae9bf3aff3f696b8f0f3c6ae4da.json",
     "provenance/qualification/ingress-3ef1bd96411f5992fbc13421a29e49bfb5f0634bbd48f00c11b704b9e17f0c01.json",
     "test/usage-reporting.test.ts",
-    "test/usage-reporting-executor.test.ts"
+    "test/usage-reporting-executor.test.ts",
+    "scripts/usage-analytics-variants-evidence.ts",
+    "scripts/usage-analytics-variants-native-stage.ts",
+    "scripts/usage-analytics-variants-http-stage.py",
+    "test/fixtures/usage-analytics-variants/native.mjs",
+    "test/fixtures/ingress-cohorts/sqlite-read-usage-analytics-variants/http-driver.mjs",
+    "provenance/qualification/usage-analytics-variants-native-178cf0f3d8277afe7f7d08bbaa53f3f82c42c0f77feb79afb933a5020ff114b5.json",
+    "provenance/qualification/usage-analytics-variants-http-df32f68ab95ac5f8145be6a5c15d0424fabcd98e7c8f66965b1c426274cf09cd.json",
+    "provenance/qualification/usage-analytics-variants-controller-082086b835870121a65b492043ace333594675451bf018785f9733e8ab7a6c5d.json",
+    "test/usage-analytics-variants-evidence.test.ts"
   ]
 }

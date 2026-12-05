@@ -601,7 +601,7 @@ export async function usageReportingRelocatedImports(root:string,files:string[],
 export async function usageAnalyticsVariantsRelocatedImports(root:string,files:string[],capsule:ReadonlySet<string>):Promise<ReadonlyMap<string,ReadonlySet<string>>>{
  const fixture='test/fixtures/usage-analytics-variants/native.mjs',stage='scripts/usage-analytics-variants-native-stage.ts';if(!files.includes(fixture)&&!files.includes(stage))return new Map();
  const owner=await usageReportingRelocatedImports(root,files,capsule);if(!owner.has('test/fixtures/usage-reporting/native.mjs'))throw Error('Analytics variant fixture requires reviewed reporting owner');
- for(const [name,digest] of Object.entries({[fixture]:'163b840ff2ca9f6ea36387fdc4319df004d1a64a646f5e4993c76bf780b14d16',[stage]:'94f2e90873ac837bf8bb5235be7a47f5f342b496ee25f8c1fe00a9804ba7487d'})){if(!files.includes(name))throw Error(`Incomplete analytics variant fixture: ${name}`);const info=await lstat(join(root,name));if(!info.isFile()||info.isSymbolicLink()||(info.mode&0o111)!==0||createHash('sha256').update(await readFile(join(root,name))).digest('hex')!==digest)throw Error(`Invalid analytics variant fixture: ${name}`);}
+ for(const [name,digest] of Object.entries({[fixture]:'f70ed4a3b19db0c4b6dc01689632be7fcfd72b3a841fc016dab7de8f6be0bcc1',[stage]:'94f2e90873ac837bf8bb5235be7a47f5f342b496ee25f8c1fe00a9804ba7487d'})){if(!files.includes(name))throw Error(`Incomplete analytics variant fixture: ${name}`);const info=await lstat(join(root,name));if(!info.isFile()||info.isSymbolicLink()||(info.mode&0o111)!==0||createHash('sha256').update(await readFile(join(root,name))).digest('hex')!==digest)throw Error(`Invalid analytics variant fixture: ${name}`);}
  return new Map([[fixture,new Set(['../../app/api/usage/analytics/route.ts','./core.ts','./settings.ts'])]]);
 }
 
@@ -1206,8 +1206,8 @@ export async function scanText(root: string, files: string[], issues: ScanIssue[
   // Public syntax and synthetic-only values in exact reviewed producer bytes.
   // Only the listed match is exempt; every other value in the file is scanned.
   const reviewedLiteralDigests: Readonly<Record<string, string>> = {
-    'test/fixtures/usage-analytics-variants/native.mjs': '163b840ff2ca9f6ea36387fdc4319df004d1a64a646f5e4993c76bf780b14d16',
-    'test/fixtures/ingress-cohorts/sqlite-read-usage-analytics-variants/http-driver.mjs': 'd52bcafa9ccbdb698dca012efacdb3cf582c10387ab99759d662b3b38afd1c99',
+    'test/fixtures/usage-analytics-variants/native.mjs': 'f70ed4a3b19db0c4b6dc01689632be7fcfd72b3a841fc016dab7de8f6be0bcc1',
+    'test/fixtures/ingress-cohorts/sqlite-read-usage-analytics-variants/http-driver.mjs': '2340d1d622df58be6ecb4113cd7f1be7efcd104ebd03d374b59d8a7a348326a0',
     'test/fixtures/ingress-cohorts/sqlite-read-usage-reporting/http-driver.mjs': 'b1c79ea50d2b2f6ef62a882e05b2b071f3841889d85506a45ca558dfb2add1f9',
     'test/fixtures/ingress-cohorts/sqlite-read-usage-cache-health/http-driver.mjs': 'f08dbe916b7cd3b41de25ce2130d7f7664b9ef61871f75f17aa5659c6ebfc45c',
     'test/fixtures/compression-combos/http-driver.mjs': 'b71e9fc721e8135daae1ebaccbd07dbfe5f539fc2e454904906748fa5f20d2be',
@@ -1357,7 +1357,7 @@ export async function scanText(root: string, files: string[], issues: ScanIssue[
         ? value.replace(/\{[A-Za-z_][A-Za-z0-9_]*(?:\([A-Za-z_][A-Za-z0-9_]*\))?\}/g, "").replace(/\\[0abfnrtv\\]/g, "")
         : value;
       const sourceLiteral = !jsonLiterals && !python && /\.[cm]?[jt]sx?$/.test(relativePath);
-      if (reviewed && ((['test/fixtures/ingress-cohorts/sqlite-read-usage-analytics-variants/http-driver.mjs','test/fixtures/usage-analytics-variants/native.mjs'].includes(relativePath) && [['?range=30d&','apiKeyIds=fixture-a'].join(''),['?apiKeyIds=fixture-a','%27%20OR%201%3D1--'].join(''),['?startDate=','2099-01-01','&endDate=','2099-02-01'].join(''),['?range=30d&presets=','1d,7d,30d,invalid'].join('')].includes(value)) || (relativePath==='test/fixtures/held-bodyless/stock/fresh.ts' && value===JSON.stringify(['a2a_options','health_head'])) || (relativePath==='scripts/key-template-evidence.ts' && value===[',KEY_TEMPLATE_NATIVE_', 'SHA256),', 'ingressRef=reference('].join(''))
+      if (reviewed && ((['test/fixtures/ingress-cohorts/sqlite-read-usage-analytics-variants/http-driver.mjs','test/fixtures/usage-analytics-variants/native.mjs'].includes(relativePath) && [['?range=30d&','apiKeyIds=fixture-a'].join(''),['?range=30d&','apiKeyIds=fixture-a',',fixture-b'].join(''),['?range=30d&presets=','1d,7d,30d,invalid','&includeFlatRate','Estimates=true'].join(''),['?apiKeyIds=fixture-a','%27%20OR%201%3D1--'].join(''),['?startDate=','2099-01-01','&endDate=','2099-02-01'].join(''),['?range=30d&presets=','1d,7d,30d,invalid'].join('')].includes(value)) || (relativePath==='test/fixtures/held-bodyless/stock/fresh.ts' && value===JSON.stringify(['a2a_options','health_head'])) || (relativePath==='scripts/key-template-evidence.ts' && value===[',KEY_TEMPLATE_NATIVE_', 'SHA256),', 'ingressRef=reference('].join(''))
         || (relativePath==='scripts/catalog-four-evidence.ts' && value===['v1','catalog','auth','result'].join('-'))
         || (relativePath==='scripts/catalog-four-fresh.ts' && ['controller','result'].some(kind => value===['v1','catalog','auth',kind].join('-')))
         || (relativePath==='scripts/gamification-read-evidence.ts' && value===[',GAMIFICATION_', 'FAULT_', 'SHA256)}),'].join(''))
