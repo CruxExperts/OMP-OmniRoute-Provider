@@ -99,7 +99,7 @@ jobs:
         run: |
           set -euo pipefail
           bun run typecheck
-          bun test test/provider.test.ts test/transport.test.ts test/version-planning.test.ts test/ci-workflow.test.ts test/qualify-update.test.ts
+          bun test test/provider.test.ts test/transport.test.ts test/version-planning.test.ts test/ci-workflow.test.ts test/qualify-update.test.ts test/contract-inventory-update.test.ts
 
       - name: Validate pull request package
         if: ${{ github.event_name == 'pull_request' }}

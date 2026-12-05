@@ -1,6 +1,6 @@
 import { assertQualificationManifest, readRouteSources, verifyQualificationSource } from "./route-source-store.ts";
-import { createHash } from "node:crypto";
-import { createReadStream, existsSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { createHash, randomUUID } from "node:crypto";
+import { createReadStream, existsSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, resolve, sep } from "node:path";
 import { canonicalJson, generateContracts, normalizeNextRoutePath, sha256 } from "./generate-contracts.ts";
 
@@ -379,14 +379,12 @@ function verifySchemaShapes(): void {
     throw new Error("eligibility observed outcome path must use a reviewed content-addressed qualification record");
   }
 }
-export async function verifyContracts(): Promise<void> {
+async function generateVerifiedInventory(): Promise<string> {
   const manifest = requireObject(readRouteSources(manifestPath), "route source manifest");
-  const operations = readJson(operationsPath);
   const pin = expectedOmniRoutePin();
   const release = requireObject(manifest.release, "manifest.release");
-  const operationRelease = requireObject(operations.release, "operations.release");
   for (const [key, value] of Object.entries({ repository: pin.repository, tag: pin.tag, commit: pin.commit })) {
-    if (release[key] !== value || operationRelease[key] !== value) throw new Error(`immutable release pin drift: ${key}`);
+    if (release[key] !== value) throw new Error(`immutable release pin drift: ${key}`);
   }
   if (release.releaseId !== pin.releaseId || release.latestRedirectTarget !== pin.tag || release.selectorKind !== "github-latest-release") throw new Error("release selector evidence drift");
   const source = verifyQualificationSource(packageRoot);
@@ -402,7 +400,11 @@ export async function verifyContracts(): Promise<void> {
   const routeByKey = verifyFrameworkAndRoutes(manifest, receipts, source.root);
   verifySchemaShapes();
   const generated = generateContracts();
-  if (generated !== readFileSync(operationsPath, "utf8")) throw new Error("operations.json differs from deterministic source/eligibility generation");
+  const operations = requireObject(JSON.parse(generated), "operations");
+  const operationRelease = requireObject(operations.release, "operations.release");
+  for (const key of ["repository", "tag", "commit"]) {
+    if (operationRelease[key] !== release[key]) throw new Error(`immutable release pin drift: ${key}`);
+  }
   const generatedFrom = requireObject(operations.generatedFrom, "operations.generatedFrom");
   if (generatedFrom.manifestSha256 !== sha256(canonicalJson(readRouteSources(manifestPath)))) throw new Error("operations manifest digest drift");
   const eligibility = readJson(eligibilityPath);
@@ -447,5 +449,37 @@ export async function verifyContracts(): Promise<void> {
   for (const [key, expected] of Object.entries(expectedCounts)) if (counts[key] !== expected) throw new Error(`operations count drift: ${key}`);
   if (canonical(actualMethodCounts) !== canonical(counts.methodCounts)) throw new Error("operation method counts drift");
   if (generatedFrom.sourceCorpusFileCount !== requireArray(requireObject(manifest.sourceCorpus, "manifest.sourceCorpus").files, "manifest.sourceCorpus.files").length) throw new Error("generated source corpus receipt count drift");
+  return generated;
 }
-if (import.meta.main) await verifyContracts();
+
+export async function verifyInventoryFile(path: string, update: boolean, generateVerified: () => Promise<string>): Promise<void> {
+  const generated = await generateVerified();
+  if (!update) {
+    if (generated !== readFileSync(path, "utf8")) throw new Error("operations.json differs from deterministic source/eligibility generation");
+    return;
+  }
+  const temporary = `${path}.${randomUUID()}.tmp`;
+  try {
+    writeFileSync(temporary, generated, { flag: "wx" });
+    renameSync(temporary, path);
+  } finally {
+    rmSync(temporary, { force: true });
+  }
+}
+
+export function verifyContracts(update = false): Promise<void> {
+  return verifyInventoryFile(operationsPath, update, generateVerifiedInventory);
+}
+
+if (import.meta.main) {
+  const args = process.argv.slice(2);
+  const usage = "Usage: bun scripts/verify-contracts.ts [--update]";
+  if (args.length === 1 && ["-h", "--help", "-?", "--?"].includes(args[0]!)) {
+    console.log(`${usage}\nCompare the inventory, or use --update to replace it after validation.`);
+  } else if (args.length === 0 || (args.length === 1 && args[0] === "--update")) {
+    await verifyContracts(args[0] === "--update");
+  } else {
+    console.error(usage);
+    process.exitCode = 2;
+  }
+}
