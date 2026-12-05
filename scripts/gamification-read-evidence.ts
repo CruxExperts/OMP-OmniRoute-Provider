@@ -59,10 +59,10 @@ export function validateGamificationReadHttp(input:{controller:unknown;resultByt
  requireEvidence(!/fixture-private|Bearer |\/home\//.test(Buffer.from(resultBytes).toString('utf8')),'private image output');
 }
 
-export const GAMIFICATION_NATIVE_SHA256='9ab8a1f2f36e954ea99a64981e0eec775011de71e067eac6442afd371be2353d';
-export const GAMIFICATION_FAULT_SHA256='a3f6ecde3b8ed52daf620fc8d2be710b280b0cf88e96122fe359e3ab4204619a';
-export const GAMIFICATION_INGRESS_SHA256='cb97dcf93522871a904fafafba50ec2e66c90245a9980256f7056e5245ffd038';
-const CONTROLLER_SHA='463748cc80d3df96ad981bd68c387a8ae60214844076ce131dc9838c864249bc';
+export const GAMIFICATION_NATIVE_SHA256='d8b9c3a4f9b0a627cb3c8b3d3010239e90429c78afb3e7905f91506f63289450';
+export const GAMIFICATION_FAULT_SHA256='c800eb0f1b280ee3ec1c819e5e4af65fb8e5daa95ebb5cf118a512c105e740c5';
+export const GAMIFICATION_INGRESS_SHA256='3355397b6ad3dab9871dadff284543724fa245637c5fe99ef22a66bfe263ded7';
+const CONTROLLER_SHA='a6da7a9f3a8649c97cae731147ed7170e09b8062ec0aec062d80176606db36bc';
 const RESULT_SHA='753d6304e396b644f9cc93bc869e582281178ee32d6f0acd3377659c85b983af';
 const reference=(prefix:string,digest:string)=>({artifact:`provenance/qualification/${prefix}-${digest}.json`,sha256:digest});
 /** Check all independent witnesses and the per-operation direct projection without promoting a record. */

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "groups": {
     "projections": "8393033fcfaee824ca25c18efcdfa33338cf6578f6d3262255caba0d03b4029c",
-    "gamification": "4d8a91e4830a4a244de21955c59ec77af1528b6911335040c35f3c2a0bb4f30d",
+    "gamification": "252fb4d0d0b2ca8eb679aa7e51a614aae335ad5652e48d60fd8e49453b8c5574",
     "settings-store": "a67ed3bcdd4e477cd8c8365f903653b8fe0460cc72cbf71b89ff86dd87860274",
     "cli-settings": "4b14ed84a459832df1bcdde2f96b6663fe443d6d5afff8f69cfede939bdd516b",
     "cli-settings-omp": "bff310df4bc362685ee894eb5ed057179398e9163c26a5a57362a6f9c79d7eb2"

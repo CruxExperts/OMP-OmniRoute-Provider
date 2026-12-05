@@ -5,7 +5,7 @@ import {readdir,lstat,realpath,readFile} from 'node:fs/promises';
 import {join} from 'node:path';
 const base='http://127.0.0.1:20128',dataDir='/qualification/usage-data';
 const image='sha256:2be638c210c7a559643e8f68bdcac2167e4eacfef370fdd9eabb825eebe56d32';
-const nativeSha256='9ab8a1f2f36e954ea99a64981e0eec775011de71e067eac6442afd371be2353d';
+const nativeSha256='d8b9c3a4f9b0a627cb3c8b3d3010239e90429c78afb3e7905f91506f63289450';
 const names=['anomalies','badges','badges/earned','level','leaderboard'];
 const keys=['anomalies','badges','earned','level','leaderboard'];
 const tables=['leaderboard','user_levels','badge_definitions','user_badges','xp_audit_log','key_value'];

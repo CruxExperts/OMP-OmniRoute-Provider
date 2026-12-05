@@ -62,7 +62,7 @@ test('failed dispatch remains private, sanitized, and is not replayed',()=>{
 
 test('image replay validates retained producer output and cleans its scratch',()=>{
  const dir=parent(),bin=resolve(dir,'bin');mkdirSync(bin);const python=resolve(bin,'python3');
- const controller=resolve(process.cwd(),'provenance/qualification/gamification-read-controller-463748cc80d3df96ad981bd68c387a8ae60214844076ce131dc9838c864249bc.json');
+ const controller=resolve(process.cwd(),'provenance/qualification/gamification-read-controller-a6da7a9f3a8649c97cae731147ed7170e09b8062ec0aec062d80176606db36bc.json');
  const result=resolve(process.cwd(),'provenance/qualification/gamification-read-http-753d6304e396b644f9cc93bc869e582281178ee32d6f0acd3377659c85b983af.json');
  writeFileSync(python,`#!/bin/sh
 set -eu
@@ -75,7 +75,7 @@ printf '{"profile":"sqlite-read","completed":true}\\n'
 `);chmodSync(python,0o700);
  const keys=['PATH','TMPDIR','PINNED_INGRESS_PODMAN','GAMIFICATION_TEST_CONTROLLER','GAMIFICATION_TEST_RESULT'] as const,old=Object.fromEntries(keys.map(k=>[k,process.env[k]]));
  try{process.env.PATH=`${bin}:${old.PATH}`;process.env.TMPDIR=dir;process.env.PINNED_INGRESS_PODMAN='/fixture/approved';process.env.GAMIFICATION_TEST_CONTROLLER=controller;process.env.GAMIFICATION_TEST_RESULT=result;
-  const output=replayGamificationReadImage(process.cwd(),'provenance/qualification/gamification-read-native-9ab8a1f2f36e954ea99a64981e0eec775011de71e067eac6442afd371be2353d.json');
+  const output=replayGamificationReadImage(process.cwd(),'provenance/qualification/gamification-read-native-d8b9c3a4f9b0a627cb3c8b3d3010239e90429c78afb3e7905f91506f63289450.json');
   expect(output.controller).toEqual(JSON.parse(readFileSync(controller,'utf8')));expect(output.resultBytes.equals(readFileSync(result))).toBe(true);
   expect(readdirSync(dir).filter(name=>name.startsWith('gamification-image-replay-'))).toEqual([]);
  }finally{for(const key of keys){const value=old[key];if(value===undefined)delete process.env[key];else process.env[key]=value;}}

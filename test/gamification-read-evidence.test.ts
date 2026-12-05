@@ -12,7 +12,7 @@ test.skipIf(!native||!failure)('source-bound native and fault evidence reject al
 
 test('only the exact retained native receipt receives the reviewed upstream path exception',async()=>{
  const {releaseContentRejected}=await import('../scripts/export-release.ts');
- const path='provenance/qualification/gamification-read-native-9ab8a1f2f36e954ea99a64981e0eec775011de71e067eac6442afd371be2353d.json';
+ const path='provenance/qualification/gamification-read-native-d8b9c3a4f9b0a627cb3c8b3d3010239e90429c78afb3e7905f91506f63289450.json';
  const bytes=readFileSync(path);expect(releaseContentRejected(path,bytes)).toBe(false);
  expect(releaseContentRejected(path,Buffer.concat([bytes,Buffer.from(' ')]))).toBe(true);
  expect(releaseContentRejected('provenance/qualification/not-reviewed.json',bytes)).toBe(true);
@@ -20,9 +20,9 @@ test('only the exact retained native receipt receives the reviewed upstream path
 
 test('stock-image receipt binds isolation and five source/native route observations',async()=>{
  const {validateGamificationReadHttp}=await import('../scripts/gamification-read-evidence.ts');
- const controller=JSON.parse(readFileSync('provenance/qualification/gamification-read-controller-463748cc80d3df96ad981bd68c387a8ae60214844076ce131dc9838c864249bc.json','utf8'));
+ const controller=JSON.parse(readFileSync('provenance/qualification/gamification-read-controller-a6da7a9f3a8649c97cae731147ed7170e09b8062ec0aec062d80176606db36bc.json','utf8'));
  const resultBytes=readFileSync('provenance/qualification/gamification-read-http-753d6304e396b644f9cc93bc869e582281178ee32d6f0acd3377659c85b983af.json');
- const nativeBytes=readFileSync('provenance/qualification/gamification-read-native-9ab8a1f2f36e954ea99a64981e0eec775011de71e067eac6442afd371be2353d.json');
+ const nativeBytes=readFileSync('provenance/qualification/gamification-read-native-d8b9c3a4f9b0a627cb3c8b3d3010239e90429c78afb3e7905f91506f63289450.json');
  const input={controller,resultBytes,nativeBytes,root:process.cwd()};expect(()=>validateGamificationReadHttp(input)).not.toThrow();
  expect(()=>validateGamificationReadHttp({...input,controller:{...controller,network:'host'}})).toThrow('controller isolation');
  const changed=JSON.parse(resultBytes.toString());changed.cases.badges.readUnchanged=false;
