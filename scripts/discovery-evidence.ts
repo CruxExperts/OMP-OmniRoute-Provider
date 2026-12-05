@@ -10,11 +10,11 @@ import { validateDiscoveryNative } from './discovery-native-replay.ts';
 import { stageDiscoveryFault } from './discovery-fault-stage.ts';
 import { validateDiscoveryFault } from './discovery-fault-replay.ts';
 
-export const DISCOVERY_NATIVE_SHA256 = 'f2e6f8ed658f5d346cce48c10f17dae69699df8bf83243ff35f076f5ad82b8bb';
-export const DISCOVERY_FAULT_SHA256 = '0e88345eb33abd99551aa7c50fcee577dead064b3f47296930d26e1584860cc0';
-export const DISCOVERY_INGRESS_SHA256 = '8d8693593c9354d48c7f4db43e828a29391d95c7d48c7b12192020edf4670433';
+export const DISCOVERY_NATIVE_SHA256 = '49f80bb92e923a415630998501c653e03f750f13747e841b0d6c9c6b1c721f52';
+export const DISCOVERY_FAULT_SHA256 = '0437164163fd2e31a3fee779c56438d7d07f1a441695457d491bf37450bc6319';
+export const DISCOVERY_INGRESS_SHA256 = 'c7462ab8a4f2c25fa3a10f6109518c977f9ce571e22e3a1ba7e31f3495ab76e1';
 export const DISCOVERY_HTTP_SHA256 = '63ad3458e11e0261b665cf92fc8b6e2e3ca5d8875ee43411efcef225da977957';
-export const DISCOVERY_CONTROLLER_SHA256 = 'e5efd04afe4f678d7e402965eaf939d9f2ee2c0add920e152e94b6114be114ae';
+export const DISCOVERY_CONTROLLER_SHA256 = 'd866aa838a8cf51e4e919a8ad64864b7b21ebd41942ffca9e62a4a568bfcf141';
 const archive = '263fc515823b2e99e7694e4ae5294ce4c284da774ce8471061744cff7fffbca0';
 const tree = '1cbc191d385292ab32db2ff56cfce3cfcefc4843096fd0c531649dcbb429e8e4';
 const hash = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');

@@ -19,9 +19,9 @@ import { fixtureRegistry } from './fixtures/admin-qualification.fixture.ts';
 import { createDiscoveryCatalogFixture } from './fixtures/discovery-catalog.fixture.ts';
 
 const sha = (data: string | Uint8Array) => createHash('sha256').update(data).digest('hex');
-const nativeSha = 'f2e6f8ed658f5d346cce48c10f17dae69699df8bf83243ff35f076f5ad82b8bb';
+const nativeSha = '49f80bb92e923a415630998501c653e03f750f13747e841b0d6c9c6b1c721f52';
 const httpSha = '63ad3458e11e0261b665cf92fc8b6e2e3ca5d8875ee43411efcef225da977957';
-const controllerSha = 'e5efd04afe4f678d7e402965eaf939d9f2ee2c0add920e152e94b6114be114ae';
+const controllerSha = 'd866aa838a8cf51e4e919a8ad64864b7b21ebd41942ffca9e62a4a568bfcf141';
 const completed = new Set<string>();
 const observations = new Map<string, unknown>();
 const read = (name: string, digest: string) => {
@@ -80,7 +80,7 @@ test('native and stock HTTP evidence binds the supported projections and denial 
   const native = read('discovery-native', nativeSha);
   const http = read('discovery-http-result', httpSha);
   const controller = read('discovery-http-controller', controllerSha);
-  const expected = { producer: 'bc1723897e303ba4af517b9d1fa4638804374844ab52befa569098f89ba504c8', driver: sha(readFileSync('test/fixtures/ingress-cohorts/sqlite-read-discovery/http-driver.mjs')), group: 'b910dc5d8f7f605559fb09299447d50000e218778c602c93c58e92b5891d3e3c', result: httpSha };
+  const expected = { producer: 'bc1723897e303ba4af517b9d1fa4638804374844ab52befa569098f89ba504c8', driver: sha(readFileSync('test/fixtures/ingress-cohorts/sqlite-read-discovery/http-driver.mjs')), group: '107f645768a6e6374f37d3fcd4967df3ad278bf0e3fba081a621165978b89e7b', result: httpSha };
   expect(() => validateFreshDiscoveryNative(native, native)).not.toThrow();
   expect(() => validateFreshDiscoveryNative({ ...native, inputSha256: {} }, native)).toThrow();
   expect(() => validateFreshDiscoveryHttp(http, controller, native, expected)).not.toThrow();

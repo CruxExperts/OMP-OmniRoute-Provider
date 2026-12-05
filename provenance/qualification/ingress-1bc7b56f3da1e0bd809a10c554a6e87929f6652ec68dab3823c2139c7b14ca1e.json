@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "classification": "research-only-not-qualification",
+  "profile": "settings-store",
+  "controller": {
+    "artifact": "provenance/qualification/settings-store-controller-cce88fbd5633f78ab5e866d832ce56de3e4da7331b2d242f6f58dbe44ca950a2.json",
+    "sha256": "cce88fbd5633f78ab5e866d832ce56de3e4da7331b2d242f6f58dbe44ca950a2"
+  },
+  "result": {
+    "artifact": "provenance/qualification/settings-store-http-b484e9787b3589018981aac9943015dc10a5e0b4e13a6fb7299821d945aad083.json",
+    "sha256": "b484e9787b3589018981aac9943015dc10a5e0b4e13a6fb7299821d945aad083"
+  },
+  "fault": {
+    "artifact": "provenance/qualification/settings-store-failure-6f8a053a33d8cd1a59103b6a249acfc12f59b56c8606751e49400b402bb19f04.json",
+    "sha256": "6f8a053a33d8cd1a59103b6a249acfc12f59b56c8606751e49400b402bb19f04"
+  }
+}

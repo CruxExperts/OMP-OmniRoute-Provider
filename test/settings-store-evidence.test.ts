@@ -8,8 +8,8 @@ import {stageSqliteReadNative} from '../scripts/sqlite-read-native-replay.ts';
 import {validateSettingsStoreNative,validateSettingsStoreImage} from '../scripts/settings-store-replay.ts';
 const root=process.cwd(),dir=mkdtempSync(resolve(tmpdir(),'settings-store-test-'));
 afterAll(()=>rmSync(dir,{recursive:true,force:true}));
-const nativePath='provenance/qualification/settings-store-native-4942cdc506a19eabb12c4316ca4f39534d551954b2e4b4a3561fb8281cfd86b9.json';
-const controllerPath='provenance/qualification/settings-store-controller-e41923f09485ac7b527014519236e2a2cf69a3c73d9ffd7ad8fce98764f1dfc7.json';
+const nativePath='provenance/qualification/settings-store-native-b68311876a2c6eab8e68296dc133d1ba3fbf622168cc1ca5527072ccbe63ae3a.json';
+const controllerPath='provenance/qualification/settings-store-controller-cce88fbd5633f78ab5e866d832ce56de3e4da7331b2d242f6f58dbe44ca950a2.json';
 const resultPath='provenance/qualification/settings-store-http-b484e9787b3589018981aac9943015dc10a5e0b4e13a6fb7299821d945aad083.json';
 const nativeBytes=readFileSync(nativePath),controller=JSON.parse(readFileSync(controllerPath,'utf8')),resultBytes=readFileSync(resultPath);
 test('native receipt binds all staged inputs and per-route cold and warm effects',()=>{

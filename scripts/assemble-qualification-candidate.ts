@@ -26,6 +26,10 @@ import { GAMIFICATION_READ_IDENTITIES } from '../src/admin/source-gamification-r
 import { KEY_TEMPLATE_NATIVE_SHA256, KEY_TEMPLATE_INGRESS_SHA256, validateKeyTemplateReferences } from './key-template-evidence.ts';
 import { SQLITE_NATIVE_SHA256, SQLITE_INGRESS_SHA256, SQLITE_FAULT_SHA256, validateSqliteReadReferences, validateSqliteReadBinding } from './sqlite-read-evidence.ts';
 import { GAMIFICATION_NATIVE_SHA256, GAMIFICATION_INGRESS_SHA256, GAMIFICATION_FAULT_SHA256, validateGamificationReadReferences } from './gamification-read-evidence.ts';
+import { discoveryCatalogIdentity } from '../src/admin/source-discovery-catalog-contracts.ts';
+import { SETTINGS_STORE_IDENTITIES } from '../src/admin/source-settings-store-reads.ts';
+import { DISCOVERY_NATIVE_SHA256, DISCOVERY_INGRESS_SHA256, DISCOVERY_FAULT_SHA256, validateDiscoveryReferences } from './discovery-evidence.ts';
+import { SETTINGS_STORE_NATIVE_SHA256, SETTINGS_STORE_INGRESS_SHA256, SETTINGS_STORE_FAULT_SHA256, validateSettingsStoreReferences } from './settings-store-evidence.ts';
 import { canonicalJson, createTestCaseSourceHasher, operationEvidenceBinding, outcomeArtifactPath, testOutcomeHash, validateAcpNativeEvidence, validateHealthIngressEvidence } from './generate-contracts.ts';
 
 const root = realpathSync(resolve(import.meta.dir, '..'));
@@ -125,6 +129,8 @@ const familySpecs = [
   { name: 'key-template', ids: Object.keys(KEY_TEMPLATE_IDENTITIES).filter(id => supportedKeyTemplateIdentity(id)), native: KEY_TEMPLATE_NATIVE_SHA256, ingress: KEY_TEMPLATE_INGRESS_SHA256 },
   { name: 'sqlite-read', ids: Object.keys(SQLITE_READ_IDENTITIES), native: SQLITE_NATIVE_SHA256, ingress: SQLITE_INGRESS_SHA256 },
   { name: 'gamification-read', ids: Object.keys(GAMIFICATION_READ_IDENTITIES), native: GAMIFICATION_NATIVE_SHA256, ingress: GAMIFICATION_INGRESS_SHA256 },
+  { name: 'discovery', ids: ['GET /api/pricing/models','GET /api/provider-models'], native: DISCOVERY_NATIVE_SHA256, ingress: DISCOVERY_INGRESS_SHA256 },
+  { name: 'settings-store', ids: Object.keys(SETTINGS_STORE_IDENTITIES), native: SETTINGS_STORE_NATIVE_SHA256, ingress: SETTINGS_STORE_INGRESS_SHA256 },
 ] as const;
 
 function staleFamilySpecs(baseline: readonly Record<string, any>[]) {
@@ -150,6 +156,20 @@ function normalizeTelemetry(value: unknown): unknown {
   }
   for (const [key, item] of Object.entries(source)) if (key !== 'changes' && key !== 'changedTables') copy[key] = normalizeTelemetry(item);
   return copy;
+}
+
+/** Only the cold catalogue's bounded asynchronous traffic count may differ. */
+export function sameDiscoveryObservations(previous: unknown, fresh: unknown): boolean {
+  if (same(previous,fresh)) return true;
+  need(Array.isArray(previous) && Array.isArray(fresh) && previous.length === 2 && fresh.length === 2, 'invalid discovery phases');
+  const oldCopy=structuredClone(previous), newCopy=structuredClone(fresh);
+  const oldPhase=object(oldCopy[0]),newPhase=object(newCopy[0]);
+  need(oldPhase.phase==='cold' && newPhase.phase==='cold', 'invalid discovery cold phase');
+  const oldCatalog=object(object(oldPhase.cases).catalog),newCatalog=object(object(newPhase.cases).catalog);
+  for(const row of [oldCatalog,newCatalog]) need(Number.isSafeInteger(row.changes) && row.changes >= 0 && row.changes <= 7
+    && same(row.changedTables,['proxy_payload_traffic']), 'invalid discovery traffic attribution');
+  delete oldCatalog.changes;delete newCatalog.changes;
+  return same(oldCopy,newCopy);
 }
 
 /** Bind all admitted dependent families to their owning modules and signed observations. */
@@ -185,15 +205,16 @@ export function validateFamilyEvidenceReplacements(value: unknown, baseline: rea
         && (same(item.oldEffect,item.newEffect) ? same(oldInputs,newInputs) : oldInputs[WORKFLOW_INPUT] !== newInputs[WORKFLOW_INPUT]), 'family input closure mismatch');
       for (const key of Object.keys(oldInputs)) need(typeof oldInputs[key] === 'string' && /^[a-f0-9]{64}$/.test(oldInputs[key]) && typeof newInputs[key] === 'string' && /^[a-f0-9]{64}$/.test(newInputs[key]) && (key === WORKFLOW_INPUT || oldInputs[key] === newInputs[key]), `family input changed: ${key}`);
       const {inputSha256:_old, observations:oldObs, ...oldRest} = previous, {inputSha256:_new, observations:newObs, ...newRest} = fresh;
-      need(same(oldRest,newRest) && same(spec.name === 'specialty-five' || spec.name === 'v1-catalog' ? normalizeTelemetry(oldObs) : oldObs, spec.name === 'specialty-five' || spec.name === 'v1-catalog' ? normalizeTelemetry(newObs) : newObs), 'family observations changed');
+      need(same(oldRest,newRest) && (spec.name === 'discovery' ? sameDiscoveryObservations(oldObs,newObs)
+        : same(spec.name === 'specialty-five' || spec.name === 'v1-catalog' ? normalizeTelemetry(oldObs) : oldObs, spec.name === 'specialty-five' || spec.name === 'v1-catalog' ? normalizeTelemetry(newObs) : newObs)), 'family observations changed');
       const oldIngress = read(item.oldIngress, true), newIngress = read(item.newIngress, false);
-      const typed = spec.name === 'key-template' || spec.name === 'sqlite-read' || spec.name === 'gamification-read';
+      const typed = ['key-template','sqlite-read','gamification-read','discovery','settings-store'].includes(spec.name);
       if (!typed) need(oldIngress.nativeSha256 === item.oldEffect.sha256 && newIngress.nativeSha256 === item.newEffect.sha256, 'family ingress native mismatch');
       if (typed) {
-        const profile = spec.name === 'key-template' ? 'key-templates' : spec.name === 'sqlite-read' ? 'sqlite-read-projections' : 'gamification-read';
-        const controllerPrefix = spec.name === 'key-template' ? 'key-template-image-controller' : spec.name === 'sqlite-read' ? 'sqlite-read-http-controller' : 'gamification-read-controller';
-        const resultPrefix = spec.name === 'key-template' ? 'key-template-image-result' : spec.name === 'sqlite-read' ? 'sqlite-read-http-result' : 'gamification-read-http';
-        const faultPrefix = spec.name === 'sqlite-read' ? 'sqlite-read-native-failure' : 'gamification-read-failure';
+        const profile = spec.name === 'key-template' ? 'key-templates' : spec.name === 'sqlite-read' ? 'sqlite-read-projections' : spec.name === 'discovery' ? 'discovery-models' : spec.name;
+        const controllerPrefix = spec.name === 'key-template' ? 'key-template-image-controller' : spec.name === 'sqlite-read' ? 'sqlite-read-http-controller' : spec.name === 'discovery' ? 'discovery-http-controller' : `${spec.name}-controller`;
+        const resultPrefix = spec.name === 'key-template' ? 'key-template-image-result' : spec.name === 'sqlite-read' ? 'sqlite-read-http-result' : spec.name === 'discovery' ? 'discovery-http-result' : `${spec.name}-http`;
+        const faultPrefix = spec.name === 'sqlite-read' ? 'sqlite-read-native-failure' : spec.name === 'discovery' ? 'discovery-fault' : `${spec.name}-failure`;
         const reference = (value: unknown, prefix: string): EvidenceRef => {
           const ref = object(value); exactKeys(ref,['artifact','sha256']);
           need(typeof ref.sha256 === 'string' && /^[a-f0-9]{64}$/.test(ref.sha256) && ref.artifact === `provenance/qualification/${prefix}-${ref.sha256}.json`, 'invalid typed family reference');
@@ -211,7 +232,7 @@ export function validateFamilyEvidenceReplacements(value: unknown, baseline: rea
         need(same(oldControllerStable,newControllerStable), 'family controller behavior changed');
         if (spec.name !== 'key-template') {
           const oldFault = reference(oldIngress.fault,faultPrefix), newFault = reference(newIngress.fault,faultPrefix);
-          const expectedFault = spec.name === 'sqlite-read' ? SQLITE_FAULT_SHA256 : GAMIFICATION_FAULT_SHA256;
+          const expectedFault = spec.name === 'sqlite-read' ? SQLITE_FAULT_SHA256 : spec.name === 'gamification-read' ? GAMIFICATION_FAULT_SHA256 : spec.name === 'discovery' ? DISCOVERY_FAULT_SHA256 : SETTINGS_STORE_FAULT_SHA256;
           need(newFault.sha256 === expectedFault, 'unowned family fault reference');
           const oldValue = read(oldFault,true), newValue = read(newFault,false), {inputSha256:oi, ...oldRest} = oldValue, {inputSha256:ni, ...newRest} = newValue;
           const oldFaultInputs = object(oi), newFaultInputs = object(ni);
@@ -485,6 +506,8 @@ export function assemble(manifestPath: string, output: string): void {
       else if (supportedKeyTemplateIdentity(id)) validateKeyTemplateReferences(item.newEffect, item.newIngress, id, binding, path, root);
       else if (Object.hasOwn(SQLITE_READ_IDENTITIES,id)) { validateSqliteReadBinding(id,binding); validateSqliteReadReferences(item.newEffect,item.newIngress); }
       else if (Object.hasOwn(GAMIFICATION_READ_IDENTITIES,id)) validateGamificationReadReferences(item.newEffect,item.newIngress,id,binding,path,root);
+      else if (discoveryCatalogIdentity(id)) validateDiscoveryReferences(item.newEffect,item.newIngress,id,binding,root);
+      else if (Object.hasOwn(SETTINGS_STORE_IDENTITIES,id)) validateSettingsStoreReferences(item.newEffect,item.newIngress,id,binding,path,root);
       else throw new Error(`candidate assembly: unowned family operation: ${id}`);
     });
   }

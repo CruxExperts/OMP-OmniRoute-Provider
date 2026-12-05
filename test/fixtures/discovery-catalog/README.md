@@ -61,3 +61,9 @@ table. The isolated catalog also attempted external discovery; network access
 was unavailable. No successful live refresh is claimed. Before-and-after
 snapshots compare complete rows but only the named tables in the HTTP fixture;
 native checks cover all tables present during its isolated run.
+
+The current workflow recapture retains the historical fault and HTTP outcomes.
+Its cold native catalog observation counts six `proxy_payload_traffic` changes
+instead of seven; the changed table and every projected result remain the same.
+The assembler permits only this bounded counter difference and validates the
+remaining observations against the retained historical capture.

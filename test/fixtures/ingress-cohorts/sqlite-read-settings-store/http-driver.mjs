@@ -5,7 +5,7 @@ import {readdir,lstat,realpath,readFile} from 'node:fs/promises';
 import {join} from 'node:path';
 const base='http://127.0.0.1:20128',dataDir='/qualification/usage-data';
 const image='sha256:2be638c210c7a559643e8f68bdcac2167e4eacfef370fdd9eabb825eebe56d32';
-const nativeSha256='4942cdc506a19eabb12c4316ca4f39534d551954b2e4b4a3561fb8281cfd86b9';
+const nativeSha256='b68311876a2c6eab8e68296dc133d1ba3fbf622168cc1ca5527072ccbe63ae3a';
 const names=['memory','qdrant','quota-store'];
 const result={classification:'research-only-not-qualification',stage:'preflight',image,cases:{},limitations:['Native synthetic handler auth and central HTTP authorization are separate.','Only the settings key_value table is compared.','HTTP storage errors were not induced.']};let stage='preflight',db;
 const check=(v,code)=>{if(!v)throw Error(code)},step=v=>{stage=result.stage=v};

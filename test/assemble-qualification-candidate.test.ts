@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { validateHealthIngressEvidence } from '../scripts/generate-contracts.ts';
 import { CLI_MASKED_IDS } from '../src/admin/source-cli-masked.ts';
 import { CLI_SEVEN_IDS } from '../src/admin/source-cli-seven.ts';
-import { checkCandidateLifecycles, validateCoreCaptures, validateIngressCaptures, validateCliReplacements, validateFamilyEvidenceReplacements, validateFamilyFreshTest, requireCurrentFamilyEvidence, validateFamilyCandidate, validateRun } from '../scripts/assemble-qualification-candidate.ts';
+import { checkCandidateLifecycles, validateCoreCaptures, validateIngressCaptures, validateCliReplacements, validateFamilyEvidenceReplacements, sameDiscoveryObservations, validateFamilyFreshTest, requireCurrentFamilyEvidence, validateFamilyCandidate, validateRun } from '../scripts/assemble-qualification-candidate.ts';
 import { HEALTH_HEAD_ID } from '../src/admin/source-health-head.ts';
 import { SERVICE_STATUS_IDENTITIES } from '../src/admin/source-service-status.ts';
 import { SERVICE_TOGGLE_IDENTITIES } from '../src/admin/source-service-toggles.ts';
@@ -23,6 +23,10 @@ import { GAMIFICATION_READ_IDENTITIES } from '../src/admin/source-gamification-r
 import { KEY_TEMPLATE_NATIVE_SHA256, KEY_TEMPLATE_INGRESS_SHA256 } from '../scripts/key-template-evidence.ts';
 import { SQLITE_NATIVE_SHA256, SQLITE_INGRESS_SHA256 } from '../scripts/sqlite-read-evidence.ts';
 import { GAMIFICATION_NATIVE_SHA256, GAMIFICATION_INGRESS_SHA256 } from '../scripts/gamification-read-evidence.ts';
+
+import { DISCOVERY_NATIVE_SHA256, DISCOVERY_INGRESS_SHA256 } from '../scripts/discovery-evidence.ts';
+import { SETTINGS_STORE_NATIVE_SHA256, SETTINGS_STORE_INGRESS_SHA256 } from '../scripts/settings-store-evidence.ts';
+import { SETTINGS_STORE_IDENTITIES } from '../src/admin/source-settings-store-reads.ts';
 
 const revision = 'a'.repeat(40);
 const files = ['test/a.test.ts', 'test/b.test.ts'];
@@ -62,8 +66,12 @@ function familyReplacementFixture() {
   {ids:Object.keys(KEY_TEMPLATE_IDENTITIES).filter(id=>supportedKeyTemplateIdentity(id)),name:'key-template',native:KEY_TEMPLATE_NATIVE_SHA256,ingress:KEY_TEMPLATE_INGRESS_SHA256},
   {ids:Object.keys(SQLITE_READ_IDENTITIES),name:'sqlite-read',native:SQLITE_NATIVE_SHA256,ingress:SQLITE_INGRESS_SHA256},
   {ids:Object.keys(GAMIFICATION_READ_IDENTITIES),name:'gamification-read',native:GAMIFICATION_NATIVE_SHA256,ingress:GAMIFICATION_INGRESS_SHA256},
+  {ids:['GET /api/pricing/models','GET /api/provider-models'],name:'discovery',native:DISCOVERY_NATIVE_SHA256,ingress:DISCOVERY_INGRESS_SHA256},
+  {ids:Object.keys(SETTINGS_STORE_IDENTITIES),name:'settings-store',native:SETTINGS_STORE_NATIVE_SHA256,ingress:SETTINGS_STORE_INGRESS_SHA256},
  ];
  const historical:Record<string,readonly [string,string]>={
+  'discovery':['f2e6f8ed658f5d346cce48c10f17dae69699df8bf83243ff35f076f5ad82b8bb','8d8693593c9354d48c7f4db43e828a29391d95c7d48c7b12192020edf4670433'],
+  'settings-store':['4942cdc506a19eabb12c4316ca4f39534d551954b2e4b4a3561fb8281cfd86b9','11f311e683ee6225cecd586f1198a8104eba75eb87f64b4d95e449f148e4b554'],
   'health-head':['0f5ea6b31758772b6ab3d151ee783ce2c245cc8c36a1d4c667ca554434933d51','fd0a1f9870f2c7d45f9688e3722c53b0df99e6d9c4d25398806d7019296f052d'],
   'service-status':['307ca9691029cab01acc9b77b48ca5b85b00852603739353e6502bf1ea207b21','a2ad424b10494ddcdb8a97023ccd2a86b7f6691576854da264d7221240e561e6'],
   'service-toggles':['8e4dd9e49ba4b12c071bfe8cce2b0beed725b6036a9e794b99f32bd2a7a4e981','fc77ecb616113f5665ae546076992c39573239b1ba6a58d6f2cd7a7384ef5f10'],
@@ -85,7 +93,7 @@ test('family replacements require all owned references and preserve signed obser
  const f=familyReplacementFixture();let validated=0;
  expect(()=>requireCurrentFamilyEvidence(f.baseline,undefined)).toThrow('outdated family evidence');
  expect(()=>requireCurrentFamilyEvidence(f.baseline,f.value)).not.toThrow();
- expect(validateFamilyEvidenceReplacements(f.value,f.baseline,f.read,()=>{validated++;}).size).toBe(49);expect(validated).toBe(49);
+ expect(validateFamilyEvidenceReplacements(f.value,f.baseline,f.read,()=>{validated++;}).size).toBe(54);expect(validated).toBe(54);
  expect(()=>validateFamilyFreshTest(f.operations[0]!,f.operations[0]!.newTest,HEALTH_HEAD_ID)).not.toThrow();
  expect(()=>validateFamilyFreshTest(f.operations[0]!,{...f.operations[0]!.newTest,outcomeSha256:'0'.repeat(64)},HEALTH_HEAD_ID)).toThrow('family fresh test mismatch');
  for(const mutate of [
@@ -262,4 +270,17 @@ test('explicit ingress bytes still require a matching content-addressed referenc
  const bytes=Buffer.from('{}'), sha256=digest(bytes), ref={artifact:`provenance/qualification/ingress-${sha256}.json`,sha256};
  expect(()=>validateHealthIngressEvidence(ref,{} as never,'GET /api/health',[],undefined,Buffer.from('{ }'))).toThrow('digest mismatch');
  expect(()=>validateHealthIngressEvidence({...ref,artifact:'.agents/state/omp-provider-release/qualification-observations/health-ingress.json'},{} as never,'GET /api/health',[],undefined,bytes)).toThrow('artifact is invalid');
+});
+
+
+test('discovery accepts only bounded cold traffic count drift',()=>{
+ const previous=JSON.parse(readFileSync('provenance/qualification/discovery-native-f2e6f8ed658f5d346cce48c10f17dae69699df8bf83243ff35f076f5ad82b8bb.json','utf8')).observations;
+ const current=JSON.parse(readFileSync(`provenance/qualification/discovery-native-${DISCOVERY_NATIVE_SHA256}.json`,'utf8')).observations;
+ expect(sameDiscoveryObservations(previous,current)).toBe(true);
+ const count=structuredClone(current);count[0].cases.catalog.changes=8;
+ expect(()=>sameDiscoveryObservations(previous,count)).toThrow('invalid discovery traffic attribution');
+ const tables=structuredClone(current);tables[0].cases.catalog.changedTables=[];
+ expect(()=>sameDiscoveryObservations(previous,tables)).toThrow('invalid discovery traffic attribution');
+ const changed=structuredClone(current);changed[0].cases.catalog.status=599;
+ expect(sameDiscoveryObservations(previous,changed)).toBe(false);
 });

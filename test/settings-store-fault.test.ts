@@ -9,7 +9,7 @@ test("retained settings faults bind the exact owner, inputs and each recovery", 
   const parent = mkdtempSync(resolve(tmpdir(), "settings-fault-test-"));
   try {
     const { stage } = stageSettingsStoreFault(root, parent);
-    const receipt = JSON.parse(readFileSync("provenance/qualification/settings-store-failure-6bbf240af501a04f356021427eee4822c72f4522dad86483f5e733129c4cf799.json", "utf8"));
+    const receipt = JSON.parse(readFileSync("provenance/qualification/settings-store-failure-6f8a053a33d8cd1a59103b6a249acfc12f59b56c8606751e49400b402bb19f04.json", "utf8"));
     expect(() => validateSettingsStoreFault(receipt, stage)).not.toThrow();
     for (const name of ["memory", "qdrant", "quota-store"]) {
       const changed = structuredClone(receipt);

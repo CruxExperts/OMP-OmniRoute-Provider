@@ -9,10 +9,10 @@ import { stageSqliteReadNative } from "./sqlite-read-native-replay.ts";
 import { validateSettingsStoreImage, validateSettingsStoreNative } from "./settings-store-replay.ts";
 import { stageSettingsStoreFault, validateSettingsStoreFault } from "./settings-store-fault-replay.ts";
 
-export const SETTINGS_STORE_NATIVE_SHA256 = "4942cdc506a19eabb12c4316ca4f39534d551954b2e4b4a3561fb8281cfd86b9";
-export const SETTINGS_STORE_FAULT_SHA256 = "6bbf240af501a04f356021427eee4822c72f4522dad86483f5e733129c4cf799";
-export const SETTINGS_STORE_INGRESS_SHA256 = "11f311e683ee6225cecd586f1198a8104eba75eb87f64b4d95e449f148e4b554";
-const controllerSha = "e41923f09485ac7b527014519236e2a2cf69a3c73d9ffd7ad8fce98764f1dfc7";
+export const SETTINGS_STORE_NATIVE_SHA256 = "b68311876a2c6eab8e68296dc133d1ba3fbf622168cc1ca5527072ccbe63ae3a";
+export const SETTINGS_STORE_FAULT_SHA256 = "6f8a053a33d8cd1a59103b6a249acfc12f59b56c8606751e49400b402bb19f04";
+export const SETTINGS_STORE_INGRESS_SHA256 = "1bc7b56f3da1e0bd809a10c554a6e87929f6652ec68dab3823c2139c7b14ca1e";
+const controllerSha = "cce88fbd5633f78ab5e866d832ce56de3e4da7331b2d242f6f58dbe44ca950a2";
 const resultSha = "b484e9787b3589018981aac9943015dc10a5e0b4e13a6fb7299821d945aad083";
 const hash = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
 const same = (left: unknown, right: unknown) => canonicalizeJson(left) === canonicalizeJson(right);

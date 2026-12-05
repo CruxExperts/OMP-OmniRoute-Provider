@@ -29,3 +29,7 @@ projection with the sampled `key_value` rows unchanged. The client transport
 discards non-success bodies; executor tests verify marker redaction and no
 automatic retry. The observation does not establish an HTTP storage fault or
 changes outside the sampled table.
+
+The current workflow recapture preserves the historical native, fault and stock
+HTTP observations. The stock fixture binds the current native capture through its
+reviewed driver and group descriptor; historical receipts remain available.
