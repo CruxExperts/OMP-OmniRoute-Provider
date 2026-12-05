@@ -1,3 +1,5 @@
+// The executor regressions run with the direct qualification cases.
+import './settings-cluster-executor.test.ts';
 import {afterAll,expect,test} from 'bun:test';
 import {Database} from 'bun:sqlite';
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';

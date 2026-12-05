@@ -896,3 +896,12 @@ and alias PUT replaces the custom map. Thinking-budget writes reset unspecified
 runtime values. A failed write can still alter in-memory state; confirmation is
 required, settlement is unknown and automatic retry is disabled. The stock proof
 uses synthetic settings and no external network or live services.
+
+This settings candidate is partial coverage of the upstream operations, not a
+complete settings interface. It does not yet expose auto-disable threshold or
+scope, degradation maps and patterns, Codex version overrides or clearing,
+most memory settings, normal payload-rule editing, Qdrant connection settings,
+Redis quota configuration, prompt text, task-routing maps and patterns, or
+numeric thinking budgets and effort levels. Model-alias deletion and names
+outside the bounded identifier policy also remain unqualified. Expanding these
+inputs requires source-bound schemas and per-field effect evidence.
