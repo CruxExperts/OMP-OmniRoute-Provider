@@ -1,3 +1,4 @@
+import { operationRequiresIngressEvidence } from '../src/admin/eligibility.ts';
 import {expect,test} from 'bun:test';
 import {operationContractTemplate,operationEvidenceBinding,outcomeArtifactPath,validateHealthIngressEvidence} from '../scripts/generate-contracts.ts';
 import {keyGroupReadContract} from '../src/admin/source-key-groups-contracts.ts';
@@ -15,4 +16,11 @@ test('retained native, storage-fault and isolated stock observations bind the ex
   expect(()=>validateKeyGroupsReferences(effect,ingress,id,{...binding,sideEffect:'read'},outcomeArtifactPath(id),process.cwd())).toThrow();
   expect(()=>validateKeyGroupsReferences(effect,ingress,id,binding,'../unowned.json',process.cwd())).toThrow();
  }
+});
+
+test('every key-group read requires its independently observed HTTP result', () => {
+  for (const id of Object.keys(KEY_GROUP_READ_IDENTITIES)) {
+    expect(operationRequiresIngressEvidence(id)).toBe(true);
+  }
+  expect(operationRequiresIngressEvidence('GET /api/keys/groups/unregistered')).toBe(false);
 });
