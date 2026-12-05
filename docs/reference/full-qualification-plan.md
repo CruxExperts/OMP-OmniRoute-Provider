@@ -152,7 +152,10 @@ rehost an embedded service browser UI through a generic reverse proxy. The
 upstream path, request and response belong to that service, so the proxy does
 not define a fixed OmniRoute administration operation; it can forward service
 API traffic as well as UI assets. A source-bound isolated proxy fixture replaces
-operation qualification for these six methods. OPTIONS remains independent.
+operation qualification for these six methods. The pinned dashboard authorization
+pipeline answers OPTIONS with an empty 204 at both the embed root and a nested
+asset path, before authentication or service dispatch. This preflight still
+requires a stock gateway observation for qualification.
 Changes to the route, method exports or transitive proxy source closure require
 reassessment of this disposition.
 

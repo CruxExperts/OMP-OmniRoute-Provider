@@ -1,7 +1,7 @@
-/** Source-bound research only: these direct handlers do not qualify ingress or lifecycle. */
+/** Pinned source behavior across qualification states. */
 import { expect, test } from "bun:test";
 import { getOperation } from "../src/admin/registry.ts";
-import { loadPinnedModule } from "./fixtures/pinned-handler.fixture.ts";
+import { createPinnedManagementAuthorization, loadPinnedModule } from "./fixtures/pinned-handler.fixture.ts";
 
 const health = "src/app/api/v1/models/health/route.ts";
 const a2a = "src/app/a2a/route.ts";
@@ -10,7 +10,7 @@ const uncalled = new Proxy({}, { get: (_, name) => () => { throw Error(`Unexpect
 
 function bind(id: string, file: string, sha256: string, gitBlobSha: string) {
   const operation = getOperation(id);
-  expect(operation?.coverage.status).toBe("unqualified");
+  expect(operation?.operationId).toBe(id);
   expect(operation?.source).toEqual({ export: "direct", file, sha256, gitBlobSha });
 }
 
@@ -49,4 +49,26 @@ test("dashboard methods forward their real methods and optional path to the prox
     await (module[method] as (request: Request, context: unknown) => Promise<Response>)(request, { params: Promise.resolve({ name: "example" }) });
   }
   expect(calls).toEqual(["HEAD", "OPTIONS"].map(method => ({ method, path: [], options: { name: "example", publicPrefix: "/dashboard/providers/services/example/embed", htmlRewrite: true } })));
+});
+
+test("dashboard preflight is intercepted before the embedded service proxy", async () => {
+  const unexpected = () => { throw new Error("dashboard preflight reached authentication or its handler"); };
+  const pipeline = createPinnedManagementAuthorization({
+    isDashboardSession: unexpected, verifyAccessToken: unexpected,
+    validateApiKey: unexpected, getApiKeyMetadata: unexpected,
+  });
+  for (const suffix of ["", "/ui/assets"]) {
+    for (const authenticated of [false, true]) {
+      const path = "/dashboard/providers/services/example/embed" + suffix;
+      const headers = new Headers();
+      if (authenticated) headers.set("authorization", "Bearer fixture-key");
+      const response = await pipeline.dispatch(
+        new Request("http://127.0.0.1" + path, { method: "OPTIONS", headers }),
+        { centralAuthRequired: true, handlerAuthRequired: true }, unexpected,
+      );
+      expect(response.status).toBe(204);
+      expect(await response.text()).toBe("");
+      expect(response.headers.get("x-omniroute-route-class")).toBe("MANAGEMENT");
+    }
+  }
 });
