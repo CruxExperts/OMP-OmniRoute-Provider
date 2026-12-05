@@ -5,9 +5,9 @@ import {isAbsolute,relative,resolve,sep} from 'node:path';
 import {canonicalizeJson} from '../src/admin/registry.ts';
 import {SPECIALTY_FIVE_IDS,specialtyFiveIdentity} from '../src/admin/source-specialty-five.ts';
 import {V1_CATALOG_AUTH_RESULT,validateV1CatalogResearch} from './v1-catalog-evidence.ts';
-export const SPECIALTY_FIVE_NATIVE='947872ba109a22b2173aac28f99a516e1187eb84143c27390266136afc1d7dd7';
+export const SPECIALTY_FIVE_NATIVE='d5b116400a6f09a26048f49a9138b0f9991afd4b93976c8f1c053feff3e7f52d';
 export const SPECIALTY_FIVE_HTTP='4323f9da1659042bc7f1e609f95ea86e885a05cd4df1e8692fdc6ad6a7fd2fef';
-export const SPECIALTY_FIVE_CONTROLLER='8ce28548edc79bb9d604947675f23a5edf41160f93ea4717efc477bd9121a2aa';
+export const SPECIALTY_FIVE_CONTROLLER='ec28751ae71df910b0eb7688b0e15793daf2f83597de5b97a7fb1d7ac5dd8f6c';
 const names=['embedding','multimodal','image','music','video'];
 const hash=(v:Uint8Array|string)=>createHash('sha256').update(v).digest('hex');
 const need=(v:unknown)=>{if(!v)throw Error('Invalid specialty-five evidence');};
@@ -31,10 +31,10 @@ export function validateSpecialtyFiveResearch(root:string):void{
  validateV1CatalogResearch(root);
  const load=(lane:string,digest:string)=>{const b=file(root,`provenance/qualification/specialty-five-${lane}-${digest}.json`);need(hash(b)===digest);return object(JSON.parse(b.toString()));};
  const native=load('native',SPECIALTY_FIVE_NATIVE),http=load('http',SPECIALTY_FIVE_HTTP),controller=load('controller',SPECIALTY_FIVE_CONTROLLER),driver=file(root,'test/fixtures/ingress-cohorts/sqlite-read-specialty-five/http-driver.mjs');
- validateSpecialtyFiveNative(native,root);validateSpecialtyFiveStock(controller,http,SPECIALTY_FIVE_NATIVE,hash(driver),'1ccd8bfc81bea1eebd2e859679ab56862e3f7dcb6ea2c3a144a59e86dbc6e171');need(controller.resultSha256===SPECIALTY_FIVE_HTTP);
+ validateSpecialtyFiveNative(native,root);validateSpecialtyFiveStock(controller,http,SPECIALTY_FIVE_NATIVE,hash(driver),'3074303bca543fc6c7a6bba30e5819313635d334b5ecdbb7b3175dddc0a89d44');need(controller.resultSha256===SPECIALTY_FIVE_HTTP);
  const auth=object(JSON.parse(file(root,`provenance/qualification/v1-catalog-auth-result-${V1_CATALOG_AUTH_RESULT}.json`).toString()));for(const name of names){const row=object(auth.cases[name]);need(row.anonymousStatus===401&&row.invalidStatus===401);}
 }
-export const SPECIALTY_FIVE_INGRESS='bcd9ec5091c272b005112e166fd913e4c5c7992b4e963f812810c7cad133c636';
+export const SPECIALTY_FIVE_INGRESS='de625008aad1f338c8dfd322b93158b309a935452be88436e01053b110bdafa5';
 /** These references validate a scoped candidate; publication and eligibility remain separate. */
 export function validateSpecialtyFiveReferences(effect:unknown,ingress:unknown,id:string,binding:{handlerSha256:string;handlerGitBlobSha:string;databaseInitializationRequired?:true},outcomePath:string,root:string):void{
  const identity=specialtyFiveIdentity(id);need(identity&&binding.handlerSha256===identity[0]&&binding.handlerGitBlobSha===identity[1]&&binding.databaseInitializationRequired===true);

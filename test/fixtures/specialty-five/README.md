@@ -24,3 +24,7 @@ listed tables; asynchronous metrics activity can overlap requests. No raw keys,
 model labels or response bodies enter the receipts. A grouped fresh verifier
 reruns both the native fault/recovery lane and matched stock HTTP lane; the
 operations remain held until the combined candidate is accepted.
+
+The current-workflow native and stock captures retain the same response and
+fault observations. Asynchronous traffic writes can appear in different phases.
+The prior receipts remain available for comparison.
