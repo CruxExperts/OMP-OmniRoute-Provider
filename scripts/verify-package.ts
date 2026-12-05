@@ -556,6 +556,15 @@ export async function specialtyFiveRelocatedImports(root:string,files:string[],c
   return new Map([[fixture,new Set(['../../app/api/v1/embeddings/route.ts','../../app/api/v1/multimodal-embeddings/route.ts','../../app/api/v1/images/generations/route.ts','../../app/api/v1/music/generations/route.ts','../../app/api/v1/videos/generations/route.ts','./core.ts','./settings.ts','./apiKeys.ts','./providers.ts','./models.ts','../../../open-sse/services/aihordeImageCatalog.ts','../../app/api/v1/models/catalog.ts'])]]);
 }
 
+export async function comboExportRelocatedImports(root:string,files:string[],capsule:ReadonlySet<string>):Promise<ReadonlyMap<string,ReadonlySet<string>>> {
+ const fixtures=['test/fixtures/combo-export-native/lifecycle.mjs','test/fixtures/combo-export-native/failure.mjs'];if(!fixtures.some(f=>files.includes(f)))return new Map();
+ const prior=await v1CatalogRelocatedImports(root,files,capsule);if(!prior.has('test/fixtures/v1-catalog-native/lifecycle.mjs'))throw new Error('Combo export requires pinned native staging');
+ const expected:Record<string,string>={[fixtures[0]!]: 'f20fc27c4e8c9f1ba88f431ed16e0899be4e2be098b180bf0cce79396a69ca87',[fixtures[1]!]: 'e3efaa136b4262ba75ca1879081ef3972513d1c24aeb40f4786fea56674df9de','scripts/combo-export-native-stage.ts':'297dac7a840e585dd4d38e412e232a462fba9ac62b047119939423c55feef153','scripts/combo-export-failure-run.ts':'84e8ba87ef9e05600fbeaed24032b2e8b2b639ea26df2adb00b30bfce640c5de'};
+ for(const [name,digest] of Object.entries(expected)){if(!files.includes(name))throw new Error(`Incomplete combo export fixture: ${name}`);const info=await lstat(join(root,name));if(!info.isFile()||info.isSymbolicLink()||(info.mode&0o111)!==0||createHash('sha256').update(await readFile(join(root,name))).digest('hex')!==digest)throw new Error(`Invalid combo export fixture input: ${name}`);}
+ const source=decodeRouteSources(JSON.parse(await readFile(join(root,'provenance/route-sources.json'),'utf8')));if(!recordValue(source)||!recordValue(source.sourceCorpus)||!Array.isArray(source.sourceCorpus.files)||!source.sourceCorpus.files.some(value=>recordValue(value)&&value.path==='src/app/api/combos/export/route.ts'&&value.sha256==='4fc582cb308fbe3e6bcc30401991bb3f7217a3353307d904fbbae71d04202c30'))throw new Error('Invalid combo export source');
+ return new Map(fixtures.map(f=>[f,new Set(['../../app/api/combos/export/route.ts','./core.ts','./settings.ts','./apiKeys.ts'])]));
+}
+
 export async function discoveryRelocatedImports(root: string, files: string[], capsule: ReadonlySet<string>, sourceRoot = root): Promise<ReadonlyMap<string, ReadonlySet<string>>> {
   const fixtures: Readonly<Record<string, string>> = {
     'test/fixtures/discovery-native/lifecycle.mjs': '1dd70e2d442e0c05904fb6ad4848d5242670e299bef729519990be906d2fc57d',
@@ -1015,6 +1024,7 @@ export async function scanText(root: string, files: string[], issues: ScanIssue[
   // Only the listed match is exempt; every other value in the file is scanned.
   const reviewedLiteralDigests: Readonly<Record<string, string>> = {
     'scripts/key-template-evidence.ts': '1c79796d26c29e9b5d74648971dcfc77faf73f49a1262ddb3be45fe71fc22f18',
+    'test/fixtures/ingress-cohorts/sqlite-read-combo-export/http-driver.mjs': 'd95424519b3fe0acdc83f7be5abf47f924bb4cf42f514dd5f2b418489369d979',
     'scripts/gamification-read-evidence.ts': '7d6efbe8255f6964d541b7fbf3bc1d8c1630cc9a0511ef5daf46c16537dccd23',
     'test/fixtures/v1-catalog-native/lifecycle.mjs': '7cd15c203cf4bf71b4849932bcffa9eac3673e81599fef990fec09ef55c0c963',
     'provenance/qualification/v1-catalog-head-open-controller-6fc0018f54154ea9f861efbf90d1926dd4f25d86eef2002d7af62be8fa707100.json': '6fc0018f54154ea9f861efbf90d1926dd4f25d86eef2002d7af62be8fa707100',
@@ -1093,7 +1103,8 @@ export async function scanText(root: string, files: string[], issues: ScanIssue[
     if (absolutePathPattern.test(text) || privateTempPathPattern.test(text)) issues.push({ kind: "private-path", path: relativePath, detail: "private filesystem path marker" });
     for (const match of text.matchAll(credentialAssignmentPattern)) {
       const rawValue = match[1] ?? match[2] ?? "";
-      if (reviewed && ((relativePath.startsWith('test/fixtures/ingress-cohorts/sqlite-read-') && rawValue===['Bearer', ['invalid', 'fixture', 'token'].join('-')].join(' '))
+      if (reviewed && ((relativePath==='test/fixtures/ingress-cohorts/sqlite-read-combo-export/http-driver.mjs' && hashes[relativePath]==='d95424519b3fe0acdc83f7be5abf47f924bb4cf42f514dd5f2b418489369d979' && rawValue==='Bearer fixture-invalid')
+        || (relativePath.startsWith('test/fixtures/ingress-cohorts/sqlite-read-') && rawValue===['Bearer', ['invalid', 'fixture', 'token'].join('-')].join(' '))
         || (relativePath === 'test/fixtures/cli-settings/route-harness.ts' && rawValue === 'Bearer fixture-manage')
         || (relativePath === 'test/fixtures/discovery-catalog.fixture.ts' && rawValue === 'Bearer fixture-session')
         || (relativePath==='test/fixtures/official-image/key-templates.mjs' && rawValue==='Bearer '
@@ -1386,7 +1397,8 @@ export async function verifyPackage(options: { root?: string; keepTemporary?: bo
     const catalogRelocated = await v1CatalogRelocatedImports(extractedRoot, files, capsule);
     const discoveryRelocated = await discoveryRelocatedImports(extractedRoot, files, capsule, packageRoot);
     const specialtyRelocated = await specialtyFiveRelocatedImports(extractedRoot, files, capsule);
-    await scanImports(extractedRoot, files, issues, capsule, new Map([...relocated, ...catalogRelocated, ...discoveryRelocated, ...specialtyRelocated]));
+    const comboRelocated = await comboExportRelocatedImports(extractedRoot, files, capsule);
+    await scanImports(extractedRoot, files, issues, capsule, new Map([...relocated, ...catalogRelocated, ...discoveryRelocated, ...specialtyRelocated, ...comboRelocated]));
     const fileSha256 = await scanText(extractedRoot, files, issues);
     await verifyDocumentation(extractedRoot, files, issues);
     if (issues.length > 0) throw new Error(`package verification failed:\n${issues.map(issue => `${issue.kind}: ${issue.path}: ${issue.detail}`).join("\n")}`);
