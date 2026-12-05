@@ -18,7 +18,7 @@ const artifact=(prefix:string,sha256:string)=>({artifact:`provenance/qualificati
 const native=artifact('provider-inference-native-','aedcc4707c690ca704e20da60b6fc066eaacb7ad78b22d3d27565f10f7f060d8');
 const stock=artifact('provider-inference-stock-','760bc53448dc6f149594067058ac4610901086c0eca1d6890f21b4961d7d69e4');
 const stockController=artifact('provider-inference-stock-controller-','36e7899e5022bf213a7614ce91f9b9b04a7b038a55186184040c01d67d2c991e');
-const lifecycle=artifact('core-lifecycle-','280ec10a0b62a5b1c44831548d457657cca9898b2a8e5618d82a1414d780de8b');
+const lifecycle=artifact('core-lifecycle-','f6a59b181d29993517c9370db9eed08f0afb12109c89abdecb7efa971b0104c4');
 
 export function buildProviderInferenceCandidate(outputDirectory:string,archivePath:string,hostOutputDirectory:string):void {
  const output=resolve(outputDirectory),state=resolve(root,'.agents/state/provider-inference'),rel=relative(state,output);
