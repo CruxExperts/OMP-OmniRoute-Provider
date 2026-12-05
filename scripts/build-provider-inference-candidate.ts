@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto';
 import {execFileSync,spawnSync} from 'node:child_process';
 import {copyFileSync,existsSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
-import {isAbsolute,relative,resolve,sep} from 'node:path';
+import {basename,isAbsolute,relative,resolve,sep} from 'node:path';
 import {PROVIDER_INFERENCE_ROUTES} from '../src/inference-routes.ts';
 import {providerInferenceContract} from '../src/admin/source-provider-inference-contract.ts';
 import type {OperationSourceContract} from '../src/admin/eligibility.ts';
@@ -32,17 +32,17 @@ export function buildProviderInferenceCandidate(outputDirectory:string,archivePa
  for(const [version,binary] of [['19.4.3','ea713a087e5627cc4aecfba4385e6a47c8f428df85cf1ba61a8ec103e2f7388d'],['19.4.4','4dd0a99606debdb0cc3bf374583ef687216cf977837d06c6d3cc998ce550f9f6']] as const){
   execFileSync('python3',[resolve(root,'scripts/provider-inference-host.py'),'--verify-only','--native',resolve(root,native.artifact),'--binary-sha256',binary,'--archive',archivePath,'--archive-sha256',archiveSha,'--output-dir',resolve(hostOutputDirectory,`host-${version}`)],{cwd:root,stdio:'ignore',timeout:120000});
  }
- const baseline=JSON.parse(execFileSync('git',['show',`${revision}:contracts/release-eligibility.json`],{cwd:root,env,maxBuffer:64*1024*1024}).toString());need(Array.isArray(baseline.operations));const existing=new Set(baseline.operations.map((entry:{operationId:string})=>entry.operationId));
+ const baselineBytes=execFileSync('git',['show',`${revision}:contracts/release-eligibility.json`],{cwd:root,env,maxBuffer:64*1024*1024});const baseline=JSON.parse(baselineBytes.toString());need(Array.isArray(baseline.operations));const existing=new Set(baseline.operations.map((entry:{operationId:string})=>entry.operationId));
  for(const ref of [native,stock,stockController,lifecycle])need(hash(readFileSync(resolve(root,ref.artifact)))===ref.sha256);
  const testId='test/provider-inference-candidates.test.ts',caseSha256=testCaseSourceHash(testId),runtimeInputs=Object.fromEntries(PROVIDER_INFERENCE_RUNTIME_INPUTS.map(path=>[path,hash(readFileSync(resolve(root,path)))])),fixtureInputs=Object.fromEntries(PROVIDER_INFERENCE_FIXTURE_INPUTS.map(path=>[path,hash(readFileSync(resolve(root,path)))]));
  const temporary=mkdtempSync(resolve(tmpdir(),'provider-inference-candidate-'));
  try{
   const copy=(path:string)=>{const dest=resolve(temporary,path);mkdirSync(resolve(dest,'..'),{recursive:true});copyFileSync(resolve(root,path),dest);};
   for(const path of [...PROVIDER_INFERENCE_RUNTIME_INPUTS,...PROVIDER_INFERENCE_FIXTURE_INPUTS,'provenance/route-sources.json',native.artifact,stock.artifact,stockController.artifact])copy(path);
-  const artifacts:{path:string;bytes:Buffer}[]=[],operations=[];
+  const artifacts:{path:string;bytes:Buffer}[]=[],operations=[];let lifecycleBinding: string|undefined;
   for(const route of PROVIDER_INFERENCE_ROUTES){
    const id=route.operationId;need(!existing.has(id));const original=getOperation(id);need(original&&original.coverage.status==='unqualified');
-   const contract=providerInferenceContract(id,operationContractTemplate(id) as unknown as OperationSourceContract),binding=operationEvidenceBinding(id,contract);need(binding.databaseInitializationRequired===true);validateCoreLifecycleEvidence(lifecycle,binding);
+   const contract=providerInferenceContract(id,operationContractTemplate(id) as unknown as OperationSourceContract),binding=operationEvidenceBinding(id,contract);need(binding.databaseInitializationRequired===true);const tuple=canonicalizeJson({sourceDerivation:binding.sourceDerivation??null,effectiveTreeSha256:binding.effectiveTreeSha256??null});if(lifecycleBinding===undefined){validateCoreLifecycleEvidence(lifecycle,binding);lifecycleBinding=tuple;}else need(tuple===lifecycleBinding);
    const outcomePath=outcomeArtifactPath(id),outcomeBytes=readFileSync(resolve(root,outcomePath)),outcome=JSON.parse(outcomeBytes.toString()),outcomeSha256=testOutcomeHash(id,testId,caseSha256,binding,contract,outcomePath),outcomeDigest=hash(canonicalizeJson(outcome)),observedOutcome=`provenance/qualification/${outcomeDigest}.json`;
    const test={id:testId,caseSha256,outcomeSha256,observedOutcome};mkdirSync(resolve(temporary,'provenance/qualification'),{recursive:true});writeFileSync(resolve(temporary,observedOutcome),outcomeBytes);artifacts.push({path:observedOutcome,bytes:outcomeBytes});
    const proof={schemaVersion:1,kind:'provider-inference',operationId:id,route,binding,test,runtimeInputs,fixtureInputs,native,stock,stockController,expectedHostCases:Object.fromEntries(PROVIDER_INFERENCE_CASE_NAMES.map(name=>[name,PROVIDER_INFERENCE_EXPECTED_CASE]))};
@@ -50,8 +50,8 @@ export function buildProviderInferenceCandidate(outputDirectory:string,archivePa
    const {handlerSha256,handlerGitBlobSha,sideEffectSha256:_,...eligibilityBinding}=binding;need(original.source.sha256===handlerSha256&&original.source.gitBlobSha===handlerGitBlobSha);
    operations.push({operationId:id,status:'verified',reason:'Private provider candidate pending final archive and stock host verification.',source:{file:original.source.file,sha256:original.source.sha256,gitBlobSha:original.source.gitBlobSha},contract,binding:eligibilityBinding,test,evidence:[{kind:'guarded-provider',detail:'The registered provider preserves reviewed streaming and credential boundaries.'},{kind:'isolated-stock',detail:'Pinned native and stock handlers were observed with a synthetic provider.'}],lifecycleEvidence:lifecycle,executionEvidence});
   }
-  mkdirSync(output,{mode:0o700});mkdirSync(resolve(output,'provenance/qualification'),{recursive:true,mode:0o700});for(const row of artifacts)writeFileSync(resolve(output,row.path),row.bytes,{mode:0o600,flag:'wx'});
-  writeFileSync(resolve(output,'candidate.json'),canonicalizeJson({schemaVersion:1,status:'held',baselineRevision:revision,hostEvidenceArchiveSha256:archiveSha,operations})+'\n',{mode:0o600,flag:'wx'});
+  mkdirSync(output,{mode:0o700});mkdirSync(resolve(output,'provenance/qualification'),{recursive:true,mode:0o700});for(const row of artifacts){writeFileSync(resolve(output,row.path),row.bytes,{mode:0o600,flag:'wx'});if(/^provenance\/qualification\/[a-f0-9]{64}\.json$/.test(row.path))writeFileSync(resolve(output,basename(row.path)),row.bytes,{mode:0o600,flag:'wx'});}
+  writeFileSync(resolve(output,'candidate.json'),canonicalizeJson({schemaVersion:1,status:'held-not-production-qualification',baselineRevision:revision,baselineEligibilitySha256:hash(baselineBytes),hostEvidenceArchiveSha256:archiveSha,operations})+'\n',{mode:0o600,flag:'wx'});
  }finally{rmSync(temporary,{recursive:true,force:true});}
 }
 if(import.meta.main){need(process.argv.length===5);buildProviderInferenceCandidate(process.argv[2]!,process.argv[3]!,process.argv[4]!);console.log(JSON.stringify({status:'held',operations:8}));}
