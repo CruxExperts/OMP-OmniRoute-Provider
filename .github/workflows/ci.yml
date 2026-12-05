@@ -80,7 +80,17 @@ jobs:
             echo "host_versions=$(jq -c '.omp.compatibility.tested' package.json)" >> "$GITHUB_OUTPUT"
           elif [ "$EVENT" = pull_request ]; then
             echo 'host_smoke=true' >> "$GITHUB_OUTPUT"
-            echo 'host_versions=["18.12.2","18.12.5"]' >> "$GITHUB_OUTPUT"
+            # Keep the real host checks required by main and include the newest declared host.
+            host_versions="$(jq -ce '
+              .omp.compatibility.tested
+              | if type == "array" and length > 0 and all(.[]; type == "string" and test("^[0-9]+[.][0-9]+[.][0-9]+$"))
+                then sort_by(split(".") | map(tonumber))
+                else error("invalid tested host versions") end
+              | if index("18.12.2") != null and index("18.12.5") != null
+                then ["18.12.2", "18.12.5", .[-1]] | unique
+                else error("required branch-protection host missing from tested versions") end
+            ' package.json)"
+            echo "host_versions=$host_versions" >> "$GITHUB_OUTPUT"
           else
             echo 'host_smoke=false' >> "$GITHUB_OUTPUT"
             echo 'host_versions=[]' >> "$GITHUB_OUTPUT"
@@ -169,7 +179,8 @@ jobs:
           if [ "$test_workers" -lt 1 ]; then test_workers=1; fi
           bun test --max-concurrency="$test_workers" --parallel="$test_workers" --timeout=15000
           python3 test/capture-walkthrough.test.py
-          bun run verify:qualification
+          # Fresh stock-image qualification runs in the explicitly approved
+          # release-qualification workflow before its release artifact is built.
           bun run scripts/acquire-route-corpus.ts --check
           bun run verify:contracts
           bun run docs:check
@@ -216,9 +227,10 @@ jobs:
           set -euo pipefail
           destination="$RUNNER_TEMP/omp-$OMP_VERSION"
           mkdir -p "$destination"
+          asset="$(jq -ce --arg tag "v$OMP_VERSION" '[.artifacts[] | select(.upstream=="omp" and .release_tag==$tag and (.url | endswith("/omp-linux-x64")))] | if length == 1 then .[0] else error("missing or ambiguous pinned OMP asset") end' provenance/release-artifacts.json)"
+          expected_binary="$(jq -er '.sha256 | select(test("^[a-f0-9]{64}$"))' <<< "$asset")"
+          expected_sums="$(jq -er '.checksums_sha256 | select(test("^[a-f0-9]{64}$"))' <<< "$asset")"
           gh release download "v$OMP_VERSION" --repo can1357/oh-my-pi --pattern omp-linux-x64 --pattern SHA256SUMS.txt --dir "$destination"
-          expected_binary="$(jq -r --arg tag "v$OMP_VERSION" '.artifacts[] | select(.upstream=="omp" and .release_tag==$tag and (.url | endswith("/omp-linux-x64"))) | .sha256' provenance/release-artifacts.json)"
-          expected_sums="$(jq -r --arg tag "v$OMP_VERSION" '.artifacts[] | select(.upstream=="omp" and .release_tag==$tag and (.url | endswith("/omp-linux-x64"))) | .checksums_sha256' provenance/release-artifacts.json)"
           test "$(sha256sum "$destination/omp-linux-x64" | cut -d' ' -f1)" = "$expected_binary"
           test "$(sha256sum "$destination/SHA256SUMS.txt" | cut -d' ' -f1)" = "$expected_sums"
           test "$(awk '$2 == "omp-linux-x64" {print $1; exit}' "$destination/SHA256SUMS.txt")" = "$expected_binary"

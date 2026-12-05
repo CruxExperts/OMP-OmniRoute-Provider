@@ -30,11 +30,15 @@ test("event routing preserves pull request checks and trusted full validation", 
       }
     }
     expect(route("workflow_dispatch", main).full).toBe("true");
+    const reordered = ["19.4.4", "18.12.5", "19.4.3", "18.12.2"];
+    expect(JSON.parse(route("pull_request", main, repo, consent, reordered).host_versions!)).toEqual(["18.12.2", "18.12.5", "19.4.4"]);
+    expect(JSON.parse(route("pull_request", main, repo, consent, ["18.12.5", "18.12.2"]).host_versions!)).toEqual(["18.12.2", "18.12.5"]);
+
     for (const ref of ["refs/pull/1/merge", main]) {
       const pr = route("pull_request", ref);
       expect(pr.full).toBe("false");
       expect(pr.host_smoke).toBe("true");
-      expect(JSON.parse(pr.host_versions!)).toEqual(["18.12.2", "18.12.5"]);
+      expect(JSON.parse(pr.host_versions!)).toEqual(["18.12.2", "18.12.5", "19.4.4"]);
     }
     for (const result of [route("push", main, repo, ""), route("push", "refs/heads/feature"), route("push", main, "other/repo"), route("workflow_dispatch", "refs/heads/feature")]) {
       expect(result.full).toBe("false");
@@ -135,4 +139,55 @@ test("qualification input drift stops reviewed builds before backend staging", (
   expect(check.run).toContain("bun scripts/qualify-update.ts --changed-tests");
   expect(check.run).toContain("set -euo pipefail");
   expect(check.run).toContain("jq -e '.changedOperations == 0'");
+});
+
+test("fresh stock qualification runs only in the approved release producer", () => {
+  const ciSteps = jobs.package.steps;
+  const full = ciSteps.find((step: any) => step.name === "Validate source, contracts, package, and marketplace metadata");
+  expect(full.if).toBe("${{ steps.mode.outputs.full == 'true' }}");
+  expect(full.run).toContain("bun test --max-concurrency=");
+  expect(full.run).toContain("bun run verify:contracts");
+  expect(full.run).not.toContain("bun run verify:qualification");
+  expect(ciSteps.some((step: any) => (step.run ?? "").includes("stage-official-image.py"))).toBe(false);
+
+  const qualification = Bun.YAML.parse(readFileSync(join(import.meta.dir, "../.github/workflows/qualification.yml"), "utf8")) as any;
+  const steps = qualification.jobs.package.steps;
+  const stage = steps.findIndex((step: any) => step.id === "official-image");
+  const fresh = steps.findIndex((step: any) => (step.run ?? "").includes("bun run verify:qualification"));
+  const artifact = steps.findIndex((step: any) => step.name === "Upload the immutable package and manifest once");
+  expect(qualification.on.workflow_dispatch.inputs.approved_official_image_sha256).toBeDefined();
+  expect(stage).toBeGreaterThanOrEqual(0);
+  expect(fresh).toBeGreaterThan(stage);
+  expect(artifact).toBeGreaterThan(fresh);
+  expect(steps[stage].if).toBe("${{ inputs.mode == 'full' }}");
+  expect(steps[stage].run).toContain('stage-official-image.py --mode "$QUALIFICATION_MODE" --approved-image-sha256 "$APPROVED_OFFICIAL_IMAGE_SHA256"');
+  expect(steps[fresh].if).toBe("${{ inputs.mode == 'full' }}");
+  expect(steps[fresh].env.PINNED_INGRESS_PODMAN).toBe("${{ steps.official-image.outputs.wrapper }}");
+  const verifier = readFileSync(join(import.meta.dir, "../scripts/verify-qualification.ts"), "utf8");
+  const verifierList = verifier.split("freshVerifiers: [")[1]?.split("],")[0];
+  expect(verifierList).toContain("verifyFreshV1CatalogHeads");
+  expect(verifierList).toContain("verifyFreshSqliteReads");
+  expect(verifierList).toContain("verifyFreshCliOmp");
+
+  const release = readFileSync(join(import.meta.dir, "../.github/workflows/release.yml"), "utf8");
+  expect(release.match(/scripts\/release-gate\.ts verify-run/g)).toHaveLength(2);
+  expect(release.split('.producer.workflowPath "$qualification_receipt")" = ".github/workflows/qualification.yml"')).toHaveLength(3);
+  expect(release).toContain('"$GITHUB_REPOSITORY" "$QUALIFICATION_RUN_ID" "$source_revision"');
+});
+
+test("supported smoke hosts have one pinned Linux asset before download", () => {
+  const manifest = JSON.parse(readFileSync(join(import.meta.dir, "../package.json"), "utf8"));
+  const sources = JSON.parse(readFileSync(join(import.meta.dir, "../provenance/release-artifacts.json"), "utf8"));
+  const versions = manifest.omp.compatibility.tested as string[];
+  expect(versions.length).toBeGreaterThan(0);
+  for (const version of versions) {
+    const matches = sources.artifacts.filter((row: any) => row.upstream === "omp" && row.release_tag === `v${version}` && row.url.endsWith("/omp-linux-x64"));
+    expect(matches).toHaveLength(1);
+    expect(matches[0].sha256).toMatch(/^[a-f0-9]{64}$/);
+    expect(matches[0].checksums_sha256).toMatch(/^[a-f0-9]{64}$/);
+  }
+  const download = jobs["host-smoke"].steps.find((step: any) => step.name === "Download and verify OMP release through GitHub CLI").run as string;
+  expect(download.indexOf('asset="$(jq -ce')).toBeLessThan(download.indexOf("gh release download"));
+  expect(download.indexOf('expected_sums="$(jq -er')).toBeLessThan(download.indexOf("gh release download"));
+  expect(download).toContain('if length == 1 then .[0] else error("missing or ambiguous pinned OMP asset") end');
 });
