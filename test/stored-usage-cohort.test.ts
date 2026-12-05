@@ -56,7 +56,7 @@ test('stored usage contracts are exact source-bound numeric summaries', async ()
 });
 
 test('retained final-seed hosted capture binds both operations', () => {
- const value = JSON.parse(readFileSync(resolve(root, 'provenance/qualification/ingress-333350f04df2d2fd59aff5cdd554d7e5df84841fde7820f836ce6c111b20065c.json'), 'utf8'));
+ const value = JSON.parse(readFileSync(resolve(root, 'provenance/qualification/ingress-8818130b0531fc41aa6522022410eb942c55b62dea5410d5f109610868aedc50.json'), 'utf8'));
  for (const op of profile.operations) {
   const identity = profile.sources[op.source];
   const binding = { handlerSha256: identity[0], handlerGitBlobSha: identity[1], sideEffect: 'lifecycle', databaseInitializationRequired: true, sourceDerivation: value.export.observation.sourceDerivation, effectiveTreeSha256: value.export.observation.effectiveTreeSha256 } as OperationEvidenceBinding;

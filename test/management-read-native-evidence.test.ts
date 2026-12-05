@@ -7,7 +7,7 @@ import { operationRequiresIngressEvidence } from "../src/admin/eligibility.ts";
 import { managementConfigContract } from "./fixtures/management-config-contract.fixture.ts";
 const MANAGEMENT_CONFIG_READS = ["task-routing", "background-degradation", "cli-versions", "ip-filter", "tier-config"] as const;
 
-const sha = "b5b4a1390285ca6ce9c2eb6b5c49d3eccd036d608d196835dd347ef61b11c169";
+const sha = "643b61733ce7fd2ff7fe2deed3290ecbf1b2abfa241c2e4be895baea5255e368";
 const native = JSON.parse(readFileSync(`provenance/qualification/management-read-native-${sha}.json`, "utf8"));
 const entries = MANAGEMENT_CONFIG_READS.map(name => ({ operationId: `GET /api/settings/${name}`, status: "verified", contract: managementConfigContract(name), effectEvidence: { artifact: `provenance/qualification/management-read-native-${sha}.json`, sha256: sha } }));
 test("five management reads bind one real cold/warm native receipt and one replay", () => {

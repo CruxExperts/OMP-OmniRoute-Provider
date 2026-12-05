@@ -1,6 +1,5 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { createHash } from "node:crypto";
 import { operationEvidenceBinding } from "../scripts/generate-contracts.ts";
 import { validateSettingsReadNativeEvidence } from "../scripts/settings-read-native-evidence.ts";
 import { validateIngressCohortReceipt } from "../scripts/ingress-cohort-evidence.ts";
@@ -9,12 +8,8 @@ import { localSettingsReadContract } from "./fixtures/local-settings-read-contra
 import type { SettingsRead } from "./fixtures/local-settings-reads.fixture.ts";
 
 const root = process.cwd();
-const native = JSON.parse(readFileSync("provenance/qualification/settings-read-native-55e1e92f1eb43fe263a9aca734345fedda4d9508a391fb2cee91c059e30e700e.json", "utf8"));
-const ingress = JSON.parse(readFileSync("provenance/qualification/ingress-b267e8173a408c617fcd17d6829083b4b1c86b025b8cec00b00e493fe504a024.json", "utf8"));
-// The archived four-route capture must be refreshed when its bound runner/catalog change.
-// This local synthetic wrapper tests association only; it is never qualification evidence.
-const legacyPreview = structuredClone(ingress);
-for (const path of ["scripts/ingress-cohort.py", "test/fixtures/ingress-cohorts/catalog.json"]) legacyPreview.inputs[path] = createHash("sha256").update(readFileSync(path)).digest("hex");
+const native = JSON.parse(readFileSync("provenance/qualification/settings-read-native-ebe4795a104c6567070a46d4584329db93701ca44ad228a47f9a18e7c4b91b11.json", "utf8"));
+const ingress = JSON.parse(readFileSync("provenance/qualification/ingress-9b30bd64aadb700858115b5976190f338b8f21eb2858ff8d5264f1fc5824fabf.json", "utf8"));
 const names: SettingsRead[] = ["auto-disable-accounts", "combo-defaults", "system-prompt", "payload-rules"];
 
 test("exact native and matched ingress receipts independently bind four lifecycle settings reads", () => {
@@ -24,7 +19,7 @@ test("exact native and matched ingress receipts independently bind four lifecycl
     expect(binding.sideEffect).toBe("lifecycle");
     expect(binding.databaseInitializationRequired).toBe(true);
     expect(() => validateSettingsReadNativeEvidence(native, binding, id, root)).not.toThrow();
-    expect(() => validateIngressCohortReceipt(legacyPreview, binding, id, root)).not.toThrow();
+    expect(() => validateIngressCohortReceipt(ingress, binding, id, root)).not.toThrow();
   }
   expect(operationRequiresIngressEvidence("GET /api/settings/thinking-budget")).toBe(true);
   const id = "GET /api/settings/thinking-budget", binding = operationEvidenceBinding(id, localSettingsReadContract("thinking-budget"));
@@ -49,7 +44,7 @@ test("native evidence rejects drift, omitted cases and unreviewed effects", () =
 
 test("fresh qualification selects exactly one native settings replay", async () => {
   const { selectSettingsReadNative, verifyFreshSettingsReadNative } = await import("../scripts/settings-read-native-verify.ts");
-  const sha = "55e1e92f1eb43fe263a9aca734345fedda4d9508a391fb2cee91c059e30e700e";
+  const sha = "ebe4795a104c6567070a46d4584329db93701ca44ad228a47f9a18e7c4b91b11";
   const entries = names.map(name => ({ operationId: `GET /api/settings/${name}`, status: "verified", contract: localSettingsReadContract(name), effectEvidence: { artifact: `provenance/qualification/settings-read-native-${sha}.json`, sha256: sha } }));
   expect(selectSettingsReadNative([], root)).toBeUndefined();
   expect(verifyFreshSettingsReadNative([], root)).toBe(0);

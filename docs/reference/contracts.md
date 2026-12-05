@@ -166,6 +166,19 @@ Each producer records a required case as complete only after every assertion
 establishing that case has passed. Cleanup hooks can run after a failed test;
 an early completion mark must not authorize a receipt for an unfinished proof.
 
+The candidate compression settings reads require separate native and HTTP evidence.
+The settings projection exposes only validated modes, token and cache limits,
+system-prompt preservation, the ultra engine and prewarm flag, and the nested
+aggressive per-message token limit. Custom identifiers and patterns are omitted.
+Their source uses dashboard sessions or management-scoped API keys; the handler
+rejects OMA access tokens even when the central proxy accepts their read scope.
+Cold reads can initialize storage, seed a default combo, cache settings, and request
+optional SLM prewarming. The HTTP fixture records that request at a non-executing
+boundary; it does not prove that a model warmed. Telemetry returns the same zero
+summary for an empty store and a storage failure, so its projected availability is
+unknown. Candidate operations stay unqualified until both evidence inputs and a
+fresh replay match the final qualification workflow.
+
 The test fingerprint includes the complete `package.json` and available Bun
 lockfiles, as well as the local import closure. Version and tested-host metadata
 changes therefore require fresh receipts even when runtime behavior is unchanged.

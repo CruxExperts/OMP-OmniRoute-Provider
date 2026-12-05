@@ -1,3 +1,4 @@
+import { compressionConfigIdentity, projectCompressionConfig } from "./source-compression-config.ts";
 import { managementConfigIdentity, projectManagementConfig } from "./source-management-config.ts";
 import { PAYLOAD_RULES_ID, payloadRuleCounts } from "./source-payload-rules.ts";
 import { isQualifiedCohortPreflight, matchesPreflightOperation, preflightOperation } from "./preflight-operations.ts";
@@ -999,6 +1000,13 @@ function isLoginDiscoveryBooleanField(identity: SourceOutputIdentity | undefined
     && identity.gitBlobSha === "9e8bbd1eb31e1a8659d90846f87340f7b00c5b3f"
     && parentPath.length === 0 && (key === "hasPassword" || key === "oidcDisablePasswordLogin");
 }
+function isCompressionConfigNumeric(identity: SourceOutputIdentity | undefined, key: string, value: unknown, parentPath: readonly string[]): boolean {
+  if (!identity || typeof value !== "number" || !Number.isFinite(value)) return false;
+  const expected = compressionConfigIdentity(identity.operationId);
+  if (!expected || identity.sha256 !== expected[0] || identity.gitBlobSha !== expected[1]) return false;
+  return identity.operationId === "GET /api/settings/compression" ? (parentPath.length === 0 && key === "autoTriggerTokens" || parentPath.length === 1 && parentPath[0] === "aggressive" && key === "maxTokensPerMessage")
+    : identity.operationId === "GET /api/settings/compression/run-telemetry" && parentPath.length === 0 && ["totalTokensSaved", "totalOutputTokens"].includes(key);
+}
 function isCompressionNumericMetric(identity: SourceOutputIdentity | undefined, key: string, value: unknown, parentPath: readonly string[]): boolean {
   if (identity?.operationId !== "GET /api/analytics/compression"
     || identity.sha256 !== "4159741eb6a3a6f0529bf290d0ec2287c56ff604af7ffb7a1689f36353c40fd5"
@@ -1037,7 +1045,7 @@ export function isSecretOutputField(
     return normalized.includes(".") ? normalized === fieldPath : normalized === lowerKey;
   })) return true;
   if (typeof value === "boolean" && isLoginDiscoveryBooleanField(identity, key, parentPath)) return false;
-  if (isCacheUsageField(identity, key, value, parentPath) || isCompressionNumericMetric(identity, key, value, parentPath)) return false;
+  if (isCacheUsageField(identity, key, value, parentPath) || isCompressionNumericMetric(identity, key, value, parentPath) || isCompressionConfigNumeric(identity, key, value, parentPath)) return false;
 
   const benignValue = Object.hasOwn(BENIGN_TOKEN_METADATA, lowerKey) ? BENIGN_TOKEN_METADATA[lowerKey] : undefined;
   if (benignValue?.(value)) return false;
@@ -1245,6 +1253,12 @@ function projectJsonResponse(descriptor: OperationDescriptor, response: unknown,
   }
   assertJsonValue(response, "response");
   if (Buffer.byteLength(JSON.stringify(response), "utf8") > 8 * 1024 * 1024) throw new RegistryError("invalid-inventory", "response size limit exceeded", descriptor.operationId);
+  if (compressionConfigIdentity(descriptor.operationId)) {
+    let summary: ReturnType<typeof projectCompressionConfig>;
+    try { summary = projectCompressionConfig({ operationId: descriptor.operationId, sha256: descriptor.source.sha256, gitBlobSha: descriptor.source.gitBlobSha }, response); }
+    catch { throw new RegistryError("invalid-input", "invalid compression response", descriptor.operationId); }
+    return projectNode(summary, descriptor.response.schema, descriptor, undefined, 0, privateTarget, []);
+  }
   if (managementConfigIdentity(descriptor.operationId)) {
     let summary: ReturnType<typeof projectManagementConfig>;
     try { summary = projectManagementConfig({ operationId: descriptor.operationId, sha256: descriptor.source.sha256, gitBlobSha: descriptor.source.gitBlobSha }, response); }

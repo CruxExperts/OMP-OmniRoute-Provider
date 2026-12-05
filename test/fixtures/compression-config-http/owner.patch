@@ -1,0 +1,258 @@
+--- a/scripts/pinned-ingress.py
++++ b/scripts/pinned-ingress.py
+@@ -706,7 +706,7 @@
+         return {key: artifact[key] for key in ('concurrencyHttp', 'concurrencyHttpClosure')}
+ 
+ 
+-def materialize(real_core=False):
++def materialize(real_core=False, compression_http=False):
+     source = Path('/inputs/source.tar.gz')
+     app = Path('/work/app')
+     fixture = Path('/fixture-src')
+@@ -735,8 +735,8 @@
+             if len(parts) < 2 or parts[0] != 'OmniRoute-v3.8.54' or member.isdir():
+                 continue
+             name = '/'.join(parts[1:])
+-            lifecycle_source = real_core and name.startswith(('src/', 'open-sse/', 'packages/')) and name.endswith(('.ts', '.tsx', '.js', '.mjs', '.cjs', '.json', '.sql'))
+-            if name not in selected and name not in additional and name not in wanted and name not in POLICY_SOURCES and not (name.startswith('scripts/build/') and name.endswith(('.mjs', '.cjs'))) and not name.startswith('src/i18n/') and name != 'config/cli-tools-manifest.json' and not lifecycle_source:
++            lifecycle_source = (real_core or (compression_http and not name.startswith('src/app/'))) and name.startswith(('src/', 'open-sse/', 'packages/')) and name.endswith(('.ts', '.tsx', '.js', '.mjs', '.cjs', '.json', '.sql'))
++            if name not in selected and name not in additional and name not in wanted and name not in POLICY_SOURCES and not (name.startswith('scripts/build/') and name.endswith(('.mjs', '.cjs'))) and not name.startswith('src/i18n/') and name != 'config/cli-tools-manifest.json' and not lifecycle_source and not (compression_http and name in ROUTES):
+                 continue
+             require(member.isfile() and (member.size <= 2 * 1024 * 1024 or (name in large_i18n and member.size == large_i18n[name][0])) and name not in seen, 'invalid source member: ' + name)
+             seen.add(name)
+@@ -798,7 +798,7 @@
+         package = json.loads((package_root / 'package.json').read_text())
+         require(package.get('name') == name and package.get('version') == item['version'], 'package manifest mismatch: ' + name)
+     require(json.loads((app / 'node_modules/jose/package.json').read_text()).get('version') == '6.2.10' and any(item['location'] == 'node_modules/jose' and item['name'] == 'jose' and item['version'] == '6.2.10' and item['sha256'] == '6a081a81561122e7184ed7ec956d02441c0a568e2fb33209247c070dad12a136' for item in dependencies['packages']), 'OIDC JOSE dependency version mismatch')
+-    if real_core:
++    if real_core or compression_http:
+         versions = {name: json.loads((app / 'node_modules' / name / 'package.json').read_text())['version'] for name in ('tsx', 'sql.js', 'esbuild', '@esbuild/linux-x64', 'jose')}
+         require(versions == {'tsx': '4.23.13', 'sql.js': '1.14.2', 'esbuild': '0.28.2', '@esbuild/linux-x64': '0.28.2', 'jose': '6.2.10'}, 'startup dependency version mismatch')
+     shutil.copytree(fixture, '/work/fixture', ignore=shutil.ignore_patterns('__pycache__'))
+@@ -827,7 +827,11 @@
+         put(app, 'src/app/api/providers/deprecated/fixture-source.ts', deprecated_route)
+         put(app, 'src/app/api/providers/deprecated/fixture-backend.ts', DEPRECATED_BACKEND)
+         put(app, 'src/app/api/providers/deprecated/fixture-policy.ts', control)
+-        put(app, DEPRECATED_HELPER, deprecated_helper)
++        if compression_http:
++            require((app / DEPRECATED_HELPER).read_bytes() == (effective / DEPRECATED_HELPER).read_bytes(), 'deprecated helper source mismatch')
++            (app / DEPRECATED_HELPER).write_bytes(deprecated_helper)
++        else:
++            put(app, DEPRECATED_HELPER, deprecated_helper)
+         put(app, 'src/lib/providers/fixture-deprecation-registry.ts', deprecated_registry)
+         for route in POLICY_SOURCES:
+             wrapper = COMBO_METRICS_WRAPPER if route == COMBO_METRICS_ROUTE else REASONING_WRAPPER if route in (REASONING_ROUTE, DEPRECATED_ROUTE) else control
+@@ -1140,6 +1144,8 @@
+ 
+ 
+ 
++COMPRESSION_HTTP_MODE = False
++
+ def overlay_bytes(core, settings, declaration):
+     text = 'import path from "node:path";\n' + core.decode('utf-8')
+     text = replace_once(text, 'const db = {',
+@@ -1151,6 +1157,17 @@
+         '        sqlite ??= new DatabaseSync("/work/data/metrics.sqlite");\n'
+         '        return sqlite.prepare(sql);\n'
+         '      }')
++    if COMPRESSION_HTTP_MODE:
++        # Only this disposable database and these exact source-owned SQL reads/DDL are allowed.
++        text = 'import { existsSync } from "node:fs";\n' + text
++        text = replace_once(text, 'const db = {', 'let configDb: DatabaseSync | undefined;\nconst configRead = (sql: string, args: unknown[], method: "get" | "all" | "run") => {\n  if (existsSync("/work/data/compression-config-fail")) throw new Error("synthetic config storage failure");\n  configDb ??= new DatabaseSync("/work/compression-config-http-data/storage.sqlite");\n  return configDb.prepare(sql)[method](...args as []);\n};\nconst db = {')
++        text = replace_once(text, '        get(...args: unknown[]) {', '        get(...args: unknown[]) {\n          if (normalized === "SELECT value FROM key_value WHERE namespace = ? AND key = ?" && args[0] === "compression" && args[1] === "mcpAccessibility") return configRead(sql, args, "get");')
++        text = replace_once(text, '        all(...args: unknown[]) {', '        all(...args: unknown[]) {\n          if ((normalized === "SELECT key, value FROM key_value WHERE namespace = ?" && args[0] === "compression") || normalized === "SELECT tokens_before, tokens_after, output_styles, output_style_bypass, output_tokens FROM compression_run_telemetry") return configRead(sql, args, "all");')
++        text = replace_once(text, '    exec(sql: string) {', '    exec(sql: string) {\n      const normalized = sql.replace(/\\s+/g, " ").trim();\n      if (normalized === '+json.dumps('CREATE TABLE IF NOT EXISTS compression_run_telemetry ( id INTEGER PRIMARY KEY AUTOINCREMENT, timestamp INTEGER NOT NULL, request_id TEXT, model TEXT, provider TEXT, source TEXT, tokens_before INTEGER NOT NULL, tokens_after INTEGER NOT NULL, ratio REAL, cost_delta REAL, output_styles TEXT, output_style_bypass TEXT, output_tokens INTEGER )')+') {\n        if (existsSync("/work/data/compression-config-fail")) throw new Error("synthetic config storage failure");\n        configDb ??= new DatabaseSync("/work/compression-config-http-data/storage.sqlite");\n        return configDb.exec(sql);\n      }')
++        text = replace_once(text, '        get(...args: unknown[]) {', '        get(...args: unknown[]) {\n          if (normalized === "SELECT name, description, pipeline FROM compression_combos WHERE id = ?" || normalized === "SELECT * FROM compression_combos WHERE is_default = 1 ORDER BY updated_at DESC LIMIT 1") return configRead(sql, args, "get");')
++        text = replace_once(text, '        run(...args: unknown[]) {', '        run(...args: unknown[]) {\n          if (normalized === "INSERT OR IGNORE INTO compression_combos ( id, name, description, pipeline, language_packs, output_mode, output_mode_intensity, is_default ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)" || normalized === "UPDATE compression_combos SET description = ?, pipeline = ?, updated_at = ? WHERE id = ?") return configRead(sql, args, "run");')
++        text = replace_once(text, '      if (normalized === "CREATE TABLE IF NOT EXISTS compression_run_telemetry ( id INTEGER PRIMARY KEY AUTOINCREMENT, timestamp INTEGER NOT NULL, request_id TEXT, model TEXT, provider TEXT, source TEXT, tokens_before INTEGER NOT NULL, tokens_after INTEGER NOT NULL, ratio REAL, cost_delta REAL, output_styles TEXT, output_style_bypass TEXT, output_tokens INTEGER )") {', '      if (normalized === "CREATE TABLE IF NOT EXISTS compression_run_telemetry ( id INTEGER PRIMARY KEY AUTOINCREMENT, timestamp INTEGER NOT NULL, request_id TEXT, model TEXT, provider TEXT, source TEXT, tokens_before INTEGER NOT NULL, tokens_after INTEGER NOT NULL, ratio REAL, cost_delta REAL, output_styles TEXT, output_style_bypass TEXT, output_tokens INTEGER )" || normalized === "CREATE TABLE IF NOT EXISTS compression_combos ( id TEXT PRIMARY KEY, name TEXT NOT NULL, description TEXT DEFAULT \'\', pipeline TEXT NOT NULL DEFAULT \'[]\', language_packs TEXT DEFAULT \'[\\"en\\"]\', output_mode INTEGER DEFAULT 0, output_mode_intensity TEXT DEFAULT \'full\', output_styles TEXT DEFAULT \'[]\', is_default INTEGER DEFAULT 0, created_at TEXT DEFAULT (datetime(\'now\')), updated_at TEXT DEFAULT (datetime(\'now\')) ); CREATE TABLE IF NOT EXISTS compression_combo_assignments ( id TEXT PRIMARY KEY, compression_combo_id TEXT NOT NULL REFERENCES compression_combos(id) ON DELETE CASCADE, routing_combo_id TEXT NOT NULL, created_at TEXT DEFAULT (datetime(\'now\')), UNIQUE(routing_combo_id) ); CREATE INDEX IF NOT EXISTS idx_compression_combos_default ON compression_combos(is_default); CREATE INDEX IF NOT EXISTS idx_compression_combo_assignments_combo ON compression_combo_assignments(compression_combo_id); CREATE INDEX IF NOT EXISTS idx_compression_combo_assignments_routing ON compression_combo_assignments(routing_combo_id);") {')
++        text = replace_once(text, 'export function rowToCamel(): never { return unsupported("rowToCamel"); }', 'export { rowToCamel } from "@/lib/db/caseMapping";')
+     return {
+         'backend/core.ts': (text + '\nexport const DB_BACKUPS_DIR = isCloud ? null : path.join(DATA_DIR, "db_backups");\n' + declaration + '\n').encode(),
+         'backend/settings.ts': settings + b'\nexport { getCacheMetrics, resetCacheMetrics } from "@/lib/db/settings/cacheMetrics";\n',
+@@ -1781,6 +1798,19 @@
+         run_bounded(isolate + runner_arguments + [phase], log, deadline, scenario_env)
+         validate_lifecycle_log(log)
+     save(Path('/work/result.json'), {'status': 'research-observed', 'qualification': False, 'scenario': 'actual-core-cold-warm'})
++
++
++def export_compression_config_http(output, hashes):
++    observed = bounded_json(output / 'data/compression-config-http.json')
++    native = bounded_json(output / 'compression-config-http-native.json')
++    require(set(native) == {'driver', 'migrationCount', 'migrationSha256', 'empty'} and native['driver'] == 'node:sqlite' and type(native['migrationCount']) is int and native['migrationCount'] > 0 and re.fullmatch(r'[0-9a-f]{64}', native['migrationSha256']) and native['empty'] is True, 'native initialization mismatch')
++    require(observed == {'prewarmBoundaryObserved': True, 'roles': {'key-manage': 200, 'key-admin': 200, 'key-unscoped': 403, 'oma-read': 401, 'oma-write': 401, 'oma-admin': 401}, 'comboDefaultPresent': True, 'unsupportedOperations': 0, 'matched': True, 'denied': [401,401,401], 'invalid': [403,403,403], 'defaults': [{'enabled': False, 'defaultMode': 'off', 'autoTriggerMode': 'lite', 'autoTriggerTokens': 0, 'cacheMinutes': 5, 'preserveSystemPrompt': True, 'preserveSystemPromptMode': 'always', 'ultraEngine': 'heuristic', 'ultraSlmPrewarm': False, 'aggressive': {'maxTokensPerMessage': 2048}}, {'enabled': True, 'maxTextChars': 50000}, {'totalRuns': 0, 'totalTokensSaved': 0, 'runsWithStyles': 0, 'bypassCount': 0, 'totalOutputTokens': 0}], 'populated': [{'enabled': True, 'defaultMode': 'ultra', 'autoTriggerMode': 'standard', 'autoTriggerTokens': 512, 'cacheMinutes': 15, 'preserveSystemPrompt': False, 'preserveSystemPromptMode': 'never', 'ultraEngine': 'slm', 'ultraSlmPrewarm': True, 'aggressive': {'maxTokensPerMessage': 5000}}, {'enabled': False, 'maxTextChars': 700}, {'totalRuns': 1, 'totalTokensSaved': 60, 'runsWithStyles': 1, 'bypassCount': 1, 'totalOutputTokens': 5}], 'malformedMcpDefaults': True, 'warmCacheObserved': True, 'tableBefore': False, 'tableAfter': True, 'failure': [500,500,200], 'telemetryFailureEqualsEmpty': True, 'projectedPrivateTextExcluded': True}, 'compression HTTP observation mismatch')
++    preflight = bounded_json(output / 'preflight.json')
++    require(preflight['memoryMax'] == MEMORY and 0 < len(preflight['cpuAffinity']) <= 2 and preflight['network'] == 'private-loopback-only' and preflight['nodeSha256'] == NODE_SHA, 'isolation mismatch')
++    material = bounded_json(output / 'materialization.json')
++    require(bounded_json(output / 'result.json') == {'status':'research-observed','qualification':False,'materialization':material}, 'materialization mismatch')
++    (output / 'export').mkdir(mode=0o700)
++    save(output / 'export/compression-config-http.json', {'classification':'research-only-not-qualification', 'inputSha256':hashes, 'archiveSha256':ARCHIVE_SHA, 'nodeSha256':NODE_SHA, 'sourceDerivation':material.get('sourceDerivation'), 'effectiveTreeSha256':material['effectiveTreeSha256'], 'sourceFilesSha256':{name:material['configSupportSha256'][name] for name in ('src/app/api/settings/compression/route.ts','src/app/api/settings/compression/mcp-accessibility/route.ts','src/app/api/settings/compression/run-telemetry/route.ts','src/lib/db/compression.ts','src/lib/db/compressionRunTelemetry.ts','src/lib/db/compressionCombos.ts','src/lib/db/caseMapping.ts','src/shared/utils/apiAuth.ts','src/proxy.ts')}, 'native':native, 'buildScope':material['compressionHttpBuildScope'], 'observation':observed, 'limitations':['Fixture storage boundary and synthetic backend failure; SLM prewarm is an observable non-executing boundary; unrelated routes and instrumentation are excluded. Not production lifecycle or operation qualification.']})
+ 
+ 
+ def export_core_lifecycle(output, hashes):
+@@ -2018,7 +2048,11 @@
+          'inputSha256': hashes, 'identity': public_identity, 'cold': combo_cold, 'warm': combo_warm})
+ 
+ 
+-def worker(real_core=False):
++def worker(real_core=False, compression_http=False):
++    global ROUTES, COMPRESSION_HTTP_MODE
++    if compression_http:
++        COMPRESSION_HTTP_MODE = True
++        ROUTES += ('src/app/api/settings/compression/route.ts', 'src/app/api/settings/compression/mcp-accessibility/route.ts', 'src/app/api/settings/compression/run-telemetry/route.ts')
+     worker_stage('preflight')
+     require(Path.cwd() == Path('/work/app'), 'unexpected workspace')
+     require(Path('/limits/memory.max').read_text().strip() == str(MEMORY), 'memory limit unavailable')
+@@ -2035,11 +2069,61 @@
+     save(Path('/work/preflight.json'), {'namespaces': actual, 'memoryMax': MEMORY, 'cpuAffinity': sorted(os.sched_getaffinity(0)), 'network': 'private-loopback-only', 'mountInfo': Path('/proc/self/mountinfo').read_text(), 'environmentKeys': sorted(os.environ), 'nodeSha256': NODE_SHA})
+     deadline = time.monotonic() + 540
+     worker_stage('materialize')
+-    material = materialize(real_core)
++    material = materialize(real_core, compression_http)
+     if real_core:
+         return core_lifecycle(material, deadline)
++    if compression_http:
++        native_dir = Path('/work/compression-config-http-data')
++        native_dir.mkdir(mode=0o700)
++        native_entry = Path('/work/compressionConfigHttpInit.mjs')
++        require(not native_entry.exists(), 'native fixture collision')
++        shutil.copyfile('/work/fixture/compression-config-http-init.mjs', native_entry)
++        native_env = {'PATH': '/runtime', 'HOME': '/work/home', 'TMPDIR': '/work/tmp', 'LANG': 'C.UTF-8', 'LC_ALL': 'C.UTF-8', 'NODE_ENV': 'production', 'DATA_DIR': str(native_dir), 'INGRESS_APPROVED_SANDBOX': '1', 'API_KEY_SECRET': os.urandom(32).hex(), 'TSX_TSCONFIG_PATH': '/work/effective-source/tsconfig.json'}
++        worker_stage('coldLifecycle')
++        run_bounded(['/runtime/node', '--import', 'tsx/esm', str(native_entry)], Path('/work/compression-config-http-init.private'), deadline, native_env)
++        validate_lifecycle_log(Path('/work/compression-config-http-init.private'))
++        require((native_dir / 'storage.sqlite').is_file(), 'native database missing')
+     worker_stage('provision')
+     provision(material)
++    if compression_http:
++        # Keep only the reviewed HTTP routes in this disposable app build. The
++        # effective-source tree and materialization receipts remain intact.
++        app = Path('/work/app')
++        keep = {app / ('src/app/api/settings/compression/' + suffix) for suffix in ('route.ts', 'mcp-accessibility/route.ts', 'run-telemetry/route.ts')}
++        require(all(path.is_file() for path in keep), 'compression routes missing')
++        removed = 0
++        for path in (app / 'src/app').rglob('route.ts'):
++            require(not path.is_symlink(), 'unexpected route symlink')
++            if path not in keep:
++                path.unlink()
++                removed += 1
++        for path in (app / 'src/instrumentation.ts', app / 'src/instrumentation-node.ts'):
++            if path.exists():
++                require(path.is_file() and not path.is_symlink(), 'unexpected instrumentation source')
++                path.unlink()
++        compression_file = app / 'src/lib/db/compression.ts'
++        original_compression = compression_file.read_bytes()
++        require(sha(original_compression) == material['configSupportSha256']['src/lib/db/compression.ts'], 'compression source changed')
++        lite_file = app / 'open-sse/services/compression/lite.ts'
++        lite = lite_file.read_text()
++        start = 'export function isUsableLiteMaxToolLength(value: unknown): value is number {'
++        end = '\n}\n'
++        require(lite.count(start) == 1, 'lite declaration missing')
++        fragment = lite[lite.index(start):]
++        fragment = fragment[:fragment.index(end) + len(end)]
++        constants = ('const MIN_MAX_TOOL_LENGTH = 256;', 'const MAX_MAX_TOOL_LENGTH = 1_000_000;')
++        require(all(lite.count(value) == 1 for value in constants), 'lite constants changed')
++        lite_fixture = '\n'.join(constants) + '\n' + fragment
++        put(app, 'src/lib/db/fixtureCompressionLite.ts', lite_fixture.encode())
++        ultra_fixture = Path('/work/fixture/compression-config-http-ultra.ts').read_bytes()
++        put(app, 'src/lib/db/fixtureCompressionUltra.ts', ultra_fixture)
++        updated_compression = replace_once(original_compression.decode(), '@omniroute/open-sse/services/compression/lite.ts', './fixtureCompressionLite')
++        updated_compression = replace_once(updated_compression, '@omniroute/open-sse/services/compression/ultra.ts', './fixtureCompressionUltra')
++        compression_file.write_text(updated_compression)
++        material['compressionHttpBuildScope'] = {'routes': 3, 'unrelatedRoutesExcluded': removed, 'instrumentationExcluded': True,
++            'compression_original_sha256': sha(original_compression), 'compression_executed_sha256': sha(updated_compression.encode()),
++            'lite_original_sha256': material['configSupportSha256']['open-sse/services/compression/lite.ts'], 'lite_executed_sha256': sha(lite_fixture.encode()),
++            'ultra_original_sha256': material['configSupportSha256']['open-sse/services/compression/ultra.ts'], 'ultra_boundary_sha256': sha(ultra_fixture)}
+     state = {'bypass': 'disabled', 'settings': {'requireLogin': True, 'password': 'fixture-configured', 'setupComplete': True}, 'tokens': []}
+     save(Path('/work/data/state.json'), state)
+     Path('/work/data/events.jsonl').write_text('')
+@@ -2053,6 +2137,11 @@
+     material['bundler'] = 'next-default'
+     save(Path('/work/materialization.json'), material)
+     env['INGRESS_APPROVED_SANDBOX'] = '1'
++    if compression_http:
++        worker_stage('pinnedHTTP')
++        run_bounded(isolate + ['/runtime/node', '/work/fixture/compression-config-http-pilot.mjs'], Path('/work/compression-config-http.private'), deadline, env)
++        save(Path('/work/result.json'), {'status': 'research-observed', 'qualification': False, 'materialization': material})
++        return
+     worker_stage('authHTTP')
+     run_bounded(isolate + ['/runtime/node', '/work/fixture/driver.mjs'], Path('/work/http.private'), deadline, env)
+     worker_stage('pinnedHTTP')
+@@ -2611,7 +2700,7 @@
+     save(export / 'csrf-observed-outcomes.json', csrf_artifact)
+ 
+ 
+-def bridge(output, real_core=False):
++def bridge(output, real_core=False, compression_http=False):
+     group = next(line.split(':', 2)[2] for line in Path('/proc/self/cgroup').read_text().splitlines() if line.startswith('0::'))
+     memory = Path('/sys/fs/cgroup') / group.lstrip('/') / 'memory.max'
+     require(memory.read_text().strip() == str(MEMORY), 'systemd memory boundary unavailable')
+@@ -2623,12 +2712,15 @@
+     command[runtime:runtime] = ['--ro-bind', str(BWRAP), '/runtime/bwrap']
+     if real_core:
+         command.append('--real-core')
++    if compression_http:
++        command.append('--compression-config-http')
+     os.execv(command[0], command)
+ 
+ 
+ def main():
+     parser = argparse.ArgumentParser(description=__doc__)
+     parser.add_argument('--worker', action='store_true', help=argparse.SUPPRESS)
++    parser.add_argument('--compression-config-http', action='store_true', help='run private compression HTTP research pilot')
+     parser.add_argument('--real-core', action='store_true', help='run separate direct real-core cold/warm research observation')
+     parser.add_argument('--bridge', type=Path, help=argparse.SUPPRESS)
+     parser.add_argument('--preflight-only', action='store_true', help='check sandbox prerequisites; optional approved helper staging downloads one package')
+@@ -2651,7 +2743,7 @@
+     NODE, SOURCE, DEPENDENCIES, BWRAP = args.node, args.source_archive, args.dependency_dir, args.bwrap
+     if args.worker:
+         try:
+-            worker(args.real_core)
++            worker(args.real_core, args.compression_config_http)
+         except Exception as exc:
+             save(Path('/work/failure-state.json'), {'stage': WORKER_STAGE, 'exceptionClass': failure_class(exc), 'returnCode': failure_code(exc)})
+             raise
+@@ -2681,8 +2773,9 @@
+         stage(args.stage_dir, args.approve_node_archive_sha256)
+         return
+     if args.bridge:
+-        bridge(args.bridge, args.real_core)
++        bridge(args.bridge, args.real_core, args.compression_config_http)
+         return
++    require(not (args.real_core and args.compression_config_http), 'pilot modes are exclusive')
+     require(all((NODE, SOURCE, DEPENDENCIES, args.output_dir)), 'provide --node, --source-archive, --dependency-dir and --output-dir')
+     NODE, SOURCE, DEPENDENCIES = (p.resolve(strict=True) for p in (NODE, SOURCE, DEPENDENCIES))
+     require(DEPENDENCIES.is_dir(), 'dependency directory unavailable')
+@@ -2702,6 +2795,8 @@
+     command.extend(['--bwrap', str(BWRAP)])
+     if args.real_core:
+         command.append('--real-core')
++    if args.compression_config_http:
++        command.append('--compression-config-http')
+     process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+     selector = selectors.DefaultSelector()
+     selector.register(process.stdout, selectors.EVENT_READ)
+@@ -2730,7 +2825,9 @@
+             raise RuntimeError('isolated ingress run failed at ' + failed_stage + '; inspect private logs')
+         exporting = True
+         require(input_hashes() == hashes, 'input bytes changed during run')
+-        if args.real_core:
++        if args.compression_config_http:
++            export_compression_config_http(output, hashes)
++        elif args.real_core:
+             export_core_lifecycle(output, hashes)
+         else:
+             export_observations(output, hashes)
+--- a/test/pinned-ingress.test.ts.inputs.json
++++ b/test/pinned-ingress.test.ts.inputs.json
+@@ -32,6 +32,10 @@
+     "test/fixtures/pinned-ingress/next.config.mjs",
+     "test/fixtures/pinned-ingress/routes/management.ts",
+     "test/fixtures/pinned-ingress/runtime.json",
+-    "test/fixtures/pinned-ingress/source-manifest.json"
++    "test/fixtures/pinned-ingress/source-manifest.json",
++    "test/fixtures/pinned-ingress/compression-config-lifecycle.mjs",
++    "test/fixtures/pinned-ingress/compression-config-http-init.mjs",
++    "test/fixtures/pinned-ingress/compression-config-http-pilot.mjs",
++    "test/fixtures/pinned-ingress/compression-config-http-ultra.ts"
+   ]
+ }

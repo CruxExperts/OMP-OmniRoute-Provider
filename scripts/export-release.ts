@@ -58,16 +58,17 @@ async function reviewedFiles(root: string): Promise<{ paths: string[]; sourceRev
 
 // These ten keys and each complete receipt were checked against the pinned
 // upstream archive. A changed or relocated receipt is scanned raw.
-const reviewedNativeReceipts: Readonly<Record<string, string>> = {
-  "settings-read-native": "55e1e92f1eb43fe263a9aca734345fedda4d9508a391fb2cee91c059e30e700e",
-  "management-read-native": "b5b4a1390285ca6ce9c2eb6b5c49d3eccd036d608d196835dd347ef61b11c169",
-  "stored-usage-direct-native": "57cad4731cc77a4ba15d45f82eb7e1375b4ac16948ff97eb3c8e8c6d29cc1475",
+const reviewedNativeReceipts: Readonly<Record<string, readonly string[]>> = {
+  "settings-read-native": ["55e1e92f1eb43fe263a9aca734345fedda4d9508a391fb2cee91c059e30e700e", "ebe4795a104c6567070a46d4584329db93701ca44ad228a47f9a18e7c4b91b11"],
+  "management-read-native": ["b5b4a1390285ca6ce9c2eb6b5c49d3eccd036d608d196835dd347ef61b11c169", "643b61733ce7fd2ff7fe2deed3290ecbf1b2abfa241c2e4be895baea5255e368"],
+  "stored-usage-direct-native": ["57cad4731cc77a4ba15d45f82eb7e1375b4ac16948ff97eb3c8e8c6d29cc1475", "aa428696df29db6d911bd51836f9418f1d230fd34cca4c83e9e7f9a36b586456"],
 };
 const reviewedDashboardFiles = ["HomePageHeader.tsx", "HomeRecentRequests.tsx", "HomeSystemMetricsCards.tsx", "ProviderQuotaWidget.tsx", "ProviderTopology.tsx", "layout.tsx", "loadHomeSettings.ts", "page.tsx", "topologyLabel.ts", "topologyUtils.ts"];
 
 export function releaseContentRejected(path: string, bytes: Uint8Array): boolean {
   let text = Buffer.from(bytes).toString("utf8");
-  const reviewedDigest = Object.entries(reviewedNativeReceipts).find(([kind, digest]) => path === `provenance/qualification/${kind}-${digest}.json`)?.[1];
+  const reviewedDigest = Object.entries(reviewedNativeReceipts).flatMap(([kind, digests]) => digests.map(digest => ({ kind, digest })))
+    .find(({ kind, digest }) => path === `provenance/qualification/${kind}-${digest}.json`)?.digest;
   if (reviewedDigest && createHash("sha256").update(bytes).digest("hex") === reviewedDigest) {
     const receipt: unknown = JSON.parse(text);
     if (receipt && typeof receipt === "object" && "sourceIdentity" in receipt) {

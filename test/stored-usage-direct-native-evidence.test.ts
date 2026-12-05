@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { validateStoredUsageDirectNativeEvidence } from '../scripts/settings-read-native-evidence.ts';
 import type { OperationEvidenceBinding } from '../src/admin/eligibility.ts';
@@ -12,8 +12,7 @@ const nativeFixture = 'test/fixtures/pinned-ingress/stored-usage-direct-lifecycl
 const declared: string[] = JSON.parse(readFileSync(resolve(root, 'test/pinned-ingress.test.ts.inputs.json'), 'utf8')).files;
 const names = ['test/pinned-ingress.test.ts', 'test/pinned-ingress.test.ts.inputs.json', ...declared, nativeFixture];
 const inputs = Object.fromEntries(names.map(name => [name, name === 'scripts/pinned-ingress.py' ? '3eb1cb2b4d77045f3376f2f36cd1c636330d622c8e5f1f71b9cf572fbcf4a4b0' : name === 'test/pinned-ingress.test.ts.inputs.json' ? '8840cfe3e09bcc445dc4bc4c87c37b65568351b9738299953dfa928ca37d1b2b' : name === nativeFixture ? fileHash('test/fixtures/stored-usage-direct-native/lifecycle.mjs') : fileHash(name)]));
-const nativeSource = readdirSync(resolve(root, 'provenance/qualification')).find(name => /^settings-read-native-[a-f0-9]{64}\.json$/.test(name));
-if (!nativeSource) throw new Error('missing retained core source identity fixture');
+const nativeSource = 'settings-read-native-ebe4795a104c6567070a46d4584329db93701ca44ad228a47f9a18e7c4b91b11.json';
 const sourceIdentity = JSON.parse(readFileSync(resolve(root, 'provenance/qualification', nativeSource), 'utf8')).sourceIdentity;
 const stats = { windowHours: 24, entries: [{ totalRequests: 2, successfulRequests: 1, successRate: 0.5, avgLatencyMs: 2000, p50LatencyMs: 3000, p95LatencyMs: 3000 }] };
 const limited = { windowHours: 24, entries: [{ totalRequests: 1, successfulRequests: 0, successRate: 0, avgLatencyMs: 3000, p50LatencyMs: 3000, p95LatencyMs: 3000 }] };
@@ -39,7 +38,7 @@ test('native direct verifier binds both source identities and rejects changed ou
 });
 
 test('retained raw native capture binds both exact source operations', () => {
- const receipt = JSON.parse(readFileSync(resolve(root, 'provenance/qualification/stored-usage-direct-native-57cad4731cc77a4ba15d45f82eb7e1375b4ac16948ff97eb3c8e8c6d29cc1475.json'), 'utf8'));
+ const receipt = JSON.parse(readFileSync(resolve(root, 'provenance/qualification/stored-usage-direct-native-aa428696df29db6d911bd51836f9418f1d230fd34cca4c83e9e7f9a36b586456.json'), 'utf8'));
  for (const id of ['GET /api/usage/by-run', 'GET /api/usage/model-latency-stats']) {
   const identity = storedUsageIdentity(id)!;
   const binding = { handlerSha256: identity[0], handlerGitBlobSha: identity[1], sideEffect: 'lifecycle', databaseInitializationRequired: true, sourceDerivation: sourceIdentity.sourceDerivation, effectiveTreeSha256: sourceIdentity.effectiveTreeSha256 } as OperationEvidenceBinding;

@@ -1,0 +1,55 @@
+// Research-only native pilot, copied next to the pinned source DB core by owner patch.
+import { createHmac } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import { writeFile } from 'node:fs/promises';
+import { getDbInstance, closeDbInstance } from './core.ts';
+const phase = process.argv[2];
+if (!['cold', 'warm'].includes(phase) || process.cwd() !== '/work/app' || process.env.INGRESS_APPROVED_SANDBOX !== '1' || process.env.DATA_DIR !== '/work/compression-config-pilot' || process.env.JWT_SECRET !== 'fixture-only-jwt-secret-for-test-use' || process.env.INITIAL_PASSWORD !== 'fixture-only-initial-password') throw Error('invalid isolated compression fixture');
+const priorDb = existsSync(`${process.env.DATA_DIR}/storage.sqlite`);
+if ((phase === 'cold' && priorDb) || (phase === 'warm' && !priorDb)) throw Error('wrong native phase');
+const now = Math.floor(Date.now() / 1000);
+const enc = value => Buffer.from(JSON.stringify(value)).toString('base64url');
+const payload = `${enc({ alg: 'HS256' })}.${enc({ authenticated: true, iat: now, exp: now + 3600, jti: 'fixture-compression-session' })}`;
+const cookie = `auth_token=${payload}.${createHmac('sha256', process.env.JWT_SECRET).update(payload).digest('base64url')}`;
+const paths = ['compression', 'compression/mcp-accessibility', 'compression/run-telemetry'];
+const routes = await Promise.all(paths.map(path => import(`../../app/api/settings/${path}/route.ts`)));
+const get = async (index, authenticated) => {
+  const req = new Request(`http://fixture.invalid/api/settings/${paths[index]}`, { headers: authenticated ? { cookie } : {} });
+  const response = await routes[index].GET(req);
+  return { status: response.status, body: await response.json() };
+};
+const denied = [];
+for (let i = 0; i < routes.length; i++) denied.push((await get(i, false)).status);
+if (denied.some(status => status !== 401)) throw Error('unexpected direct guard decision');
+const db = getDbInstance();
+const tableExists = () => db.prepare("SELECT count(*) AS n FROM sqlite_master WHERE type = 'table' AND name = 'compression_run_telemetry'").get().n === 1;
+const tableBeforeGet = tableExists();
+const results = [];
+for (let i = 0; i < routes.length; i++) results.push(await get(i, true));
+if (results.some(item => item.status !== 200)) throw Error('unexpected source response');
+const [settings, mcp, telemetry] = results.map(item => item.body);
+const bool = x => { if (typeof x !== 'boolean') throw Error('invalid boolean'); return x; };
+const num = x => { if (typeof x !== 'number' || !Number.isFinite(x)) throw Error('invalid number'); return x; };
+const projection = { settings: { enabled: bool(settings.enabled), defaultMode: settings.defaultMode, autoTriggerMode: settings.autoTriggerMode, autoTriggerTokens: num(settings.autoTriggerTokens), cacheMinutes: num(settings.cacheMinutes), preserveSystemPrompt: bool(settings.preserveSystemPrompt), preserveSystemPromptMode: settings.preserveSystemPromptMode, ultraEngine: settings.ultraEngine, ultraSlmPrewarm: bool(settings.ultraSlmPrewarm), aggressive: { maxTokensPerMessage: num(settings.aggressive.maxTokensPerMessage) } }, mcp: { enabled: bool(mcp.enabled), maxTextChars: num(mcp.maxTextChars) }, telemetry: Object.fromEntries(['totalRuns','totalTokensSaved','runsWithStyles','bypassCount','totalOutputTokens'].map(key => [key, num(telemetry[key])])) };
+const table = tableExists();
+if (!table) throw Error('telemetry table not created');
+if (phase === 'cold') {
+  const put = db.prepare("INSERT OR REPLACE INTO key_value(namespace, key, value) VALUES ('compression', ?, ?)");
+  put.run('enabled', 'true');
+  put.run('defaultMode', '"ultra"');
+  put.run('autoTriggerMode', '"standard"');
+  put.run('autoTriggerTokens', '512');
+  put.run('cacheMinutes', '15');
+  put.run('preserveSystemPrompt', 'false');
+  put.run('preserveSystemPromptMode', '"never"');
+  put.run('ultraEngine', '"slm"');
+  put.run('ultraSlmPrewarm', 'false');
+  put.run('aggressiveConfig', '{"maxTokensPerMessage":4000}');
+  put.run('aggressive', '{"maxTokensPerMessage":5000}');
+  put.run('mcpAccessibility', '{"enabled":false,"maxTextChars":700}');
+  db.prepare('INSERT INTO compression_run_telemetry(timestamp,tokens_before,tokens_after,output_styles,output_style_bypass,output_tokens) VALUES (?, ?, ?, ?, ?, ?)').run(1, 100, 40, '[{"id":"synthetic-private-style"}]', 'synthetic-private-bypass', 5);
+  const warmWithinProcess = await get(0, true);
+  if (warmWithinProcess.status !== 200 || warmWithinProcess.body.enabled !== settings.enabled) throw Error('settings cache unexpectedly changed');
+}
+await writeFile(`/work/compression-config-${phase}.json`, JSON.stringify({ phase, priorDb, denied, tableBeforeGet, tableCreatedOrPresent: table, projectedPrivateTextExcluded: !JSON.stringify(projection).includes('synthetic-private'), projection }) + '\n', { mode: 0o600, flag: 'wx' });
+await closeDbInstance();

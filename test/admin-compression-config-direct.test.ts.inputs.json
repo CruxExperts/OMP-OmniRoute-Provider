@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "files": [
+    "provenance/upstreams.json",
+    "provenance/route-sources.json",
+    "test/fixtures/compression-config-projection.ts",
+    "test/fixtures/compression-config-native/lifecycle.mjs",
+    "test/fixtures/compression-config-native/owner.patch",
+    "test/fixtures/compression-config-http/native-init.mjs",
+    "test/fixtures/compression-config-http/pilot.mjs",
+    "test/fixtures/compression-config-http/owner.patch",
+    "test/fixtures/compression-config-http/ultra-boundary.ts"
+  ]
+}

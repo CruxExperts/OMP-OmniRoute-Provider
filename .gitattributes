@@ -29,3 +29,5 @@ test/fixtures/ingress-cohorts/*.patch text eol=lf whitespace=-blank-at-eol
 test/fixtures/settings-read-native/owner.patch text eol=lf whitespace=-blank-at-eol
 test/fixtures/management-config-native/owner.patch text eol=lf whitespace=-blank-at-eol
 test/fixtures/stored-usage-direct-native/owner.patch text eol=lf whitespace=-blank-at-eol
+test/fixtures/compression-config-native/owner.patch text eol=lf whitespace=-blank-at-eol
+test/fixtures/compression-config-http/owner.patch text eol=lf whitespace=-blank-at-eol

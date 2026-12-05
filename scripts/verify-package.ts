@@ -391,6 +391,7 @@ export async function capsulePayloads(root: string, files: string[]): Promise<Se
     { label: "settings", directory: "settings-read-native", fixtureSha: "562c14b85d254c1980351571e048b79a0e4db0e4eaca7db5520a0cd1219ae016", patchSha: "8d22ed8808cd19c01c7be54abdad1c9f1b61cf2b477444c4c539c75debc2eef5" },
     { label: "management", directory: "management-config-native", fixtureSha: "b3caeb78b77f61c7437ed9392fd572bc39c73ccf6386fd18a81af6b7a9dccaa5", patchSha: "799ac20aa4b17470eb2020fba0f0d048dd414007995ff8aec41cbe667de668aa" },
     { label: "stored usage", directory: "stored-usage-direct-native", fixtureSha: "4298d71de61bd10f3c0e801e2e8b55250d1f147bd9cdcbda02016603093dd0b6", patchSha: "f340435d7897d3407936c3462c7a61d0202cb2e4579c48782d2bc52584b37f23" },
+    { label: "compression", directory: "compression-config-native", fixtureSha: "62996930c24da9838c2d664c8e2462f86a94dc7fd8d098dfa6d1560e8226c162", patchSha: "6f7cc128f5e075e68da1358c1088ca0cf6a6edb2f4ed447ac2052744682d915c" },
   ] as const;
   for (const item of nativeFixtures) {
     const fixture = `test/fixtures/${item.directory}/lifecycle.mjs`, patch = `test/fixtures/${item.directory}/owner.patch`;
@@ -401,6 +402,17 @@ export async function capsulePayloads(root: string, files: string[]): Promise<Se
       if (!info.isFile() || info.isSymbolicLink() || (info.mode & 0o111) !== 0 || createHash("sha256").update(await readFile(join(root, path!))).digest("hex") !== expected) throw new Error(`Invalid ${item.label} native source fixture: ${path}`);
     }
     payloads.add(fixture);
+  }
+  const httpFixture = "test/fixtures/compression-config-http/native-init.mjs";
+  const httpMembers = [httpFixture, "test/fixtures/compression-config-http/owner.patch", "test/fixtures/compression-config-http/pilot.mjs", "test/fixtures/compression-config-http/ultra-boundary.ts"];
+  if (httpMembers.some(path => files.includes(path))) {
+    const expected = new Map([[httpFixture, "2218deb89ab045ae66f9cf05407d4ee3c7fcd7d36cf937b7cccb4b6f0d625f6e"], ["test/fixtures/compression-config-http/owner.patch", "81a2b129602d6b425c545ac3dc118677d37b73a0310fe1985eebac9877957c8d"], ["test/fixtures/compression-config-http/pilot.mjs", "6199673f984e3e830457ae8661c2184674d9353d02850d2efc2f4efc572724f9"], ["test/fixtures/compression-config-http/ultra-boundary.ts", "01def2a7b9c029a94b39dfbc4bd26df8b801822d593dd2b60f9dabe1f61de95c"]]);
+    for (const [path, wanted] of expected) {
+      if (!files.includes(path)) throw new Error("Incomplete compression HTTP fixture");
+      const info = await lstat(join(root, path));
+      if (!info.isFile() || info.isSymbolicLink() || (info.mode & 0o111) !== 0 || createHash("sha256").update(await readFile(join(root, path))).digest("hex") !== wanted) throw new Error(`Invalid compression HTTP fixture: ${path}`);
+    }
+    payloads.add(httpFixture);
   }
   return payloads;
 }

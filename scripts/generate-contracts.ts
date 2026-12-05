@@ -1,3 +1,5 @@
+import { compressionConfigContract, compressionConfigIdentity } from "../src/admin/source-compression-config.ts";
+import { validateCompressionConfigHttpEvidence, validateCompressionConfigNativeEvidence } from "./settings-read-native-evidence.ts";
 import { storedUsageContract, storedUsageIdentity } from "../src/admin/source-stored-usage.ts";
 import { managementConfigIdentity } from "../src/admin/source-management-config.ts";
 import { validateManagementReadNativeEvidence } from "./management-read-native-evidence.ts";
@@ -497,6 +499,10 @@ export function validateHealthIngressEvidence(value: unknown, binding: Operation
     throw new Error(`${label} artifact digest mismatch`);
   }
   const artifact = requireRecord(JSON.parse(bytes.toString("utf8")) as unknown, label);
+  if (compressionConfigIdentity(operationId)) {
+    validateCompressionConfigHttpEvidence(artifact, binding, operationId, packageRoot);
+    return;
+  }
   if (preflightOperation(operationId)) {
     validatePreflightCohortReceipt(artifact, binding, operationId, packageRoot);
     return;
@@ -2587,7 +2593,18 @@ function validateEligibility(
     validateHealthIngressEvidence(ingress, expectedBinding, operationId, specializedStatuses);
   }
   else if (record.ingressEvidence !== undefined) throw new Error(`ingress evidence is unsupported for ${operationId}`);
-  if (managementConfigIdentity(operationId)) {
+  if (compressionConfigIdentity(operationId)) {
+    if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error(`independent native compression evidence required: ${operationId}`);
+    const effect = requireRecord(record.effectEvidence, `${operationId}.effectEvidence`);
+    assertKeys(effect, `${operationId}.effectEvidence`, ["artifact", "sha256"]);
+    const path = requireString(effect.artifact, `${operationId}.effectEvidence.artifact`), digest = requireString(effect.sha256, `${operationId}.effectEvidence.sha256`);
+    if (!/^[a-f0-9]{64}$/.test(digest) || path !== `provenance/qualification/compression-config-native-${digest}.json`) throw new Error(`native compression evidence path mismatch: ${operationId}`);
+    const full = resolve(packageRoot, path), info = lstatSync(full);
+    if (!info.isFile() || info.isSymbolicLink() || info.size > 2 * 1024 * 1024 || !realpathSync(full).startsWith(`${realpathSync(packageRoot)}${sep}`)) throw new Error(`invalid native compression evidence: ${operationId}`);
+    const bytes = readFileSync(full);
+    if (createHash("sha256").update(bytes).digest("hex") !== digest) throw new Error(`native compression evidence digest mismatch: ${operationId}`);
+    validateCompressionConfigNativeEvidence(JSON.parse(bytes.toString("utf8")), expectedBinding, operationId, packageRoot);
+  } else if (managementConfigIdentity(operationId)) {
     if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error(`independent native management evidence required: ${operationId}`);
     const effect = requireRecord(record.effectEvidence, `${operationId}.effectEvidence`);
     assertKeys(effect, `${operationId}.effectEvidence`, ["artifact", "sha256"]);
@@ -3265,6 +3282,13 @@ function validateOperationContract(value: unknown, base: RecordValue, operationI
   if (!retry.allowed && (retry.maxAttempts !== 1 || retryStatuses.length > 0)) throw new Error(`${operationId}.disabled retry must have one attempt and no statuses`);
   validateReconciliation(contract.reconciliation, operationId);
   validateMutationSafety(contract.mutationSafety, operationId, contract.sideEffect, contract.response);
+  const compressionIdentity = compressionConfigIdentity(operationId);
+  if (compressionIdentity) {
+    const source = requireRecord(base.source, `${operationId}.source`);
+    const expected = compressionConfigContract(operationId, contractFromOperation(base) as unknown as Parameters<typeof compressionConfigContract>[1]);
+    if (source.sha256 !== compressionIdentity[0] || source.gitBlobSha !== compressionIdentity[1]
+      || canonicalJson(toJson(contract, "compression contract")) !== canonicalJson(toJson(expected, "reviewed compression contract"))) throw new Error(`${operationId} requires the exact source-bound compression contract`);
+  }
   const usageIdentity = storedUsageIdentity(operationId);
   if (usageIdentity) {
     const source = requireRecord(base.source, `${operationId}.source`);

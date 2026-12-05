@@ -13,8 +13,8 @@ import { managementConfigContract } from "./fixtures/management-config-contract.
 
 const managementNames = ["task-routing", "background-degradation", "cli-versions", "ip-filter", "tier-config"] as const;
 const cases = [
-  ...managementNames.map(name => ({ id: `GET /api/settings/${name}`, contract: () => managementConfigContract(name), effect: "b5b4a1390285ca6ce9c2eb6b5c49d3eccd036d608d196835dd347ef61b11c169" })),
-  ...["GET /api/usage/by-run", "GET /api/usage/model-latency-stats"].map(id => ({ id, contract: () => storedUsageContract(id, operationContractTemplate(id) as ReturnType<typeof managementConfigContract>), effect: "57cad4731cc77a4ba15d45f82eb7e1375b4ac16948ff97eb3c8e8c6d29cc1475" })),
+  ...managementNames.map(name => ({ id: `GET /api/settings/${name}`, contract: () => managementConfigContract(name), effect: "643b61733ce7fd2ff7fe2deed3290ecbf1b2abfa241c2e4be895baea5255e368" })),
+  ...["GET /api/usage/by-run", "GET /api/usage/model-latency-stats"].map(id => ({ id, contract: () => storedUsageContract(id, operationContractTemplate(id) as ReturnType<typeof managementConfigContract>), effect: "aa428696df29db6d911bd51836f9418f1d230fd34cca4c83e9e7f9a36b586456" })),
 ];
 function candidate(id: string, contract: ReturnType<typeof managementConfigContract>, effect: string) {
   const source = getOperation(id); if (!source) throw new Error(`Missing pinned operation ${id}`);
@@ -95,7 +95,7 @@ test("real eligibility document parsing and consumers require each prospective e
       const dir = await mkdtemp(join(tmpdir(), "qualification-effect-"));
       try {
         await mkdir(join(dir, "src/admin"), { recursive: true }); await mkdir(join(dir, "contracts")); await mkdir(join(dir, "provenance"));
-        for (const file of ["eligibility.ts", "preflight-operations.ts", "preflight-operations.json", "source-settings-read.ts", "source-management-config.ts", "source-stored-usage.ts", "authorization-policy.ts"]) await copyFile(join(process.cwd(), "src/admin", file), join(dir, "src/admin", file));
+        for (const file of ["eligibility.ts", "preflight-operations.ts", "preflight-operations.json", "source-settings-read.ts", "source-management-config.ts", "source-stored-usage.ts", "source-compression-config.ts", "authorization-policy.ts"]) await copyFile(join(process.cwd(), "src/admin", file), join(dir, "src/admin", file));
         const row = structuredClone(entry);
         if (variant === "missing") delete (row as { effectEvidence?: unknown }).effectEvidence;
         if (variant === "wrong-digest") row.effectEvidence.sha256 = "1".repeat(64);

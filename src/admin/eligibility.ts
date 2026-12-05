@@ -1,3 +1,4 @@
+import { compressionConfigIdentity } from "./source-compression-config.ts";
 import { storedUsageIdentity } from "./source-stored-usage.ts";
 import { managementConfigIdentity } from "./source-management-config.ts";
 import { settingsReadIdentity } from "./source-settings-read.ts";
@@ -102,12 +103,12 @@ const FAMILY_INGRESS_SET: ReadonlySet<string> = new Set(FAMILY_INGRESS_OPERATION
 
 /** Operations whose qualification must carry an independently verified effect receipt. */
 export function operationRequiresEffectEvidence(operationId: string): boolean {
-  return storedUsageIdentity(operationId) !== undefined || managementConfigIdentity(operationId) !== undefined || settingsReadIdentity(operationId) !== undefined
+  return compressionConfigIdentity(operationId) !== undefined || storedUsageIdentity(operationId) !== undefined || managementConfigIdentity(operationId) !== undefined || settingsReadIdentity(operationId) !== undefined
     || operationId === "GET /api/providers/deprecated" || operationId === "GET /api/auth/csrf" || operationId === "GET /api/admin/concurrency"
     || operationId === "GET /api/combos/metrics" || operationId === "DELETE /api/combos/metrics";
 }
 export function operationRequiresIngressEvidence(operationId: string): boolean {
-  return storedUsageIdentity(operationId) !== undefined || managementConfigIdentity(operationId) !== undefined || settingsReadIdentity(operationId) !== undefined || preflightOperation(operationId) !== undefined || operationId === "GET /api/pricing/defaults" || operationId === "GET /healthz" || operationId === "HEAD /healthz" || operationId === "GET /readyz" || operationId === "HEAD /readyz" || FAMILY_INGRESS_SET.has(operationId) || operationId === "OPTIONS /api/gamification/anomalies" || operationId === "GET /livez" || operationId === "HEAD /livez"
+  return compressionConfigIdentity(operationId) !== undefined || storedUsageIdentity(operationId) !== undefined || managementConfigIdentity(operationId) !== undefined || settingsReadIdentity(operationId) !== undefined || preflightOperation(operationId) !== undefined || operationId === "GET /api/pricing/defaults" || operationId === "GET /healthz" || operationId === "HEAD /healthz" || operationId === "GET /readyz" || operationId === "HEAD /readyz" || FAMILY_INGRESS_SET.has(operationId) || operationId === "OPTIONS /api/gamification/anomalies" || operationId === "GET /livez" || operationId === "HEAD /livez"
     || operationId === "GET /api/health" || operationId === "GET /api/health/degradation"
     || operationId === "GET /api/health/ping" || operationId === "GET /api/settings/cache-metrics" || operationId === "DELETE /api/settings/cache-metrics"
     || operationId === "GET /api/a2a/tasks/history" || operationId === "GET /api/admin/proxy-pool-visibility" || operationId === "GET /api/admin/concurrency"
@@ -160,7 +161,7 @@ function parseRecord(value: unknown): OperationEligibilityRecord | undefined {
   } else if (lifecycle !== undefined) return undefined;
   const effect = value.effectEvidence;
   if (operationRequiresEffectEvidence(value.operationId)) {
-    const prefix = storedUsageIdentity(value.operationId) ? "stored-usage-direct-native" : managementConfigIdentity(value.operationId) ? "management-read-native" : settingsReadIdentity(value.operationId) ? "settings-read-native" : value.operationId === "GET /api/auth/csrf" ? "csrf-lifecycle" : value.operationId === "GET /api/admin/concurrency" ? "concurrency-lifecycle" : value.operationId.endsWith(" /api/combos/metrics") ? "combo-lifecycle" : "deprecated-provider-sweep";
+    const prefix = compressionConfigIdentity(value.operationId) ? "compression-config-native" : storedUsageIdentity(value.operationId) ? "stored-usage-direct-native" : managementConfigIdentity(value.operationId) ? "management-read-native" : settingsReadIdentity(value.operationId) ? "settings-read-native" : value.operationId === "GET /api/auth/csrf" ? "csrf-lifecycle" : value.operationId === "GET /api/admin/concurrency" ? "concurrency-lifecycle" : value.operationId.endsWith(" /api/combos/metrics") ? "combo-lifecycle" : "deprecated-provider-sweep";
     if (!databaseRequired || !record(effect) || Object.keys(effect).sort().join(",") !== "artifact,sha256" || !sha(effect.sha256, 64)
       || effect.artifact !== `provenance/qualification/${prefix}-${effect.sha256}.json`) return undefined;
   } else if (effect !== undefined) return undefined;

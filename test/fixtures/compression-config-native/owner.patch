@@ -1,0 +1,155 @@
+--- a/scripts/pinned-ingress.py
++++ b/scripts/pinned-ingress.py
+@@ -1615,7 +1615,7 @@
+     require(b'fixture-invalid-ciphertext' not in path.read_bytes(), 'private MFA ciphertext appeared in lifecycle log')
+ 
+ 
+-def core_lifecycle(material, deadline):
++def core_lifecycle(material, deadline, compression_only=False):
+     """Observe direct source DB initialization twice, without ingress overlays."""
+     app = Path('/work/app')
+     fixture = Path('/work/fixture/database-lifecycle.mjs')
+@@ -1665,6 +1665,21 @@
+     identity.update({key: material[key] for key in ('sourceDerivation', 'effectiveTreeSha256') if key in material})
+     save(Path('/work/core-identity.json'), identity)
+     isolate = ['/runtime/bwrap', '--cap-drop', 'ALL', '--die-with-parent', '--bind', '/', '/', '--dev-bind', '/dev', '/dev', '--ro-bind', '/work/app', '/work/app', '--ro-bind', '/work/fixture', '/work/fixture', '--chdir', '/work/app', '--']
++    if compression_only:
++        # Research-only, isolated native database and separate cold/warm processes.
++        compression_config_entry = app / 'src/lib/db/pinnedCompressionConfig.mjs'
++        require(not compression_config_entry.exists(), 'compression config fixture collision')
++        shutil.copyfile('/work/fixture/compression-config-lifecycle.mjs', compression_config_entry)
++        compression_config_dir = Path('/work/compression-config-pilot')
++        compression_config_dir.mkdir(mode=0o700)
++        for phase in ('cold', 'warm'):
++            worker_stage('coldLifecycle' if phase == 'cold' else 'warmLifecycle')
++            run_bounded(isolate + ['/runtime/node', '--import', 'tsx/esm', str(compression_config_entry), phase],
++                        Path('/work/compression-config-' + phase + '.private'), deadline,
++                        {**env, 'DATA_DIR': str(compression_config_dir), 'JWT_SECRET': 'fixture-only-jwt-secret-for-test-use', 'INITIAL_PASSWORD': 'fixture-only-initial-password'})
++
++        save(Path('/work/result.json'), {'status': 'research-observed', 'qualification': False, 'scenario': 'compression-config-native'})
++        return
+     worker_stage('build')
+     import_check = """import { realpathSync, readFileSync } from 'node:fs';
+ import { fileURLToPath } from 'node:url';
+@@ -1781,6 +1796,22 @@
+         run_bounded(isolate + runner_arguments + [phase], log, deadline, scenario_env)
+         validate_lifecycle_log(log)
+     save(Path('/work/result.json'), {'status': 'research-observed', 'qualification': False, 'scenario': 'actual-core-cold-warm'})
++
++
++def export_compression_config_pilot(output, hashes):
++    phases = [bounded_json(output / ('compression-config-' + phase + '.json')) for phase in ('cold', 'warm')]
++    for phase, row in zip(('cold', 'warm'), phases):
++        require(set(row) == {'phase', 'priorDb', 'denied', 'tableBeforeGet', 'tableCreatedOrPresent', 'projectedPrivateTextExcluded', 'projection'} and row['phase'] == phase and row['priorDb'] == (phase == 'warm') and row['denied'] == [401, 401, 401] and row['tableBeforeGet'] == (phase == 'warm') and row['tableCreatedOrPresent'] is True and row['projectedPrivateTextExcluded'] is True, 'compression config pilot mismatch')
++        value = row['projection']
++        require(set(value) == {'settings', 'mcp', 'telemetry'} and set(value['settings']) == {'enabled', 'defaultMode', 'autoTriggerMode', 'autoTriggerTokens', 'cacheMinutes', 'preserveSystemPrompt', 'preserveSystemPromptMode', 'ultraEngine', 'ultraSlmPrewarm', 'aggressive'} and type(value['settings']['enabled']) is bool and type(value['settings']['aggressive']['maxTokensPerMessage']) is int and set(value['mcp']) == {'enabled', 'maxTextChars'} and type(value['mcp']['enabled']) is bool and type(value['mcp']['maxTextChars']) is int and set(value['telemetry']) == {'totalRuns', 'totalTokensSaved', 'runsWithStyles', 'bypassCount', 'totalOutputTokens'} and all(type(v) is int and v >= 0 for v in value['telemetry'].values()), 'compression config projection mismatch')
++    require(phases[0]['projection'] == {'settings': {'enabled': False, 'defaultMode': 'off', 'autoTriggerMode': 'lite', 'autoTriggerTokens': 0, 'cacheMinutes': 5, 'preserveSystemPrompt': True, 'preserveSystemPromptMode': 'always', 'ultraEngine': 'heuristic', 'ultraSlmPrewarm': False, 'aggressive': {'maxTokensPerMessage': 2048}}, 'mcp': {'enabled': True, 'maxTextChars': 50000}, 'telemetry': {'totalRuns': 0, 'totalTokensSaved': 0, 'runsWithStyles': 0, 'bypassCount': 0, 'totalOutputTokens': 0}}, 'compression config cold mismatch')
++    require(phases[1]['projection'] == {'settings': {'enabled': True, 'defaultMode': 'ultra', 'autoTriggerMode': 'standard', 'autoTriggerTokens': 512, 'cacheMinutes': 15, 'preserveSystemPrompt': False, 'preserveSystemPromptMode': 'never', 'ultraEngine': 'slm', 'ultraSlmPrewarm': False, 'aggressive': {'maxTokensPerMessage': 5000}}, 'mcp': {'enabled': False, 'maxTextChars': 700}, 'telemetry': {'totalRuns': 1, 'totalTokensSaved': 60, 'runsWithStyles': 1, 'bypassCount': 1, 'totalOutputTokens': 5}}, 'compression config warm mismatch')
++    (output / 'export').mkdir(mode=0o700, exist_ok=True)
++    identity = bounded_json(output / 'core-identity.json')
++    names = ('src/app/api/settings/compression/route.ts', 'src/app/api/settings/compression/mcp-accessibility/route.ts', 'src/app/api/settings/compression/run-telemetry/route.ts', 'src/lib/db/compression.ts', 'src/lib/db/compressionRunTelemetry.ts', 'src/shared/utils/apiAuth.ts', 'src/lib/db/core.ts')
++    require(identity['sourceArchiveSha256'] == ARCHIVE_SHA and identity['nodeSha256'] == NODE_SHA and all(name in identity['sourceFilesSha256'] for name in names), 'compression source identity mismatch')
++    source_identity = {'archiveSha256': identity['sourceArchiveSha256'], 'effectiveTreeSha256': identity['effectiveTreeSha256'], 'sourceFilesSha256': {name: identity['sourceFilesSha256'][name] for name in names}}
++    save(output / 'export/compression-config-pilot.json', {'classification': 'research-only-not-qualification', 'inputSha256': hashes, 'source': source_identity, 'phases': phases})
+ 
+ 
+ def export_core_lifecycle(output, hashes):
+@@ -2018,7 +2049,7 @@
+          'inputSha256': hashes, 'identity': public_identity, 'cold': combo_cold, 'warm': combo_warm})
+ 
+ 
+-def worker(real_core=False):
++def worker(real_core=False, compression_only=False):
+     worker_stage('preflight')
+     require(Path.cwd() == Path('/work/app'), 'unexpected workspace')
+     require(Path('/limits/memory.max').read_text().strip() == str(MEMORY), 'memory limit unavailable')
+@@ -2037,7 +2068,7 @@
+     worker_stage('materialize')
+     material = materialize(real_core)
+     if real_core:
+-        return core_lifecycle(material, deadline)
++        return core_lifecycle(material, deadline, compression_only)
+     worker_stage('provision')
+     provision(material)
+     state = {'bypass': 'disabled', 'settings': {'requireLogin': True, 'password': 'fixture-configured', 'setupComplete': True}, 'tokens': []}
+@@ -2611,7 +2642,7 @@
+     save(export / 'csrf-observed-outcomes.json', csrf_artifact)
+ 
+ 
+-def bridge(output, real_core=False):
++def bridge(output, real_core=False, compression_only=False):
+     group = next(line.split(':', 2)[2] for line in Path('/proc/self/cgroup').read_text().splitlines() if line.startswith('0::'))
+     memory = Path('/sys/fs/cgroup') / group.lstrip('/') / 'memory.max'
+     require(memory.read_text().strip() == str(MEMORY), 'systemd memory boundary unavailable')
+@@ -2623,12 +2654,15 @@
+     command[runtime:runtime] = ['--ro-bind', str(BWRAP), '/runtime/bwrap']
+     if real_core:
+         command.append('--real-core')
++    if compression_only:
++        command.append('--compression-config-only')
+     os.execv(command[0], command)
+ 
+ 
+ def main():
+     parser = argparse.ArgumentParser(description=__doc__)
+     parser.add_argument('--worker', action='store_true', help=argparse.SUPPRESS)
++    parser.add_argument('--compression-config-only', action='store_true', help='run the isolated native compression config research pilot')
+     parser.add_argument('--real-core', action='store_true', help='run separate direct real-core cold/warm research observation')
+     parser.add_argument('--bridge', type=Path, help=argparse.SUPPRESS)
+     parser.add_argument('--preflight-only', action='store_true', help='check sandbox prerequisites; optional approved helper staging downloads one package')
+@@ -2651,7 +2685,7 @@
+     NODE, SOURCE, DEPENDENCIES, BWRAP = args.node, args.source_archive, args.dependency_dir, args.bwrap
+     if args.worker:
+         try:
+-            worker(args.real_core)
++            worker(args.real_core, args.compression_config_only)
+         except Exception as exc:
+             save(Path('/work/failure-state.json'), {'stage': WORKER_STAGE, 'exceptionClass': failure_class(exc), 'returnCode': failure_code(exc)})
+             raise
+@@ -2681,8 +2715,9 @@
+         stage(args.stage_dir, args.approve_node_archive_sha256)
+         return
+     if args.bridge:
+-        bridge(args.bridge, args.real_core)
++        bridge(args.bridge, args.real_core, args.compression_config_only)
+         return
++    require(not args.compression_config_only or args.real_core, 'compression pilot requires real core mode')
+     require(all((NODE, SOURCE, DEPENDENCIES, args.output_dir)), 'provide --node, --source-archive, --dependency-dir and --output-dir')
+     NODE, SOURCE, DEPENDENCIES = (p.resolve(strict=True) for p in (NODE, SOURCE, DEPENDENCIES))
+     require(DEPENDENCIES.is_dir(), 'dependency directory unavailable')
+@@ -2702,6 +2737,8 @@
+     command.extend(['--bwrap', str(BWRAP)])
+     if args.real_core:
+         command.append('--real-core')
++    if args.compression_config_only:
++        command.append('--compression-config-only')
+     process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+     selector = selectors.DefaultSelector()
+     selector.register(process.stdout, selectors.EVENT_READ)
+@@ -2730,11 +2767,13 @@
+             raise RuntimeError('isolated ingress run failed at ' + failed_stage + '; inspect private logs')
+         exporting = True
+         require(input_hashes() == hashes, 'input bytes changed during run')
+-        if args.real_core:
++        if args.compression_config_only:
++            export_compression_config_pilot(output, hashes)
++        elif args.real_core:
+             export_core_lifecycle(output, hashes)
+         else:
+             export_observations(output, hashes)
+-        print(json.dumps({'output': str(output), 'exitCode': code, 'researchOnly': True, 'scenario': 'actual-core-cold-warm' if args.real_core else 'pinned-ingress'}))
++        print(json.dumps({'output': str(output), 'exitCode': code, 'researchOnly': True, 'scenario': 'compression-config-native' if args.compression_config_only else ('actual-core-cold-warm' if args.real_core else 'pinned-ingress')}))
+     except Exception as exc:
+         if not failed:
+             failed_stage = 'export' if exporting else worker_failure_state(output)[0]
+--- a/test/pinned-ingress.test.ts.inputs.json
++++ b/test/pinned-ingress.test.ts.inputs.json
+@@ -32,6 +32,7 @@
+     "test/fixtures/pinned-ingress/next.config.mjs",
+     "test/fixtures/pinned-ingress/routes/management.ts",
+     "test/fixtures/pinned-ingress/runtime.json",
+-    "test/fixtures/pinned-ingress/source-manifest.json"
++    "test/fixtures/pinned-ingress/source-manifest.json",
++    "test/fixtures/pinned-ingress/compression-config-lifecycle.mjs"
+   ]
+ }

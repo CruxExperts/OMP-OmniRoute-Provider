@@ -1,3 +1,4 @@
+import { compressionConfigIdentity } from "../src/admin/source-compression-config.ts";
 import { createHash } from "node:crypto";
 import { lstatSync, readFileSync, realpathSync } from "node:fs";
 import { isAbsolute, relative, resolve, sep } from "node:path";
@@ -106,4 +107,67 @@ export function validateStoredUsageDirectNativeEvidence(value: unknown, binding:
     const row = value as Record<string, unknown>;
     requireEvidence(same(Object.keys(row).sort(), ['afterImport', 'beforeImport', 'countsUnchanged', 'driver', 'limited', 'phase', 'projectedPrivateTextExcluded', 'run', 'stats']) && row.phase === (index ? 'warm' : 'cold') && row.beforeImport === Boolean(index) && row.afterImport === true && row.driver === 'node:sqlite' && row.countsUnchanged === true && row.projectedPrivateTextExcluded === true && same(row.run, { rows: [{ amountUsd: 1.25 }] }) && same(row.stats, stats) && same(row.limited, limited), 'stored usage observation mismatch');
   }
+}
+
+
+const COMPRESSION_FIXTURES: Record<string, readonly [string, string]> = {
+  "test/fixtures/pinned-ingress/compression-config-lifecycle.mjs": ["test/fixtures/compression-config-native/lifecycle.mjs", "62996930c24da9838c2d664c8e2462f86a94dc7fd8d098dfa6d1560e8226c162"],
+  "test/fixtures/pinned-ingress/compression-config-http-init.mjs": ["test/fixtures/compression-config-http/native-init.mjs", "2218deb89ab045ae66f9cf05407d4ee3c7fcd7d36cf937b7cccb4b6f0d625f6e"],
+  "test/fixtures/pinned-ingress/compression-config-http-pilot.mjs": ["test/fixtures/compression-config-http/pilot.mjs", "6199673f984e3e830457ae8661c2184674d9353d02850d2efc2f4efc572724f9"],
+  "test/fixtures/pinned-ingress/compression-config-http-ultra.ts": ["test/fixtures/compression-config-http/ultra-boundary.ts", "01def2a7b9c029a94b39dfbc4bd26df8b801822d593dd2b60f9dabe1f61de95c"],
+};
+function validateCompressionInputs(receipt: Record<string, unknown>, root: string, http: boolean): void {
+  const sidecar = JSON.parse(file(root, "test/pinned-ingress.test.ts.inputs.json").toString()) as { files: unknown };
+  requireEvidence(Array.isArray(sidecar.files) && sidecar.files.every(item => typeof item === "string"), "compression input declaration");
+  const staged = Object.keys(COMPRESSION_FIXTURES).slice(0, http ? 4 : 1);
+  const names = ["test/pinned-ingress.test.ts", "test/pinned-ingress.test.ts.inputs.json", ...sidecar.files as string[], ...staged];
+  const inputs = receipt.inputSha256 as Record<string, unknown>;
+  requireEvidence(inputs && typeof inputs === "object" && !Array.isArray(inputs) && new Set(names).size === names.length && same(Object.keys(inputs).sort(), names.sort()), "compression input closure");
+  const expectedScript = http ? "b990eedae8181eefca8074a704a368f9b9ed7e0ad57ec0873ad10be2cfcd0a70" : "10234126e64fdfb70042ce62e02e09a49bbbc8b6fcb431dad18e5a5d28bcc976";
+  const expectedSidecar = http ? "6f76d9036e3f83934e203e7ec930a0226d3f6667b331a73c2e3e2eec1e9b69a7" : "049988d89c05921e83cc0ef5f0ea15d297de7ae7e2601110e429beaf5fc34933";
+  const owner = http ? "test/fixtures/compression-config-http/owner.patch" : "test/fixtures/compression-config-native/owner.patch";
+  const ownerHash = http ? "81a2b129602d6b425c545ac3dc118677d37b73a0310fe1985eebac9877957c8d" : "6f7cc128f5e075e68da1358c1088ca0cf6a6edb2f4ed447ac2052744682d915c";
+  requireEvidence(hash(file(root, owner)) === ownerHash && hash(file(root, "scripts/pinned-ingress.py")) === "903a27bceb8cc358cae5ccc764b1888f96c6aa17f7e1facfce80c7a883a24c63", "compression owner identity");
+  const patchedSidecar = `${JSON.stringify({ schemaVersion: 1, files: [...sidecar.files as string[], ...staged] }, null, 2)}\n`;
+  requireEvidence(hash(patchedSidecar) === expectedSidecar, "compression patched declaration");
+  for (const name of names) {
+    const fixture = COMPRESSION_FIXTURES[name];
+    const expected = name === "scripts/pinned-ingress.py" ? expectedScript : name === "test/pinned-ingress.test.ts.inputs.json" ? expectedSidecar : fixture ? fixture[1] : hash(file(root, name));
+    if (fixture) requireEvidence(hash(file(root, fixture[0])) === fixture[1], "compression fixture drift");
+    requireEvidence(inputs[name] === expected, `compression input mismatch: ${name}`);
+  }
+}
+function compressionBinding(binding: OperationEvidenceBinding, operationId: string): readonly [string, string] {
+  const identity = compressionConfigIdentity(operationId);
+  requireEvidence(identity && binding.sideEffect === "lifecycle" && binding.databaseInitializationRequired === true && same(identity, [binding.handlerSha256, binding.handlerGitBlobSha]), "unreviewed compression handler");
+  return identity;
+}
+
+const COMPRESSION_NATIVE_PHASES = [{"phase":"cold","priorDb":false,"denied":[401,401,401],"tableBeforeGet":false,"tableCreatedOrPresent":true,"projectedPrivateTextExcluded":true,"projection":{"settings":{"enabled":false,"defaultMode":"off","autoTriggerMode":"lite","autoTriggerTokens":0,"cacheMinutes":5,"preserveSystemPrompt":true,"preserveSystemPromptMode":"always","ultraEngine":"heuristic","ultraSlmPrewarm":false,"aggressive":{"maxTokensPerMessage":2048}},"mcp":{"enabled":true,"maxTextChars":50000},"telemetry":{"totalRuns":0,"totalTokensSaved":0,"runsWithStyles":0,"bypassCount":0,"totalOutputTokens":0}}},{"phase":"warm","priorDb":true,"denied":[401,401,401],"tableBeforeGet":true,"tableCreatedOrPresent":true,"projectedPrivateTextExcluded":true,"projection":{"settings":{"enabled":true,"defaultMode":"ultra","autoTriggerMode":"standard","autoTriggerTokens":512,"cacheMinutes":15,"preserveSystemPrompt":false,"preserveSystemPromptMode":"never","ultraEngine":"slm","ultraSlmPrewarm":false,"aggressive":{"maxTokensPerMessage":5000}},"mcp":{"enabled":false,"maxTextChars":700},"telemetry":{"totalRuns":1,"totalTokensSaved":60,"runsWithStyles":1,"bypassCount":1,"totalOutputTokens":5}}}];
+const COMPRESSION_HTTP_OBSERVATION = {"prewarmBoundaryObserved":true,"roles":{"key-manage":200,"key-admin":200,"key-unscoped":403,"oma-read":401,"oma-write":401,"oma-admin":401},"comboDefaultPresent":true,"unsupportedOperations":0,"matched":true,"denied":[401,401,401],"invalid":[403,403,403],"defaults":[{"enabled":false,"defaultMode":"off","autoTriggerMode":"lite","autoTriggerTokens":0,"cacheMinutes":5,"preserveSystemPrompt":true,"preserveSystemPromptMode":"always","ultraEngine":"heuristic","ultraSlmPrewarm":false,"aggressive":{"maxTokensPerMessage":2048}},{"enabled":true,"maxTextChars":50000},{"totalRuns":0,"totalTokensSaved":0,"runsWithStyles":0,"bypassCount":0,"totalOutputTokens":0}],"populated":[{"enabled":true,"defaultMode":"ultra","autoTriggerMode":"standard","autoTriggerTokens":512,"cacheMinutes":15,"preserveSystemPrompt":false,"preserveSystemPromptMode":"never","ultraEngine":"slm","ultraSlmPrewarm":true,"aggressive":{"maxTokensPerMessage":5000}},{"enabled":false,"maxTextChars":700},{"totalRuns":1,"totalTokensSaved":60,"runsWithStyles":1,"bypassCount":1,"totalOutputTokens":5}],"malformedMcpDefaults":true,"warmCacheObserved":true,"tableBefore":false,"tableAfter":true,"failure":[500,500,200],"telemetryFailureEqualsEmpty":true,"projectedPrivateTextExcluded":true};
+
+/** Validate real native cold/warm effects and exact source/input closure. */
+export function validateCompressionConfigNativeEvidence(value: unknown, binding: OperationEvidenceBinding, operationId: string, root: string): void {
+  const identity = compressionBinding(binding, operationId);
+  requireEvidence(value && typeof value === "object" && !Array.isArray(value), "invalid compression native receipt");
+  const receipt = value as Record<string, unknown>;
+  requireEvidence(same(Object.keys(receipt).sort(), ["classification", "inputSha256", "phases", "source"]) && receipt.classification === "research-only-not-qualification", "compression native identity");
+  validateCompressionInputs(receipt, root, false);
+  requireEvidence(hash(canonicalizeJson(receipt.source)) === "bcfdae6aa866b9c69efb565622ac28445bed7d272c073946e25fc4a56f022566", "compression native source identity");
+  const source = receipt.source as Record<string, unknown>, files = source.sourceFilesSha256 as Record<string, unknown>;
+  requireEvidence(source.effectiveTreeSha256 === binding.effectiveTreeSha256 && files[`src/app${operationId.slice(4)}/route.ts`] === identity[0] && same(receipt.phases, COMPRESSION_NATIVE_PHASES), "compression native observation");
+}
+/** Validate the bounded Next HTTP fixture, including its explicit non-executing SLM boundary. */
+export function validateCompressionConfigHttpEvidence(value: unknown, binding: OperationEvidenceBinding, operationId: string, root: string): void {
+  const identity = compressionBinding(binding, operationId);
+  requireEvidence(value && typeof value === "object" && !Array.isArray(value), "invalid compression HTTP receipt");
+  const receipt = value as Record<string, unknown>;
+  requireEvidence(same(Object.keys(receipt).sort(), ["archiveSha256", "buildScope", "classification", "effectiveTreeSha256", "inputSha256", "limitations", "native", "nodeSha256", "observation", "sourceDerivation", "sourceFilesSha256"]) && receipt.classification === "research-only-not-qualification", "compression HTTP identity");
+  validateCompressionInputs(receipt, root, true);
+  const files = receipt.sourceFilesSha256 as Record<string, unknown>;
+  requireEvidence(receipt.archiveSha256 === "263fc515823b2e99e7694e4ae5294ce4c284da774ce8471061744cff7fffbca0" && receipt.nodeSha256 === "62d66443847de1f527f74afe715900b12884ace52136dc9cd8e91e61acc2f527" && same(receipt.sourceDerivation, binding.sourceDerivation) && receipt.effectiveTreeSha256 === binding.effectiveTreeSha256 && files[`src/app${operationId.slice(4)}/route.ts`] === identity[0], "compression HTTP source binding");
+  requireEvidence(hash(canonicalizeJson(files)) === "899d309d1a6ac5d38596271321163e9c487f7dcdc90112f5c0f4d553a3f4fd69" && hash(canonicalizeJson(receipt.buildScope)) === "ac191246786cce0c1352925c537d2800b2a4d93225f2e85f8ed6b0498b64ceba" && same(receipt.observation, COMPRESSION_HTTP_OBSERVATION), "compression HTTP observation");
+  const native = receipt.native as Record<string, unknown>;
+  requireEvidence(same(native, { driver: "node:sqlite", migrationCount: 240, migrationSha256: "57d3e75d83e97ed2a49b8dff78f1692507284df692df904dd42c230fcc18888c", empty: true }), "compression HTTP native initialization");
+  requireEvidence(same(receipt.limitations, ["Fixture storage boundary and synthetic backend failure; SLM prewarm is an observable non-executing boundary; unrelated routes and instrumentation are excluded. Not production lifecycle or operation qualification."]), "compression HTTP limitations");
 }
