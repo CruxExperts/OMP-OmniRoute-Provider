@@ -50,6 +50,13 @@ configured. The command writes the file list, log and exit code under
 `.agents/state/RUN_NAME/` for the candidate assembler. An existing run
 directory is preserved.
 
+After assembling the candidate, run
+`bun scripts/verify-qualification.ts --check-inputs` from the prepared checkout.
+It compares local direct-test outcomes with the reviewed evidence and reports
+the first stale or missing input before you start backend replays. To check a
+single operation, append `--operation 'METHOD /path'`. The release command
+continues to replay the complete inventory.
+
 For an existing inference provider group, pass `--refresh` as the last
 argument of `build-provider-inference-candidate.ts`. It checks both OMP
 host receipts and rebuilds the eight proofs using current direct observations.

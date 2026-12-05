@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { parseQualificationArgs, verifyQualificationRecords, type QualificationChecks } from '../scripts/verify-qualification.ts';
+import { checkQualificationInputs, parseQualificationArgs, verifyQualificationRecords, type QualificationChecks } from '../scripts/verify-qualification.ts';
 import { verifyFreshDiscovery } from '../scripts/discovery-fresh.ts';
 
 const digest = 'a'.repeat(64);
@@ -64,4 +64,12 @@ test('the real discovery owner rejects a partial family before replay', () => {
   const ids = ['GET /api/pricing/models', 'GET /api/provider-models'];
   expect(verifyQualificationRecords(ids.map(item), ids, dependencies, process.cwd())).toEqual({ mode: 'development-subset', operationIds: ids, checkedOperations: 2 });
   expect(received).toEqual(ids);
+});
+
+test('input preflight checks local evidence without starting backend replays', () => {
+  const data = [item('GET /one')];
+  const deps = checks(() => { throw new Error('unexpected backend replay'); });
+  expect(checkQualificationInputs(data, undefined, deps)).toEqual({ mode: 'input-check', checkedOperations: 1 });
+  deps.outcome = (_id, _test, _hash, _binding, _contract, path) => path.startsWith('provenance/') ? 'outcome' : 'stale';
+  expect(() => checkQualificationInputs(data, ['GET /one'], deps)).toThrow('Fresh outcome differs');
 });

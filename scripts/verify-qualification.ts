@@ -67,8 +67,7 @@ export function parseQualificationArgs(args: readonly string[]): string[] | unde
   return operations;
 }
 
-/** Run the same evidence checks and owning fresh verifiers on the selected records. */
-export function verifyQualificationRecords(values: readonly unknown[], operationIds: readonly string[] | undefined, checks: QualificationChecks, sourceRoot: string): QualificationResult {
+function checkedEntries(values: readonly unknown[], operationIds: readonly string[] | undefined, checks: QualificationChecks): RecordValue[] {
   let entries = values.map(record);
   if (operationIds !== undefined) {
     if (!operationIds.length || new Set(operationIds).size !== operationIds.length || operationIds.some(id => !id || id.trim() !== id)) throw new Error('Invalid or duplicate operation selection');
@@ -97,16 +96,26 @@ export function verifyQualificationRecords(values: readonly unknown[], operation
     const freshOutcome = checks.outcome(entry.operationId, test.id, currentCase, binding, entry.contract, checks.outcomePath(entry.operationId));
     if (freshOutcome !== referenceOutcome) throw new Error(`Fresh outcome differs from reviewed qualification: ${entry.operationId}`);
   }
+  return entries;
+}
+
+export function checkQualificationInputs(values: readonly unknown[], operationIds: readonly string[] | undefined, checks: QualificationChecks) {
+  return { mode: 'input-check' as const, checkedOperations: checkedEntries(values, operationIds, checks).length };
+}
+
+/** Run the same evidence checks and owning fresh verifiers on the selected records. */
+export function verifyQualificationRecords(values: readonly unknown[], operationIds: readonly string[] | undefined, checks: QualificationChecks, sourceRoot: string): QualificationResult {
+  const entries = checkedEntries(values, operationIds, checks);
   for (const verify of checks.freshVerifiers) verify(entries, sourceRoot);
   return operationIds === undefined ? { verifiedOperations: entries.length } : { mode: 'development-subset', operationIds: [...operationIds], checkedOperations: entries.length };
 }
 
 /** Compare freshly executed outcomes with reviewed, content-addressed reference evidence. */
-export function verifyFreshQualification(operationIds?: readonly string[]): QualificationResult {
+function loadQualificationInputs() {
   const eligibility = record(JSON.parse(readFileSync(resolve(root, 'contracts/release-eligibility.json'), 'utf8')));
   if (!Array.isArray(eligibility.operations)) throw new Error('Qualification operation inventory is missing');
   const sourceHasher = createTestCaseSourceHasher();
-  return verifyQualificationRecords(eligibility.operations, operationIds, {
+  const checks: QualificationChecks = {
     sourceHash: id => sourceHasher.hash(id),
     binding: operationEvidenceBinding,
     outcome: testOutcomeHash,
@@ -115,6 +124,22 @@ export function verifyFreshQualification(operationIds?: readonly string[]): Qual
       verifyFreshStoredUsageDirect, verifyFreshCompressionConfig, verifyFreshUsageModels, verifyFreshSqliteReads,
       verifyFreshDiscovery, verifyFreshCliOmp, verifyFreshGamificationReads, verifyFreshKeyTemplates,
       verifyFreshSettingsStore, verifyFreshManagementReadNative],
-  }, root);
+  };
+  return { values: eligibility.operations, checks };
 }
-if (import.meta.main) console.log(JSON.stringify(verifyFreshQualification(parseQualificationArgs(process.argv.slice(2)))));
+
+export function verifyFreshQualification(operationIds?: readonly string[]): QualificationResult {
+  const { values, checks } = loadQualificationInputs();
+  return verifyQualificationRecords(values, operationIds, checks, root);
+}
+
+if (import.meta.main) {
+  const args = process.argv.slice(2);
+  if (args[0] === '--check-inputs') {
+    const operationIds = parseQualificationArgs(args.slice(1));
+    const { values, checks } = loadQualificationInputs();
+    console.log(JSON.stringify(checkQualificationInputs(values, operationIds, checks)));
+  } else {
+    console.log(JSON.stringify(verifyFreshQualification(parseQualificationArgs(args))));
+  }
+}
