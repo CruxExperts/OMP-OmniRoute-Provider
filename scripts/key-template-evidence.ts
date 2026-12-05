@@ -5,7 +5,7 @@ import type { OperationEvidenceBinding } from '../src/admin/eligibility.ts';
 import { keyTemplateIdentity } from '../src/admin/source-key-templates.ts';
 import { canonicalizeJson } from '../src/admin/registry.ts';
 import { validateKeyTemplateFailureEvidence } from './key-template-failure-evidence.ts';
-import { keyTemplateImageProducer } from './key-template-image-stage.ts';
+import { keyTemplateImageDriver, keyTemplateImageProducer } from './key-template-image-stage.ts';
 const sha=(bytes:Uint8Array|string)=>createHash('sha256').update(bytes).digest('hex');
 const same=(a:unknown,b:unknown)=>canonicalizeJson(a)===canonicalizeJson(b);
 function requireEvidence(value:unknown,message:string):asserts value {if(!value)throw Error(`key template evidence: ${message}`);}
@@ -86,7 +86,7 @@ export function validateKeyTemplateReferences(effect:unknown,ingress:unknown,id:
  const read=(r:{artifact:string;sha256:string})=>{const bytes=file(root,r.artifact);requireEvidence(sha(bytes)===r.sha256,'receipt digest');return bytes;};
  const envelope=object(JSON.parse(read(ingressRef).toString())),controllerRef=reference('key-template-image-controller',controllerSha),resultRef=reference('key-template-image-result',resultSha);
  requireEvidence(same(envelope,{schemaVersion:1,classification:'research-only-not-qualification',profile:'key-templates',controller:controllerRef,result:resultRef}),'image envelope');
- const nativeBytes=read(nativeRef),controller=JSON.parse(read(controllerRef).toString()),resultBytes=read(resultRef),driver=file(root,'test/fixtures/official-image/key-templates.mjs'),producer=keyTemplateImageProducer(root);
+ const nativeBytes=read(nativeRef),controller=JSON.parse(read(controllerRef).toString()),resultBytes=read(resultRef),driver=keyTemplateImageDriver(root),producer=keyTemplateImageProducer(root);
  validateKeyTemplateNativeEvidence(JSON.parse(nativeBytes.toString()),binding,id,root);validateKeyTemplatePortableController({controller,driver,producer,nativeBytes,resultBytes});
  requireEvidence(sha(producer)==='aacfd86bf27c1c46df86c56268f3fd77f70c184df71e057a726307a025d966a2','producer identity');
  validateKeyTemplateImageResult(object(JSON.parse(resultBytes.toString())),'sha256:2be638c210c7a559643e8f68bdcac2167e4eacfef370fdd9eabb825eebe56d32');
