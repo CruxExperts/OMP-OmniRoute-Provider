@@ -388,7 +388,11 @@ records. Compare each fresh observation and source binding with its reviewed
 reference before updating any receipt. An unchanged observation may be rebound
 to the current test fingerprint in a new content-addressed record; retain the
 old record and review any behavioral difference separately. Update eligibility
-references and regenerate the operation inventory before running the checks below.
+references before running the checks below. When rebuilding the inventory, use
+`bun scripts/verify-contracts.ts --update` in place of `bun run verify:contracts`.
+That command generates the inventory once, checks its source, descriptors and
+operation counts, then atomically replaces `contracts/operations.json`. On an
+unchanged checkout, the default command compares the file with fresh output.
 
 After tests run, compare fresh observations and check deterministic output:
 
