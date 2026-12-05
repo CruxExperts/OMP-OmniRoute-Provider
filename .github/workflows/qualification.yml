@@ -22,6 +22,10 @@ on:
         description: Explicitly approved bubblewrap Debian package SHA256 (required to stage the helper)
         type: string
         required: false
+      approved_official_image_sha256:
+        description: Explicitly approved official Linux image manifest SHA256 (required for full qualification)
+        type: string
+        required: false
       approve_ci_apparmor:
         description: Approve a temporary exact-helper AppArmor profile on the disposable hosted Linux runner
         type: boolean
@@ -135,6 +139,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: bun run check:upstreams
+      - name: Stage the explicitly approved official image
+        id: official-image
+        if: ${{ inputs.mode == 'full' }}
+        env:
+          APPROVED_OFFICIAL_IMAGE_SHA256: ${{ inputs.approved_official_image_sha256 }}
+          QUALIFICATION_MODE: ${{ inputs.mode }}
+        run: |
+          set -euo pipefail
+          image_info="$(python3 scripts/stage-official-image.py --mode "$QUALIFICATION_MODE" --approved-image-sha256 "$APPROVED_OFFICIAL_IMAGE_SHA256")"
+          wrapper="$(printf '%s' "$image_info" | jq -er .wrapper)"
+          test "$wrapper" = "$RUNNER_TEMP/official-image-store/podman"
+          printf 'wrapper=%s\n' "$wrapper" >> "$GITHUB_OUTPUT"
       - name: Validate source and build the single reviewed archive
         if: ${{ inputs.mode == 'full' }}
         env:
@@ -142,6 +158,7 @@ jobs:
           PINNED_INGRESS_ARCHIVE: ${{ runner.temp }}/pinned-ingress/source.tar.gz
           PINNED_INGRESS_DEPENDENCIES: ${{ runner.temp }}/pinned-ingress/dependencies
           PINNED_INGRESS_BWRAP: ${{ runner.temp }}/pinned-bwrap/bwrap
+          PINNED_INGRESS_PODMAN: ${{ steps.official-image.outputs.wrapper }}
           RELEASE_DESTINATION: ${{ inputs.destination }}
         run: |
           set -euo pipefail
