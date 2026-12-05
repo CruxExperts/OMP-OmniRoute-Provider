@@ -1,0 +1,24 @@
+import {expect,test} from 'bun:test';
+import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {canonicalizeJson,getOperation,projectResponse} from '../src/admin/registry.ts';
+import {operationContractTemplate,operationEvidenceBinding,outcomeArtifactPath,testCaseSourceHash,testOutcomeHash,validateHealthIngressEvidence} from '../scripts/generate-contracts.ts';
+import {vscodeViewContract} from '../src/admin/source-vscode-views-contracts.ts';
+import {VSCODE_VIEW_IDS,VSCODE_NATIVE,VSCODE_VIEW_INGRESS,validateVscodeViewReferences,validateVscodeViews} from '../scripts/vscode-views-evidence.ts';
+import type {OperationSourceContract} from '../src/admin/eligibility.ts';
+const native=JSON.parse(readFileSync(`provenance/qualification/vscode-catalog-native-${VSCODE_NATIVE}.json`,'utf8'));
+const names=['combo_slug_get','raw_root','raw_tags','raw_version','raw_combos','normal_root','normal_tags','normal_version','normal_combos'];
+for(const [index,id] of VSCODE_VIEW_IDS.entries())test(`${id} binds native and isolated stock observations`,()=>{
+ validateVscodeViews(process.cwd());const contract=vscodeViewContract(id,operationContractTemplate(id) as unknown as OperationSourceContract),binding=operationEvidenceBinding(id,contract),base=getOperation(id)!;
+ const item=native.observations[0].cases[names[index]!] as {status:number;modelCount:number;changedTables:string[]};expect(item.status).toBe(200);
+ const descriptor={...base,...contract,mediaType:{...base.mediaType,response:'application/json'},coverage:{status:'invokable' as const,adapterId:'typed.fixture.vscode-views',reason:null}};
+ const array=Array.from({length:item.modelCount??0},()=>({url:'synthetic-private',id:'private'}));
+ const value=id.endsWith('/api/version')?{version:'0.6.4'}:id.endsWith('/api/tags')?{models:array}:id.endsWith('/combos')?{object:'list',data:array,combos:array}:{object:'list',data:array};
+ const body=id.endsWith('/api/version')?{version:'0.6.4'}:index===0||id.endsWith('/combos')?{comboCount:item.modelCount}:{modelCount:item.modelCount};
+ expect(projectResponse(descriptor,value)).toEqual(body);
+ const testId='test/vscode-views-candidates.test.ts',caseSha256=testCaseSourceHash(testId),artifact=outcomeArtifactPath(id),observation={before:{phase:'cold'},after:{changedTables:item.changedTables},result:{status:item.status,body}};
+ mkdirSync(resolve(artifact,'..'),{recursive:true,mode:0o700});writeFileSync(resolve(artifact),`${canonicalizeJson({operationId:id,testId,caseSha256,binding,observation})}\n`,{mode:0o600});testOutcomeHash(id,testId,caseSha256,binding,contract,artifact);
+ const effect={artifact:`provenance/qualification/vscode-catalog-native-${VSCODE_NATIVE}.json`,sha256:VSCODE_NATIVE},ingress={artifact:`provenance/qualification/ingress-${VSCODE_VIEW_INGRESS}.json`,sha256:VSCODE_VIEW_INGRESS};
+ validateVscodeViewReferences(effect,ingress,id,binding,artifact,process.cwd());validateHealthIngressEvidence(ingress,binding,id,[],{contract,directOutcomePath:artifact,nativeReference:effect});
+ expect(()=>validateVscodeViewReferences(effect,{...ingress,sha256:'0'.repeat(64)},id,binding,artifact,process.cwd())).toThrow();
+});

@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "classification": "vscode-views-research-candidate",
+  "operations": [
+    "GET /api/v1/vscode/combos/{token}/{slug}",
+    "GET /api/v1/vscode/raw/{token}",
+    "GET /api/v1/vscode/raw/{token}/api/tags",
+    "GET /api/v1/vscode/raw/{token}/api/version",
+    "GET /api/v1/vscode/raw/{token}/combos",
+    "GET /api/v1/vscode/{token}",
+    "GET /api/v1/vscode/{token}/api/tags",
+    "GET /api/v1/vscode/{token}/api/version",
+    "GET /api/v1/vscode/{token}/combos"
+  ],
+  "nativeSha256": "88308b4c503154ef9fee798c03adf94bf5e29998d2b973c34655d842884e83d1",
+  "stockSha256": "683f8dbdc9bd1253c9d6a7266e96852230272bc3579dd0d35034084d1b5774d0",
+  "controllerSha256": "0a7a4e7f0ee212530347b4a1e7d13405cd9a445b39292798fedbaf380d160719"
+}

@@ -917,6 +917,20 @@ must agree. The current VS Code stock capture covers its four routes; unrelated
 shared-catalog cases are outside that probe. Its native comparison permits only
 bounded traffic attribution in four named non-target cold cases.
 
+The held VS Code views candidate covers the remaining nine root, tags,
+version, combo and optional combo-slug reads. Requests use a fixed placeholder
+in the path and the runtime key in the authorization header; redirects are
+rejected, and results expose only a bounded count or version. The stock image
+returned redirects whose location included a real path credential, and some
+path-token requests also embedded it in the response. Those paths must not be
+used as credential transport. The combo slug handler returns a list for an
+arbitrary slug, with special version and tags forms; it is not a detail lookup.
+The new offline stock evidence uses synthetic data and records different
+conflicting-credential behavior for version and combo-list routes. Existing
+storage-fault observations cover the previously qualified model routes only;
+they are not fault coverage for these nine views. Their private candidate
+remains held pending combined-source qualification and acceptance.
+
 The combo-export projection proof binds the complete rebuilt client bundle
 graph, its descriptor, and the independently captured native and offline stock
 observations. Changes to a bundled source require a fresh projection capture;

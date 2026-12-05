@@ -1,3 +1,4 @@
+import {isPinnedVscodeView,vscodeViewIdentity,VSCODE_VIEW_SLUG} from './source-vscode-views.ts';
 import {ompMutationIdentity} from './source-omp-mutations.ts';
 import {assertOmpMutationBody} from './omp-mutation-transport.ts';
 import { settingsClusterIdentity, projectSettingsCluster, assertSettingsClusterRequest } from './source-settings-cluster.ts';
@@ -175,6 +176,8 @@ function buildUrl(invocation: AdapterInvocation): URL {
   const mutation=cliMutationIdentity(invocation.descriptor.operationId)??cliExtraIdentity(invocation.descriptor.operationId);
   if(mutation){const source=invocation.descriptor.source;if(!source||source.sha256!==mutation[0]||source.gitBlobSha!==mutation[1]||invocation.descriptor.operationId!==`${invocation.descriptor.method} ${path}`||invocation.queryParameters.length)throw new AdminAdapterError('invalid_path','invalid CLI mutation request');
     if(invocation.descriptor.method==='POST'){try{assertCliMutationDestination(invocation.endpoint,invocation.body);}catch{throw new AdminAdapterError('invalid_payload','invalid CLI configuration destination');}}else if(invocation.descriptor.method!=='DELETE'||invocation.body!==undefined)throw new AdminAdapterError('invalid_payload','invalid CLI mutation request');}
+  const knownView=vscodeViewIdentity(invocation.descriptor.operationId);
+  if(knownView){const source=invocation.descriptor.source,slug=invocation.descriptor.operationId===VSCODE_VIEW_SLUG,prefix='/api/v1/vscode/combos/'+VSCODE_PATH_PLACEHOLDER;if(!source||!isPinnedVscodeView({operationId:invocation.descriptor.operationId,...source})||invocation.descriptor.method!=='GET'||(slug?!(path===prefix||path.startsWith(prefix+'/')):path!==invocation.descriptor.operationId.slice(4).replace('{token}',VSCODE_PATH_PLACEHOLDER))||invocation.credential?.kind!=='apiKey'||invocation.queryParameters.length!==0||invocation.body!==undefined)throw new AdminAdapterError('invalid_path','invalid VS Code view request');}
   const knownVscode=vscodeCatalogIdentity(invocation.descriptor.operationId);
   if(knownVscode){const source=invocation.descriptor.source;if(!source||!isPinnedVscodeCatalog({operationId:invocation.descriptor.operationId,...source})||invocation.descriptor.method!=='GET'||path!==invocation.descriptor.operationId.slice(4).replace('{token}',VSCODE_PATH_PLACEHOLDER)||invocation.credential?.kind!=='apiKey'||invocation.queryParameters.length!==0||invocation.body!==undefined)throw new AdminAdapterError('invalid_path','invalid vscode catalog request');}
 
@@ -329,10 +332,10 @@ async function fetchTyped(invocation: AdapterInvocation, requestBody?: BodyInit,
   } catch (error) {
     lifetime.dispose();
     if (lifetime.signal.aborted) {
-      if (invocation.signal?.aborted) throw new AdminAdapterError("cancelled", "administration request cancelled", undefined, (vscodeCatalogIdentity(invocation.descriptor.operationId)||cliMutationIdentity(invocation.descriptor.operationId)||cliExtraIdentity(invocation.descriptor.operationId)||ompMutationIdentity(invocation.descriptor.operationId)) ? undefined : { cause: error });
-      throw new AdminAdapterError("timeout", "administration request timed out", undefined, (vscodeCatalogIdentity(invocation.descriptor.operationId)||cliMutationIdentity(invocation.descriptor.operationId)||cliExtraIdentity(invocation.descriptor.operationId)||ompMutationIdentity(invocation.descriptor.operationId)) ? undefined : { cause: error });
+      if (invocation.signal?.aborted) throw new AdminAdapterError("cancelled", "administration request cancelled", undefined, ((vscodeCatalogIdentity(invocation.descriptor.operationId)||vscodeViewIdentity(invocation.descriptor.operationId))||cliMutationIdentity(invocation.descriptor.operationId)||cliExtraIdentity(invocation.descriptor.operationId)||ompMutationIdentity(invocation.descriptor.operationId)) ? undefined : { cause: error });
+      throw new AdminAdapterError("timeout", "administration request timed out", undefined, ((vscodeCatalogIdentity(invocation.descriptor.operationId)||vscodeViewIdentity(invocation.descriptor.operationId))||cliMutationIdentity(invocation.descriptor.operationId)||cliExtraIdentity(invocation.descriptor.operationId)||ompMutationIdentity(invocation.descriptor.operationId)) ? undefined : { cause: error });
     }
-    if (vscodeCatalogIdentity(invocation.descriptor.operationId)||cliMutationIdentity(invocation.descriptor.operationId)||cliExtraIdentity(invocation.descriptor.operationId)||ompMutationIdentity(invocation.descriptor.operationId)) throw new AdminAdapterError("request_failed", "administration request failed");
+    if ((vscodeCatalogIdentity(invocation.descriptor.operationId)||vscodeViewIdentity(invocation.descriptor.operationId))||cliMutationIdentity(invocation.descriptor.operationId)||cliExtraIdentity(invocation.descriptor.operationId)||ompMutationIdentity(invocation.descriptor.operationId)) throw new AdminAdapterError("request_failed", "administration request failed");
     if (error instanceof AdminAdapterError) throw error;
     throw new AdminAdapterError("request_failed", "administration request failed", undefined, { cause: error });
   }
@@ -472,7 +475,7 @@ export async function invokeJsonAdapter(invocation: AdapterInvocation): Promise<
       if(error instanceof AdminAdapterError) throw new AdminAdapterError(error.code,'service status response failed',error.status);
       throw new AdminAdapterError('request_failed','service status response failed');
     }
-    const mutation=cliMutationIdentity(invocation.descriptor.operationId)??cliExtraIdentity(invocation.descriptor.operationId),protectedResponse=!!vscodeCatalogIdentity(invocation.descriptor.operationId)||!!mutation||!!omp;
+    const mutation=cliMutationIdentity(invocation.descriptor.operationId)??cliExtraIdentity(invocation.descriptor.operationId),protectedResponse=!!vscodeCatalogIdentity(invocation.descriptor.operationId)||!!vscodeViewIdentity(invocation.descriptor.operationId)||!!mutation||!!omp;
     if(protectedResponse&&!lifetime.response.ok){if(lifetime.response.body)void lifetime.response.body.cancel().catch(()=>undefined);return {status:lifetime.response.status,headers:{}};}
     const contentType = lifetime.response.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase();
     const expected = invocation.descriptor.mediaType?.response?.split(";", 1)[0]?.trim().toLowerCase();

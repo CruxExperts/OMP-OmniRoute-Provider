@@ -1,3 +1,4 @@
+import {isPinnedVscodeView,projectVscodeView,vscodeViewIdentity} from './source-vscode-views.ts';
 import {teamsReadIdentity,projectTeamsRead} from './source-teams-read.ts';
 import {evalReadIdentity} from './source-eval-contracts.ts';
 import {projectEvalRead} from './source-eval-reads.ts';
@@ -1334,6 +1335,11 @@ function projectJsonResponse(descriptor: OperationDescriptor, response: unknown,
     catch { throw new RegistryError('invalid-input','invalid service status response',descriptor.operationId); }
     return projectNode(summary,descriptor.response.schema,descriptor,undefined,0,privateTarget,[]);
   }
+  if(vscodeViewIdentity(descriptor.operationId)) {
+    let summary:ReturnType<typeof projectVscodeView>;
+    try{summary=projectVscodeView({operationId:descriptor.operationId,sha256:descriptor.source.sha256,gitBlobSha:descriptor.source.gitBlobSha},response);}catch{throw new RegistryError('invalid-input','invalid VS Code view',descriptor.operationId);}
+    return projectNode(summary,descriptor.response.schema,descriptor,undefined,0,privateTarget,[]);
+  }
   if (vscodeCatalogIdentity(descriptor.operationId)) {
     if(!isPinnedVscodeCatalog({operationId:descriptor.operationId,sha256:descriptor.source.sha256,gitBlobSha:descriptor.source.gitBlobSha}))throw new RegistryError('invalid-inventory','unreviewed vscode catalog source',descriptor.operationId);
     let summary: ReturnType<typeof projectVscodeCatalog>;
@@ -1538,7 +1544,7 @@ export class OperationRegistry {
         validate: (input: unknown) => this.validate(descriptor, input),
         project: (response: unknown) => projectResponse(descriptor, response),
         projectTarget: (response: unknown) => projectJsonResponse(descriptor, response, true),
-        buildPath: (input: ValidatedOperationInput) => isPinnedVscodeCatalog({operationId:descriptor.operationId,sha256:descriptor.source.sha256,gitBlobSha:descriptor.source.gitBlobSha}) ? descriptor.pathTemplate.replace('{token}',VSCODE_PATH_PLACEHOLDER) : buildPath(descriptor.pathTemplate, input.path, descriptor.operationId, descriptor.request.pathParameters),
+        buildPath: (input: ValidatedOperationInput) => isPinnedVscodeView({operationId:descriptor.operationId,sha256:descriptor.source.sha256,gitBlobSha:descriptor.source.gitBlobSha}) ? buildPath(descriptor.pathTemplate, {...input.path,token:VSCODE_PATH_PLACEHOLDER}, descriptor.operationId, descriptor.request.pathParameters) : isPinnedVscodeCatalog({operationId:descriptor.operationId,sha256:descriptor.source.sha256,gitBlobSha:descriptor.source.gitBlobSha}) ? descriptor.pathTemplate.replace('{token}',VSCODE_PATH_PLACEHOLDER) : buildPath(descriptor.pathTemplate, input.path, descriptor.operationId, descriptor.request.pathParameters),
         buildQuery: (input: ValidatedOperationInput) => buildQuery(input.query, descriptor.request.parameters, descriptor.operationId),
         eligibility: deepFreeze(eligibility),
       });

@@ -38,6 +38,9 @@ import { validateComboProjectionResearch } from './combo-projection-evidence.ts'
 import { COMBO_EXPORT_ID, COMBO_EXPORT_SHA256, COMBO_EXPORT_BLOB, comboExportResponse } from '../src/admin/source-combo-export.ts';
 import { validateComboExportReferences } from './combo-export-evidence.ts';
 import { vscodeCatalogIdentity } from '../src/admin/source-vscode-catalog.ts';
+import { vscodeViewIdentity, VSCODE_VIEW_SLUG } from '../src/admin/source-vscode-views.ts';
+import { validateVscodeViewReferences } from './vscode-views-evidence.ts';
+import { vscodeViewContract } from '../src/admin/source-vscode-views-contracts.ts';
 import { vscodeCatalogContract, vscodeCatalogResponse } from '../src/admin/source-vscode-catalog-contracts.ts';
 import { validateVscodeReferences } from './vscode-catalog-evidence.ts';
 
@@ -633,6 +636,10 @@ export function validateHealthIngressEvidence(value: unknown, binding: Operation
     if (!usageContext || specializedStatuses.length) throw new Error(`${operationId} requires exact specialty evidence`);
     validateSpecialtyFiveReferences(usageContext.nativeReference, evidence, operationId, binding, usageContext.directOutcomePath, packageRoot);
     return;
+  }
+  if(vscodeViewIdentity(operationId)){
+    if(!usageContext||specializedStatuses.some(status=>status!=='200'))throw new Error(`${operationId} requires exact VS Code view evidence`);
+    validateVscodeViewReferences(usageContext.nativeReference,evidence,operationId,binding,usageContext.directOutcomePath,packageRoot);return;
   }
   if(vscodeCatalogIdentity(operationId)){
     if(!usageContext || specializedStatuses.some(status=>status!=='200'))throw new Error(`${operationId} requires exact vscode catalog evidence`);
@@ -2826,7 +2833,7 @@ function validateEligibility(
     if (typeof ingress.artifact !== "string" || !/^provenance\/qualification\/ingress-[a-f0-9]{64}\.json$/.test(ingress.artifact)) {
       throw new Error(`eligibility ingress artifact must be retained in provenance: ${operationId}`);
     }
-    validateHealthIngressEvidence(ingress, expectedBinding, operationId, specializedStatuses, (teamsReadIdentity(operationId) || evalReadIdentity(operationId) || dbInventoryIdentity(operationId) || keyGroupReadIdentity(operationId) || usageCacheHealthIdentity(operationId) || usageReportingIdentity(operationId) || settingsClusterIdentity(operationId) || compressionComboIdentity(operationId) || serviceStatusIdentity(operationId) || serviceToggleIdentity(operationId) || operationId === HEALTH_HEAD_ID || vscodeCatalogIdentity(operationId) || ompMutationIdentity(operationId) || cliExtraIdentity(operationId) || cliMutationIdentity(operationId) || cliMaskedIdentity(operationId) || cliSevenIdentity(operationId) || operationId === COMBO_EXPORT_ID || ompSettingsIdentity(operationId) || discoveryCatalogIdentity(operationId) || settingsStoreIdentity(operationId) || supportedKeyTemplateIdentity(operationId) || gamificationReadIdentity(operationId) || usageModelsIdentity(operationId) || sqliteReadIdentity(operationId) || catalogFourIdentity(operationId) || V1_HEAD_IDS.includes(operationId as typeof V1_HEAD_IDS[number]) || specialtyFiveIdentity(operationId)) ? { contract: record.contract as unknown as OperationSourceContract, directOutcomePath: requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), nativeReference: record.effectEvidence } : undefined);
+    validateHealthIngressEvidence(ingress, expectedBinding, operationId, specializedStatuses, (teamsReadIdentity(operationId) || evalReadIdentity(operationId) || dbInventoryIdentity(operationId) || keyGroupReadIdentity(operationId) || usageCacheHealthIdentity(operationId) || usageReportingIdentity(operationId) || settingsClusterIdentity(operationId) || compressionComboIdentity(operationId) || serviceStatusIdentity(operationId) || serviceToggleIdentity(operationId) || operationId === HEALTH_HEAD_ID || vscodeViewIdentity(operationId) || vscodeCatalogIdentity(operationId) || ompMutationIdentity(operationId) || cliExtraIdentity(operationId) || cliMutationIdentity(operationId) || cliMaskedIdentity(operationId) || cliSevenIdentity(operationId) || operationId === COMBO_EXPORT_ID || ompSettingsIdentity(operationId) || discoveryCatalogIdentity(operationId) || settingsStoreIdentity(operationId) || supportedKeyTemplateIdentity(operationId) || gamificationReadIdentity(operationId) || usageModelsIdentity(operationId) || sqliteReadIdentity(operationId) || catalogFourIdentity(operationId) || V1_HEAD_IDS.includes(operationId as typeof V1_HEAD_IDS[number]) || specialtyFiveIdentity(operationId)) ? { contract: record.contract as unknown as OperationSourceContract, directOutcomePath: requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), nativeReference: record.effectEvidence } : undefined);
   }
   else if (record.ingressEvidence !== undefined) throw new Error(`ingress evidence is unsupported for ${operationId}`);
   if (ompMutationIdentity(operationId)) {
@@ -2856,6 +2863,9 @@ function validateEligibility(
   } else if (specialtyFiveIdentity(operationId)) {
     if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error(`independent specialty evidence required: ${operationId}`);
     validateSpecialtyFiveReferences(record.effectEvidence, record.ingressEvidence, operationId, expectedBinding, requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), packageRoot);
+  } else if(vscodeViewIdentity(operationId)){
+    if(record.effectEvidence===undefined)throw new Error(`${operationId} requires independent VS Code view evidence`);
+    validateVscodeViewReferences(record.effectEvidence,record.ingressEvidence,operationId,expectedBinding,requireString(test.observedOutcome,`${operationId}.test.observedOutcome`),packageRoot);
   } else if(vscodeCatalogIdentity(operationId)){
     if(!binding.databaseInitializationRequired||record.effectEvidence===undefined)throw new Error(`independent vscode catalog evidence required: ${operationId}`);
     validateVscodeReferences(record.effectEvidence,record.ingressEvidence,operationId,expectedBinding,requireString(test.observedOutcome,`${operationId}.test.observedOutcome`),packageRoot);
@@ -3197,6 +3207,12 @@ export function validateResponseContract(value: unknown, baseValue: unknown, ope
   }
   if (operationId === COMBO_EXPORT_ID) {
     if (!isRecord(source) || source.file !== 'src/app/api/combos/export/route.ts' || source.sha256 !== COMBO_EXPORT_SHA256 || source.gitBlobSha !== COMBO_EXPORT_BLOB || canonicalJson(toJson(response, 'combo export response')) !== canonicalJson(toJson(comboExportResponse(base as unknown as Parameters<typeof comboExportResponse>[0]), 'expected combo export response'))) throw new Error('combo export requires exact source-bound response');
+    return;
+  }
+  if(vscodeViewIdentity(operationId)){
+    const identity=vscodeViewIdentity(operationId)!,template={request:{},auth:{specificationAlternatives:[]},response:base} as unknown as OperationSourceContract;
+    const route=operationId===VSCODE_VIEW_SLUG?'src/app/api/v1/vscode/combos/[token]/[[...slug]]/route.ts':`src/app${operationId.slice(4).replace('{token}','[token]')}/route.ts`;
+    if(!isRecord(source)||source.sha256!==identity[0]||source.gitBlobSha!==identity[1]||source.file!==route||canonicalJson(toJson(response,'VS Code view response'))!==canonicalJson(toJson(vscodeViewContract(operationId,template).response,'expected VS Code view response')))throw new Error(`${operationId} requires its exact source-bound response`);
     return;
   }
   if(vscodeCatalogIdentity(operationId)){
@@ -3651,6 +3667,8 @@ function validateOperationContract(value: unknown, base: RecordValue, operationI
     const expected = providerInferenceContract(operationId, contractFromOperation(base) as unknown as OperationSourceContract);
     if (canonicalJson(toJson(contract, "provider contract")) !== canonicalJson(toJson(expected, "reviewed provider contract"))) throw new Error(`${operationId} requires its reviewed provider contract`);
   }
+  const vscodeView=vscodeViewIdentity(operationId);
+  if(vscodeView){const source=requireRecord(base.source,`${operationId}.source`),expected=vscodeViewContract(operationId,contractFromOperation(base) as unknown as OperationSourceContract);if(source.sha256!==vscodeView[0]||source.gitBlobSha!==vscodeView[1]||canonicalJson(toJson(contract,'VS Code view contract'))!==canonicalJson(toJson(expected,'reviewed VS Code view contract')))throw new Error(`${operationId} requires its exact source-bound VS Code view contract`);}
   const vscodeIdentity=vscodeCatalogIdentity(operationId);
   if(vscodeIdentity){const source=requireRecord(base.source,`${operationId}.source`),expected=vscodeCatalogContract(operationId,contractFromOperation(base) as unknown as Parameters<typeof vscodeCatalogContract>[1]);if(source.sha256!==vscodeIdentity[0]||source.gitBlobSha!==vscodeIdentity[1]||canonicalJson(toJson(contract,'vscode contract'))!==canonicalJson(toJson(expected,'reviewed vscode contract')))throw new Error(`${operationId} requires the exact source-bound vscode contract`);}
   if(settingsClusterIdentity(operationId)){
