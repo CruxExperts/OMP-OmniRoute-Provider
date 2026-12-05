@@ -1,3 +1,4 @@
+import { serviceStatusIdentity, projectServiceStatus } from './source-service-status.ts';
 import { isPinnedVscodeCatalog, projectVscodeCatalog, vscodeCatalogIdentity, VSCODE_PATH_PLACEHOLDER } from './source-vscode-catalog.ts';
 import { HEALTH_HEAD_ID, HEALTH_HEAD_SOURCE } from './source-health-head.ts';
 import { V1_CATALOG_IDENTITIES, projectV1Catalog } from './source-v1-catalog-reads.ts';
@@ -1281,6 +1282,12 @@ function projectJsonResponse(descriptor: OperationDescriptor, response: unknown,
   }
   assertJsonValue(response, "response");
   if (Buffer.byteLength(JSON.stringify(response), "utf8") > 8 * 1024 * 1024) throw new RegistryError("invalid-inventory", "response size limit exceeded", descriptor.operationId);
+  if (serviceStatusIdentity(descriptor.operationId)) {
+    let summary: ReturnType<typeof projectServiceStatus>;
+    try { summary=projectServiceStatus({operationId:descriptor.operationId,sha256:descriptor.source.sha256,gitBlobSha:descriptor.source.gitBlobSha},response); }
+    catch { throw new RegistryError('invalid-input','invalid service status response',descriptor.operationId); }
+    return projectNode(summary,descriptor.response.schema,descriptor,undefined,0,privateTarget,[]);
+  }
   if (vscodeCatalogIdentity(descriptor.operationId)) {
     if(!isPinnedVscodeCatalog({operationId:descriptor.operationId,sha256:descriptor.source.sha256,gitBlobSha:descriptor.source.gitBlobSha}))throw new RegistryError('invalid-inventory','unreviewed vscode catalog source',descriptor.operationId);
     let summary: ReturnType<typeof projectVscodeCatalog>;

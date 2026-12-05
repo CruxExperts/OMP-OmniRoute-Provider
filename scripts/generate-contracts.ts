@@ -1,3 +1,5 @@
+import { serviceStatusContract, serviceStatusIdentity } from '../src/admin/source-service-status.ts';
+import { validateServiceStatusReferences } from './service-status-evidence.ts';
 import { validateServiceTogglesReferences } from './service-toggles-evidence.ts';
 import {serviceToggleContract, serviceToggleIdentity, serviceToggleResponse} from '../src/admin/source-service-toggles.ts';
 import {cliMutationContract,cliMutationIdentity} from '../src/admin/source-cli-settings-mutations.ts';
@@ -596,6 +598,10 @@ export function validateHealthIngressEvidence(value: unknown, binding: Operation
   if(vscodeCatalogIdentity(operationId)){
     if(!usageContext || specializedStatuses.some(status=>status!=='200'))throw new Error(`${operationId} requires exact vscode catalog evidence`);
     validateVscodeReferences(usageContext.nativeReference,evidence,operationId,binding,usageContext.directOutcomePath,packageRoot);return;
+  }
+  if (serviceStatusIdentity(operationId)) {
+    if (!usageContext || specializedStatuses.some(status => status !== '500')) throw new Error(`${operationId} requires exact service status evidence`);
+    validateServiceStatusReferences(usageContext.nativeReference,evidence,operationId,binding,usageContext.directOutcomePath,packageRoot); return;
   }
   if (serviceToggleIdentity(operationId)) {
     if (!usageContext || specializedStatuses.some(status => !['400','500'].includes(status))) throw new Error(`${operationId} requires exact service toggle evidence`);
@@ -2732,7 +2738,7 @@ function validateEligibility(
     if (typeof ingress.artifact !== "string" || !/^provenance\/qualification\/ingress-[a-f0-9]{64}\.json$/.test(ingress.artifact)) {
       throw new Error(`eligibility ingress artifact must be retained in provenance: ${operationId}`);
     }
-    validateHealthIngressEvidence(ingress, expectedBinding, operationId, specializedStatuses, (serviceToggleIdentity(operationId) || operationId === HEALTH_HEAD_ID || vscodeCatalogIdentity(operationId) || cliMutationIdentity(operationId) || cliMaskedIdentity(operationId) || cliSevenIdentity(operationId) || operationId === COMBO_EXPORT_ID || ompSettingsIdentity(operationId) || discoveryCatalogIdentity(operationId) || settingsStoreIdentity(operationId) || supportedKeyTemplateIdentity(operationId) || gamificationReadIdentity(operationId) || usageModelsIdentity(operationId) || sqliteReadIdentity(operationId) || V1_HEAD_IDS.includes(operationId as typeof V1_HEAD_IDS[number]) || specialtyFiveIdentity(operationId)) ? { contract: record.contract as unknown as OperationSourceContract, directOutcomePath: requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), nativeReference: record.effectEvidence } : undefined);
+    validateHealthIngressEvidence(ingress, expectedBinding, operationId, specializedStatuses, (serviceStatusIdentity(operationId) || serviceToggleIdentity(operationId) || operationId === HEALTH_HEAD_ID || vscodeCatalogIdentity(operationId) || cliMutationIdentity(operationId) || cliMaskedIdentity(operationId) || cliSevenIdentity(operationId) || operationId === COMBO_EXPORT_ID || ompSettingsIdentity(operationId) || discoveryCatalogIdentity(operationId) || settingsStoreIdentity(operationId) || supportedKeyTemplateIdentity(operationId) || gamificationReadIdentity(operationId) || usageModelsIdentity(operationId) || sqliteReadIdentity(operationId) || V1_HEAD_IDS.includes(operationId as typeof V1_HEAD_IDS[number]) || specialtyFiveIdentity(operationId)) ? { contract: record.contract as unknown as OperationSourceContract, directOutcomePath: requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), nativeReference: record.effectEvidence } : undefined);
   }
   else if (record.ingressEvidence !== undefined) throw new Error(`ingress evidence is unsupported for ${operationId}`);
   if (cliMutationIdentity(operationId)) {
@@ -2759,6 +2765,9 @@ function validateEligibility(
   } else if(vscodeCatalogIdentity(operationId)){
     if(!binding.databaseInitializationRequired||record.effectEvidence===undefined)throw new Error(`independent vscode catalog evidence required: ${operationId}`);
     validateVscodeReferences(record.effectEvidence,record.ingressEvidence,operationId,expectedBinding,requireString(test.observedOutcome,`${operationId}.test.observedOutcome`),packageRoot);
+  } else if (serviceStatusIdentity(operationId)) {
+    if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error(`${operationId} requires service status native evidence`);
+    validateServiceStatusReferences(record.effectEvidence,record.ingressEvidence,operationId,expectedBinding,requireString(test.observedOutcome,`${operationId}.test.observedOutcome`),packageRoot);
   } else if (serviceToggleIdentity(operationId)) {
     if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error(`${operationId} requires service toggle native evidence`);
     validateServiceTogglesReferences(record.effectEvidence,record.ingressEvidence,operationId,expectedBinding,requireString(test.observedOutcome, `${operationId}.test.observedOutcome`),packageRoot);
@@ -3047,6 +3056,11 @@ export function validateResponseContract(value: unknown, baseValue: unknown, ope
 
   const base = requireRecord(baseValue, `${operationId}.base.response`);
   const baseVariants = requireArray(base.variants, `${operationId}.base.response.variants`);
+  if (serviceStatusIdentity(operationId)) {
+    const identity=serviceStatusIdentity(operationId)!,template={request:{},auth:{specificationAlternatives:[]},response:base} as unknown as OperationSourceContract;
+    if(!isRecord(source)||source.file!==`src/app${operationId.slice(4)}/route.ts`||source.sha256!==identity[0]||source.gitBlobSha!==identity[1]||canonicalJson(toJson(response,'service status response'))!==canonicalJson(toJson(serviceStatusContract(operationId,template).response,'expected service status response')))throw new Error(`${operationId} requires exact source-bound status response`);
+    return;
+  }
   if (serviceToggleIdentity(operationId)) {
     const identity=serviceToggleIdentity(operationId)!;
     if(!isRecord(source)||source.file!==`src/app${operationId.slice(5)}/route.ts`||source.sha256!==identity[0]||source.gitBlobSha!==identity[1]||canonicalJson(toJson(response,'service toggle response'))!==canonicalJson(toJson(serviceToggleResponse(operationId),'expected service toggle response'))) throw new Error(`${operationId} requires exact source-bound service response`);
@@ -3504,6 +3518,10 @@ function validateOperationContract(value: unknown, base: RecordValue, operationI
   validateMutationSafety(contract.mutationSafety, operationId, contract.sideEffect, contract.response);
   const vscodeIdentity=vscodeCatalogIdentity(operationId);
   if(vscodeIdentity){const source=requireRecord(base.source,`${operationId}.source`),expected=vscodeCatalogContract(operationId,contractFromOperation(base) as unknown as Parameters<typeof vscodeCatalogContract>[1]);if(source.sha256!==vscodeIdentity[0]||source.gitBlobSha!==vscodeIdentity[1]||canonicalJson(toJson(contract,'vscode contract'))!==canonicalJson(toJson(expected,'reviewed vscode contract')))throw new Error(`${operationId} requires the exact source-bound vscode contract`);}
+  if (serviceStatusIdentity(operationId)) {
+    const source=requireRecord(base.source,`${operationId}.source`),identity=serviceStatusIdentity(operationId)!,expected=serviceStatusContract(operationId,contractFromOperation(base) as unknown as OperationSourceContract);
+    if(source.sha256!==identity[0]||source.gitBlobSha!==identity[1]||canonicalJson(toJson(contract,'service status contract'))!==canonicalJson(toJson(expected,'reviewed service status contract')))throw new Error(`${operationId} requires exact source-bound service status contract`);
+  }
   if (serviceToggleIdentity(operationId)) {
     const source=requireRecord(base.source,`${operationId}.source`),identity=serviceToggleIdentity(operationId)!,expected=serviceToggleContract(operationId,contractFromOperation(base) as unknown as OperationSourceContract);
     if(source.sha256!==identity[0]||source.gitBlobSha!==identity[1]||canonicalJson(toJson(contract,'service toggle contract'))!==canonicalJson(toJson(expected,'reviewed service toggle contract')))throw new Error(`${operationId} requires exact source-bound service contract`);

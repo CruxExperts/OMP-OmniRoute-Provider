@@ -1,0 +1,30 @@
+import {afterAll,expect,test} from 'bun:test';
+import {mkdirSync,writeFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {canonicalizeJson,getOperation,projectResponse} from '../src/admin/registry.ts';
+import {SERVICE_STATUS_IDENTITIES,serviceStatusContract} from '../src/admin/source-service-status.ts';
+import type {OperationSourceContract} from '../src/admin/eligibility.ts';
+import {operationContractTemplate,operationEvidenceBinding,outcomeArtifactPath,testCaseSourceHash,testOutcomeHash} from '../scripts/generate-contracts.ts';
+import {loadPinnedModule} from './fixtures/pinned-handler.fixture.ts';
+import {fixtureRegistry} from './fixtures/admin-qualification.fixture.ts';
+const ids=Object.keys(SERVICE_STATUS_IDENTITIES),testId='test/service-status.test.ts',observations=new Map<string,unknown>();
+const contract=(id:string)=>serviceStatusContract(id,operationContractTemplate(id) as unknown as OperationSourceContract);
+afterAll(()=>{if(observations.size!==ids.length)return;const caseSha256=testCaseSourceHash(testId);for(const id of ids){const value=contract(id),binding=operationEvidenceBinding(id,value),artifact=outcomeArtifactPath(id);mkdirSync(resolve(artifact,'..'),{recursive:true,mode:0o700});writeFileSync(resolve(artifact),`${canonicalizeJson({operationId:id,testId,caseSha256,binding,observation:observations.get(id)})}\n`,{mode:0o600});testOutcomeHash(id,testId,caseSha256,binding,value,artifact);}});
+for(const id of ids)test(`${id} projects bounded status and closes its request`,async()=>{
+ const name=/^GET \/api\/services\/([a-z0-9]+)\/status$/.exec(id)![1]!;let row:Record<string,unknown>|null=null,fail=false,versions=false;
+ const route=loadPinnedModule(`src/app/api/services/${name}/status/route.ts`,specifier=>{
+  if(specifier==='@/lib/services/registry')return {getSupervisor:()=>null};
+  if(specifier==='@/lib/services/persistedState')return {projectStateWithoutSupervisor:(v:string|undefined)=>['running','starting','stopping'].includes(v??'')?'stopped':(v??'unknown')};
+  if(specifier==='@/lib/db/versionManager')return {getServiceRow:async(tool:string)=>{expect(tool).toBe(name);if(fail)throw Error('secret-path');return row}};
+  if(specifier===`@/lib/services/installers/${name}`)return {getInstalledVersion:async()=>versions?'1':null,getLatestVersion:async()=>versions?'2':null,[`${name.toUpperCase()}_DEFAULT_PORT`]:1234};
+  if(specifier==='@/lib/api/errorResponse')return {createErrorResponse:({status,message}:{status:number;message:string})=>Response.json({error:message},{status})};
+  if(specifier==='@omniroute/open-sse/utils/error')return {sanitizeErrorMessage:(v:string)=>v};
+  throw Error(`unexpected dependency ${specifier}`);
+ });
+ const handle=route.GET as ()=>Promise<Response>;const original=getOperation(id)!;const candidate={...original,...contract(id),mediaType:{request:null,response:'application/json'},coverage:{status:'invokable' as const,adapterId:'typed.fixture.service-status',reason:null}};const adapter=fixtureRegistry([candidate]).require(id);
+ expect(()=>adapter.validate({query:{reveal:'key'}})).toThrow();expect(adapter.validate({})).toBeDefined();
+ const beforeResponse=await handle(),before=projectResponse(candidate,await beforeResponse.json());expect(before).toEqual({state:'unknown',health:'unknown',autoStart:false,autoRestartAdopted:false,adopted:false,updateAvailable:false});
+ versions=true;row={status:'stopped',autoStart:true,autoRestartAdopted:true,errorMessage:'secret-path',apiKey:'secret-key'};
+ const response=await handle(),after=projectResponse(candidate,await response.json());expect(after).toEqual({state:'stopped',health:'unknown',autoStart:true,autoRestartAdopted:true,adopted:false,updateAvailable:true});
+ observations.set(id,{before,after,result:{status:response.status,body:after}});fail=true;expect((await handle()).status).toBe(500);fail=false;expect((await handle()).status).toBe(200);
+});

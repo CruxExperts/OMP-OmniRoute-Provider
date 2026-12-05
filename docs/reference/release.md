@@ -865,3 +865,13 @@ digests. Other eligibility fields retain the ordinary assembly behavior. A
 missing, duplicate, extra or changed mapping fails closed. Omitting the object
 retains the original assembler behavior; this option produces only a held
 candidate and does not waive release validation.
+
+The held service-status candidate covers the bifrost, cliproxy, dario,
+llmlingua, mux, openwa and singbox status routes. It exposes only bounded
+state, health, adoption and automatic-start flags and the update-available
+boolean. Runtime status checks may initialize storage, invoke a local version
+probe or access a version registry; confirmation is required and retries are
+disabled. The isolated stock proof blocks network access and uses synthetic
+rows, so it does not establish successful external lookups or running-service
+behavior. The 9router status route remains outside this group because it can
+create a service key. Raw upstream errors and version strings are discarded.
