@@ -1,0 +1,161 @@
+/** Assemble reviewed family candidates into a private, held qualification candidate. */
+import { createHash } from 'node:crypto';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { basename, isAbsolute, relative, resolve, sep } from 'node:path';
+import { canonicalJson, createTestCaseSourceHasher, operationEvidenceBinding, outcomeArtifactPath, testOutcomeHash, validateAcpNativeEvidence } from './generate-contracts.ts';
+
+const root = realpathSync(resolve(import.meta.dir, '..'));
+const state = resolve(root, '.agents/state');
+const signer = 'AF7968466B5B39C5E928FEFE716342D3EFBA5522';
+const hash = (bytes: Uint8Array | string) => createHash('sha256').update(bytes).digest('hex');
+const same = (a: unknown, b: unknown) => canonicalJson(a as never) === canonicalJson(b as never);
+function need(value: unknown, message: string): asserts value { if (!value) throw new Error(`candidate assembly: ${message}`); }
+function object(value: unknown): Record<string, any> { need(value && typeof value === 'object' && !Array.isArray(value), 'invalid object'); return value as Record<string, any>; }
+function file(path: string, limit = 32_000_000): Buffer {
+  need(isAbsolute(path), 'absolute file path required');
+  const info = lstatSync(path);
+  need(info.isFile() && !info.isSymbolicLink() && realpathSync(path) === path && info.size <= limit, `invalid file: ${path}`);
+  return readFileSync(path);
+}
+function privatePath(path: string): void {
+  const rel = relative(state, path);
+  need(isAbsolute(path) && rel && rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel), 'path must be under private state');
+}
+function git(...args: string[]): string { return execFileSync('git', args, { cwd: root, encoding: 'utf8', timeout: 120_000, maxBuffer: 64 * 1024 * 1024 }); }
+function signed(revision: string): void {
+  const result = spawnSync('git', ['verify-commit', '--raw', revision], { cwd: root, encoding: 'utf8', timeout: 120_000 });
+  const signatures = [...(result.stderr ?? '').matchAll(/^\[GNUPG:\] VALIDSIG ([A-F0-9]{40})\b/gm)];
+  need(result.status === 0 && signatures.length === 1 && signatures[0]![1] === signer, 'invalid commit signature');
+}
+
+/** Validate the direct run and exact expected operation/pass-name pairs before reading results. */
+export function validateRun(log: string, filesText: string, tested: string, expectedFiles: readonly string[], requiredPasses: readonly {name:string; testId:string}[], allowedSkips: readonly string[]): void {
+  const files = filesText.trim().split('\n');
+  need(files.length === expectedFiles.length && new Set(files).size === files.length && files.every(x => expectedFiles.includes(x)), 'direct test list mismatch');
+  const headers = new Set([...log.matchAll(/^(test\/[^\s]+\.test\.ts):$/gm)].map(match => match[1]!));
+  need(log.startsWith(`Source ${tested} files ${files.length}\n`) && headers.size === files.length && files.every(x => headers.has(x)), 'direct test headers mismatch');
+  need(/(?:^|\n)\s*0 fail\s*(?:\n|$)/.test(log) && !/(?:^|\n)\s*[1-9]\d* (?:fail|errors?)\s*(?:\n|$)/.test(log)
+    && new RegExp(`Ran \\d+ tests across ${files.length} files\\.`).test(log) && !/^\(fail\) /m.test(log), 'direct test run incomplete or failed');
+  for (const match of log.matchAll(/^\(skip\) (.+)$/gm)) need(allowedSkips.includes(match[1]!.trim()), `unexpected skip: ${match[1]}`);
+  let currentFile = '';
+  const passed = new Set<string>();
+  for (const line of log.split('\n')) {
+    const header = /^(test\/[^\s]+\.test\.ts):$/.exec(line);
+    if (header) currentFile = header[1]!;
+    for (const item of requiredPasses) {
+      need(!item.name.includes('\n') && expectedFiles.includes(item.testId), 'invalid required case');
+      if (currentFile === item.testId && (line === `(pass) ${item.name}` || line.startsWith(`(pass) ${item.name} [`))) passed.add(item.name);
+      if (line === `(skip) ${item.name}` || line.startsWith(`(skip) ${item.name} [`)) throw new Error(`candidate assembly: required case skipped: ${item.name}`);
+    }
+  }
+  for (const item of requiredPasses) need(passed.has(item.name), `required case did not pass in ${item.testId}: ${item.name}`);
+}
+
+/** Produce only a private candidate; normal release gates still own acceptance. */
+export function assemble(manifestPath: string, output: string): void {
+  privatePath(manifestPath); privatePath(output);
+  need(realpathSync(resolve(output, '..')) === resolve(output, '..') && !existsSync(output), 'output must be fresh');
+  const manifestBytes = file(manifestPath), m = object(JSON.parse(manifestBytes.toString()));
+  need(m.schemaVersion === 1 && /^[a-f0-9]{40}$/.test(m.baselineRevision) && /^[a-f0-9]{40}$/.test(m.testedRevision)
+    && /^[a-f0-9]{40}$/.test(m.evidenceRevision) && /^[a-f0-9]{64}$/.test(m.acpSha256) && m.exitCode === 0, 'invalid run manifest');
+  need(Array.isArray(m.newOperations) && m.newOperations.length > 0 && Array.isArray(m.builders) && m.builders.length > 0 && Array.isArray(m.allowedSkips), 'missing batch inputs');
+  const wanted = m.newOperations.map((v: unknown) => object(v));
+  need(wanted.every((x: any) => typeof x.operationId === 'string' && x.operationId.length && typeof x.passName === 'string' && x.passName.length)
+    && new Set(wanted.map((x: any) => x.operationId)).size === wanted.length && new Set(wanted.map((x: any) => x.passName)).size === wanted.length
+    && m.allowedSkips.every((x: unknown) => typeof x === 'string' && x.length), 'invalid batch identities');
+  for (const path of [m.log, m.files, ...m.builders]) { need(typeof path === 'string', 'invalid input path'); privatePath(path); }
+  const logBytes = file(m.log), filesBytes = file(m.files);
+  need(hash(logBytes) === m.logSha256 && hash(filesBytes) === m.filesSha256, 'run input digest mismatch');
+  need(git('rev-parse', 'HEAD').trim() === m.evidenceRevision && git('status', '--porcelain', '--untracked-files=all').trim() === '', 'source must be clean and exact');
+  for (const revision of [m.baselineRevision, m.testedRevision, m.evidenceRevision]) signed(revision);
+  git('merge-base', '--is-ancestor', m.baselineRevision, m.testedRevision);
+  git('merge-base', '--is-ancestor', m.testedRevision, m.evidenceRevision);
+  const acpPath = `provenance/qualification/native-acp-${m.acpSha256}.json`;
+  const changes = git('diff', '--name-only', m.testedRevision, m.evidenceRevision).trim().split('\n');
+  need(changes.length === 1 && changes[0] === acpPath, 'post-run changes must contain only the signed ACP proof');
+  const proofBytes = file(resolve(root, acpPath));
+  need(hash(proofBytes) === m.acpSha256 && Buffer.from(git('show', `${m.evidenceRevision}:${acpPath}`)).equals(proofBytes)
+    && object(JSON.parse(proofBytes.toString())).sourceRevision === m.testedRevision, 'ACP proof identity mismatch');
+  const baselineBytes = Buffer.from(git('show', `${m.baselineRevision}:contracts/release-eligibility.json`));
+  need(file(resolve(root, 'contracts/release-eligibility.json')).equals(baselineBytes), 'baseline inventory changed');
+  const inventory = object(JSON.parse(baselineBytes.toString()));
+  need(Array.isArray(inventory.operations) && inventory.operations.length > 0, 'empty baseline');
+  const baseline = inventory.operations.map(object), baselineIds = baseline.map(x => x.operationId);
+  need(new Set(baselineIds).size === baseline.length && wanted.every((x: any) => !baselineIds.includes(x.operationId)), 'operation collision');
+  const builders = m.builders.map((path: string) => {
+    const candidate = object(JSON.parse(file(path).toString()));
+    need(candidate.status === 'held-not-production-qualification' && candidate.baselineRevision === m.evidenceRevision
+      && candidate.baselineEligibilitySha256 === hash(baselineBytes) && Array.isArray(candidate.operations), 'invalid builder result');
+    return { path, candidate };
+  });
+  const additions = builders.flatMap((x: any) => x.candidate.operations.map((row: unknown) => ({ row: object(row), parent: resolve(x.path, '..') })));
+  const newIds = additions.map((x: any) => x.row.operationId);
+  need(newIds.length === wanted.length && new Set(newIds).size === newIds.length && wanted.every((x: any) => newIds.includes(x.operationId)), 'builder operation set mismatch');
+  const tests = new Set<string>([...baseline.map(x => object(x.test).id), ...additions.map((x: any) => object(x.row.test).id)]);
+  validateRun(logBytes.toString(), filesBytes.toString(), m.testedRevision, [...tests], wanted.map((x: any) => ({name:x.passName, testId:object(additions.find((entry: any) => entry.row.operationId === x.operationId).row.test).id})), m.allowedSkips);
+  const hasher = createTestCaseSourceHasher(), caseHashes = new Map<string, string>();
+  for (const id of tests) { const digest = hasher.hash(id); need(digest === hasher.hash(id, m.testedRevision), `test source changed: ${id}`); caseHashes.set(id, digest); }
+  const cases = new Map<string, Buffer>();
+  let acpBindings = 0;
+  function checkedReference(value: unknown, baselineOnly: boolean): void {
+    const ref = object(value), path = ref.artifact;
+    need(typeof path === 'string' && /^provenance\/qualification\/[A-Za-z0-9-]+\.json$/.test(path) && /^[a-f0-9]{64}$/.test(ref.sha256), 'invalid evidence reference');
+    const bytes = file(resolve(root, path));
+    need(hash(bytes) === ref.sha256 && (!baselineOnly || Buffer.from(git('show', `${m.baselineRevision}:${path}`)).equals(bytes)), `evidence mismatch: ${path}`);
+  }
+  function checkLifecycle(row: Record<string, any>): void {
+    if (!row.lifecycleEvidence) return;
+    checkedReference(row.lifecycleEvidence, true);
+    const receipt = object(JSON.parse(file(resolve(root, row.lifecycleEvidence.artifact)).toString()));
+    for (const [name, digest] of Object.entries(object(receipt.inputSha256))) {
+      need(typeof digest === 'string' && /^[a-f0-9]{64}$/.test(digest) && !isAbsolute(name) && !name.includes('\\') && name.split('/').every(x => x && x !== '.' && x !== '..'), 'unsafe lifecycle input');
+      need(hash(file(resolve(root, name), 64_000_000)) === digest, `lifecycle input changed: ${name}`);
+    }
+  }
+  function bind(row: Record<string, any>, old: boolean, caseDirectory?: string): Record<string, any> {
+    const id = row.operationId, test = object(row.test), binding = operationEvidenceBinding(id, row.contract);
+    const { handlerSha256, handlerGitBlobSha, sideEffectSha256: _effect, ...rest } = binding;
+    need(row.status === 'verified' && same(rest, row.binding) && row.source.sha256 === handlerSha256 && row.source.gitBlobSha === handlerGitBlobSha, `source binding changed: ${id}`);
+    const currentCase = caseHashes.get(test.id); need(currentCase, `missing case: ${id}`);
+    const freshPath = outcomeArtifactPath(id), fresh = file(resolve(root, freshPath));
+    const freshRecord = object(JSON.parse(fresh.toString()));
+    if (old) {
+      const previous = file(resolve(root, test.observedOutcome));
+      const oldMatch = /^provenance\/qualification\/([a-f0-9]{64})\.json$/.exec(test.observedOutcome);
+      need(oldMatch && hash(canonicalJson(JSON.parse(previous.toString()))) === oldMatch[1] && Buffer.from(git('show', `${m.baselineRevision}:${test.observedOutcome}`)).equals(previous)
+        && testOutcomeHash(id, test.id, test.caseSha256, binding, row.contract, test.observedOutcome) === test.outcomeSha256
+        && same(object(JSON.parse(previous.toString())).observation, freshRecord.observation), `historical observation mismatch: ${id}`);
+    } else {
+      const name = basename(test.observedOutcome); need(/^provenance\/qualification\/[a-f0-9]{64}\.json$/.test(test.observedOutcome) && caseDirectory, 'invalid builder case');
+      const built = file(resolve(caseDirectory, name));
+      need(hash(canonicalJson(JSON.parse(built.toString()))) === name.slice(0, -5) && same(JSON.parse(built.toString()), freshRecord)
+        && test.caseSha256 === currentCase, `builder case mismatch: ${id}`);
+    }
+    need(testOutcomeHash(id, test.id, currentCase, binding, row.contract, freshPath) === test.outcomeSha256, `fresh outcome mismatch: ${id}`);
+    const digest = hash(canonicalJson(freshRecord as never)); cases.set(digest, fresh);
+    const updated = structuredClone(row); updated.test = { id: test.id, caseSha256: currentCase, outcomeSha256: test.outcomeSha256, observedOutcome: `provenance/qualification/${digest}.json` };
+    for (const [field, value] of Object.entries(row)) {
+      if (!field.endsWith('Evidence') || !value || typeof value !== 'object' || Array.isArray(value) || !('artifact' in value)) continue;
+      checkedReference(value, old);
+      if (field === 'nativeEvidence' && String(object(value).artifact).startsWith('provenance/qualification/native-acp-')) {
+        need(old, 'new ACP operation requires its owning gate');
+        updated[field] = { artifact: acpPath, sha256: m.acpSha256 }; validateAcpNativeEvidence(updated[field], binding); acpBindings++;
+      }
+    }
+    checkLifecycle(row); return updated;
+  }
+  const rows = baseline.map(row => bind(row, true));
+  for (const item of additions) rows.push(bind(item.row, false, resolve(item.parent, 'cases')));
+  need(acpBindings === 1 && cases.size === rows.length, 'ACP or case count mismatch');
+  need(file(m.log).equals(logBytes) && file(m.files).equals(filesBytes) && file(manifestPath).equals(manifestBytes) && git('rev-parse', 'HEAD').trim() === m.evidenceRevision, 'inputs changed during assembly');
+  mkdirSync(output, { mode: 0o700 }); mkdirSync(resolve(output, 'cases'), { mode: 0o700 });
+  for (const [digest, bytes] of cases) writeFileSync(resolve(output, 'cases', `${digest}.json`), bytes, { mode: 0o600, flag: 'wx' });
+  writeFileSync(resolve(output, 'candidate.json'), `${JSON.stringify({ ...inventory, operations: rows }, null, 2)}\n`, { mode: 0o600, flag: 'wx' });
+  writeFileSync(resolve(output, 'audit.json'), `${JSON.stringify({ status: 'held-not-production-qualification', baselineRevision: m.baselineRevision, testedRevision: m.testedRevision, evidenceRevision: m.evidenceRevision, acpSha256: m.acpSha256, baselineOperations: baseline.length, newOperations: additions.length, testFiles: tests.size, manifestSha256: hash(manifestBytes), pending: ['existing generator verification', 'fresh source and platform qualification'] }, null, 2)}\n`, { mode: 0o600, flag: 'wx' });
+  console.log(JSON.stringify({ status: 'held', baselineOperations: baseline.length, newOperations: additions.length, caseFiles: cases.size }));
+}
+if (import.meta.main) {
+  need(process.argv.length === 4 && process.argv[2] && process.argv[3], 'usage: bun scripts/assemble-qualification-candidate.ts ABSOLUTE_MANIFEST ABSOLUTE_FRESH_OUTPUT');
+  assemble(process.argv[2], process.argv[3]);
+}

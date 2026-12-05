@@ -823,3 +823,28 @@ Do not create a package outside the protected workflow to bypass its controls.
 No receipt in this document or in the release automation qualifies version
 `1.0.0` by itself. Qualification requires the matching external target evidence
 and complete operation coverage described above.
+
+A private batch candidate can be assembled after the exact direct test run,
+family builders and signed Windows ACP proof finish. Keep the manifest and output
+under `.agents/state/`, and run:
+
+```sh
+bun scripts/assemble-qualification-candidate.ts /absolute/private/manifest.json /absolute/private/new-output
+```
+
+The UTF-8 JSON manifest has `schemaVersion: 1`, `baselineRevision`,
+`testedRevision`, `evidenceRevision`, `acpSha256`, and `exitCode: 0`. Supply
+absolute private paths in `log` and `files`, their byte digests in `logSha256`
+and `filesSha256`, and an array `builders` of absolute paths to the completed
+family `candidate.json` files. `newOperations` is an array of objects with the
+exact `operationId` and its full passing test name in `passName`; `allowedSkips`
+contains only the exact names of applicable skipped tests. The direct log must
+start with `Source <testedRevision> files <count>`, include every listed test
+file and finish with the successful Bun summary. The builder cases must remain
+beside each `candidate.json` in its `cases` directory.
+
+The assembler requires signed baseline, tested and evidence revisions, with only
+the signed ACP artifact added after testing. It compares old and new direct
+observations and source bindings, checks lifecycle inputs, and writes a held
+candidate to the fresh private output directory. It does not promote eligibility
+or replace the existing generator, fresh backend checks, or release qualification.
