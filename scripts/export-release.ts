@@ -59,6 +59,7 @@ async function reviewedFiles(root: string): Promise<{ paths: string[]; sourceRev
 // These ten keys and each complete receipt were checked against the pinned
 // upstream archive. A changed or relocated receipt is scanned raw.
 const reviewedNativeReceipts: Readonly<Record<string, readonly string[]>> = {
+  "quota-preview-native": ["84b5251a1cd67060b08a066742f9245189ce941a91d888a479dd4ca41fffd957"],
   "quota-read-variants-native": ["b16b7d800b9a6eb1450d04c01882d863ebaddc1c53939d54cb375548e5f3d986"],
   "quota-read-native": ["60d8d43f43f70cce4c68e8f2c6e9e045e0ac6e5331803c94ebe8e3fe546c0f8a"],
   "teams-read-native": ["49a71d0dee5555c80154e8abc00a8037d4ee748fd1b5545a062d411da9526ace"],

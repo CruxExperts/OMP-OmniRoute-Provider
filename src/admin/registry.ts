@@ -1,3 +1,4 @@
+import {quotaPreviewIdentity,projectQuotaPreview} from './source-quota-preview.ts';
 import {quotaPoolListLogIdentity,projectQuotaPoolListLog} from './source-quota-pool-list-log.ts';
 import {quotaSchedulesIdentity,projectQuotaSchedules} from './source-quota-schedules.ts';
 import {quotaPoolDetailIdentity,projectQuotaPoolDetails} from './source-quota-pool-details.ts';
@@ -1307,6 +1308,11 @@ function projectJsonResponse(descriptor: OperationDescriptor, response: unknown,
   if(dbInventoryIdentity(descriptor.operationId)){
     let summary:ReturnType<typeof projectDbInventory>;
     try{summary=projectDbInventory({operationId:descriptor.operationId,sha256:descriptor.source.sha256,gitBlobSha:descriptor.source.gitBlobSha},response);}catch{throw new RegistryError('invalid-input','invalid inventory response',descriptor.operationId);}
+    return projectNode(summary,descriptor.response.schema,descriptor,undefined,0,privateTarget,[]);
+  }
+  if(quotaPreviewIdentity(descriptor.operationId)){
+    let summary:ReturnType<typeof projectQuotaPreview>;
+    try{summary=projectQuotaPreview({operationId:descriptor.operationId,sha256:descriptor.source.sha256,gitBlobSha:descriptor.source.gitBlobSha},response);}catch{throw new RegistryError('invalid-input','invalid quota preview response',descriptor.operationId);}
     return projectNode(summary,descriptor.response.schema,descriptor,undefined,0,privateTarget,[]);
   }
   if(quotaPoolListLogIdentity(descriptor.operationId)){
