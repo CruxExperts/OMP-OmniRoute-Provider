@@ -3,6 +3,7 @@ import type { OperationSourceContract } from "../src/admin/eligibility.ts";
 import { usageModelsContract, usageModelsIdentity } from "../src/admin/source-usage-models.ts";
 import { compressionConfigContract, compressionConfigIdentity } from "../src/admin/source-compression-config.ts";
 import { validateCompressionConfigHttpEvidence, validateCompressionConfigNativeEvidence, validateUsageModelsNativeEvidence } from "./settings-read-native-evidence.ts";
+import { keyTemplateIdentity, keyTemplateReadContract, keyTemplateReadResponse, keyTemplateWriteContract, keyTemplateWriteResponse } from "../src/admin/source-key-templates.ts";
 import { storedUsageContract, storedUsageIdentity } from "../src/admin/source-stored-usage.ts";
 import { managementConfigIdentity } from "../src/admin/source-management-config.ts";
 import { validateManagementReadNativeEvidence } from "./management-read-native-evidence.ts";
@@ -2497,6 +2498,7 @@ function validateEligibility(
     if (!binding.databaseInitializationRequired || route.sourceFile !== "src/app/api/analytics/compression/route.ts" || route.sha256 !== "4159741eb6a3a6f0529bf290d0ec2287c56ff604af7ffb7a1689f36353c40fd5" || route.gitBlobSha !== "7006cac6eba75683d773afe1b1a1967607063e0f") throw new Error("compression requires exact lifecycle source");
   }
   if (!record) return false;
+  if (keyTemplateIdentity(operationId)) throw new Error(`${operationId} awaits independent template evidence owners`);
   const comboMetrics = operationId === "GET /api/combos/metrics" || operationId === "DELETE /api/combos/metrics";
   if (comboMetrics) {
     validateComboMetricsContract(record.contract, operationId);
@@ -2866,6 +2868,12 @@ export function validateResponseContract(value: unknown, baseValue: unknown, ope
 
   const base = requireRecord(baseValue, `${operationId}.base.response`);
   const baseVariants = requireArray(base.variants, `${operationId}.base.response.variants`);
+  const templateIdentity = keyTemplateIdentity(operationId);
+  if (templateIdentity) {
+    const path = operationId.endsWith(" /api/key-templates") ? "src/app/api/key-templates/route.ts" : operationId.endsWith(" /api/key-templates/{id}") ? "src/app/api/key-templates/[id]/route.ts" : "src/app/api/keys/[id]/template-policy/route.ts";
+    if (!isRecord(source) || source.file !== path || source.sha256 !== templateIdentity[0] || source.gitBlobSha !== templateIdentity[1] || canonicalJson(toJson(response, "template response")) !== canonicalJson(toJson((operationId.startsWith("GET ") ? keyTemplateReadResponse : keyTemplateWriteResponse)(operationId, base as unknown as Parameters<typeof keyTemplateReadResponse>[1]), "expected template response"))) throw new Error(`${operationId} requires the exact source-bound template response`);
+    return;
+  }
   if (["GET /healthz", "HEAD /healthz", "GET /readyz", "HEAD /readyz"].includes(operationId)) {
     const ready = operationId.endsWith("/readyz");
     const method = operationId.startsWith("GET ") ? "GET" : "HEAD";
@@ -3308,6 +3316,12 @@ function validateOperationContract(value: unknown, base: RecordValue, operationI
     if (source.sha256 !== localIdentity[0] || source.gitBlobSha !== localIdentity[1] || canonicalJson(toJson(contract, "usage models contract")) !== canonicalJson(toJson(expected, "reviewed usage models contract"))) throw new Error(`${operationId} requires the exact source-bound usage models contract`);
   }
   const compressionIdentity = compressionConfigIdentity(operationId);
+  const templateIdentity = keyTemplateIdentity(operationId);
+  if (templateIdentity) {
+    const source = requireRecord(base.source, `${operationId}.source`);
+    const expected = (operationId.startsWith("GET ") ? keyTemplateReadContract : keyTemplateWriteContract)(operationId, contractFromOperation(base) as unknown as Parameters<typeof keyTemplateReadContract>[1]);
+    if (source.sha256 !== templateIdentity[0] || source.gitBlobSha !== templateIdentity[1] || canonicalJson(toJson(contract, "template contract")) !== canonicalJson(toJson(expected, "expected template contract"))) throw new Error(`${operationId} requires the exact source-bound template contract`);
+  }
   if (compressionIdentity) {
     const source = requireRecord(base.source, `${operationId}.source`);
     const expected = compressionConfigContract(operationId, contractFromOperation(base) as unknown as Parameters<typeof compressionConfigContract>[1]);

@@ -22,6 +22,11 @@ CONFIG = 'cf67388f4ca15d982600551f0ebbbe748719097f416588db1ead81720d304680'
 REF = 'ghcr.io/cheaper-inference/omniroute@' + MANIFEST
 DRIVER_SHA = '7b5542517c1ff7a16e33cd006776cc790536d140dba8e938705140b3f7fac446'
 NATIVE_SHA = '2c67ebec038c3debf484444b57c10ea4a94d01240b5d7111e1edac47db81aa22'
+PROFILES = {
+    'usage-models': ('usage-models.mjs', DRIVER_SHA, NATIVE_SHA, 'usage', 'usage-data'),
+    'key-templates': ('key-templates.mjs', '1040b1c2d4dee8d2663793ea6aeea293cab41c39a7b7f20fe921f69feb00c9b7',
+                      'd0613595a3df6137d7dc2fead4395752181f96d1fa4c6c11140077686640bae4', 'templates', 'template-data'),
+}
 REGISTRY = {'index.json': '2c4c755a54f8ce5341bc1856580b71f47a0f16a9afab4a55f84d540810631f68', 'manifest.json': MANIFEST[7:], 'attestation-manifest.json': 'a99152c0821536db0332b06de9253af8fb92e13d7f499f013c03e672302fb70a', 'provenance.json': '6f5c9b642cab9a5cb34759aca264738a4adb7d6f9a6339c4426f09b0e3f58ea8'}
 
 
@@ -40,10 +45,12 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def verified_inputs(native):
-    driver = read_file(FIXTURE / 'usage-models.mjs')
+def verified_inputs(native, profile='usage-models'):
+    require(profile in PROFILES, 'unsupported profile')
+    filename, driver_sha, native_sha, _, _ = PROFILES[profile]
+    driver = read_file(FIXTURE / filename)
     capsule = read_file(native)
-    require(sha(driver) == DRIVER_SHA and sha(capsule) == NATIVE_SHA, 'driver or native capsule identity mismatch')
+    require(sha(driver) == driver_sha and sha(capsule) == native_sha, 'driver or native capsule identity mismatch')
     for name, expected in REGISTRY.items():
         require(sha(read_file(FIXTURE / 'registry' / name)) == expected, 'registry identity mismatch')
     return driver, capsule
@@ -83,8 +90,9 @@ def save_state(output, state):
 
 
 def run(profile, output, native):
-    require(profile == 'usage-models', 'unsupported profile')
-    driver, capsule = verified_inputs(native)
+    require(profile in PROFILES, 'unsupported profile')
+    filename, _, _, mount, data = PROFILES[profile]
+    driver, capsule = verified_inputs(native, profile)
     producer = read_file(ROOT / 'scripts/official-image-ingress.py')
     os.umask(0o077)
     wrapper = Path(os.environ.get('PINNED_INGRESS_PODMAN', ''))
@@ -93,7 +101,7 @@ def run(profile, output, native):
     private_output(output)
     case = output / 'input'
     case.mkdir(mode=0o700)
-    (case / 'usage-models.mjs').write_bytes(driver)
+    (case / filename).write_bytes(driver)
     (case / 'native.json').write_bytes(capsule)
     for file in case.iterdir(): file.chmod(0o600)
     envfile = output / 'synthetic.env'
@@ -108,11 +116,11 @@ def run(profile, output, native):
         require(text(wrapper, 'info', '--format', '{{.Host.Security.Rootless}}') == 'true', 'Podman is not rootless')
         image = text(wrapper, 'image', 'inspect', '--format', '{{.Digest}} {{.Id}} {{.Architecture}} {{.Os}}', REF).split()
         require(image == [MANIFEST, CONFIG, 'amd64', 'linux'], 'image identity mismatch')
-        name = 'omniroute-usage-' + secrets.token_hex(8)
+        name = 'omniroute-' + ('usage' if profile == 'usage-models' else 'templates') + '-' + secrets.token_hex(8)
         state.update(phase='create-pending', name=name)
         save_state(output, state)
         container_env = {'NEXT_TELEMETRY_DISABLED': '1'}
-        created = text(wrapper, 'create', '--pull=never', '--name', name, '--network', 'none', '--http-proxy=false', '--cap-drop=all', '--security-opt=no-new-privileges', '--read-only', '--userns=keep-id', '--user=1000:1000', '--cpus=2', '--memory=4g', '--memory-swap=4g', '--pids-limit=512', '--log-driver', 'k8s-file', '--log-opt', 'max-size=16mb', '--no-healthcheck', '--stop-timeout=40', '--tmpfs', '/qualification/usage-data:rw,nodev,nosuid,size=384m,mode=1777', '--env', 'DATA_DIR=/qualification/usage-data', '--env', 'PROBE_IMAGE_DIGEST=' + MANIFEST, '--tmpfs', '/app/data:rw,nodev,nosuid,size=384m,mode=1777', '--tmpfs', '/tmp:rw,nodev,nosuid,size=768m,mode=1777', '--env-file', str(envfile), '--env', 'HOME=/tmp', '--env', 'HOSTNAME=127.0.0.1', '--env', 'PORT=20128', '--env', 'REQUIRE_API_KEY=true', '--env', 'OMNIROUTE_DISABLE_BACKGROUND_SERVICES=true', *[part for key, value in container_env.items() for part in ('--env', f'{key}={value}')], '--env', 'PROBE_DISPOSABLE=yes', '--env', 'PROBE_IMAGE_MANIFEST=' + MANIFEST, '-v', str(case) + ':/qualification/usage:ro', REF)
+        created = text(wrapper, 'create', '--pull=never', '--name', name, '--network', 'none', '--http-proxy=false', '--cap-drop=all', '--security-opt=no-new-privileges', '--read-only', '--userns=keep-id', '--user=1000:1000', '--cpus=2', '--memory=4g', '--memory-swap=4g', '--pids-limit=512', '--log-driver', 'k8s-file', '--log-opt', 'max-size=16mb', '--no-healthcheck', '--stop-timeout=40', '--tmpfs', f'/qualification/{data}:rw,nodev,nosuid,size=384m,mode=1777', '--env', f'DATA_DIR=/qualification/{data}', '--env', 'PROBE_IMAGE_DIGEST=' + MANIFEST, '--tmpfs', '/app/data:rw,nodev,nosuid,size=384m,mode=1777', '--tmpfs', '/tmp:rw,nodev,nosuid,size=768m,mode=1777', '--env-file', str(envfile), '--env', 'HOME=/tmp', '--env', 'HOSTNAME=127.0.0.1', '--env', 'PORT=20128', '--env', 'REQUIRE_API_KEY=true', '--env', 'OMNIROUTE_DISABLE_BACKGROUND_SERVICES=true', *[part for key, value in container_env.items() for part in ('--env', f'{key}={value}')], '--env', 'PROBE_DISPOSABLE=yes', '--env', 'PROBE_IMAGE_MANIFEST=' + MANIFEST, '-v', str(case) + f':/qualification/{mount}:ro', REF)
         require(re.fullmatch(r'[a-f0-9]{64}', created) is not None, 'invalid container identity')
         cid = created
         state.update(phase='created', containerId=cid)
@@ -142,18 +150,19 @@ def run(profile, output, native):
         command(wrapper, 'exec', cid, 'node', '-e', namespace_check)
         command(wrapper, 'exec', cid, 'node', '-e', ready_check, timeout=150)
         mounts = json.loads(text(wrapper, 'inspect', '--format', '{{json .Mounts}}', cid))
-        matching = [m for m in mounts if m.get('Destination') == '/qualification/usage']
+        matching = [m for m in mounts if m.get('Destination') == f'/qualification/{mount}']
         require(len(matching) == 1 and matching[0].get('Type') == 'bind' and matching[0].get('RW') is False and Path(matching[0].get('Source', '')).resolve() == case.resolve(), 'mount identity mismatch')
         require(text(wrapper, 'inspect', '--format', '{{.State.Status}} {{.HostConfig.NetworkMode}} {{.Config.User}} {{.HostConfig.CpuQuota}} {{.HostConfig.Memory}} {{.HostConfig.ReadonlyRootfs}}', cid) == 'running none 1000:1000 200000 4294967296 true', 'running configuration mismatch')
         require(text(wrapper, 'image', 'inspect', '--format', '{{.Digest}} {{.Id}} {{.Architecture}} {{.Os}}', REF).split() == image, 'image changed')
         state['phase'] = 'probe-pending'
         save_state(output, state)
-        result_bytes = command(wrapper, 'exec', '--workdir', '/app', cid, 'node', '/qualification/usage/usage-models.mjs', timeout=240).stdout
+        result_bytes = command(wrapper, 'exec', '--workdir', '/app', cid, 'node', f'/qualification/{mount}/{filename}', timeout=240).stdout
         result = json.loads(result_bytes)
         require(result.get('stage') == 'complete' and result.get('qualification') is False and result.get('imageClaim') == MANIFEST, 'incomplete observation')
-        counts = result.get('setup', [{}])[0]
-        require(counts.get('stage') == 'fresh' and all(counts.get('counts', {}).get(key) == 0 for key in ('provider_connections', 'usage_history', 'seen_models', 'bankedRows', 'api_keys', 'cli_access_tokens')), 'fresh data not observed')
-        require(verified_inputs(native) == (driver, capsule) and read_file(ROOT / 'scripts/official-image-ingress.py') == producer, 'inputs changed during observation')
+        counts = (result.get('setup', [{}]) if profile == 'usage-models' else result.get('snapshots', [{}]))[0]
+        fresh_keys = ('provider_connections', 'usage_history', 'seen_models', 'bankedRows', 'api_keys', 'cli_access_tokens') if profile == 'usage-models' else ('api_keys', 'key_templates', 'cli_access_tokens')
+        require(counts.get('stage') == 'fresh' and all(counts.get('counts', {}).get(key) == 0 for key in fresh_keys), 'fresh data not observed')
+        require(verified_inputs(native, profile) == (driver, capsule) and read_file(ROOT / 'scripts/official-image-ingress.py') == producer, 'inputs changed during observation')
     finally:
         envfile.unlink(missing_ok=True)
     # Failed or ambiguous operations stop above, preserving state for observation.
@@ -180,7 +189,7 @@ def run(profile, output, native):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--profile', required=True, choices=['usage-models'])
+    parser.add_argument('--profile', required=True, choices=list(PROFILES))
     parser.add_argument('--output-dir', required=True, type=Path)
     parser.add_argument('--native-capsule', required=True, type=Path)
     args = parser.parse_args(argv)

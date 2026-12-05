@@ -1,5 +1,6 @@
 import { usageModelsIdentity, projectUsageModels } from "./source-usage-models.ts";
 import { compressionConfigIdentity, projectCompressionConfig } from "./source-compression-config.ts";
+import { keyTemplateIdentity } from "./source-key-templates.ts";
 import { managementConfigIdentity, projectManagementConfig } from "./source-management-config.ts";
 import { PAYLOAD_RULES_ID, payloadRuleCounts } from "./source-payload-rules.ts";
 import { isQualifiedCohortPreflight, matchesPreflightOperation, preflightOperation } from "./preflight-operations.ts";
@@ -1047,6 +1048,15 @@ export function isSecretOutputField(
   })) return true;
   if (typeof value === "boolean" && isLoginDiscoveryBooleanField(identity, key, parentPath)) return false;
   if (identity?.operationId === "GET /api/usage/local-summary" && identity.sha256 === "44b29bfab0d8b36f1e6ed639cdb41b5b7b80d6691ddda3abf84bf14b9d45717c" && identity.gitBlobSha === "9452e1c42491ecd1c24900dad2782f6a6041712b" && key === "tokens" && parentPath.length === 0 && typeof value === "number" && Number.isSafeInteger(value) && value >= 0) return false;
+  if (identity && identity.operationId.startsWith("GET ")) {
+    const pinned = keyTemplateIdentity(identity.operationId);
+    const path = parentPath[0] === "template" || parentPath[0] === "templates" ? parentPath.slice(1) : parentPath;
+    if (pinned && identity.sha256 === pinned[0] && identity.gitBlobSha === pinned[1]) {
+      if (key === "tokenLimits" && path.join(".") === "policy.related" && Array.isArray(value) && value.length <= 200) return false;
+      if (key === "tokenLimit" && path.join(".") === "policy.related.tokenLimits" && typeof value === "number" && Number.isSafeInteger(value) && value >= 0) return false;
+      if (key === "budgetTokens" && path.join(".") === "policy.related.reasoningRules" && (value === null || typeof value === "number" && Number.isSafeInteger(value) && value >= 0)) return false;
+    }
+  }
   if (isCacheUsageField(identity, key, value, parentPath) || isCompressionNumericMetric(identity, key, value, parentPath) || isCompressionConfigNumeric(identity, key, value, parentPath)) return false;
 
   const benignValue = Object.hasOwn(BENIGN_TOKEN_METADATA, lowerKey) ? BENIGN_TOKEN_METADATA[lowerKey] : undefined;

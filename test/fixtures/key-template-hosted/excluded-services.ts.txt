@@ -1,0 +1,10 @@
+// Explicit private fixture boundary for unrelated schedulers. Any use fails capture.
+import { appendFileSync } from 'node:fs';
+function excluded(name: string): never {
+  appendFileSync('/work/key-template-excluded-called', name + '\n', { mode: 0o600 });
+  throw new Error('SPECIALTY_FIXTURE_EXCLUDED_SERVICE');
+}
+export class CronExpressionParser { static parse(..._args: unknown[]): never { return excluded('cron'); } }
+export function testSingleConnection(..._args: unknown[]): never { return excluded('credential-test'); }
+export function runBackupCommand(..._args: unknown[]): never { return excluded('backup-command'); }
+export function resolveDataDir(..._args: unknown[]): never { return excluded('backup-schedule-path'); }

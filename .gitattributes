@@ -32,3 +32,5 @@ test/fixtures/stored-usage-direct-native/owner.patch text eol=lf whitespace=-bla
 test/fixtures/compression-config-native/owner.patch text eol=lf whitespace=-blank-at-eol
 test/fixtures/compression-config-http/owner.patch text eol=lf whitespace=-blank-at-eol
 test/fixtures/usage-models-native/owner.patch text eol=lf whitespace=-blank-at-eol
+test/fixtures/key-template-native/owner.patch text eol=lf whitespace=-blank-at-eol
+test/fixtures/key-template-hosted/owner.patch text eol=lf whitespace=-blank-at-eol
