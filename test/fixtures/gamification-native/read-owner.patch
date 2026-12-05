@@ -1,0 +1,61 @@
+--- a/scripts/pinned-ingress.py
++++ b/scripts/pinned-ingress.py
+@@ -1633,6 +1633,9 @@
+     put(app, 'src/app/api/auth/oidc/callback/pinnedLifecycleRoute.ts', replace_once(callback_source, 'from "next/headers"', 'from "./pinnedLifecycleCookies"').encode())
+     put(app, 'src/app/api/auth/oidc/callback/pinnedLifecycleCookies.ts', b'export async function cookies() { return globalThis.__pinnedOidcCookies; }\n')
+     shutil.copyfile(fixture, entry)
++    gamification_entry = app / 'src/lib/db/pinnedGamificationLifecycle.mjs'
++    require(not gamification_entry.exists(), 'gamification fixture collides with source')
++    shutil.copyfile('/work/fixture/gamification-read-lifecycle.mjs', gamification_entry)
+     mfa_source = {name: (app / name).read_bytes() for name in (MFA_STATUS, MFA_DASHBOARD, MFA_STORAGE, MFA_SUPPORT)}
+     mfa_graph = mfa_status_closure(mfa_source)
+     native_mfa = mfa_graph['src/server/auth/fixtureDashboardMfaStatus.ts'].decode().replace('@/lib/db/fixtureDashboardMfaStatus', '@/lib/db/dashboardMfa')
+@@ -1681,6 +1684,14 @@
+         log = Path('/work/' + phase + '-lifecycle.private')
+         run_bounded(isolate + runner_arguments + [phase], log, deadline, env)
+         validate_lifecycle_log(log)
++    gamification_data = Path('/work/gamification-data')
++    gamification_data.mkdir(mode=0o700)
++    for phase in ('cold', 'warm'):
++        worker_stage('coldLifecycle' if phase == 'cold' else 'warmLifecycle')
++        run_bounded(isolate + ['/runtime/node', '--import', 'tsx/esm', str(gamification_entry), phase],
++                    Path('/work/gamification-' + phase + '.private'), deadline,
++                    {**env, 'DATA_DIR': str(gamification_data)})
++
+     auth_dir = Path('/work/auth-data')
+     auth_dir.mkdir(mode=0o700)
+     auth_env = {**env, 'DATA_DIR': str(auth_dir), 'JWT_SECRET': 'research-only-jwt-secret-32-byte-minimum', 'INITIAL_PASSWORD': 'fixture-only-initial-password'}
+@@ -2016,6 +2027,13 @@
+     save(export / 'combo-lifecycle.json', {'status': 'research-observed', 'qualification': False,
+          'boundary': 'Pinned combo handlers and stores in the real cold core with a separate warm process. Durable combo rows and process-local metrics are distinct observations; hidden-only counters and prototype keys cannot be excluded by GET alone. No ingress, atomic lock or executor qualification.',
+          'inputSha256': hashes, 'identity': public_identity, 'cold': combo_cold, 'warm': combo_warm})
++
++
++def export_gamification_lifecycle(output, hashes):
++    rows = [bounded_json(output / ('gamification-' + phase + '.json')) for phase in ('cold', 'warm')]
++    for phase, row in zip(('cold', 'warm'), rows):
++        require(set(row) == {'phase', 'beforeImport', 'afterImport', 'driver', 'cases', 'invalidLimitStatus'} and row['phase'] == phase and row['beforeImport'] is (phase == 'warm') and row['driver'] == 'node:sqlite' and row['invalidLimitStatus'] == 400 and set(row['cases']) == {'anomalies', 'badges', 'badges/earned', 'level', 'leaderboard'}, 'invalid gamification read observation')
++    save(output / 'export/gamification-read-native.json', {'status': 'research-observed', 'qualification': False, 'boundary': 'Original source handlers with a synthetic forwarded management identity and disposable native SQLite; no HTTP claim.', 'inputSha256': hashes, 'sourceIdentity': bounded_json(output / 'core-identity.json'), 'observations': rows})
+ 
+ 
+ def worker(real_core=False):
+@@ -2732,6 +2750,7 @@
+         require(input_hashes() == hashes, 'input bytes changed during run')
+         if args.real_core:
+             export_core_lifecycle(output, hashes)
++            export_gamification_lifecycle(output, hashes)
+         else:
+             export_observations(output, hashes)
+         print(json.dumps({'output': str(output), 'exitCode': code, 'researchOnly': True, 'scenario': 'actual-core-cold-warm' if args.real_core else 'pinned-ingress'}))
+--- a/test/pinned-ingress.test.ts.inputs.json
++++ b/test/pinned-ingress.test.ts.inputs.json
+@@ -32,6 +32,8 @@
+     "test/fixtures/pinned-ingress/next.config.mjs",
+     "test/fixtures/pinned-ingress/routes/management.ts",
+     "test/fixtures/pinned-ingress/runtime.json",
+-    "test/fixtures/pinned-ingress/source-manifest.json"
++    "test/fixtures/pinned-ingress/source-manifest.json",
++    "test/fixtures/pinned-ingress/gamification-read-lifecycle.mjs",
++    "test/fixtures/pinned-ingress/gamification-projection.ts"
+   ]
+ }

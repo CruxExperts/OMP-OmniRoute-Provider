@@ -1,5 +1,7 @@
 import { validateUsageImageComposite } from "./usage-models-image-evidence.ts";
 import type { OperationSourceContract } from "../src/admin/eligibility.ts";
+import { gamificationReadIdentity } from "../src/admin/source-gamification-reads.ts";
+import { gamificationReadContract } from "../src/admin/source-gamification-contracts.ts";
 import { usageModelsContract, usageModelsIdentity } from "../src/admin/source-usage-models.ts";
 import { compressionConfigContract, compressionConfigIdentity } from "../src/admin/source-compression-config.ts";
 import { validateCompressionConfigHttpEvidence, validateCompressionConfigNativeEvidence, validateUsageModelsNativeEvidence } from "./settings-read-native-evidence.ts";
@@ -2498,6 +2500,7 @@ function validateEligibility(
     if (!binding.databaseInitializationRequired || route.sourceFile !== "src/app/api/analytics/compression/route.ts" || route.sha256 !== "4159741eb6a3a6f0529bf290d0ec2287c56ff604af7ffb7a1689f36353c40fd5" || route.gitBlobSha !== "7006cac6eba75683d773afe1b1a1967607063e0f") throw new Error("compression requires exact lifecycle source");
   }
   if (!record) return false;
+  if (gamificationReadIdentity(operationId)) throw new Error(`${operationId} awaits independent gamification evidence owners`);
   if (keyTemplateIdentity(operationId)) throw new Error(`${operationId} awaits independent template evidence owners`);
   const comboMetrics = operationId === "GET /api/combos/metrics" || operationId === "DELETE /api/combos/metrics";
   if (comboMetrics) {
@@ -3309,6 +3312,12 @@ function validateOperationContract(value: unknown, base: RecordValue, operationI
   if (!retry.allowed && (retry.maxAttempts !== 1 || retryStatuses.length > 0)) throw new Error(`${operationId}.disabled retry must have one attempt and no statuses`);
   validateReconciliation(contract.reconciliation, operationId);
   validateMutationSafety(contract.mutationSafety, operationId, contract.sideEffect, contract.response);
+  const gameIdentity = gamificationReadIdentity(operationId);
+  if (gameIdentity) {
+    const source = requireRecord(base.source, `${operationId}.source`);
+    const expected = gamificationReadContract(operationId, contractFromOperation(base) as unknown as Parameters<typeof gamificationReadContract>[1]);
+    if (source.sha256 !== gameIdentity[0] || source.gitBlobSha !== gameIdentity[1] || canonicalJson(toJson(contract, "gamification contract")) !== canonicalJson(toJson(expected, "reviewed gamification contract"))) throw new Error(`${operationId} requires the exact source-bound gamification contract`);
+  }
   const localIdentity = usageModelsIdentity(operationId);
   if (localIdentity) {
     const source = requireRecord(base.source, `${operationId}.source`);
