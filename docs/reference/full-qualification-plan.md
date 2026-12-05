@@ -317,6 +317,15 @@ archive from signed checkpoint `9b13ba0`. Both runs verified the installed
 files against archive SHA-256
 `3b381ac23be9fa858a9784c0d50d8dd0067c73e6f4000375c8ef3413a99c0c99`.
 
+Both Linux x64 hosts also installed the archive from signed checkpoint
+`abafda8` (SHA-256
+`85dfe2a2872a749ad8264a9f944ea3dbb5f1809c9978292f814dfceb63a59dc1`)
+and sent a real OMP turn through each of the eight inference routes on the
+offline OmniRoute 3.8.54 image. Both returned the expected completed assistant
+message and dispatched the user request once for every route. The first turn
+also made five recognized OMP thinking-capability probes. The package-wide
+release gate still requires the final archive on all eight native targets.
+
 At commit `5e186e8`, the previous backend inventory contained 1,292 operations. Of these, 55 had passing evidence, 16 had source-justified exclusions, and 1,221 required qualification. Derive the new work queue from the regenerated 3.8.54 inventory. Previously accepted operations also need current source bindings.
 
 Assign exact method/path IDs by owning handler and shared persistence model. Give each worker exclusive source and test files. Integrate shared registry, authorization, eligibility and generated inventory changes centrally.
@@ -393,7 +402,7 @@ the eight-platform run against one immutable package.
    On Linux x64, also run both official hosts with that archive against the
    pinned offline OmniRoute image. For each host, exercise the two canonical
    routes and six VS Code aliases. Require the expected client path, exactly
-   one provider dispatch per request, the expected reply and successful
+   one downstream dispatch for the user message, a completed assistant reply and successful
    cleanup. Bind each result to the host binary, image and exported archive
    digests. Store these results with the qualification artifacts so the
    package checksum can be verified independently after the build.
