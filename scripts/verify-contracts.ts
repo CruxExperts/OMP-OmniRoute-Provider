@@ -1,3 +1,4 @@
+import { operationRequiresIngressEvidence } from "../src/admin/eligibility.ts";
 import { keyTemplateFailureReference } from "./key-template-evidence.ts";
 import { validateKeyTemplateFailureEvidence } from "./key-template-failure-evidence.ts";
 import { providerInferenceRoute } from "../src/inference-routes.ts";
@@ -398,6 +399,11 @@ async function generateVerifiedInventory(): Promise<string> {
     const record = requireObject(value, "eligibility record");
     return [requireString(record.operationId, "eligibility.operationId"), record] as const;
   }));
+  for (const [id, record] of eligibilityRecords) {
+    if (operationRequiresIngressEvidence(id) !== (record.ingressEvidence !== undefined)) {
+      throw new Error(`Ingress evidence does not match the registered operation: ${id}`);
+    }
+  }
   if (eligibilityRecords.has("POST /api/key-templates") || eligibilityRecords.has("PATCH /api/key-templates/{id}")) {
     const rollback = keyTemplateFailureReference(packageRoot);
     try {
