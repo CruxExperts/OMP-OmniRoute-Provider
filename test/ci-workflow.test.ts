@@ -141,6 +141,40 @@ test("qualification input drift stops reviewed builds before backend staging", (
   expect(check.run).toContain("jq -e '.changedOperations == 0'");
 });
 
+test("fresh stock qualification runs only in the approved release producer", () => {
+  const ciSteps = jobs.package.steps;
+  const full = ciSteps.find((step: any) => step.name === "Validate source, contracts, package, and marketplace metadata");
+  expect(full.if).toBe("${{ steps.mode.outputs.full == 'true' }}");
+  expect(full.run).toContain("bun test --max-concurrency=");
+  expect(full.run).toContain("bun run verify:contracts");
+  expect(full.run).not.toContain("bun run verify:qualification");
+  expect(ciSteps.some((step: any) => (step.run ?? "").includes("stage-official-image.py"))).toBe(false);
+
+  const qualification = Bun.YAML.parse(readFileSync(join(import.meta.dir, "../.github/workflows/qualification.yml"), "utf8")) as any;
+  const steps = qualification.jobs.package.steps;
+  const stage = steps.findIndex((step: any) => step.id === "official-image");
+  const fresh = steps.findIndex((step: any) => (step.run ?? "").includes("bun run verify:qualification"));
+  const artifact = steps.findIndex((step: any) => step.name === "Upload the immutable package and manifest once");
+  expect(qualification.on.workflow_dispatch.inputs.approved_official_image_sha256).toBeDefined();
+  expect(stage).toBeGreaterThanOrEqual(0);
+  expect(fresh).toBeGreaterThan(stage);
+  expect(artifact).toBeGreaterThan(fresh);
+  expect(steps[stage].if).toBe("${{ inputs.mode == 'full' }}");
+  expect(steps[stage].run).toContain('stage-official-image.py --mode "$QUALIFICATION_MODE" --approved-image-sha256 "$APPROVED_OFFICIAL_IMAGE_SHA256"');
+  expect(steps[fresh].if).toBe("${{ inputs.mode == 'full' }}");
+  expect(steps[fresh].env.PINNED_INGRESS_PODMAN).toBe("${{ steps.official-image.outputs.wrapper }}");
+  const verifier = readFileSync(join(import.meta.dir, "../scripts/verify-qualification.ts"), "utf8");
+  const verifierList = verifier.split("freshVerifiers: [")[1]?.split("],")[0];
+  expect(verifierList).toContain("verifyFreshV1CatalogHeads");
+  expect(verifierList).toContain("verifyFreshComboExport");
+  expect(verifierList).toContain("verifyFreshCliSeven");
+
+  const release = readFileSync(join(import.meta.dir, "../.github/workflows/release.yml"), "utf8");
+  expect(release.match(/scripts\/release-gate\.ts verify-run/g)).toHaveLength(2);
+  expect(release.split('.producer.workflowPath "$qualification_receipt")" = ".github/workflows/qualification.yml"')).toHaveLength(3);
+  expect(release).toContain('"$GITHUB_REPOSITORY" "$QUALIFICATION_RUN_ID" "$source_revision"');
+});
+
 test("supported smoke hosts have one pinned Linux asset before download", () => {
   const manifest = JSON.parse(readFileSync(join(import.meta.dir, "../package.json"), "utf8"));
   const sources = JSON.parse(readFileSync(join(import.meta.dir, "../provenance/release-artifacts.json"), "utf8"));

@@ -29,7 +29,11 @@ runner. Trusted pushes are limited to this repository's `main` and
 `release/windows-recovery-20261110` branches and require the exact
 `PINNED_INGRESS_PUSH_CONSENT` recipe identifier. Manual dispatch retains explicit
 runtime-digest and temporary-profile approval inputs. Cleanup is always attempted
-after staging, including partial failures.
+after staging, including partial failures. Trusted package CI runs the source
+suite and checks retained contract evidence; it does not acquire the official
+image or run the fresh stock-image replays. Those replays run in the separately
+approved full release-qualification workflow before release artifacts are
+accepted by the release gate.
 
 Pull requests run native smoke checks for OMP 18.12.2 and 18.12.5, which
 main branch protection requires by name. They also test the newest declared
