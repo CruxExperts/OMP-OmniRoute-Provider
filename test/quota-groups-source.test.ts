@@ -1,0 +1,15 @@
+import {afterAll,expect,test} from 'bun:test';
+import {mkdirSync,writeFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {canonicalizeJson} from '../src/admin/registry.ts';
+import {operationContractTemplate,operationEvidenceBinding,outcomeArtifactPath,testCaseSourceHash,testOutcomeHash,validateHealthIngressEvidence} from '../scripts/generate-contracts.ts';
+import type {OperationSourceContract} from '../src/admin/eligibility.ts';
+import {QUOTA_NATIVE,QUOTA_GROUPS_INGRESS,validateQuotaGroupsReferences,validateQuotaGroupsResearch} from '../scripts/quota-groups-evidence.ts';
+import {QUOTA_GROUPS_ID,quotaGroupsIdentity,quotaGroupsContract,projectQuotaGroups} from '../src/admin/source-quota-groups.ts';
+import {quotaGroupsHarness,quotaGroupsSourceRoot} from './fixtures/quota-groups/route-harness.ts';
+const root=quotaGroupsSourceRoot();let seen:unknown;
+afterAll(()=>{if(!seen)return;const id=QUOTA_GROUPS_ID,testId='test/quota-groups-source.test.ts',caseSha256=testCaseSourceHash(testId),contract=quotaGroupsContract(id,operationContractTemplate(id) as unknown as OperationSourceContract),binding=operationEvidenceBinding(id,contract),artifact=outcomeArtifactPath(id);mkdirSync(resolve(artifact,'..'),{recursive:true,mode:0o700});writeFileSync(resolve(artifact),`${canonicalizeJson({operationId:id,testId,caseSha256,binding,observation:seen})}\n`,{mode:0o600});testOutcomeHash(id,testId,caseSha256,binding,contract,artifact);const effect={artifact:`provenance/qualification/quota-read-native-${QUOTA_NATIVE}.json`,sha256:QUOTA_NATIVE},ingress={artifact:`provenance/qualification/ingress-${QUOTA_GROUPS_INGRESS}.json`,sha256:QUOTA_GROUPS_INGRESS};validateQuotaGroupsReferences(effect,ingress,id,binding,artifact,process.cwd());validateHealthIngressEvidence(ingress,binding,id,['200'],{contract,directOutcomePath:artifact,nativeReference:effect});expect(()=>validateQuotaGroupsReferences(effect,{...ingress,sha256:'0'.repeat(64)},id,binding,artifact,process.cwd())).toThrow();});
+test.skipIf(!root)('quota groups executes the pinned handler and recovers from storage failure',async()=>{
+ validateQuotaGroupsResearch(process.cwd());const h=quotaGroupsHarness(root!),identity=quotaGroupsIdentity(QUOTA_GROUPS_ID)!,source={operationId:QUOTA_GROUPS_ID,sha256:identity[0],gitBlobSha:identity[1]},call=async(cookie='auth_token=fixture')=>{const r:Response=await h.route.GET(new Request('http://fixture.invalid/api/quota/groups',{headers:{cookie}}));return {status:r.status,body:await r.json()};};
+ try{expect((await call('')).status).toBe(401);const before=Number((h.db.query('SELECT total_changes() n').get() as {n:number}).n),first=await call();expect(first.status).toBe(200);const projection=projectQuotaGroups(source,first.body);expect(Number((h.db.query('SELECT total_changes() n').get() as {n:number}).n)).toBe(before);h.fail(true);let failed;try{failed=await call();}finally{h.fail(false);}expect(failed.status).toBe(500);const recovered=await call();expect(projectQuotaGroups(source,recovered.body)).toEqual(projection);seen={before:projection,after:projection,result:{status:200,body:projection}};}finally{h.close();}
+});

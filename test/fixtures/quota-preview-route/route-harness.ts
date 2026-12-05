@@ -1,0 +1,15 @@
+/** Hash-checked preview handler over disposable SQLite-backed adapter seams. */
+import {Database} from 'bun:sqlite';
+import {createHash} from 'node:crypto';
+import {existsSync,readFileSync,realpathSync} from 'node:fs';
+import {isAbsolute,resolve} from 'node:path';
+import ts from 'typescript';
+import {z} from 'zod';
+import {resolveQualificationSource} from '../../../scripts/route-source-store.ts';
+export function quotaPreviewSourceRoot():string|undefined{const override=process.env.QUOTA_READ_SOURCE_ROOT;if(override!==undefined)return override;const root=resolveQualificationSource(process.cwd()).root;return existsSync(root)?root:undefined;}
+export function quotaPreviewHarness(root:string){
+ if(!isAbsolute(root)||realpathSync(root)!==root)throw Error('invalid source root');const db=new Database(':memory:');db.exec('CREATE TABLE pools(id TEXT,connection_id TEXT)');db.query('INSERT INTO pools VALUES (?,?)').run('fixture-pool','fixture-connection');db.query('INSERT INTO pools VALUES (?,?)').run('fixture-other-pool','fixture-connection');let decision:'allow'|'block'='allow',fail=false,last:unknown;
+ const schema=z.object({apiKeyId:z.string().min(1),poolId:z.string().min(1),estimatedTokens:z.coerce.number().nonnegative().optional(),estimatedUsd:z.coerce.number().nonnegative().optional(),estimatedRequests:z.coerce.number().int().nonnegative().optional()});
+ const modules:Record<string,unknown>={'next/server':{NextResponse:{json:Response.json}},'@/lib/api/requireManagementAuth':{requireManagementAuth:(request:Request,options:unknown)=>{if(options!==undefined)throw Error('unexpected auth options');return request.headers.get('cookie')==='auth_token=fixture'?null:Response.json({error:'denied'},{status:401});}},'@/lib/db/quotaPools':{getPool:(id:string)=>{if(fail)throw Error('fixture-private-storage-failure');return db.query('SELECT id,connection_id connectionId FROM pools WHERE id=?').get(id);}},'@/lib/quota/enforce':{enforceQuotaShare:async(input:unknown)=>{last=input;return decision==='allow'?{kind:'allow'}:{kind:'block',httpStatus:429,reason:'fixture-private-reason'};}},'@/shared/schemas/quota':{QuotaPreviewQuerySchema:schema},'@omniroute/open-sse/utils/error':{buildErrorBody:(_status:number,message:string)=>({error:{message}})}};
+ const file=resolve(root,'src/app/api/quota/preview/route.ts');if(realpathSync(file)!==file)throw Error('invalid route path');const bytes=readFileSync(file);if(createHash('sha256').update(bytes).digest('hex')!=='d49b57dd4c136573187940e30c505c5764ab18fc71b67ac896c892a498793535')throw Error('source mismatch');const code=ts.transpileModule(bytes.toString(),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText,module={exports:{} as Record<string,any>};new Function('require','module','exports',code)((id:string)=>{if(!Object.hasOwn(modules,id))throw Error(`unapproved source dependency: ${id}`);return modules[id];},module,module.exports);return {db,route:module.exports,decision:(v:'allow'|'block')=>{decision=v;},fail:(v:boolean)=>{fail=v;},last:()=>last,close:()=>db.close()};
+}

@@ -1,4 +1,5 @@
 import {verifyFreshManagementProxy} from './management-proxy-fresh.ts';
+import {verifyFreshQuotaRead} from './quota-groups-fresh.ts';
 import {verifyFreshTeamsRead} from './teams-read-fresh.ts';
 import {verifyFreshEvalRead} from './eval-read-fresh.ts';
 import {verifyFreshDbInventory} from './db-inventory-fresh.ts';
@@ -110,7 +111,7 @@ export function verifyFreshQualification(operationIds?: readonly string[]): Qual
     binding: operationEvidenceBinding,
     outcome: testOutcomeHash,
     outcomePath: outcomeArtifactPath,
-    freshVerifiers: [verifyFreshTeamsRead, verifyFreshEvalRead, verifyFreshDbInventory, verifyFreshKeyGroups, verifyFreshUsageReporting, verifyFreshUsageCacheHealth, verifyFreshProviderInference, verifyFreshOmpMutations, verifyFreshSettingsCluster, verifyFreshCompressionCombos, verifyFreshServiceStatus, verifyFreshServiceToggles, verifyFreshCliExtras, verifyFreshCliMutations, verifyFreshVscodeCatalog, verifyFreshManagementProxy, verifyFreshVscodeViews, verifyFreshCliMasked, verifyFreshCliSeven,verifyFreshComboExport, verifyFreshSpecialtyFive, verifyFreshV1CatalogHeads, verifyFreshCatalogFour, verifyFreshHealthHead, verifyFreshIngressCohorts, verifyFreshSettingsReadNative,
+    freshVerifiers: [verifyFreshQuotaRead, verifyFreshTeamsRead, verifyFreshEvalRead, verifyFreshDbInventory, verifyFreshKeyGroups, verifyFreshUsageReporting, verifyFreshUsageCacheHealth, verifyFreshProviderInference, verifyFreshOmpMutations, verifyFreshSettingsCluster, verifyFreshCompressionCombos, verifyFreshServiceStatus, verifyFreshServiceToggles, verifyFreshCliExtras, verifyFreshCliMutations, verifyFreshVscodeCatalog, verifyFreshManagementProxy, verifyFreshVscodeViews, verifyFreshCliMasked, verifyFreshCliSeven,verifyFreshComboExport, verifyFreshSpecialtyFive, verifyFreshV1CatalogHeads, verifyFreshCatalogFour, verifyFreshHealthHead, verifyFreshIngressCohorts, verifyFreshSettingsReadNative,
       verifyFreshStoredUsageDirect, verifyFreshCompressionConfig, verifyFreshUsageModels, verifyFreshSqliteReads,
       verifyFreshDiscovery, verifyFreshCliOmp, verifyFreshGamificationReads, verifyFreshKeyTemplates,
       verifyFreshSettingsStore, verifyFreshManagementReadNative],

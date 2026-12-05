@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "classification": "quota-preview-candidate",
+  "operations": [
+    "GET /api/quota/preview"
+  ],
+  "nativeSha256": "84b5251a1cd67060b08a066742f9245189ce941a91d888a479dd4ca41fffd957",
+  "httpSha256": "00119f5e3cfd226da181b21cae6cf7c73d3666e622172de2055edc692f42b6c6"
+}

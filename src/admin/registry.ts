@@ -1,6 +1,13 @@
 import {isPinnedVscodeView,projectVscodeView,vscodeViewIdentity} from './source-vscode-views.ts';
 import {managementProxyIdentity} from './source-management-proxy-contracts.ts';
 import {projectManagementProxy} from './source-management-proxy-views.ts';
+import {quotaPreviewIdentity,projectQuotaPreview} from './source-quota-preview.ts';
+import {quotaPoolListLogIdentity,projectQuotaPoolListLog} from './source-quota-pool-list-log.ts';
+import {quotaSchedulesIdentity,projectQuotaSchedules} from './source-quota-schedules.ts';
+import {quotaPoolDetailIdentity,projectQuotaPoolDetails} from './source-quota-pool-details.ts';
+import {quotaKeyModelsIdentity,projectQuotaKeyModels} from './source-quota-key-models.ts';
+import {quotaPlanIdentity,projectQuotaPlans} from './source-quota-plans.ts';
+import {quotaGroupsIdentity,projectQuotaGroups} from './source-quota-groups.ts';
 import {teamsReadIdentity,projectTeamsRead} from './source-teams-read.ts';
 import {evalReadIdentity} from './source-eval-contracts.ts';
 import {projectEvalRead} from './source-eval-reads.ts';
@@ -1305,6 +1312,41 @@ function projectJsonResponse(descriptor: OperationDescriptor, response: unknown,
   if(dbInventoryIdentity(descriptor.operationId)){
     let summary:ReturnType<typeof projectDbInventory>;
     try{summary=projectDbInventory({operationId:descriptor.operationId,sha256:descriptor.source.sha256,gitBlobSha:descriptor.source.gitBlobSha},response);}catch{throw new RegistryError('invalid-input','invalid inventory response',descriptor.operationId);}
+    return projectNode(summary,descriptor.response.schema,descriptor,undefined,0,privateTarget,[]);
+  }
+  if(quotaPreviewIdentity(descriptor.operationId)){
+    let summary:ReturnType<typeof projectQuotaPreview>;
+    try{summary=projectQuotaPreview({operationId:descriptor.operationId,sha256:descriptor.source.sha256,gitBlobSha:descriptor.source.gitBlobSha},response);}catch{throw new RegistryError('invalid-input','invalid quota preview response',descriptor.operationId);}
+    return projectNode(summary,descriptor.response.schema,descriptor,undefined,0,privateTarget,[]);
+  }
+  if(quotaPoolListLogIdentity(descriptor.operationId)){
+    let summary:ReturnType<typeof projectQuotaPoolListLog>;
+    try{summary=projectQuotaPoolListLog({operationId:descriptor.operationId,sha256:descriptor.source.sha256,gitBlobSha:descriptor.source.gitBlobSha},response);}catch{throw new RegistryError('invalid-input','invalid quota list or log response',descriptor.operationId);}
+    return projectNode(summary,descriptor.response.schema,descriptor,undefined,0,privateTarget,[]);
+  }
+  if(quotaSchedulesIdentity(descriptor.operationId)){
+    let summary:ReturnType<typeof projectQuotaSchedules>;
+    try{summary=projectQuotaSchedules({operationId:descriptor.operationId,sha256:descriptor.source.sha256,gitBlobSha:descriptor.source.gitBlobSha},response);}catch{throw new RegistryError('invalid-input','invalid quota schedules response',descriptor.operationId);}
+    return projectNode(summary,descriptor.response.schema,descriptor,undefined,0,privateTarget,[]);
+  }
+  if(quotaPoolDetailIdentity(descriptor.operationId)){
+    let summary:ReturnType<typeof projectQuotaPoolDetails>;
+    try{summary=projectQuotaPoolDetails({operationId:descriptor.operationId,sha256:descriptor.source.sha256,gitBlobSha:descriptor.source.gitBlobSha},response);}catch{throw new RegistryError('invalid-input','invalid quota pool response',descriptor.operationId);}
+    return projectNode(summary,descriptor.response.schema,descriptor,undefined,0,privateTarget,[]);
+  }
+  if(quotaKeyModelsIdentity(descriptor.operationId)){
+    let summary:ReturnType<typeof projectQuotaKeyModels>;
+    try{summary=projectQuotaKeyModels({operationId:descriptor.operationId,sha256:descriptor.source.sha256,gitBlobSha:descriptor.source.gitBlobSha},response);}catch{throw new RegistryError('invalid-input','invalid quota key models response',descriptor.operationId);}
+    return projectNode(summary,descriptor.response.schema,descriptor,undefined,0,privateTarget,[]);
+  }
+  if(quotaPlanIdentity(descriptor.operationId)){
+    let summary:ReturnType<typeof projectQuotaPlans>;
+    try{summary=projectQuotaPlans({operationId:descriptor.operationId,sha256:descriptor.source.sha256,gitBlobSha:descriptor.source.gitBlobSha},response);}catch{throw new RegistryError('invalid-input','invalid quota plan response',descriptor.operationId);}
+    return projectNode(summary,descriptor.response.schema,descriptor,undefined,0,privateTarget,[]);
+  }
+  if(quotaGroupsIdentity(descriptor.operationId)){
+    let summary:ReturnType<typeof projectQuotaGroups>;
+    try{summary=projectQuotaGroups({operationId:descriptor.operationId,sha256:descriptor.source.sha256,gitBlobSha:descriptor.source.gitBlobSha},response);}catch{throw new RegistryError('invalid-input','invalid quota groups response',descriptor.operationId);}
     return projectNode(summary,descriptor.response.schema,descriptor,undefined,0,privateTarget,[]);
   }
   if(teamsReadIdentity(descriptor.operationId)){
