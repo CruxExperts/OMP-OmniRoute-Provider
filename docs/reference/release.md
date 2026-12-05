@@ -100,6 +100,12 @@ Package verification measures decoded TypeScript and JavaScript string literals
 when checking entropy, so an escaped NUL delimiter is not mistaken for random
 credential material. Escaped high-entropy values remain rejected. The key-import schema's exact public
 regular expression is recognized in the generated operation and source documents.
+The discovery and catalog receipts name ten files in OmniRoute’s dashboard.
+Their paths and hashes were checked against the pinned release archive. The
+exporter recognizes those paths only in the reviewed receipt bytes. It also
+recognizes the synthetic invalid model ID used by the discovery rejection test
+only when that test matches its reviewed digest.
+
 Relocated native test imports are accepted only for exact reviewed fixtures and
 producer inputs, with their signed core and source hashes checked. Two staging
 inputs omitted from the package are checked against the source checkout. Exact

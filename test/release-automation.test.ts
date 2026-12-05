@@ -1851,8 +1851,18 @@ it("release scan exempts only the exact reviewed upstream dashboard receipt", as
 });
 
 
+it("release scan admits the synthetic invalid model ID only in its original test", async () => {
+  const path = "test/discovery-catalog-source.test.ts";
+  const bytes = await readFile(join(import.meta.dir, "..", path));
+  expect(releaseContentRejected(path, bytes)).toBe(false);
+  expect(releaseContentRejected("copy.ts", bytes)).toBe(true);
+  expect(releaseContentRejected(path, Buffer.concat([bytes, Buffer.from("\n")]))).toBe(true);
+});
+
 it("release scan admits only exact reviewed native receipts", async () => {
   for (const [kind, digest] of [
+    ["discovery-native", "f2e6f8ed658f5d346cce48c10f17dae69699df8bf83243ff35f076f5ad82b8bb"],
+    ["v1-catalog-native", "f97505c43cefb21ba1985c0ac5bd20bbbb7d158bc18a52adde9a09016b157b44"],
     ["usage-models-direct-native", "2c67ebec038c3debf484444b57c10ea4a94d01240b5d7111e1edac47db81aa22"],
     ["sqlite-read-native", "a2a12f8b1c45a98759b615b95fd29afccb26b06c4926e4ecd641a9ac4c8a76f0"],
     ["usage-models-direct-native", "31e8b219ac9a44850f1e2d4f04550a6619f99cc724e51e32a880dff846867fba"],
