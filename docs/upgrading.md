@@ -8,14 +8,14 @@ OMP profile using your normal private backup procedure before a migration.
 omp plugin install https://github.com/CruxExperts/OMP-OmniRoute-Provider#v1.0.4
 ```
 
-Version 1.0.4 requires a supported OMP 18 host. The OMP 19.4.3 fix is in the 1.1.0 candidate pending release qualification.
+Version 1.0.4 requires a supported OMP 18 host. The 1.1.0 candidate fixes the extension load error on OMP 19.4.3 and 19.4.4 and is undergoing release qualification.
 
 Restart OMP, run `/omniroute`, and refresh discovery. The GitHub release does not imply npm publication. The package identity and
 `omniroute` provider identity remain stable. A client update does not update your
 OmniRoute server. Existing environment variable names and native runtime
 credential storage remain the configuration owners.
 
-When upgrading from provider v1.0.4 to a build with OMP 19.4.3 support,
+When upgrading from provider v1.0.4 to a build with OMP 19.4 support,
 keep the existing endpoint and native credentials. After restarting OMP,
 verify that `/omniroute` is registered and lists your discovered models. If the
 extension fails to load with a missing `Input` export, check which provider

@@ -190,7 +190,7 @@ administration and removal. See the [release procedure](release.md) for the
 separate cross-platform and operation requirements.
 
 The candidate continues to compile against the existing OMP 18.12.5 SDK.
-The native release runner selects the reviewed 19.4.3 host for all eight
+The native release runner exercises 19.4.3 alongside 19.4.4 on all eight
 platforms. It verifies each executable against its exact published byte length,
 release checksum and pinned digest before running the package smoke.
 The host test matrix and the immutable development source pin describe separate
@@ -204,10 +204,10 @@ permission. The current-key session integration test sends both commands through
 the pinned framework handlers, scope checks and SQLite reads. It covers a second
 key's session, a missing scope, an invalid key and an empty page.
 
-The signed 3.8.54 source inventory spans 1,326 operations and
-contains 16 source-justified exclusions. Release qualification requires fresh
-operation evidence for this source. The 55 previously qualified operations
-remain recorded under the 3.8.53 baseline.
+The signed 3.8.54 source inventory spans 1,326 operations. The
+[generated inventory](generated.md#operation-inventory) reports current counts
+for verified, excluded and outstanding operations. The earlier 55-operation
+qualification used the 3.8.53 baseline.
 
 The [Windows diagnostic](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47276549669)
 passed on native x64 and ARM64 runners for candidate commit `b87fe7d`.
