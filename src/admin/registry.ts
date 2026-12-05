@@ -1,4 +1,4 @@
-import {settingsClusterIdentity,projectSettingsCluster} from './source-settings-cluster.ts';
+import {settingsClusterIdentity,projectSettingsCluster,assertSettingsClusterRequest} from './source-settings-cluster.ts';
 import { compressionComboIdentity, projectCompressionCombos } from './source-compression-combos.ts';
 import { serviceStatusIdentity, projectServiceStatus } from './source-service-status.ts';
 import { isPinnedVscodeCatalog, projectVscodeCatalog, vscodeCatalogIdentity, VSCODE_PATH_PLACEHOLDER } from './source-vscode-catalog.ts';
@@ -1584,6 +1584,11 @@ export class OperationRegistry {
       validateSchema(bodySchema.schema, body, "body", descriptor.operationId);
       if (descriptor.mediaType.request?.split(";", 1)[0]?.trim().toLowerCase() === "multipart/form-data") validateMultipartBody(body, descriptor.operationId);
       validatedBody = body;
+    }
+    const settingsIdentity=settingsClusterIdentity(descriptor.operationId);
+    if(settingsIdentity){
+      if(descriptor.source.sha256!==settingsIdentity[0]||descriptor.source.gitBlobSha!==settingsIdentity[1])throw new RegistryError('invalid-inventory','unreviewed settings source',descriptor.operationId);
+      try{assertSettingsClusterRequest(descriptor.operationId,validatedBody)}catch{throw new RegistryError('invalid-input','invalid settings request',descriptor.operationId,'body')}
     }
     validateSourceRequest(descriptor, validatedBody);
     return validatedBody === undefined ? { path, query } : { path, query, body: validatedBody };

@@ -7,7 +7,7 @@
     "test/fixtures/settings-cluster/http-driver.mjs",
     "test/fixtures/settings-cluster/http-stage.py",
     "test/settings-cluster-adapter.test.ts",
-    "provenance/qualification/settings-cluster-result-bdb1bd743ec757815dfad48184cd25552c915ff3f363930e83b30a402dd13c3f.json",
+    "provenance/qualification/settings-cluster-result-8b07aefe567edcedaa62f0583af9ec073d1e4261cdb6ccde383f32fbc0df2d9a.json",
     "test/settings-cluster-executor.test.ts"
   ]
 }

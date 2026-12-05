@@ -7,10 +7,10 @@ import {resolve} from 'node:path';
 import {canonicalizeJson} from '../src/admin/registry.ts';
 import {SETTINGS_CLUSTER_IDENTITIES,settingsClusterIdentity} from '../src/admin/source-settings-cluster.ts';
 import {V1_CATALOG_NATIVE,validateV1CatalogResearch} from './v1-catalog-evidence.ts';
-export const SETTINGS_CLUSTER_NATIVE='2cea8ff154b928c31ded8af10d26e6e8e571a53d58476e5c0580d54fff985bcb';
-export const SETTINGS_CLUSTER_HTTP='bdb1bd743ec757815dfad48184cd25552c915ff3f363930e83b30a402dd13c3f';
-export const SETTINGS_CLUSTER_CONTROLLER='6ca0edb1fe6008b991fcde22e42f612119e13d195862781db6fa0e85a781c3bb';
-export const SETTINGS_CLUSTER_INGRESS='d9903d36bced1c8a80c4da26af6c619b25a31201a7a3401eae6908d1ed18a077';
+export const SETTINGS_CLUSTER_NATIVE='630eb8c3e99315ae004adf246e0572910e845f049a947fe767ba9733aae5cbde';
+export const SETTINGS_CLUSTER_HTTP='8b07aefe567edcedaa62f0583af9ec073d1e4261cdb6ccde383f32fbc0df2d9a';
+export const SETTINGS_CLUSTER_CONTROLLER='f49eb7306ef626780ce465ebe89d2d569a19b07886d3ae82286d9abcb844a632';
+export const SETTINGS_CLUSTER_INGRESS='ed88a6f95253effef0852584235df50b3fcfc22747467a14cd48093305b29f53';
 const sha=(v:Uint8Array|string)=>createHash('sha256').update(v).digest('hex'),same=(a:unknown,b:unknown)=>canonicalizeJson(a as never)===canonicalizeJson(b as never);
 function need(v:unknown):asserts v{if(!v)throw Error('Invalid settings cluster evidence')}
 function object(v:unknown):Record<string,any>{need(v&&typeof v==='object'&&!Array.isArray(v));return v as Record<string,any>}
@@ -40,10 +40,10 @@ const projections:Readonly<Record<string,unknown>>={
     "enabled": true
   },
   "put_payload_rules": {
-    "defaultCount": 0,
-    "overrideCount": 0,
-    "filterCount": 0,
-    "defaultRawCount": 0
+    "defaultCount": 2,
+    "overrideCount": 1,
+    "filterCount": 1,
+    "defaultRawCount": 1
   },
   "put_qdrant": {
     "enabled": true
@@ -100,11 +100,11 @@ export function validateSettingsClusterResearch(root:string):void{
  need(native.status==='research-observed'&&native.qualification===false&&same(Object.keys(inputs).sort(),Object.keys(prior).sort()));for(const [name,digest] of Object.entries(prior))need(inputs[name]===(name===fixture?sha(settingsClusterDriver(root,'native')):digest));
  const source=object(native.sourceIdentity),priorSource=object(baseline.sourceIdentity),files=object(source.sourceFilesSha256),corpus=object(JSON.parse(file(root,'provenance/route-sources.json').toString())).root.sourceCorpus.files;
  need(source.sourceArchiveSha256===priorSource.sourceArchiveSha256&&source.effectiveTreeSha256===priorSource.effectiveTreeSha256&&Array.isArray(corpus)&&corpus.some((x:any)=>x.path==='src/lib/db/settings.ts'&&x.sha256===files[x.path]));for(const id of ids){const identity=settingsClusterIdentity(id)!;need(files[identity[2]]===identity[0]);}
- need(Array.isArray(native.observations)&&native.observations.length===2);for(const [i,v] of native.observations.entries()){const row=object(v),cases=object(row.cases);need(row.phase===(i?'warm':'cold')&&row.beforeImport===Boolean(i)&&row.driver==='node:sqlite'&&row.countsUnchanged===false&&same(Object.keys(cases).sort(),[...ids].sort()));for(const id of ids){const read=id.startsWith('GET ');need(same(cases[id],{invalidStatus:read?null:400,invalidUnchanged:true,successStatus:200,persisted:true,faultStatus:read?null:500,recoveryStatus:read?null:200}));}}
+ need(Array.isArray(native.observations)&&native.observations.length===2);for(const [i,v] of native.observations.entries()){const row=object(v),cases=object(row.cases);need(row.phase===(i?'warm':'cold')&&row.beforeImport===Boolean(i)&&row.driver==='node:sqlite'&&row.countsUnchanged===false&&same(Object.keys(cases).sort(),[...ids].sort()));for(const id of ids){const read=id.startsWith('GET ');const edited=id==='PUT /api/settings/payload-rules'||id==='PUT /api/settings/system-prompt';need(same(cases[id],{seeded:edited?true:null,seededEdit:edited?true:null,clearApplied:edited?true:null,invalidStatus:read?null:400,invalidUnchanged:true,successStatus:200,persisted:true,faultStatus:read?null:500,recoveryStatus:read?null:200}));}}
  const result=receipt(root,'settings-cluster-result',SETTINGS_CLUSTER_HTTP),c=receipt(root,'settings-cluster-controller',SETTINGS_CLUSTER_CONTROLLER);
  need(c.schemaVersion===1&&c.backend==='rootless-podman'&&c.profile==='sqlite-read'&&c.group==='settings-cluster'&&c.manifest==='sha256:2be638c210c7a559643e8f68bdcac2167e4eacfef370fdd9eabb825eebe56d32'&&c.config==='sha256:cf67388f4ca15d982600551f0ebbbe748719097f416588db1ead81720d304680'&&c.platform==='linux/amd64');
- need(c.producerSha256==='3aa2a4fb88e31a2f5bdb310862cbba5e8bd705a7d6374bf093f01931ddc48c64'&&c.groupSha256==='3e6ab1ba34814014252f7bebbe5530f5121d8e8a016eb40dd8b71bbdecc38351'&&c.driverSha256===sha(settingsClusterDriver(root,'http'))&&c.nativeCapsuleSha256===SETTINGS_CLUSTER_NATIVE&&c.resultSha256===SETTINGS_CLUSTER_HTTP&&c.readonlyBind===true&&c.readonlyRoot===true&&c.uid===1000&&c.network==='none'&&c.memoryBytes===4294967296&&c.cpuQuota===200000&&c.isolatedNamespaceChecksPassed===true&&c.removed===true&&c.freshData===true&&c.completed===true);
- need(result.classification==='research-only-not-qualification'&&result.stage==='complete'&&result.image===c.manifest&&same(result.seedCounts,{synthetic_home:0})&&result.rowsUnchanged===false&&same(Object.keys(object(result.cases)).sort(),ids.map(label).sort()));for(const id of ids){const name=label(id),read=id.startsWith('GET ');need(same(result.cases[name],{projection:projections[name],replacementSeeded:replacementCases.has(name)?true:null,replacementApplied:replacementCases.has(name)?true:null,anonymousStatus:401,invalidCredentialStatus:403,deniedUnchanged:true,invalidStatus:read?null:400,invalidSchemaStatus:read?null:400,invalidUnchanged:true,successStatus:200,persisted:true,faultStatus:read?null:500,faultLeaked:read?null:leak.has(name),dbUnchanged:read?null:true,inMemoryChanged:read?null:memoryChanged.has(name),recoveryStatus:read?null:200}));}
+ need(c.producerSha256==='3aa2a4fb88e31a2f5bdb310862cbba5e8bd705a7d6374bf093f01931ddc48c64'&&c.groupSha256==='819531c96c227f25a621281581f880ccbfa59cbc40812d7dc5b5c594819a616c'&&c.driverSha256===sha(settingsClusterDriver(root,'http'))&&c.nativeCapsuleSha256===SETTINGS_CLUSTER_NATIVE&&c.resultSha256===SETTINGS_CLUSTER_HTTP&&c.readonlyBind===true&&c.readonlyRoot===true&&c.uid===1000&&c.network==='none'&&c.memoryBytes===4294967296&&c.cpuQuota===200000&&c.isolatedNamespaceChecksPassed===true&&c.removed===true&&c.freshData===true&&c.completed===true);
+ need(result.classification==='research-only-not-qualification'&&result.stage==='complete'&&result.image===c.manifest&&same(result.seedCounts,{synthetic_home:0})&&result.rowsUnchanged===false&&same(Object.keys(object(result.cases)).sort(),ids.map(label).sort()));for(const id of ids){const name=label(id),read=id.startsWith('GET ');need(same(result.cases[name],{projection:projections[name],replacementSeeded:replacementCases.has(name)?true:null,replacementApplied:replacementCases.has(name)?true:null,clearApplied:['put_payload_rules','put_system_prompt'].includes(name)?true:null,anonymousStatus:401,invalidCredentialStatus:403,deniedUnchanged:true,invalidStatus:read?null:400,invalidSchemaStatus:read?null:400,invalidUnchanged:true,successStatus:200,persisted:true,faultStatus:read?null:500,faultLeaked:read?null:leak.has(name),dbUnchanged:read?null:true,inMemoryChanged:read?null:memoryChanged.has(name),recoveryStatus:read?null:200}));}
 }
 export function validateSettingsClusterReferences(effect:unknown,ingress:unknown,id:string,binding:{handlerSha256:string;handlerGitBlobSha:string;databaseInitializationRequired?:true;sideEffect:string},outcomePath:string,root:string):void{
  const identity=settingsClusterIdentity(id);need(identity&&binding.databaseInitializationRequired===true&&binding.sideEffect===(id.startsWith('GET ')?'lifecycle':'mutation')&&binding.handlerSha256===identity[0]&&binding.handlerGitBlobSha===identity[1]);

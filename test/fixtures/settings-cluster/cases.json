@@ -1,15 +1,214 @@
 [
- {"id":"PUT /api/settings/auto-disable-accounts","route":"auto-disable-accounts","method":"PUT","body":{"enabled":true},"keys":{"autoDisableBannedAccounts":true}},
- {"id":"PUT /api/settings/background-degradation","route":"background-degradation","method":"PUT","body":{"enabled":true},"keys":{"backgroundDegradation.enabled":true}},
- {"id":"PUT /api/settings/cli-versions","route":"cli-versions","method":"PUT","body":{"claude":"2.1.259"},"keys":{"cliVersionOverrides.claude":"2.1.259"}},
- {"id":"PUT /api/settings/memory","route":"memory","method":"PUT","body":{"enabled":true},"keys":{"memoryEnabled":true}},
- {"id":"PUT /api/settings/payload-rules","route":"payload-rules","method":"PUT","body":{"default":[]},"keys":{"payloadRules.default":[]}},
- {"id":"PUT /api/settings/qdrant","route":"qdrant","method":"PUT","body":{"enabled":true},"keys":{"qdrantEnabled":true,"memoryVectorStore":"qdrant"}},
- {"id":"PUT /api/settings/quota-store","route":"quota-store","method":"PUT","body":{"driver":"sqlite"},"keys":{"quotaStore.driver":"sqlite"}},
- {"id":"PUT /api/settings/system-prompt","route":"system-prompt","method":"PUT","body":{"enabled":true},"keys":{"systemPrompt.enabled":true}},
- {"id":"PUT /api/settings/task-routing","route":"task-routing","method":"PUT","body":{"enabled":true},"keys":{"taskRouting.enabled":true}},
- {"id":"PUT /api/settings/thinking-budget","route":"thinking-budget","method":"PUT","body":{"mode":"custom"},"keys":{"thinkingBudget.mode":"custom"}},
- {"id":"PUT /api/settings/model-aliases","route":"model-aliases","method":"PUT","body":{"aliases":{"fixture-old":"fixture-new"}},"keys":{"modelAliases.fixture-old":"fixture-new"}},
- {"id":"POST /api/settings/model-aliases","route":"model-aliases","method":"POST","body":{"from":"fixture-other","to":"fixture-target"},"keys":{"modelAliases.fixture-other":"fixture-target"}},
- {"id":"GET /api/settings/model-aliases","route":"model-aliases","method":"GET","body":null,"keys":{"modelAliases.fixture-other":"fixture-target"}}
+  {
+    "id": "PUT /api/settings/auto-disable-accounts",
+    "route": "auto-disable-accounts",
+    "method": "PUT",
+    "body": {
+      "enabled": true
+    },
+    "keys": {
+      "autoDisableBannedAccounts": true
+    }
+  },
+  {
+    "id": "PUT /api/settings/background-degradation",
+    "route": "background-degradation",
+    "method": "PUT",
+    "body": {
+      "enabled": true
+    },
+    "keys": {
+      "backgroundDegradation.enabled": true
+    }
+  },
+  {
+    "id": "PUT /api/settings/cli-versions",
+    "route": "cli-versions",
+    "method": "PUT",
+    "body": {
+      "claude": "2.1.259"
+    },
+    "keys": {
+      "cliVersionOverrides.claude": "2.1.259"
+    }
+  },
+  {
+    "id": "PUT /api/settings/memory",
+    "route": "memory",
+    "method": "PUT",
+    "body": {
+      "enabled": true
+    },
+    "keys": {
+      "memoryEnabled": true
+    }
+  },
+  {
+    "id": "PUT /api/settings/payload-rules",
+    "route": "payload-rules",
+    "method": "PUT",
+    "body": {
+      "default": [
+        {
+          "models": [
+            {
+              "name": "fixture-model"
+            }
+          ],
+          "params": {
+            "fixture": true
+          }
+        },
+        {
+          "models": [
+            {
+              "name": "fixture-model",
+              "protocol": "openai"
+            }
+          ],
+          "params": {
+            "temperature": 0.5,
+            "stream": false
+          }
+        }
+      ],
+      "override": [
+        {
+          "models": [
+            {
+              "name": "fixture-model"
+            }
+          ],
+          "params": {
+            "fixture": true
+          }
+        }
+      ],
+      "filter": [
+        {
+          "models": [
+            {
+              "name": "fixture-model"
+            }
+          ],
+          "params": [
+            "fixture"
+          ]
+        }
+      ],
+      "defaultRaw": [
+        {
+          "models": [
+            {
+              "name": "fixture-model"
+            }
+          ],
+          "params": {
+            "fixture": true
+          }
+        }
+      ]
+    },
+    "keys": {
+      "payloadRules.default.0.params.fixture": true,
+      "payloadRules.default.1.params.temperature": 0.5,
+      "payloadRules.override.0.params.fixture": true,
+      "payloadRules.filter.0.params.0": "fixture",
+      "payloadRules.defaultRaw.0.params.fixture": true
+    }
+  },
+  {
+    "id": "PUT /api/settings/qdrant",
+    "route": "qdrant",
+    "method": "PUT",
+    "body": {
+      "enabled": true
+    },
+    "keys": {
+      "qdrantEnabled": true,
+      "memoryVectorStore": "qdrant"
+    }
+  },
+  {
+    "id": "PUT /api/settings/quota-store",
+    "route": "quota-store",
+    "method": "PUT",
+    "body": {
+      "driver": "sqlite"
+    },
+    "keys": {
+      "quotaStore.driver": "sqlite"
+    }
+  },
+  {
+    "id": "PUT /api/settings/system-prompt",
+    "route": "system-prompt",
+    "method": "PUT",
+    "body": {
+      "enabled": true,
+      "prefixPrompt": "fixture-private-new",
+      "suffixPrompt": "fixture-private-preserved"
+    },
+    "keys": {
+      "systemPrompt.enabled": true,
+      "systemPrompt.prefixPrompt": "fixture-private-new",
+      "systemPrompt.suffixPrompt": "fixture-private-preserved"
+    }
+  },
+  {
+    "id": "PUT /api/settings/task-routing",
+    "route": "task-routing",
+    "method": "PUT",
+    "body": {
+      "enabled": true
+    },
+    "keys": {
+      "taskRouting.enabled": true
+    }
+  },
+  {
+    "id": "PUT /api/settings/thinking-budget",
+    "route": "thinking-budget",
+    "method": "PUT",
+    "body": {
+      "mode": "custom"
+    },
+    "keys": {
+      "thinkingBudget.mode": "custom"
+    }
+  },
+  {
+    "id": "PUT /api/settings/model-aliases",
+    "route": "model-aliases",
+    "method": "PUT",
+    "body": {
+      "aliases": {
+        "fixture-old": "fixture-new"
+      }
+    },
+    "keys": {
+      "modelAliases.fixture-old": "fixture-new"
+    }
+  },
+  {
+    "id": "POST /api/settings/model-aliases",
+    "route": "model-aliases",
+    "method": "POST",
+    "body": {
+      "from": "fixture-other",
+      "to": "fixture-target"
+    },
+    "keys": {
+      "modelAliases.fixture-other": "fixture-target"
+    }
+  },
+  {
+    "id": "GET /api/settings/model-aliases",
+    "route": "model-aliases",
+    "method": "GET",
+    "body": null,
+    "keys": {
+      "modelAliases.fixture-other": "fixture-target"
+    }
+  }
 ]

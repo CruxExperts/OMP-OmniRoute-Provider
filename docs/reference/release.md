@@ -889,9 +889,13 @@ The held settings cluster binds 12 bounded writes and the model-alias read to
 individual pinned sources and a shared isolated store proof. It keeps raw
 errors, credentials, prompt text and configuration values outside the public
 projection. Selected inputs cover toggles, one CLI version override, SQLite
-quota mode, empty payload rules, thinking mode and safe model aliases. Payload
-rule replacement clears all rule arrays; system-prompt writes replace the
-stored prompt configuration, quota-store writes replace any stored Redis URL,
+quota mode, bounded payload rules, complete prefix/suffix prompts, thinking
+mode and safe model aliases. Payload-rule writes replace all four arrays and
+require the caller to supply each one; send an empty array to clear that group.
+System-prompt writes replace the complete enabled, prefix and suffix fields;
+supply existing text explicitly to retain it, or empty strings to clear it.
+Prompt text and payload-rule input are redacted from previews and outputs.
+Quota-store writes replace any stored Redis URL,
 and alias PUT replaces the custom map. Thinking-budget writes reset unspecified
 runtime values. A failed write can still alter in-memory state; confirmation is
 required, settlement is unknown and automatic retry is disabled. The stock proof
@@ -900,8 +904,11 @@ uses synthetic settings and no external network or live services.
 This settings candidate is partial coverage of the upstream operations, not a
 complete settings interface. It does not yet expose auto-disable threshold or
 scope, degradation maps and patterns, Codex version overrides or clearing,
-most memory settings, normal payload-rule editing, Qdrant connection settings,
-Redis quota configuration, prompt text, task-routing maps and patterns, or
+most memory settings, Qdrant connection settings, Redis quota configuration,
+legacy single-field prompts, task-routing maps and patterns, or
 numeric thinking budgets and effort levels. Model-alias deletion and names
 outside the bounded identifier policy also remain unqualified. Expanding these
-inputs requires source-bound schemas and per-field effect evidence.
+inputs requires source-bound schemas and per-field effect evidence. Payload
+rule values currently support only bounded JSON scalars, not nested objects or
+arrays; parameter paths use bounded dot-separated alphanumeric, underscore or
+hyphen segments with numeric indices no greater than 1000. Legacy `default-raw` spelling is excluded in favor of `defaultRaw`.
