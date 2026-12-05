@@ -17,8 +17,8 @@ function requireCandidate(value: unknown, message: string): asserts value { if (
 function object(value: unknown): Record<string, unknown> { requireCandidate(value && typeof value === "object" && !Array.isArray(value), "invalid object"); return value as Record<string, unknown>; }
 
 export function buildSqliteReadCandidate(outputDirectory: string): { status: "held"; operations: number; baselineRevision: string } {
-  const output = resolve(outputDirectory), allowed = realpathSync(resolve(root, ".agents/state/sqlite-read-wave")), local = relative(allowed, output);
-  requireCandidate(isAbsolute(outputDirectory) && local !== "" && local !== ".." && !local.startsWith(`..${sep}`) && realpathSync(resolve(output, "..")) === resolve(output, ".."), "output must be a fresh private task directory");
+  const output = resolve(outputDirectory), allowed = resolve(root, ".agents/state/sqlite-read-wave"), local = relative(allowed, output);
+  requireCandidate(isAbsolute(outputDirectory) && !isAbsolute(local) && local !== "" && local !== ".." && !local.startsWith(`..${sep}`) && realpathSync(resolve(output, "..")) === resolve(output, ".."), "output must be a fresh private task directory");
   const env: NodeJS.ProcessEnv = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("GIT_")));
   env.GIT_CONFIG_NOSYSTEM = "1"; env.GIT_CONFIG_GLOBAL = process.platform === "win32" ? "NUL" : "/dev/null"; env.GIT_NO_REPLACE_OBJECTS = "1";
   const revision = execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, env, encoding: "utf8" }).trim();

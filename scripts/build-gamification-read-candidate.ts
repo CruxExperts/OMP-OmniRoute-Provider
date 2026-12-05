@@ -25,9 +25,9 @@ function object(value: unknown): Record<string, unknown> {
 
 export function buildGamificationReadCandidate(outputDirectory: string): { status: "held"; operations: number; baselineRevision: string } {
   const output = resolve(outputDirectory);
-  const allowed = realpathSync(resolve(root, ".agents/state/gamification-read-wave"));
+  const allowed = resolve(root, ".agents/state/gamification-read-wave");
   const local = relative(allowed, output);
-  requireCandidate(isAbsolute(outputDirectory) && local !== "" && local !== ".."
+  requireCandidate(isAbsolute(outputDirectory) && !isAbsolute(local) && local !== "" && local !== ".."
     && !local.startsWith(`..${sep}`) && realpathSync(resolve(output, "..")) === resolve(output, ".."),
   "output must be a fresh private task directory");
 

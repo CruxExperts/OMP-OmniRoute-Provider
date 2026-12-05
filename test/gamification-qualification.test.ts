@@ -1,5 +1,5 @@
 import {expect,test} from 'bun:test';
-import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
+import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {relative,resolve} from 'node:path';
 import {operationContractTemplate,operationEvidenceBinding,validateHealthIngressEvidence} from '../scripts/generate-contracts.ts';
 import {gamificationReadContract} from '../src/admin/source-gamification-contracts.ts';
@@ -10,7 +10,11 @@ test('gamification witnesses bind the route and reject altered direct observatio
  const root=process.cwd(),id='GET /api/gamification/badges',contract=gamificationReadContract(id,operationContractTemplate(id) as never),binding=operationEvidenceBinding(id,contract);
  const effect={artifact:`provenance/qualification/gamification-read-native-${GAMIFICATION_NATIVE_SHA256}.json`,sha256:GAMIFICATION_NATIVE_SHA256},ingress={artifact:`provenance/qualification/ingress-${GAMIFICATION_INGRESS_SHA256}.json`,sha256:GAMIFICATION_INGRESS_SHA256};
  const result=JSON.parse(readFileSync('provenance/qualification/gamification-read-http-753d6304e396b644f9cc93bc869e582281178ee32d6f0acd3377659c85b983af.json','utf8'));
- const dir=mkdtempSync(resolve(root,'.agents/state/qualification-check-')),path=resolve(dir,'outcome.json'),relativePath=relative(root,path);
+ const stateDirectory = resolve(root, '.agents/state');
+ mkdirSync(stateDirectory, {recursive: true, mode: 0o700});
+ const dir = mkdtempSync(resolve(stateDirectory, 'qualification-check-'));
+ const path = resolve(dir, 'outcome.json');
+ const relativePath = relative(root, path);
  try{
   writeFileSync(path,JSON.stringify({operationId:id,observation:{result:{status:200,body:result.cases.badges.projection}}}));
   expect(()=>validateGamificationReadReferences(effect,ingress,id,binding,relativePath,root)).not.toThrow();

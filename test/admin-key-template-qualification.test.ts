@@ -6,7 +6,10 @@ import {operationContractTemplate,operationEvidenceBinding,validateHealthIngress
 import {KEY_TEMPLATE_NATIVE_SHA256,KEY_TEMPLATE_INGRESS_SHA256,validateKeyTemplateReferences} from '../scripts/key-template-evidence.ts';
 import {replayKeyTemplateImage,replayKeyTemplateNative,stageKeyTemplateNative} from '../scripts/key-template-replay.ts';
 import {keyTemplateReadContract,keyTemplateWriteContract,supportedKeyTemplateIdentity} from '../src/admin/source-key-templates.ts';
-const root=process.cwd(),dir=mkdtempSync(resolve(root,'.agents/state/key-template-test-'));
+const root = process.cwd();
+const stateDirectory = resolve(root, '.agents/state');
+mkdirSync(stateDirectory, {recursive: true, mode: 0o700});
+const dir = mkdtempSync(resolve(stateDirectory, 'key-template-test-'));
 afterAll(()=>rmSync(dir,{recursive:true,force:true}));
 const ids=['GET /api/key-templates','GET /api/key-templates/{id}','GET /api/keys/{id}/template-policy','POST /api/key-templates','PATCH /api/key-templates/{id}'];
 const contract=(id:string)=>(id.startsWith('GET ')?keyTemplateReadContract:keyTemplateWriteContract)(id,operationContractTemplate(id) as never);
