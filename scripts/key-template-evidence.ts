@@ -4,6 +4,7 @@ import { isAbsolute, relative, resolve, sep } from 'node:path';
 import type { OperationEvidenceBinding } from '../src/admin/eligibility.ts';
 import { keyTemplateIdentity } from '../src/admin/source-key-templates.ts';
 import { canonicalizeJson } from '../src/admin/registry.ts';
+import { validateKeyTemplateFailureEvidence } from './key-template-failure-evidence.ts';
 const sha=(bytes:Uint8Array|string)=>createHash('sha256').update(bytes).digest('hex');
 const same=(a:unknown,b:unknown)=>canonicalizeJson(a)===canonicalizeJson(b);
 function requireEvidence(value:unknown,message:string):asserts value {if(!value)throw Error(`key template evidence: ${message}`);}
@@ -64,6 +65,7 @@ export function validateKeyTemplatePortableController(input:{controller:unknown;
 
 export const KEY_TEMPLATE_NATIVE_SHA256='7c09ab07d1b8d2dec3954236b01b05e834a9b907e7e9526596c12577cf2d75d4';
 export const KEY_TEMPLATE_INGRESS_SHA256='d3e091b88c697bed3161d7e76eaa00f9215622f2fcad1404c34846c2fbeb5214';
+export const KEY_TEMPLATE_FAILURE_SHA256='2f282c0bcb0b49fec0fafd876b09d84e5d556085a8c1beba2e9545ef5f0f6405';
 const controllerSha='2fa6f2cc87a80e46794f9b3eefc3af76f05e4241b987d2020b591c3de22c21e5';
 const resultSha='cb379a01d4927b5fca2d973fcca86493e0e0c26ee6c8472f98ba9eb82ac46069';
 const reference=(prefix:string,digest:string)=>({artifact:`provenance/qualification/${prefix}-${digest}.json`,sha256:digest});
@@ -79,6 +81,10 @@ export function validateKeyTemplateReferences(effect:unknown,ingress:unknown,id:
  validateKeyTemplateNativeEvidence(JSON.parse(nativeBytes.toString()),binding,id,root);validateKeyTemplatePortableController({controller,driver,producer,nativeBytes,resultBytes});
  requireEvidence(sha(producer)==='ef60b41d82cdd36b16330351efeddb595b9c6fb1a2edf0f4ed14a9e564c4d118','producer identity');
  validateKeyTemplateImageResult(object(JSON.parse(resultBytes.toString())),'sha256:2be638c210c7a559643e8f68bdcac2167e4eacfef370fdd9eabb825eebe56d32');
+ if(id.startsWith('POST ')||id.startsWith('PATCH ')){
+  const failure=read(reference('key-template-failure',KEY_TEMPLATE_FAILURE_SHA256));
+  validateKeyTemplateFailureEvidence(JSON.parse(failure.toString()),root);
+ }
  const direct=object(JSON.parse(file(root,directPath).toString())),obs=object(direct.observation),outcome=object(obs.result),before=object(obs.before),after=object(obs.after),body=object(outcome.body);
  requireEvidence(direct.operationId===id,'direct operation');
  if(id==='GET /api/key-templates')requireEvidence(outcome.status===200&&before.rows===1&&after.rows===1&&body.templates===1&&body.unreadable===0,'direct list');
