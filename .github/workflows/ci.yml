@@ -80,7 +80,16 @@ jobs:
             echo "host_versions=$(jq -c '.omp.compatibility.tested' package.json)" >> "$GITHUB_OUTPUT"
           elif [ "$EVENT" = pull_request ]; then
             echo 'host_smoke=true' >> "$GITHUB_OUTPUT"
-            host_versions="$(jq -ce '.omp.compatibility.tested | if type == "array" and length > 0 and all(.[]; type == "string" and test("^[0-9]+\\.[0-9]+\\.[0-9]+$")) then unique | sort_by(split(".") | map(tonumber)) | if length == 1 then . else [.[0], .[-1]] end else error("invalid tested host versions") end' package.json)"
+            # Keep the real host checks required by main and include the newest declared host.
+            host_versions="$(jq -ce '
+              .omp.compatibility.tested
+              | if type == "array" and length > 0 and all(.[]; type == "string" and test("^[0-9]+[.][0-9]+[.][0-9]+$"))
+                then sort_by(split(".") | map(tonumber))
+                else error("invalid tested host versions") end
+              | if index("18.12.2") != null and index("18.12.5") != null
+                then ["18.12.2", "18.12.5", .[-1]] | unique
+                else error("required branch-protection host missing from tested versions") end
+            ' package.json)"
             echo "host_versions=$host_versions" >> "$GITHUB_OUTPUT"
           else
             echo 'host_smoke=false' >> "$GITHUB_OUTPUT"

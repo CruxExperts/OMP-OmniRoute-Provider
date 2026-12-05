@@ -31,8 +31,10 @@ runner. Trusted pushes are limited to this repository's `main` and
 runtime-digest and temporary-profile approval inputs. Cleanup is always attempted
 after staging, including partial failures.
 
-Pull-request host smoke uses the oldest and newest versions in the declared tested
-list, with pinned Linux asset and checksum digests checked before download.
+Pull requests run native smoke checks for OMP 18.12.2 and 18.12.5, which
+main branch protection requires by name. They also test the newest declared
+version when it differs from both. The jobs run in parallel and check pinned
+Linux asset and checksum digests before download.
 Trusted full package validation continues to exercise the entire declared list.
 
 Pull-request, fork, and other branch code never receives this sandbox permission.
