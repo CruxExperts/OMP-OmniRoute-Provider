@@ -1,3 +1,5 @@
+import { COMPRESSION_COMBO_IDENTITIES } from '../src/admin/source-compression-combos.ts';
+import { SETTINGS_CLUSTER_IDENTITIES } from '../src/admin/source-settings-cluster.ts';
 import { HEALTH_HEAD_SOURCE } from '../src/admin/source-health-head.ts';
 import { SERVICE_STATUS_IDENTITIES } from '../src/admin/source-service-status.ts';
 import { SERVICE_TOGGLE_IDENTITIES } from '../src/admin/source-service-toggles.ts';
@@ -584,6 +586,26 @@ export async function heldServiceRelocatedImports(root:string,files:string[],cap
  return map;
 }
 
+/** Pinned compression and settings drivers are executable only in the reviewed staged core. */
+export async function heldSettingsRelocatedImports(root:string,files:string[],capsule:ReadonlySet<string>):Promise<ReadonlyMap<string,ReadonlySet<string>>> {
+ const groups=[
+  {fixture:'test/fixtures/compression-combos/native-lifecycle.mjs',fixtureSha:'6294b1ce717bdb697f987a7470830b4c057b4502f3bcbae8c71af879ebf592b7',stage:'test/fixtures/compression-combos/native-stage.ts',stageSha:'558f0aed48b8406c2c0a27eebfd4f0f481d28e447a6f9d5c730319f2b0389d16',identity:'src/admin/source-compression-combos.ts',identitySha:'1f00d79945657cf27303151e1cc96bf13a9178f864ac208243dc6baaaea328f4',imports:['../../app/api/context/combos/route.ts','../../app/api/context/combos/[id]/route.ts','../../app/api/context/combos/[id]/assignments/route.ts','./core.ts','./settings.ts']},
+  {fixture:'test/fixtures/settings-cluster/native-lifecycle.mjs',fixtureSha:'fe9692c250d1e4ca136d5d984fbdda7e77960ed35672f1f664afe5d76ecdc973',stage:'test/fixtures/settings-cluster/native-stage.ts',stageSha:'8a85c4078c32c01c8ff967800a3ece37d3228823342e3ea85a41a0d4dd8dccc4',identity:'src/admin/source-settings-cluster.ts',identitySha:'433fc3ff9bdaf4b08992f44a2069f9e325c5d87301c5bb295d78faa6bf59c6f5',imports:['./core.ts','./settings.ts']},
+ ];
+ const present=groups.filter(x=>files.includes(x.fixture)||files.includes(x.stage));if(!present.length)return new Map();
+ const prior=await v1CatalogRelocatedImports(root,files,capsule);if(!prior.has('test/fixtures/v1-catalog-native/lifecycle.mjs'))throw Error('Held settings fixtures require the pinned catalog staging owner');
+ const source=decodeRouteSources(JSON.parse(await readFile(join(root,'provenance/route-sources.json'),'utf8')));if(!recordValue(source)||!recordValue(source.sourceCorpus)||!Array.isArray(source.sourceCorpus.files))throw Error('Missing held settings source corpus');const corpus=source.sourceCorpus.files;
+ const checkSource=(path:string,digest:string)=>{const rows=corpus.filter(v=>recordValue(v)&&v.path===path);if(rows.length!==1||!recordValue(rows[0])||rows[0].sha256!==digest)throw Error(`Held settings source mismatch: ${path}`)};
+ const checkFile=async(path:string,digest:string)=>{if(!files.includes(path))throw Error(`Incomplete held settings fixture: ${path}`);const info=await lstat(join(root,path));if(!info.isFile()||info.isSymbolicLink()||(info.mode&0o111)!==0||createHash('sha256').update(await readFile(join(root,path))).digest('hex')!==digest)throw Error(`Invalid held settings fixture input: ${path}`)};
+ const map=new Map<string,ReadonlySet<string>>();for(const group of present){
+  await checkFile(group.fixture,group.fixtureSha);await checkFile(group.stage,group.stageSha);await checkFile(group.identity,group.identitySha);checkSource('src/lib/db/settings.ts','acbe109d53f467443ee1787a05b207d47044cea3ab7c909aa7fc7e67d37615de');
+  if(group.fixture.includes('/compression-combos/')){checkSource('src/lib/db/compressionCombos.ts','8f2f6b37bcb408b8faaf4df79307b64f4368214ebb578554812020a24a22871c');for(const identity of Object.values(COMPRESSION_COMBO_IDENTITIES))checkSource(identity[2],identity[0]);}
+  else {await checkFile('test/fixtures/settings-cluster/cases.json','b2ede7c7b076b457c147122e6fdcf9c909ad1634ac5c7fc0862d8cb11eba9ae4');for(const identity of Object.values(SETTINGS_CLUSTER_IDENTITIES))checkSource(identity[2],identity[0]);}
+  map.set(group.fixture,new Set(group.imports));
+ }
+ return map;
+}
+
 /** Discovery handlers are relocated only by these exact reviewed staging owners. */
 /** Additional exact fixture staged beside the pinned v1 catalog core. */
 export async function specialtyFiveRelocatedImports(root:string,files:string[],capsule:ReadonlySet<string>):Promise<ReadonlyMap<string,ReadonlySet<string>>> {
@@ -1063,6 +1085,8 @@ export async function scanText(root: string, files: string[], issues: ScanIssue[
   // Public syntax and synthetic-only values in exact reviewed producer bytes.
   // Only the listed match is exempt; every other value in the file is scanned.
   const reviewedLiteralDigests: Readonly<Record<string, string>> = {
+    'test/fixtures/compression-combos/http-driver.mjs': 'b71e9fc721e8135daae1ebaccbd07dbfe5f539fc2e454904906748fa5f20d2be',
+    'test/fixtures/settings-cluster/http-driver.mjs': '42337332bf1fc734864ac317723c26d0386534ca0171b50a4085ee100e267973',
     'test/fixtures/held-bodyless/stock/fresh.ts': 'c21389576deab350f4c2ad64fd4c7bb26a9da2f294696c48ac5e62bd63e1fbc9',
     'test/fixtures/held-bodyless/stock/http-driver.mjs': 'aed5834a182f13387425e9ae5a241d72df3a0feeeea4659d97f9800727a9182a',
     'test/fixtures/service-status/http-driver.mjs': '8eb24e34887fa067035b149f9b6aeef776ddd45edbff142965077565f24d6318',
@@ -1151,7 +1175,7 @@ export async function scanText(root: string, files: string[], issues: ScanIssue[
     if (absolutePathPattern.test(text) || privateTempPathPattern.test(text)) issues.push({ kind: "private-path", path: relativePath, detail: "private filesystem path marker" });
     for (const match of text.matchAll(credentialAssignmentPattern)) {
       const rawValue = match[1] ?? match[2] ?? "";
-      if (reviewed && (((['test/fixtures/held-bodyless/stock/http-driver.mjs','test/fixtures/service-status/http-driver.mjs','test/fixtures/service-toggles/http-driver.mjs'].includes(relativePath)) && rawValue==='Bearer fixture-invalid') || ((relativePath==='test/fixtures/ingress-cohorts/sqlite-read-shared-catalog/http-driver.mjs'||relativePath==='test/fixtures/ingress-cohorts/sqlite-read-vscode-catalog/http-driver.mjs')&&rawValue==='Bearer fixture-invalid') || (relativePath==='test/fixtures/shared-catalog/storage-fault.mjs'&&rawValue==='fixed-placeholder') || (relativePath==='test/fixtures/ingress-cohorts/sqlite-read-combo-export/http-driver.mjs' && hashes[relativePath]==='d95424519b3fe0acdc83f7be5abf47f924bb4cf42f514dd5f2b418489369d979' && rawValue==='Bearer fixture-invalid')
+      if (reviewed && (((['test/fixtures/held-bodyless/stock/http-driver.mjs','test/fixtures/service-status/http-driver.mjs','test/fixtures/service-toggles/http-driver.mjs','test/fixtures/compression-combos/http-driver.mjs','test/fixtures/settings-cluster/http-driver.mjs'].includes(relativePath)) && rawValue==='Bearer fixture-invalid') || ((relativePath==='test/fixtures/ingress-cohorts/sqlite-read-shared-catalog/http-driver.mjs'||relativePath==='test/fixtures/ingress-cohorts/sqlite-read-vscode-catalog/http-driver.mjs')&&rawValue==='Bearer fixture-invalid') || (relativePath==='test/fixtures/shared-catalog/storage-fault.mjs'&&rawValue==='fixed-placeholder') || (relativePath==='test/fixtures/ingress-cohorts/sqlite-read-combo-export/http-driver.mjs' && hashes[relativePath]==='d95424519b3fe0acdc83f7be5abf47f924bb4cf42f514dd5f2b418489369d979' && rawValue==='Bearer fixture-invalid')
         || (relativePath.startsWith('test/fixtures/ingress-cohorts/sqlite-read-') && rawValue===['Bearer', ['invalid', 'fixture', 'token'].join('-')].join(' '))
         || (relativePath === 'test/fixtures/cli-settings/route-harness.ts' && rawValue === 'Bearer fixture-manage')
         || (relativePath === 'test/fixtures/discovery-catalog.fixture.ts' && rawValue === 'Bearer fixture-session')
@@ -1448,7 +1472,8 @@ export async function verifyPackage(options: { root?: string; keepTemporary?: bo
     const specialtyRelocated = await specialtyFiveRelocatedImports(extractedRoot, files, capsule);
     const comboRelocated = await comboExportRelocatedImports(extractedRoot, files, capsule);
     const heldServiceRelocated = await heldServiceRelocatedImports(extractedRoot, files, capsule);
-    await scanImports(extractedRoot, files, issues, capsule, new Map([...relocated, ...catalogRelocated, ...sharedCatalogRelocated, ...discoveryRelocated, ...specialtyRelocated, ...comboRelocated, ...heldServiceRelocated]));
+    const heldSettingsRelocated = await heldSettingsRelocatedImports(extractedRoot, files, capsule);
+    await scanImports(extractedRoot, files, issues, capsule, new Map([...relocated, ...catalogRelocated, ...sharedCatalogRelocated, ...discoveryRelocated, ...specialtyRelocated, ...comboRelocated, ...heldServiceRelocated, ...heldSettingsRelocated]));
     const fileSha256 = await scanText(extractedRoot, files, issues);
     await verifyDocumentation(extractedRoot, files, issues);
     if (issues.length > 0) throw new Error(`package verification failed:\n${issues.map(issue => `${issue.kind}: ${issue.path}: ${issue.detail}`).join("\n")}`);
