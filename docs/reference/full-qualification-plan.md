@@ -340,6 +340,20 @@ inference routes against archive SHA-256
 `cbe40115a0d8c3f01ff3ceb016f980bd866c2edb6fd8a0d18d43529ce16832b3`
 on Linux x64 glibc.
 
+The next candidate adds nine VS Code model views, six management proxy views,
+and ten quota reads. The combined runtime check admitted all 25 alongside the
+356 previously qualified operations. Both static version endpoints work without
+database initialization. The regular source CI check now loads the runtime
+registry before backend setup so a rejected receipt cannot silently disable
+the module throughout a longer qualification run.
+
+Native and offline stock proxy fixtures exercised registry lookup and usage,
+assignment filters, connection resolution, and health-window selection. Public
+plans redact lookup IDs. Applying a confirmed resolution may advance rotation
+or initiate fallback probes. Listing subscriptions can start the refresh
+scheduler. The scheduler check used a synthetic sync boundary. These candidate
+observations await the combined release checks.
+
 The combined update added 20 operations across key groups, usage reporting,
 cache health, discovery and credential inventories, evaluation suites, and
 teams. On signed source `e2b16dc`, the direct run passed 469 tests in
