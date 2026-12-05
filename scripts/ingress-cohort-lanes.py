@@ -38,7 +38,34 @@ def affinity_lanes(allowed, topology):
     return [representatives[:2], representatives[2:4]]
 
 
-def available_lanes():
+def memory_sufficient():
+    """Require headroom for both 8 GiB producer limits, including cgroups."""
+    try:
+        info = dict(line.split(':', 1) for line in Path('/proc/meminfo').read_text().splitlines())
+        available = int(info['MemAvailable'].split()[0]) * 1024
+        group = next(line.split(':', 2)[2] for line in Path('/proc/self/cgroup').read_text().splitlines()
+                     if line.startswith('0::'))
+        root = Path('/sys/fs/cgroup')
+        current = root / group.lstrip('/')
+        if '..' in current.parts:
+            return False
+        # The producer creates transient user services outside the caller's
+        # session scope; qualify that service hierarchy as well.
+        service = root / 'user.slice' / f'user-{os.getuid()}.slice' / f'user@{os.getuid()}.service' / 'app.slice'
+        for current in (current, service):
+            while current != root:
+                maximum = (current / 'memory.max').read_text().strip()
+                if maximum != 'max':
+                    available = min(available, int(maximum) - int((current / 'memory.current').read_text()))
+                current = current.parent
+        return available >= 16 * 1024**3
+    except (OSError, ValueError, KeyError, StopIteration):
+        return False
+
+
+def available_lanes(require_memory=False):
+    if require_memory and not memory_sufficient():
+        return [None]
     if not hasattr(os, 'sched_getaffinity') or not hasattr(os, 'sched_setaffinity'):
         return [None]
     try:
@@ -56,15 +83,48 @@ def available_lanes():
 def run_lane(command, cpus, timeout=660):
     if cancelled():
         return False
+    capture = None
+    cwd = None
+    if isinstance(command, dict):
+        timeout = command['timeout']
+        cwd = command['cwd']
+        capture = open(command['stdout'], 'xb')
+        command = command['argv']
     worker = [sys.executable, str(Path(__file__).resolve()), '--worker',
               ','.join(map(str, cpus)) if cpus else '-', *command]
-    process = subprocess.Popen(worker, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                               stderr=subprocess.DEVNULL, start_new_session=True)
+    try:
+        process = subprocess.Popen(worker, stdin=subprocess.DEVNULL,
+                                   stdout=subprocess.PIPE if capture else subprocess.DEVNULL,
+                                   stderr=subprocess.DEVNULL, cwd=cwd, start_new_session=True)
+    except BaseException:
+        if capture:
+            capture.close()
+        raise
+    overflow = threading.Event()
+    def drain():
+        try:
+            size = 0
+            while chunk := process.stdout.read(65536):
+                size += len(chunk)
+                if size <= 1024 * 1024:
+                    capture.write(chunk)
+                else:
+                    overflow.set()
+        except OSError:
+            overflow.set()
+        finally:
+            process.stdout.close()
+            capture.close()
+    reader = threading.Thread(target=drain, daemon=True) if capture else None
+    if reader:
+        reader.start()
     deadline = time.monotonic() + timeout
     while True:
         try:
             code = process.wait(timeout=.1)
-            return code == 0 and not cancelled()
+            if reader:
+                reader.join(timeout=5)
+            return code == 0 and not cancelled() and not overflow.is_set() and (not reader or not reader.is_alive())
         except subprocess.TimeoutExpired:
             if not cancelled() and time.monotonic() < deadline:
                 continue
@@ -82,6 +142,8 @@ def run_lane(command, cpus, timeout=660):
                 except ProcessLookupError:
                     pass
                 process.wait()
+            if reader:
+                reader.join(timeout=5)
             return False
 
 
@@ -107,10 +169,20 @@ def main():
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda _signum, _frame: CANCELLED.set())
     commands = json.load(sys.stdin)
-    if not isinstance(commands, list) or not all(isinstance(c, list) and c and
-            all(isinstance(arg, str) for arg in c) for c in commands):
+    def valid_argv(value):
+        return isinstance(value, list) and value and all(isinstance(arg, str) for arg in value)
+    def valid_capture(value):
+        return (isinstance(value, dict) and set(value) == {'argv', 'cwd', 'stdout', 'timeout'}
+                and valid_argv(value['argv']) and isinstance(value['cwd'], str)
+                and os.path.isabs(value['cwd']) and isinstance(value['stdout'], str)
+                and os.path.isabs(value['stdout']) and type(value['timeout']) is int
+                and 900 <= value['timeout'] <= 3600)
+    if not isinstance(commands, list) or not (all(valid_argv(c) for c in commands)
+            or (len(commands) == 2 and all(valid_capture(c) for c in commands)
+                and len({c['stdout'] for c in commands}) == 2)):
         raise ValueError('invalid cohort command batch')
-    if not run_batches(commands, available_lanes()) or cancelled():
+    captures = bool(commands and isinstance(commands[0], dict))
+    if not run_batches(commands, available_lanes(require_memory=captures)) or cancelled():
         raise SystemExit(1)
 
 

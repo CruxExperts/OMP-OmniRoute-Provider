@@ -1,5 +1,5 @@
 /** Re-run all evaluation witnesses once on fresh isolated inputs. */
-import {execFileSync} from 'node:child_process';
+import {execFileSync,spawnSync} from 'node:child_process';
 import {mkdtempSync,readFileSync,realpathSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {isAbsolute,relative,resolve,sep} from 'node:path';
@@ -17,8 +17,11 @@ export function verifyFreshEvalRead(entries:readonly unknown[],root:string):numb
  const env=['PINNED_INGRESS_NODE','PINNED_INGRESS_ARCHIVE','PINNED_INGRESS_DEPENDENCIES','PINNED_INGRESS_BWRAP','PINNED_INGRESS_PODMAN'].map(name=>{const value=process.env[name];if(!value||!isAbsolute(value))throw Error(`Missing absolute ${name}`);return value;});
  const parent=mkdtempSync(resolve(realpathSync(tmpdir()),'eval-read-fresh-'));let imageStage:string|undefined;
  try{
-  for(const [lane,digest,prefix,file] of [['native',EVAL_READ_NATIVE,'eval-read-native','sqlite-read-native.json'],['failure',EVAL_READ_FAULT,'eval-read-fault','sqlite-read-native-failure.json']] as const){
-   const {stage,output}=stageEvalRead(base,parent,lane);const r=object(JSON.parse(execFileSync('python3',[resolve(stage,'scripts/pinned-ingress.py'),'--real-core','--node',env[0]!,'--source-archive',env[1]!,'--dependency-dir',env[2]!,'--bwrap',env[3]!,'--output-dir',output],{cwd:stage,encoding:'utf8',stdio:['ignore','pipe','ignore'],timeout:900000,maxBuffer:1024*1024})));const run=r.output;if(r.exitCode!==0||r.researchOnly!==true||r.scenario!=='actual-core-cold-warm'||typeof run!=='string'||!/^ingress-run-[a-f0-9]{12}$/.test(relative(output,run))||realpathSync(run)!==run)throw Error('Invalid evaluation native producer');
+  const rows=([['native',EVAL_READ_NATIVE,'eval-read-native','sqlite-read-native.json'],['failure',EVAL_READ_FAULT,'eval-read-fault','sqlite-read-native-failure.json']] as const).map(([lane,digest,prefix,file])=>({lane,digest,prefix,file,...stageEvalRead(base,parent,lane),capture:resolve(parent,`${lane}-stdout.json`)}));
+  const commands=rows.map(({stage,output,capture})=>({argv:['python3',resolve(stage,'scripts/pinned-ingress.py'),'--real-core','--node',env[0]!,'--source-archive',env[1]!,'--dependency-dir',env[2]!,'--bwrap',env[3]!,'--output-dir',output],cwd:stage,stdout:capture,timeout:900}));
+  const child=spawnSync('python3',[resolve(base,'scripts/ingress-cohort-lanes.py')],{cwd:base,input:JSON.stringify(commands),encoding:'utf8',maxBuffer:1024*1024});if(child.status!==0)throw Error('Native producer pair failed');
+  for(const {lane,digest,prefix,file,output,capture} of rows){
+   const r=object(JSON.parse(readFileSync(capture,'utf8')));const run=r.output;if(r.exitCode!==0||r.researchOnly!==true||r.scenario!=='actual-core-cold-warm'||typeof run!=='string'||!/^ingress-run-[a-f0-9]{12}$/.test(relative(output,run))||realpathSync(run)!==run)throw Error('Invalid evaluation native producer');
    const fresh=JSON.parse(readFileSync(resolve(run,'export',file),'utf8')),retained=JSON.parse(readFileSync(resolve(base,`provenance/qualification/${prefix}-${digest}.json`),'utf8'));if(!same(fresh,retained))throw Error(`Evaluation ${lane} observation changed`);
   }
   const nativePath=resolve(base,`provenance/qualification/eval-read-native-${EVAL_READ_NATIVE}.json`),stageText=execFileSync('python3',[resolve(base,'scripts/eval-read-http-stage.py'),nativePath],{cwd:base,encoding:'utf8',timeout:120000,maxBuffer:1024*1024}).trim();imageStage=realpathSync(stageText);const local=relative(resolve(base,'.agents/state/eval-read-native'),imageStage);if(!local||local==='..'||local.startsWith(`..${sep}`)||isAbsolute(local))throw Error('Invalid evaluation image stage');
