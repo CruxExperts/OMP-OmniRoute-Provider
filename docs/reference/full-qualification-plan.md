@@ -10,9 +10,9 @@ coverage. The first verified group covered both methods on `/livez`, health,
 degradation and both well-known agent discovery cards. Only the cards' reported
 gateway version changed from the previous handler observations in that group.
 
-The [isolated ingress export](../../provenance/qualification/ingress-1cc31ac0c3a65ec7b52396a14a3dcb51a810759da431f576cc374986e8017fb5.json)
+The [isolated ingress export](../../provenance/qualification/ingress-ab2448f7c2f829c19c6a22acd46c7765fc3550cc7595ee600af4403bdfc18299.json)
 records anonymous and credentialed requests and normal and draining OPTIONS
-preflights. The [database lifecycle export](../../provenance/qualification/core-lifecycle-d3de19979b0f83c7a1ff426a0e24a8ab155c84cce5fc79ac86e7a08ea4fd9c76.json)
+preflights. The [database lifecycle export](../../provenance/qualification/core-lifecycle-b9e1da537c3240c529af3eab125d76d2b58772985e241e15bfc7fd0c40646559.json)
 records cold and warm SQLite behavior. Each enabled database-backed operation
 must also match its handler and any additional effect evidence. Windows ACP
 requires its own native receipt. Package acceptance requires the final archive
@@ -38,16 +38,16 @@ all 56 operations through a shared import. The fresh observations matched
 their recorded behavior. Acceptance for a later revision requires refreshed
 input hashes and a native ACP run covering its signed source.
 
-The inventory enables 215 of 1,326 operations. It records 18 source-justified
-exclusions and 1,093 operations still awaiting qualification. It includes
+The inventory enables 218 of 1,326 operations. It records 18 source-justified
+exclusions and 1,090 operations still awaiting qualification. It includes
 142 source-bound proxy preflights and the default pricing table.
 
-The [preflight observations](../../provenance/qualification/ingress-4ce9be07589479330b9106ee06e414f5ff3e3c9f81d07eef44452847aa2eff0d.json)
+The [preflight observations](../../provenance/qualification/ingress-ad19bcf8fb7d0cfff7a6e4c96a65bddedd9bc9a22c4c4930b798133eb09ca63a.json)
 cover each concrete path with six requests, including allowed and blocked
 origins, invalid credentials and shutdown. The proxy answered before the
 route handler ran. An unknown path can also return 204, so each operation
 has an independent binding to the actual method and route in the signed source.
-The [pricing observations](../../provenance/qualification/ingress-d84261c913eb70782b61b0bfb123f5ecc06f1b4d1025cc2445035abc4c106ebf.json)
+The [pricing observations](../../provenance/qualification/ingress-02d9acb0c3a9668681f65b8be7ab374c9a8a96d1869956f6e317fb94475d77b9.json)
 cover anonymous, invalid-credential and authorized requests. The client
 returns pricing fields for the providers and models in the pinned table.
 
@@ -56,19 +56,25 @@ prompt and payload rules. Each returned 401 anonymously, 403 with invalid
 credentials and 200 with authorized access in the HTTP fixture. Cold route
 imports initialized SQLite before the handler ran. The client requires
 confirmation for that effect and returns only counts for payload rules.
-[HTTP observations](../../provenance/qualification/ingress-8557fa13ffef0af6442bbb92de0131f868d45ecc049892d33db17d3358c33547.json) and
-[cold and warm database observations](../../provenance/qualification/settings-read-native-55e1e92f1eb43fe263a9aca734345fedda4d9508a391fb2cee91c059e30e700e.json).
+[HTTP observations](../../provenance/qualification/ingress-9b30bd64aadb700858115b5976190f338b8f21eb2858ff8d5264f1fc5824fabf.json) and
+[cold and warm database observations](../../provenance/qualification/settings-read-native-ebe4795a104c6567070a46d4584329db93701ca44ad228a47f9a18e7c4b91b11.json).
+
+Three compression settings reads expose bounded configuration, accessibility and
+run telemetry. Their separate [HTTP observations](../../provenance/qualification/ingress-2a9fe1e1400c56d6b6795fd486c35599fe39f4ed59e8208ad7b92218fc4afd35.json)
+and [cold and warm native observations](../../provenance/qualification/compression-config-native-d6ada3ecbff671c8f9c1504286972ba26ee1d4a94f634de6d67a1f72ea6e9af1.json)
+cover authorization and initialization. The fixture records a prewarming request
+without executing it; telemetry cannot distinguish an empty store from a failure.
 
 The thinking-budget read now returns its three reviewed fields. The five
 management settings reads cover task routing, background degradation, CLI
 versions, IP filtering and service tiers. They require confirmation for
 cold database initialization. Their response projections expose only the
-reviewed fields. [Thinking-budget HTTP cases](../../provenance/qualification/ingress-786728a01152408f2b6f903b905e18315db5c3fff2b8255c9aaa82f5549d7ae4.json), [management HTTP cases](../../provenance/qualification/ingress-a9349819c35b925dd0f405214434fdf0a85230b9fa01151d6a9583f859eda2e0.json) and [management database effects](../../provenance/qualification/management-read-native-b5b4a1390285ca6ce9c2eb6b5c49d3eccd036d608d196835dd347ef61b11c169.json).
+reviewed fields. [Thinking-budget HTTP cases](../../provenance/qualification/ingress-c6696cac9c74c2645618d6fb90c65fe68ad72f4dd6cd99941e06da3517cb82ef.json), [management HTTP cases](../../provenance/qualification/ingress-5a0f13f404207ec1e8d347d96d6a6198c599bc0eb128891f4651eb628029bb04.json) and [management database effects](../../provenance/qualification/management-read-native-643b61733ce7fd2ff7fe2deed3290ecbf1b2abfa241c2e4be895baea5255e368.json).
 
 The two stored-usage reads return numeric run summaries and model-latency
 statistics. The fixtures checked authorization, validation, empty and seeded
 data, query limits, and the exclusion of private names from model-visible
-output. [Stored-usage HTTP cases](../../provenance/qualification/ingress-333350f04df2d2fd59aff5cdd554d7e5df84841fde7820f836ce6c111b20065c.json) and [original handlers with native SQLite](../../provenance/qualification/stored-usage-direct-native-57cad4731cc77a4ba15d45f82eb7e1375b4ac16948ff97eb3c8e8c6d29cc1475.json).
+output. [Stored-usage HTTP cases](../../provenance/qualification/ingress-8818130b0531fc41aa6522022410eb942c55b62dea5410d5f109610868aedc50.json) and [original handlers with native SQLite](../../provenance/qualification/stored-usage-direct-native-aa428696df29db6d911bd51836f9418f1d230fd34cca4c83e9e7f9a36b586456.json).
 
 The retired POST and PUT methods on `/api/context/combos/default` return 410 after management
 authorization. GET on the same route remains functional. Both Windows

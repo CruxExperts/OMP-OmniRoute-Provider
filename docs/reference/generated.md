@@ -116,7 +116,7 @@ Qualified means the inventory marks an operation invokable. It does not establis
 | api/services | 0 | 79 | 0 |
 | api/session-pools | 0 | 2 | 0 |
 | api/sessions | 0 | 1 | 0 |
-| api/settings | 18 | 135 | 0 |
+| api/settings | 21 | 132 | 0 |
 | api/shutdown | 0 | 1 | 0 |
 | api/skills | 0 | 13 | 0 |
 | api/storage | 0 | 1 | 0 |
