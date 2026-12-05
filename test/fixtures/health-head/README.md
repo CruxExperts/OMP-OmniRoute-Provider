@@ -15,7 +15,10 @@ disabled to account for unsettled initialization and telemetry effects.
 `native-stage.ts` stages the existing isolated core owner and `native-lifecycle.mjs`
 selects this route; the retained native receipt and stock reference are checked
 by `scripts/health-head-evidence.ts`. The fresh qualification hook uses the
-existing held-bodyless stock replay, which also probes A2A OPTIONS; it does not
+current-workflow held-bodyless stock replay, staged by `http-stage.py`, which also probes A2A OPTIONS; it does not
 change A2A eligibility. `scripts/build-health-head-candidate.ts` creates a private
 single-operation overlay after its direct test has emitted the local outcome.
 It requires a clean signed commit and leaves final promotion to the controller.
+
+The current native and stock observations matched their historical results.
+Both historical receipts and their distinct controller bindings are retained.

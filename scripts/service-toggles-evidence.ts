@@ -5,10 +5,10 @@ import { resolve } from 'node:path';
 import { canonicalizeJson } from '../src/admin/registry.ts';
 import { SERVICE_TOGGLE_IDENTITIES, serviceToggleIdentity } from '../src/admin/source-service-toggles.ts';
 import { V1_CATALOG_NATIVE, validateV1CatalogResearch } from './v1-catalog-evidence.ts';
-export const SERVICE_TOGGLES_NATIVE='8e4dd9e49ba4b12c071bfe8cce2b0beed725b6036a9e794b99f32bd2a7a4e981';
+export const SERVICE_TOGGLES_NATIVE='efe8af3ff6b2f387d0033be17064ef27e9635971facd1cb54d3ee0c5439049e8';
 export const SERVICE_TOGGLES_HTTP='5add34dc34bacf5555c0c325e52133fe634bcb5a001eb563a23b4446ef96a6df';
-export const SERVICE_TOGGLES_CONTROLLER='d80ed11d040cdd914badf8cf7749b6b8fe2d4f3e14ccb6bff410da1ab3c36598';
-export const SERVICE_TOGGLES_INGRESS='fc77ecb616113f5665ae546076992c39573239b1ba6a58d6f2cd7a7384ef5f10';
+export const SERVICE_TOGGLES_CONTROLLER='c45164bf78a1f299b4be45308fcf06d679f0dc39eeb82f0945dcf7d125ed7438';
+export const SERVICE_TOGGLES_INGRESS='179c504d7f245ad66890c8f3aa00814be759b426dad033e83ab654fab88d0691';
 const sha=(v:Uint8Array|string)=>createHash('sha256').update(v).digest('hex'),same=(a:unknown,b:unknown)=>canonicalizeJson(a)===canonicalizeJson(b);
 function need(v:unknown):asserts v{if(!v)throw Error('Invalid service toggle evidence');}
 function object(v:unknown):Record<string,any>{need(v&&typeof v==='object'&&!Array.isArray(v));return v as Record<string,any>;}
@@ -30,7 +30,7 @@ export function validateServiceTogglesResearch(root:string):void {
  for(const [index,value] of native.observations.entries()){const row=object(value),cases=object(row.cases);need(row.phase===(index?'warm':'cold')&&row.beforeImport===Boolean(index)&&row.driver==='node:sqlite'&&row.countsUnchanged===false&&same(Object.keys(cases).sort(),[...ids].sort()));for(const id of ids)need(same(cases[id],nativeExpected));}
  const result=receipt(root,'service-toggles-result',SERVICE_TOGGLES_HTTP),controller=receipt(root,'service-toggles-controller',SERVICE_TOGGLES_CONTROLLER),driver=file(root,'test/fixtures/service-toggles/http-driver.mjs');
  need(controller.schemaVersion===1&&controller.backend==='rootless-podman'&&controller.profile==='sqlite-read'&&controller.group==='service-toggles'&&controller.manifest==='sha256:2be638c210c7a559643e8f68bdcac2167e4eacfef370fdd9eabb825eebe56d32'&&controller.config==='sha256:cf67388f4ca15d982600551f0ebbbe748719097f416588db1ead81720d304680'&&controller.platform==='linux/amd64');
- need(controller.producerSha256==='3aa2a4fb88e31a2f5bdb310862cbba5e8bd705a7d6374bf093f01931ddc48c64'&&controller.groupSha256==='92c70e6588df77f1d0dec744bdfbee0f371533da88613cc620c616de70c8aa9d'&&controller.driverSha256===sha(driver)&&controller.nativeCapsuleSha256===SERVICE_TOGGLES_NATIVE&&controller.resultSha256===SERVICE_TOGGLES_HTTP&&controller.readonlyBind===true&&controller.readonlyRoot===true&&controller.uid===1000&&controller.network==='none'&&controller.memoryBytes===4294967296&&controller.cpuQuota===200000&&controller.isolatedNamespaceChecksPassed===true&&controller.removed===true&&controller.freshData===true&&controller.completed===true);
+ need(controller.producerSha256==='3aa2a4fb88e31a2f5bdb310862cbba5e8bd705a7d6374bf093f01931ddc48c64'&&controller.groupSha256==='07b7c257de5475985cacef689a652141707d7533d7e82d3a151f9df08d842ee3'&&controller.driverSha256===sha(driver)&&controller.nativeCapsuleSha256===SERVICE_TOGGLES_NATIVE&&controller.resultSha256===SERVICE_TOGGLES_HTTP&&controller.readonlyBind===true&&controller.readonlyRoot===true&&controller.uid===1000&&controller.network==='none'&&controller.memoryBytes===4294967296&&controller.cpuQuota===200000&&controller.isolatedNamespaceChecksPassed===true&&controller.removed===true&&controller.freshData===true&&controller.completed===true);
  need(result.classification==='research-only-not-qualification'&&result.stage==='complete'&&result.image===controller.manifest&&same(result.seedCounts,{synthetic_home:0})&&result.rowsUnchanged===false&&same(Object.keys(object(result.cases)).sort(),ids.map(label).sort()));
  for(const id of ids)need(same(result.cases[label(id)],httpExpected));
 }

@@ -1,0 +1,26 @@
+{
+  "classification": "research-only-not-qualification",
+  "controllerSha256": "c45164bf78a1f299b4be45308fcf06d679f0dc39eeb82f0945dcf7d125ed7438",
+  "httpSha256": "5add34dc34bacf5555c0c325e52133fe634bcb5a001eb563a23b4446ef96a6df",
+  "nativeSha256": "efe8af3ff6b2f387d0033be17064ef27e9635971facd1cb54d3ee0c5439049e8",
+  "operations": [
+    "POST /api/services/9router/auto-restart-adopted",
+    "POST /api/services/9router/auto-start",
+    "POST /api/services/bifrost/auto-restart-adopted",
+    "POST /api/services/bifrost/auto-start",
+    "POST /api/services/cliproxy/auto-restart-adopted",
+    "POST /api/services/cliproxy/auto-start",
+    "POST /api/services/dario/auto-restart-adopted",
+    "POST /api/services/dario/auto-start",
+    "POST /api/services/llmlingua/auto-restart-adopted",
+    "POST /api/services/llmlingua/auto-start",
+    "POST /api/services/mux/auto-restart-adopted",
+    "POST /api/services/mux/auto-start",
+    "POST /api/services/openwa/auto-restart-adopted",
+    "POST /api/services/openwa/auto-start",
+    "POST /api/services/singbox/auto-restart-adopted",
+    "POST /api/services/singbox/auto-start"
+  ],
+  "profile": "service-toggles",
+  "schemaVersion": 1
+}

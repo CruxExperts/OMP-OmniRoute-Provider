@@ -13,7 +13,7 @@ function object(v:unknown):Record<string,any>{need(v&&typeof v==='object'&&!Arra
 export function validateFreshServiceStatus(controllerValue:unknown,resultBytes:Uint8Array,reference:unknown,driverSha:string):void{
  const c=object(controllerValue),r=object(JSON.parse(Buffer.from(resultBytes).toString())),prior=object(reference);
  need(c.schemaVersion===1&&c.backend==='rootless-podman'&&c.profile==='sqlite-read'&&c.group==='service-status'&&c.manifest==='sha256:2be638c210c7a559643e8f68bdcac2167e4eacfef370fdd9eabb825eebe56d32'&&c.config==='sha256:cf67388f4ca15d982600551f0ebbbe748719097f416588db1ead81720d304680'&&c.platform==='linux/amd64');
- need(c.producerSha256==='4d70ea8f558758df80b0fbe89473002082566fdd0bc0d64fa34c1508df858efc'&&c.groupSha256==='627f829314bfa916dcbba4c5ffd159dc7c2125d008c5b73da946e4801bd8a6bb'&&c.driverSha256===driverSha&&c.nativeCapsuleSha256===SERVICE_STATUS_NATIVE&&c.resultSha256===sha(resultBytes));
+ need(c.producerSha256==='4d70ea8f558758df80b0fbe89473002082566fdd0bc0d64fa34c1508df858efc'&&c.groupSha256==='9b7a0b65c69d6402c9f0f283dfb8337364b9805146c1dd64943247b9dd9f5e4b'&&c.driverSha256===driverSha&&c.nativeCapsuleSha256===SERVICE_STATUS_NATIVE&&c.resultSha256===sha(resultBytes));
  need(c.readonlyBind===true&&c.readonlyRoot===true&&c.uid===1000&&c.network==='none'&&c.memoryBytes===4294967296&&c.cpuQuota===200000&&c.isolatedNamespaceChecksPassed===true&&c.freshData===true&&c.removed===true&&c.completed===true);
  need(r.classification==='research-only-not-qualification'&&r.stage==='complete'&&r.image===c.manifest&&r.rowsUnchanged===false&&same(r.seedCounts,{synthetic_home:0})&&same(r.cases,prior.cases));
 }

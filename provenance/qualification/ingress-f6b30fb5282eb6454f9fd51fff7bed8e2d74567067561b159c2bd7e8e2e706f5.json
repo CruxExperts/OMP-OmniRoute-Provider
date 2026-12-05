@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "classification": "research-only-not-qualification",
+  "profile": "service-status",
+  "operations": [
+    "GET /api/services/bifrost/status",
+    "GET /api/services/cliproxy/status",
+    "GET /api/services/dario/status",
+    "GET /api/services/llmlingua/status",
+    "GET /api/services/mux/status",
+    "GET /api/services/openwa/status",
+    "GET /api/services/singbox/status"
+  ],
+  "nativeSha256": "30ea46497c9680b28bcbe1ea338076043d316f8f45e3b015040d081e4b711ce2",
+  "httpSha256": "0144e7001f8b51a3e3d589b069b7b3ece5b3df611f0d697dd212d10b849a9ca4",
+  "controllerSha256": "e343cef48ab88a1e9678eba3c5e98c2cb12f2b85cbe3efbbaed98ad9f9928381"
+}

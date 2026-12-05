@@ -1,0 +1,9 @@
+{
+  "classification": "health-head-research-candidate",
+  "nativeSha256": "fbc5a83520842513519c3d6c58491f0165d291bd86b1d69d87b7b1c8375a7786",
+  "operation": "HEAD /api/v1/models/health",
+  "schemaVersion": 1,
+  "stockControllerSha256": "03a281324c7056675d081d150f4cbd62b17f72ca53cdb10d330a3cfaa6dbaadc",
+  "stockDriverSha256": "aed5834a182f13387425e9ae5a241d72df3a0feeeea4659d97f9800727a9182a",
+  "stockResultSha256": "21f93cf8bdece54331804fd0558b082b87a3d9837d78546176d67de6c125456c"
+}

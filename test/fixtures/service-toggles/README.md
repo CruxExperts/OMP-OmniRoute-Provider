@@ -27,3 +27,6 @@ all failures or of behavior with running services.
 fresh verifier replays the stock group once. `build-service-toggles-candidate.ts`
 creates a private held overlay after the direct test emits its sixteen outcomes;
 production eligibility requires controller integration and final review.
+
+Current-workflow native and stock observations matched the retained results.
+The refreshed receipts keep the original confirmation and retry controls.

@@ -5,10 +5,10 @@ import { resolve } from 'node:path';
 import { canonicalizeJson } from '../src/admin/registry.ts';
 import { SERVICE_STATUS_IDENTITIES, serviceStatusIdentity } from '../src/admin/source-service-status.ts';
 import { V1_CATALOG_NATIVE, validateV1CatalogResearch } from './v1-catalog-evidence.ts';
-export const SERVICE_STATUS_NATIVE='307ca9691029cab01acc9b77b48ca5b85b00852603739353e6502bf1ea207b21';
+export const SERVICE_STATUS_NATIVE='30ea46497c9680b28bcbe1ea338076043d316f8f45e3b015040d081e4b711ce2';
 export const SERVICE_STATUS_HTTP='0144e7001f8b51a3e3d589b069b7b3ece5b3df611f0d697dd212d10b849a9ca4';
-export const SERVICE_STATUS_CONTROLLER='1791e4680916977ce4857a792f4805b58eda1c0a18988ce695eb5a9ba49b047a';
-export const SERVICE_STATUS_INGRESS='a2ad424b10494ddcdb8a97023ccd2a86b7f6691576854da264d7221240e561e6';
+export const SERVICE_STATUS_CONTROLLER='e343cef48ab88a1e9678eba3c5e98c2cb12f2b85cbe3efbbaed98ad9f9928381';
+export const SERVICE_STATUS_INGRESS='f6b30fb5282eb6454f9fd51fff7bed8e2d74567067561b159c2bd7e8e2e706f5';
 const sha=(v:Uint8Array|string)=>createHash('sha256').update(v).digest('hex'),same=(a:unknown,b:unknown)=>canonicalizeJson(a)===canonicalizeJson(b);
 function need(v:unknown):asserts v{if(!v)throw Error('Invalid service status evidence');}
 function object(v:unknown):Record<string,any>{need(v&&typeof v==='object'&&!Array.isArray(v));return v as Record<string,any>;}
@@ -31,7 +31,7 @@ export function validateServiceStatusResearch(root:string):void {
  for(const [index,value] of native.observations.entries()){const row=object(value),cases=object(row.cases);need(row.phase===(index?'warm':'cold')&&row.beforeImport===Boolean(index)&&row.driver==='node:sqlite'&&row.countsUnchanged===false&&same(Object.keys(cases).sort(),[...ids,'GET /api/services/9router/status'].sort()));for(const id of ids)need(same(cases[id],nativeExpected));}
  const result=receipt(root,'service-status-result',SERVICE_STATUS_HTTP),controller=receipt(root,'service-status-controller',SERVICE_STATUS_CONTROLLER),driver=file(root,'test/fixtures/service-status/http-driver.mjs');
  need(controller.schemaVersion===1&&controller.backend==='rootless-podman'&&controller.profile==='sqlite-read'&&controller.group==='service-status'&&controller.manifest==='sha256:2be638c210c7a559643e8f68bdcac2167e4eacfef370fdd9eabb825eebe56d32'&&controller.config==='sha256:cf67388f4ca15d982600551f0ebbbe748719097f416588db1ead81720d304680'&&controller.platform==='linux/amd64');
- need(controller.producerSha256==='4d70ea8f558758df80b0fbe89473002082566fdd0bc0d64fa34c1508df858efc'&&controller.groupSha256==='627f829314bfa916dcbba4c5ffd159dc7c2125d008c5b73da946e4801bd8a6bb'&&controller.driverSha256===sha(driver)&&controller.nativeCapsuleSha256===SERVICE_STATUS_NATIVE&&controller.resultSha256===SERVICE_STATUS_HTTP&&controller.readonlyBind===true&&controller.readonlyRoot===true&&controller.uid===1000&&controller.network==='none'&&controller.memoryBytes===4294967296&&controller.cpuQuota===200000&&controller.isolatedNamespaceChecksPassed===true&&controller.removed===true&&controller.freshData===true&&controller.completed===true);
+ need(controller.producerSha256==='4d70ea8f558758df80b0fbe89473002082566fdd0bc0d64fa34c1508df858efc'&&controller.groupSha256==='9b7a0b65c69d6402c9f0f283dfb8337364b9805146c1dd64943247b9dd9f5e4b'&&controller.driverSha256===sha(driver)&&controller.nativeCapsuleSha256===SERVICE_STATUS_NATIVE&&controller.resultSha256===SERVICE_STATUS_HTTP&&controller.readonlyBind===true&&controller.readonlyRoot===true&&controller.uid===1000&&controller.network==='none'&&controller.memoryBytes===4294967296&&controller.cpuQuota===200000&&controller.isolatedNamespaceChecksPassed===true&&controller.removed===true&&controller.freshData===true&&controller.completed===true);
  need(result.classification==='research-only-not-qualification'&&result.stage==='complete'&&result.image===controller.manifest&&same(result.seedCounts,{synthetic_home:0})&&result.rowsUnchanged===false&&same(Object.keys(object(result.cases)).sort(),ids.map(label).sort()));
  for(const id of ids)need(same(result.cases[label(id)],httpExpected));
 }

@@ -10,5 +10,5 @@ export function verifyFreshHealthHead(entries:readonly unknown[],root:string):nu
  if(selected.length!==1||selected[0]!.status!=='verified')throw Error('Invalid health HEAD entry');
  const row=selected[0]!,binding=operationEvidenceBinding(HEALTH_HEAD_ID,row.contract);
  validateHealthHeadReferences(row.effectEvidence,row.ingressEvidence,HEALTH_HEAD_ID,binding,object(row.test).observedOutcome,root);
- if(replayHeldBodyless(root)!==2)throw Error('Invalid health HEAD stock replay');return 1;
+ if(replayHeldBodyless(root,'current-health')!==2)throw Error('Invalid health HEAD stock replay');return 1;
 }
