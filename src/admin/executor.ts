@@ -16,6 +16,7 @@ import type {
   AdminOperationAuthBinding,
   AdminPlanHandle,
   AdminPreview,
+  AdminQueryParameter,
   AdminReadResult,
   AdminReconcileContext,
   AdminReconcileResult,
@@ -274,6 +275,21 @@ function redactInput(value: unknown, descriptor: OperationDescriptor, key?: stri
     return output;
   }
   return typeof value === "string" ? escapeControls(value) : value;
+}
+
+/** Preserve dispatch bytes while removing sensitive query values from public plans. */
+function previewQuery(adapter: OperationAdapter, input: ValidatedOperationInput): readonly AdminQueryParameter[] {
+  const sensitive = (value: unknown, key: string): boolean => {
+    if (isSensitive(key, adapter.descriptor)) return true;
+    if (Array.isArray(value)) return value.some(item => sensitive(item, ""));
+    if (value && typeof value === "object") return Object.entries(value).some(([field, child]) => sensitive(child, field));
+    return false;
+  };
+  return Object.keys(input.query).sort().flatMap((name) => {
+    const value = input.query[name]!;
+    const fields = adapter.buildQuery({ ...input, query: { [name]: value } });
+    return sensitive(value, name) ? fields.map(field => ({ ...field, encodedValue: "%5Bredacted%5D" })) : fields;
+  });
 }
 
 function safeBinding(binding: InternalCredential): AdminCredentialBinding {
@@ -627,12 +643,13 @@ export class AdminExecutorImpl implements AdminExecutor {
         : {}),
       consequence: consequence(adapter.descriptor, adapter.risk, relation, validated),
       resolvedPath: request.path,
-      queryParameters: request.queryParameters,
+      queryParameters: previewQuery(adapter, validated),
     };
-    if (previewDepth(previewBase) > MAX_PREVIEW_DEPTH || new TextEncoder().encode(canonicalizeJson(previewBase)).byteLength > MAX_PREVIEW_BYTES) {
+    const digestBase = { ...previewBase, queryParameters: request.queryParameters };
+    if (previewDepth(digestBase) > MAX_PREVIEW_DEPTH || new TextEncoder().encode(canonicalizeJson(digestBase)).byteLength > MAX_PREVIEW_BYTES) {
       throw this.#error("preview-too-large", "complete redacted preview exceeds the approval limit", operationId);
     }
-    const preview: AdminPreview = { ...previewBase, planDigest: digest(previewBase) };
+    const preview: AdminPreview = { ...previewBase, planDigest: digest(digestBase) };
     const internal: InternalPlan = {
       planId: this.#randomId(),
       operation: adapter,
