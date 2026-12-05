@@ -48,3 +48,30 @@ To stage the reusable stock lane, pass the retained v1 catalog native capsule to
 `stock/stage.py`, then run its staged official-image owner with group
 `held-bodyless`, the same capsule and a new private output directory. The owner
 uses the already configured rootless image wrapper and does not pull images.
+
+## Private draft and fresh replay
+
+`family.ts` defines conservative, separate proposals for the two routes.
+`build.ts` verifies a clean signed baseline and the retained stock observation,
+then writes a private held draft under `.agents/state/held-bodyless/`. It does
+not create a production eligibility record: direct outcome/effect evidence,
+route-specific lifecycle and ingress admission, and integration with the shared
+qualification owner remain necessary. In particular, A2A bypasses the proxy
+matcher, so its draft leaves the existing authorization policy unresolved
+instead of assigning it a proxy route class. `stock/fresh.ts` reruns both
+operations together in the existing offline image owner and validates the
+observed methods, authentication outcomes, fault recovery and cleanup.
+
+## Dashboard embed disposition
+
+The dashboard route is currently classified as external; the existing source
+exception list does not exclude this route. For HEAD, its source resolves the
+registered local service, obtains or creates that service's API key, and forwards
+caller-selected path and query to the service. The response and service-side
+effects cannot be bounded from the wrapper alone. Keep it unqualified pending a
+specific safe contract or a reviewed source-justified exclusion. For OPTIONS,
+the pinned dashboard matcher ordinarily sends the request through the central
+pipeline, whose OPTIONS response precedes handler dispatch; the dashboard
+headless gate can run first. This source analysis is not a route-specific stock
+ingress observation and does not establish authorization or lifecycle behavior.
+No live service was contacted.
