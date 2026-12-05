@@ -319,6 +319,17 @@ Keep each group as a held candidate against the same signed inventory. Run its
 focused direct cases and the backend fixtures that exercise its changed behavior.
 A held candidate does not enable an operation or require a separate Windows run.
 
+Two held mutation families illustrate when the client must report an unknown
+outcome even after an HTTP success. The 16 service auto-start and restart-policy
+operations return 204 both after an update and when the service row is missing.
+The 18 CLI configure and reset operations can change multiple files or database
+rows, and the Cline fixture observed a partial write. Both families require
+confirmation and disable automatic retry. CLI configuration also binds the
+destination to the active gateway before resolving a stored key. Each family
+uses one isolated stock gateway for its full set of cases. See the
+[service toggle fixture](../../test/fixtures/service-toggles/README.md) and
+[CLI mutation cases](../../test/cli-settings-mutations-client.test.ts).
+
 After integrating all groups planned for an update, freeze the shared registry,
 projectors, generator and test inputs. Check retained receipts against their
 complete input hashes. Regenerate affected receipts and run the combined direct
