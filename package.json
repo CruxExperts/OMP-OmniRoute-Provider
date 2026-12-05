@@ -61,6 +61,11 @@
         "default": true,
         "description": "Show provider connection state transitions"
       },
+      "liveInference": {
+        "type": "boolean",
+        "default": false,
+        "description": "Stream inference updates live; do not retry after an update is published"
+      },
       "reconnectMaxAttempts": {
         "type": "number",
         "default": 5,

@@ -31,9 +31,10 @@ set `reconnectMaxAttempts` to `1` to disable retries. See the
 [plugin settings](installation.md#inference-reconnect-settings) for defaults and
 limits. Completed tool calls and administration operations are not automatically replayed.
 Fresh attempts do not guarantee exactly-once model-server processing.
-The connector buffers response text until generation succeeds rather than
-streaming live tokens. A recoverable interrupted stream starts a fresh generation;
-failed partial output is discarded and its tool calls are never started.
+By default the connector buffers response text until generation succeeds. A
+recoverable interrupted stream starts a fresh generation; failed partial output is
+discarded and its tool calls are never started. The optional `liveInference` setting
+delivers updates as they arrive and stops retries after the first published event.
 
 The plugin display name is **OMP OmniRoute Provider**; OMP's `/login` provider
 selector labels the entry **Crux OmniRoute Provider**. The provider ID remains

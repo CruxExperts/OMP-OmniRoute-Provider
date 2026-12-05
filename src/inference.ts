@@ -4,6 +4,18 @@ import type { EndpointApi } from "./catalog.ts";
 
 export const OMNIROUTE_GUARDED_API = "omniroute-native-guard" as Api;
 
+/** Closed candidate routes. A fixed placeholder keeps credentials out of URLs. */
+export const VSCODE_INFERENCE_ALIASES = Object.freeze({
+  'POST /api/v1/vscode/{token}/chat/completions': ['openai-completions', 'vscode/fixed-placeholder/chat/completions'],
+  'POST /api/v1/vscode/{token}/v1/chat/completions': ['openai-completions', 'vscode/fixed-placeholder/v1/chat/completions'],
+  'POST /api/v1/vscode/{token}/responses': ['openai-responses', 'vscode/fixed-placeholder/responses'],
+  'POST /api/v1/vscode/raw/{token}/chat/completions': ['openai-completions', 'vscode/raw/fixed-placeholder/chat/completions'],
+  'POST /api/v1/vscode/raw/{token}/v1/chat/completions': ['openai-completions', 'vscode/raw/fixed-placeholder/v1/chat/completions'],
+  'POST /api/v1/vscode/raw/{token}/responses': ['openai-responses', 'vscode/raw/fixed-placeholder/responses'],
+} as const);
+for (const route of Object.values(VSCODE_INFERENCE_ALIASES)) Object.freeze(route);
+export type VscodeInferenceAlias = keyof typeof VSCODE_INFERENCE_ALIASES;
+
 export interface InferenceBinding {
   readonly endpoint: string;
   readonly credential: string;
@@ -12,6 +24,10 @@ export interface InferenceBinding {
 
 export interface BoundInferenceOptions {
   expectedApi?: Api;
+  /** Optional held VS Code endpoint; never a caller-supplied URL. */
+  vscodeAlias?: VscodeInferenceAlias;
+  /** Keep the default buffered recovery unless the operator selects live delivery. */
+  liveDelivery?(): boolean;
   expectedEndpoint: string;
   expectedGeneration: number;
   currentBinding(): InferenceBinding | undefined;
@@ -19,6 +35,10 @@ export interface BoundInferenceOptions {
   currentSignal(): AbortSignal | undefined;
   stopped(): boolean;
   reconnectSettings?(): ReconnectSettings;
+}
+
+export function parseLiveInferenceSetting(settings: Record<string, unknown>): boolean {
+  return settings.liveInference === true;
 }
 
 export interface ReconnectSettings {
@@ -204,9 +224,14 @@ export function createSingleDispatchFetch(
   canDispatch?: () => boolean,
   boundCredential?: string,
   probe?: { realStarted(): boolean; modelId: string; budget?: { count: number } },
+  vscodeAlias?: VscodeInferenceAlias,
 ): typeof fetch {
   const root = endpointApiRoot(endpoint);
   const targetPath = `${root.pathname}${api === "openai-responses" ? "responses" : "chat/completions"}`;
+  const alias = vscodeAlias && Object.hasOwn(VSCODE_INFERENCE_ALIASES, vscodeAlias) ? VSCODE_INFERENCE_ALIASES[vscodeAlias] : undefined;
+  if (vscodeAlias !== undefined && (!alias || alias[0] !== api || !boundCredential)) {
+    throw inferenceError("inference alias is unavailable", "inference-target-mismatch");
+  }
   let attempts = 0;
   const probeBudget = probe?.budget ?? { count: 0 };
   const guarded: typeof fetch = Object.assign(async (input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => {
@@ -243,7 +268,14 @@ export function createSingleDispatchFetch(
     const headers = new Headers(input instanceof Request ? input.headers : undefined);
     new Headers(init?.headers).forEach((value, name) => headers.set(name, value));
     if (boundCredential !== undefined) headers.set("authorization", `Bearer ${boundCredential}`);
-    const response = await baseFetch(input, { ...init, headers, redirect: "manual" });
+    let destination = input;
+    if (alias) {
+      headers.set("x-api-key", boundCredential!);
+      const target = new URL(url);
+      target.pathname = `${root.pathname.slice(0, -3)}api/v1/${alias[1]}`;
+      destination = input instanceof Request ? new Request(target, input) : target;
+    }
+    const response = await baseFetch(destination, { ...init, headers, redirect: "manual" });
     if (response.status >= 300 && response.status < 400) {
       try { await response.body?.cancel(); } catch { /* best effort */ }
       throw inferenceError("inference redirect rejected", "inference-redirect");
@@ -277,7 +309,17 @@ export function createBoundInferenceStream(options: BoundInferenceOptions) {
       return !options.stopped() && !generationSignal.aborted && options.currentSignal() === generationSignal && current !== undefined && current.endpoint === binding.endpoint && current.generation === binding.generation && current.credential === binding.credential && options.currentModelApi(model.id) === nativeApi;
     };
     const settings = options.reconnectSettings?.() ?? { maxAttempts: 5, delayMs: 30000 };
+    const liveDelivery = options.vscodeAlias !== undefined || options.liveDelivery?.() === true;
+    // EventStream has no backpressure signal. Limit retained snapshots in live mode.
+    let liveEvents = 0, liveBytes = 0;
     const outer = createAssistantMessageEventStream();
+    const publishLive = (event: AssistantMessageEvent): void => {
+      const snapshot = structuredClone(event);
+      liveEvents++;
+      liveBytes += new TextEncoder().encode(JSON.stringify(snapshot)).byteLength;
+      if (liveEvents > 8192 || liveBytes > 64 * 1024 * 1024) throw inferenceError("live inference event limit exceeded", "inference-stream-limit");
+      outer.push(snapshot);
+    };
     const probeBudget = { count: 0 };
     const composed = composeAbortSignals(streamOptions?.signal, generationSignal);
     void (async () => {
@@ -308,6 +350,8 @@ export function createBoundInferenceStream(options: BoundInferenceOptions) {
           }, { preconnect: baseFetch.preconnect });
           const nativeModel = materializeNativeModel(model, nativeApi, endpointApiRoot(binding.endpoint).toString().replace(/\/$/, ""), binding.generation);
           let terminal: Extract<AssistantMessageEvent, { type: "done" | "error" }> | undefined;
+          let livePublished = false;
+          let pendingStart: AssistantMessageEvent | undefined;
           try {
             const inner = streamSimple(nativeModel, context, {
               ...streamOptions, signal: attemptSignal.signal, apiKey: binding.credential,
@@ -316,17 +360,27 @@ export function createBoundInferenceStream(options: BoundInferenceOptions) {
                 realStarted = true;
                 return replacement;
               },
-              fetch: createSingleDispatchFetch(binding.endpoint, nativeApi, observedFetch, isCurrent, binding.credential, { realStarted: () => realStarted, modelId: nativeModel.requestModelId ?? nativeModel.id, budget: probeBudget }),
+              fetch: createSingleDispatchFetch(binding.endpoint, nativeApi, observedFetch, isCurrent, binding.credential, { realStarted: () => realStarted, modelId: nativeModel.requestModelId ?? nativeModel.id, budget: probeBudget }, options.vscodeAlias),
               statefulResponses: false, preferWebsockets: false, maxHttpAttempts: 1, acceptEmptyResponse: true,
             });
             for await (const event of inner) {
               if (event.type === "done" || event.type === "error") { terminal = event; break; }
+              if (liveDelivery) {
+                if (!isCurrent() || composed.signal.aborted) throw inferenceError("OmniRoute inference binding is no longer active", "inference-binding-invalid");
+                // The host can emit its start event before a failing HTTP response.
+                // Hold that marker so an otherwise invisible attempt may retry.
+                if (event.type === "start") { pendingStart = structuredClone(event); continue; }
+                if (pendingStart) { publishLive(pendingStart); pendingStart = undefined; livePublished = true; }
+                // The native parser mutates its accumulator after yielding. A snapshot
+                // prevents later data or a rotated binding from changing published events.
+                publishLive(event); livePublished = true;
+              }
             }
             if (!terminal) throw inferenceError("inference stream ended without a result", "inference-stream-ended");
           } catch (error) {
             attemptSignal.cleanup();
             const message = error instanceof Error ? error.message : "";
-            if (!composed.signal.aborted && isCurrent() && retryableFailure(status, message, transportMessage)) {
+            if (!livePublished && !composed.signal.aborted && isCurrent() && retryableFailure(status, message, transportMessage)) {
               if (attempt < settings.maxAttempts) {
                 await reconnectWait(settings.delayMs, composed.signal);
                 continue;
@@ -337,6 +391,7 @@ export function createBoundInferenceStream(options: BoundInferenceOptions) {
           } finally { attemptSignal.cleanup(); }
           if (terminal.type === "done") {
             if (!isCurrent() || composed.signal.aborted) throw inferenceError("OmniRoute inference binding is no longer active", "inference-binding-invalid");
+            if (liveDelivery && livePublished) { publishLive(terminal); return; }
             // The host's replay-safe stream wrapper commits only on content events;
             // a terminal-only successful tool call can be mistaken for an empty response.
             // Reconstruct one lifecycle from the final accumulator, never failed attempts.
@@ -365,7 +420,7 @@ export function createBoundInferenceStream(options: BoundInferenceOptions) {
             outer.push(terminal);
             return;
           }
-          const recoverable = !composed.signal.aborted && isCurrent() && retryableFailure(status ?? terminal.error.errorStatus, terminal.error.errorMessage, transportMessage);
+          const recoverable = !livePublished && !composed.signal.aborted && isCurrent() && retryableFailure(status ?? terminal.error.errorStatus, terminal.error.errorMessage, transportMessage);
           if (recoverable && attempt < settings.maxAttempts) {
             try { await reconnectWait(settings.delayMs, composed.signal); } catch { /* handled below */ }
             if (!composed.signal.aborted && isCurrent()) continue;
@@ -374,11 +429,15 @@ export function createBoundInferenceStream(options: BoundInferenceOptions) {
           if (composed.signal.aborted) { error.stopReason = "aborted"; error.errorMessage = "OmniRoute inference cancelled"; delete error.errorId; delete error.errorStatus; }
           else if (!isCurrent()) { error.errorMessage = "OmniRoute inference binding is no longer active"; delete error.errorId; delete error.errorStatus; }
           else if (recoverable) { error.errorMessage = `OmniRoute inference reconnect attempts exhausted (${settings.maxAttempts}); last failure category: ${status ? "gateway" : "transport"}`; delete error.errorId; delete error.errorStatus; }
+          if (liveDelivery && !composed.signal.aborted && isCurrent() && !recoverable) { error.errorMessage = "OmniRoute inference failed"; delete error.errorId; delete error.errorClassificationMessage; }
           if (composed.signal.aborted || !isCurrent() || recoverable) delete error.errorClassificationMessage;
           outer.push({ type: "error", reason: error.stopReason === "aborted" ? "aborted" : "error", error });
           return;
         }
-      } catch (error) { outer.fail(error); }
+      } catch (error) {
+        if (liveDelivery) outer.fail(inferenceError(composed.signal.aborted ? "OmniRoute inference cancelled" : "OmniRoute inference failed", composed.signal.aborted ? "aborted" : "inference-failed"));
+        else outer.fail(error);
+      }
       finally { composed.cleanup(); }
     })();
     return outer;

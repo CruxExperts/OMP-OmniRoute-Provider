@@ -124,6 +124,7 @@ example:
 ```text
 omp plugin config set @cruxexperts/cruxomni-omp-client reconnectMaxAttempts 5
 omp plugin config set @cruxexperts/cruxomni-omp-client reconnectDelayMs 30000
+omp plugin config set @cruxexperts/cruxomni-omp-client liveInference true
 ```
 
 `reconnectMaxAttempts` is an integer from 1 to 20 and defaults to 5 total
@@ -134,12 +135,15 @@ respective defaults. OMP merges global plugin settings with project overrides;
 project values take precedence. These are plugin settings, not credentials or
 fields in the provider's `config.json`.
 
-The connector buffers response text until generation succeeds, so live token
-streaming is not available. A recoverable interrupted stream starts a fresh
-generation; partial output from the failed attempt is discarded, and its tool
-calls are never started.
+By default the connector buffers response text until generation succeeds. A
+recoverable interrupted stream starts a fresh generation; partial output from the
+failed attempt is discarded, and its tool calls are never started. Set the
+boolean `liveInference` to `true` to receive text and tool updates as they arrive.
+In live mode, retries stop after the first published event, so an interrupted
+response can remain partial. Live delivery ends with an error if it exceeds
+8,192 events or 64 MiB of event snapshots. The default is `false`.
 
-The connector drains incoming events independently of OMP's response consumer
+In the default buffered mode, the connector drains incoming events independently of OMP's response consumer
 and keeps the native response accumulator, rather than copying every growing
 partial response. A busy consumer therefore does not pause network intake.
 Successful output is delivered once, avoiding a burst of queued token updates.

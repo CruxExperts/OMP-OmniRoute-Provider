@@ -215,8 +215,10 @@ the current credential, and check the separate metadata diagnostics.
 
 Transient inference failures, including interrupted streams during gateway
 restarts, can trigger a fresh generation after a delay. Response text is held
-until generation succeeds; the connector does not stream live tokens. Partial
-output from failed attempts is discarded, and their tool calls are never started.
+until generation succeeds by default. Partial output from failed attempts is
+discarded, and their tool calls are never started. With the optional `liveInference`
+setting enabled, updates arrive live and a failure after the first published event
+is not retried; the visible output can remain partial.
 By default, the client allows 5 total attempts, including the initial request,
 with 30000 milliseconds between attempts. Terminal failures are not retried.
 Cancellation or a connection binding change stops retries. No synthetic resume

@@ -14,7 +14,7 @@ import { DiscoveryManager, type DiscoveryBinding, type HealthSnapshot } from "./
 import { readSellerPricing, PRICING_WARNING, type SellerPricing } from "./pricing.ts";
 import { requestJson, TransportError } from "./transport.ts";
 import type { AdminRuntime } from "./admin/runtime.ts";
-import { createBoundInferenceStream, OMNIROUTE_GUARDED_API, parseReconnectSettings } from "./inference.ts";
+import { createBoundInferenceStream, OMNIROUTE_GUARDED_API, parseLiveInferenceSetting, parseReconnectSettings } from "./inference.ts";
 import { formatReadiness, type CredentialPresence, type ReadinessIssue } from "./readiness.ts";
 import { diagnosticElapsed, windowsDiagnostic } from "./private-path.ts";
 import { readSessionDetail, readSessions, readUsage } from "./usage.ts";
@@ -129,6 +129,7 @@ export default async function registerOmniRouteProvider(pi: ExtensionAPI): Promi
 	let latestProjection: CatalogProjection | undefined;
 	let transitionNotifications = true;
 	let reconnectSettings = parseReconnectSettings({});
+	let liveInference = false;
 	let pendingCandidateKey: string | undefined;
 	let pendingCandidateEndpoint: string | undefined;
 	let runtimeEndpoint: string | undefined;
@@ -412,6 +413,7 @@ export default async function registerOmniRouteProvider(pi: ExtensionAPI): Promi
 			currentModelApi: id => manager.getModelApi(id),
 			currentSignal: () => manager.bindingSignal,
 			reconnectSettings: () => reconnectSettings,
+			liveDelivery: () => liveInference,
 			stopped: () => stopped,
 		}) : undefined,
 		guardedApi,
@@ -925,6 +927,7 @@ export default async function registerOmniRouteProvider(pi: ExtensionAPI): Promi
 		const settings = typeof ctx.cwd === "string" ? await getPluginSettings(PACKAGE_NAME, ctx.cwd).catch(() => ({} as Record<string, unknown>)) : {};
 		if (stopped) return;
 		reconnectSettings = parseReconnectSettings(settings);
+		liveInference = parseLiveInferenceSetting(settings);
 		transitionNotifications = settings.notifyTransitions !== false;
 		if (ctx.mode === "tui" && settings.showSetupInvitation !== false && !config.invitationDismissed && !config.active && !config.pending && !envBinding(config) && invitationAllowed && !invitationFlight) {
 			notify(ctx, `${DISPLAY_NAME}: connect your gateway with /omniroute setup. You can open setup at any time.`);
