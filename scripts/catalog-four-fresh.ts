@@ -7,8 +7,8 @@ import {isAbsolute,relative,resolve,sep} from 'node:path';
 import {canonicalizeJson} from '../src/admin/registry.ts';
 import {CATALOG_FOUR_IDS} from '../src/admin/source-catalog-four.ts';
 import {operationEvidenceBinding} from './generate-contracts.ts';
-import {validateCatalogFourReferences,validateCatalogFourResearch} from './catalog-four-evidence.ts';
-import {V1_CATALOG_NATIVE} from './v1-catalog-evidence.ts';
+import {catalogFourDigests as digests, CATALOG_FOUR_REFRESH, readCatalogReceipt, validateCatalogFourReferences,validateCatalogFourResearch} from './catalog-four-evidence.ts';
+import {V1_CATALOG_NATIVE, V1_CATALOG_AUTH_RESULT, V1_CATALOG_AUTH_CONTROLLER} from './v1-catalog-evidence.ts';
 import {stageCatalogFour} from './catalog-four-native-stage.ts';
 import {stageCatalogQuery} from './catalog-query-native-stage.ts';
 import {stageCatalogRefresh} from './catalog-refresh-native-stage.ts';
@@ -18,17 +18,24 @@ function need(v:unknown):asserts v{if(!v)throw Error('Invalid fresh catalog four
 const object=(v:unknown):Record<string,any>=>{need(v&&typeof v==='object'&&!Array.isArray(v));return v as Record<string,any>;};
 const same=(a:unknown,b:unknown)=>canonicalizeJson(a)===canonicalizeJson(b);
 const cases=['models_get','query_get','query_post','model_get','model_missing'] as const;
-const files={matched:'catalog-four-native-f45eeb789036313e22141d55ec2fcd8aea283cf4dba6d93f6ecf4497c7a2dd83',query:'catalog-query-native-499d36cef541a2acab94b6562647190bd6baeff1d8871541eb7b73ddd8c684e8',refresh:'catalog-refresh-native-0222f4037d45f51696f4c71950c45556ad98cc5542495df1c32d61e90da12efb',fault:'catalog-four-fault-native-adf8ab9722ba2601aaf2f431ea4011d08bc971bc981fe5cd62aa366edc8e253a'} as const;
-type Lane=keyof typeof files;
-const references={
- 'catalog-four':['catalog-four-controller-70445344aae1dcb0e8a4b2c3309b80757f3a3001a525cbdc8e1ee4af5cee0e4e','catalog-four-http-5b91ba75556b0a0017b92a9f948a7802d204cecafba17e3ad52ebe8bfd1c9e1d'],
- 'catalog-query':['catalog-query-controller-d2b88955b12b5a4d0eee99a65070730f7decfc3c3a582b3674314fe90c983631','catalog-query-http-d602e9a7b5ba6e682b1b10513cba8262c39a7180b3395e7da55b54a2560bba85'],
- 'catalog-four-fault':['catalog-four-fault-controller-71c3a9fe6bf3b52fbc4c4ad4b3c3f9e228fb487bdd83edd9e658a0853ab6e832','catalog-four-fault-http-0325b2d5b293c88d606b88be7fdb37587e40169377ffa8b6133cf5b8d69ff8ed'],
- 'catalog-four-open':['catalog-four-open-controller-10940797c5795ef7b1b0a91d10b23807eeb7c0aa5d83ac91e12edde6cdc9a941','catalog-four-open-http-38896431ab7b1ced2375e28e0edd6f8f32c63a536e245ad0159b4c644aaa4ae8'],
- 'v1-catalog-auth':['v1-catalog-auth-controller-3e7f026b3e906e58e8c6154d56dde9f1056c561baf3e51b370679b248b9b849a','v1-catalog-auth-result-41704408f17e5fdb5b587b62a1acb41d03f3122058eddf527cabcbc306169daa'],
+const files = {
+ matched: ['catalog-four-native', digests.native],
+ query: ['catalog-query-native', digests.queryNative],
+ refresh: ['catalog-refresh-native', CATALOG_FOUR_REFRESH],
+ fault: ['catalog-four-fault-native', digests.faultNative],
 } as const;
-type Group=keyof typeof references;
-function retained(root:string,name:string){return object(JSON.parse(readFileSync(resolve(root,`provenance/qualification/${name}.json`),'utf8')));}
+type Lane = keyof typeof files;
+const references = {
+ 'catalog-four': [['catalog-four-controller', digests.controller], ['catalog-four-http', digests.http]],
+ 'catalog-query': [['catalog-query-controller', digests.queryController], ['catalog-query-http', digests.queryHttp]],
+ 'catalog-four-fault': [['catalog-four-fault-controller', digests.faultController], ['catalog-four-fault-http', digests.faultHttp]],
+ 'catalog-four-open': [['catalog-four-open-controller', digests.openController], ['catalog-four-open-http', digests.openHttp]],
+ 'v1-catalog-auth': [['v1-catalog-auth-controller', V1_CATALOG_AUTH_CONTROLLER], ['v1-catalog-auth-result', V1_CATALOG_AUTH_RESULT]],
+} as const;
+type Group = keyof typeof references;
+function retained(root: string, [name, digest]: readonly [string, string]) {
+ return readCatalogReceipt(root, name, digest);
+}
 function closedNative(lane:Lane,value:unknown):unknown{
  const r=object(value);need(r.status==='research-observed'&&r.qualification===false);
  if(lane==='fault'){const cs=object(r.cases);need(r.driver==='node:sqlite'&&same(Object.keys(cs).sort(),['model_get','models','query_get','query_post']));return Object.fromEntries(Object.entries(cs).map(([name,v])=>{const x=object(v);need(Number.isSafeInteger(x.faultCalls)&&x.faultCalls>0);return [name,{status:x.status,threw:x.threw,leaked:x.leaked,recoveredStatus:x.recoveredStatus,recoveredThrew:x.recoveredThrew}];}));}

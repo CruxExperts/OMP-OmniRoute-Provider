@@ -6,6 +6,7 @@ import {canonicalizeJson} from '../src/admin/registry.ts';
 import {CATALOG_FOUR_IDS,catalogFourIdentity} from '../src/admin/source-catalog-four.ts';
 import {V1_CATALOG_AUTH_RESULT,V1_CATALOG_NATIVE,validateV1CatalogResearch} from './v1-catalog-evidence.ts';
 const digests={native:'f45eeb789036313e22141d55ec2fcd8aea283cf4dba6d93f6ecf4497c7a2dd83',http:'5b91ba75556b0a0017b92a9f948a7802d204cecafba17e3ad52ebe8bfd1c9e1d',controller:'70445344aae1dcb0e8a4b2c3309b80757f3a3001a525cbdc8e1ee4af5cee0e4e',faultNative:'adf8ab9722ba2601aaf2f431ea4011d08bc971bc981fe5cd62aa366edc8e253a',faultHttp:'0325b2d5b293c88d606b88be7fdb37587e40169377ffa8b6133cf5b8d69ff8ed',faultController:'71c3a9fe6bf3b52fbc4c4ad4b3c3f9e228fb487bdd83edd9e658a0853ab6e832',queryNative:'499d36cef541a2acab94b6562647190bd6baeff1d8871541eb7b73ddd8c684e8',queryHttp:'d602e9a7b5ba6e682b1b10513cba8262c39a7180b3395e7da55b54a2560bba85',queryController:'d2b88955b12b5a4d0eee99a65070730f7decfc3c3a582b3674314fe90c983631',openHttp:'38896431ab7b1ced2375e28e0edd6f8f32c63a536e245ad0159b4c644aaa4ae8',openController:'10940797c5795ef7b1b0a91d10b23807eeb7c0aa5d83ac91e12edde6cdc9a941'} as const;
+export { digests as catalogFourDigests, receipt as readCatalogReceipt };
 export const CATALOG_FOUR_NATIVE=digests.faultNative;
 export const CATALOG_FOUR_INGRESS='5a8234de02adba99eae107e0c9c56341ccf31d5745fb2d47587159cd352fc82d';
 export const CATALOG_FOUR_REFRESH='0222f4037d45f51696f4c71950c45556ad98cc5542495df1c32d61e90da12efb';
