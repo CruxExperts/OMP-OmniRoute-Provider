@@ -60,6 +60,7 @@ async function reviewedFiles(root: string): Promise<{ paths: string[]; sourceRev
 // upstream archive. A changed or relocated receipt is scanned raw.
 const reviewedNativeReceipts: Readonly<Record<string, readonly string[]>> = {
   "key-groups-native": ["0c744a0934c7bb065773ded5d95d695446bb8fddd0728b8024a3a95b26861be6", "ba9e911a46193011d6c553dfa3896a77413ab95cf879acfc384957608f095341"],
+  "usage-analytics-variants-native": ["c05007a10f4e8d904f4d55b6e9f4f2efde229b2eab663e0e1ca9b7b8e5c6582d"],
   "usage-reporting-native": ["d7b72b278db3777a826ee05035f9dbdec260f56b4b722d7444d9877e2179b3fc"],
   "usage-cache-health-native": ["d3a7262964bbcbf1594897e7938439afdd117791a423b5f5f9a237b9652b979b", "c9d4b2c9cfae68addd4db99866493e1865c4de10dd3182c648079347605fef4d"],
   "catalog-query-native": ["499d36cef541a2acab94b6562647190bd6baeff1d8871541eb7b73ddd8c684e8"],

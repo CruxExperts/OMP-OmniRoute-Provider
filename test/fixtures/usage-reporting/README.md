@@ -21,3 +21,11 @@ adapters. It observes parameters passed to the data-source seam; it does not
 prove database filtering or stock-image behavior for those inputs. Analytics
 remains a partial-input candidate pending those observations and the remaining
 preset, flat-rate, and view variants.
+
+The separate `usage-analytics-variants` probes seed three dated usage records
+and two keys in disposable SQLite. Pinned-native and isolated-stock observations
+agree on date and key filters, range fallbacks, preset selection, API-key view,
+and a flat-rate stored-cost difference. The raw upstream storage-fault response
+contains a synthetic marker; the reporting executor test checks client redaction.
+Analytics remains partial: these observations do not cover every date, preset,
+filter and view combination or qualify them for the client contract.
