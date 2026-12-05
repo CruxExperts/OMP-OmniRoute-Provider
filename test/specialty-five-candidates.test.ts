@@ -8,9 +8,10 @@ import {v1CatalogContract} from '../src/admin/source-v1-catalog-contracts.ts';
 import {SPECIALTY_FIVE_IDS} from '../src/admin/source-specialty-five.ts';
 import {SPECIALTY_FIVE_INGRESS,SPECIALTY_FIVE_NATIVE,validateSpecialtyFiveReferences,validateSpecialtyFiveResearch} from '../scripts/specialty-five-evidence.ts';
 import type {OperationSourceContract} from '../src/admin/eligibility.ts';
-import {catalogHarness} from './fixtures/v1-catalog/route-harness.ts';
+import {catalogFixtureSourceRoot,catalogHarness} from './fixtures/v1-catalog/route-harness.ts';
 import {fixtureRegistry} from './fixtures/admin-qualification.fixture.ts';
-const sourceRoot=process.env.V1_CATALOG_SOURCE_ROOT,seen=new Map<string,unknown>();
+const sourceRoot = catalogFixtureSourceRoot();
+const seen=new Map<string,unknown>();
 const contract=(id:string)=>v1CatalogContract(id,operationContractTemplate(id) as unknown as OperationSourceContract);
 afterAll(()=>{if(seen.size!==SPECIALTY_FIVE_IDS.length)return;const testId='test/specialty-five-candidates.test.ts',caseSha256=testCaseSourceHash(testId);
  for(const id of SPECIALTY_FIVE_IDS){const c=contract(id),binding=operationEvidenceBinding(id,c),artifact=outcomeArtifactPath(id);mkdirSync(resolve(artifact,'..'),{recursive:true,mode:0o700});writeFileSync(resolve(artifact),`${canonicalizeJson({operationId:id,testId,caseSha256,binding,observation:seen.get(id)})}\n`,{mode:0o600});testOutcomeHash(id,testId,caseSha256,binding,c,artifact);const effect={artifact:`provenance/qualification/specialty-five-native-${SPECIALTY_FIVE_NATIVE}.json`,sha256:SPECIALTY_FIVE_NATIVE},ingress={artifact:`provenance/qualification/ingress-${SPECIALTY_FIVE_INGRESS}.json`,sha256:SPECIALTY_FIVE_INGRESS};validateSpecialtyFiveReferences(effect,ingress,id,binding,artifact,process.cwd());validateHealthIngressEvidence(ingress,binding,id,[],{contract:c,directOutcomePath:artifact,nativeReference:effect});expect(()=>validateSpecialtyFiveReferences(effect,{...ingress,sha256:'0'.repeat(64)},id,binding,artifact,process.cwd())).toThrow();}
