@@ -100,7 +100,7 @@ export function verifyFreshQualification(operationIds?: readonly string[]): Qual
     binding: operationEvidenceBinding,
     outcome: testOutcomeHash,
     outcomePath: outcomeArtifactPath,
-    freshVerifiers: [verifyFreshSettingsCluster, verifyFreshCompressionCombos, verifyFreshServiceStatus, verifyFreshServiceToggles, verifyFreshCliExtras, verifyFreshCliMutations, verifyFreshVscodeCatalog, verifyFreshCliMasked, verifyFreshCliSeven,verifyFreshComboExport, verifyFreshSpecialtyFive, verifyFreshV1CatalogHeads, verifyFreshHealthHead, verifyFreshIngressCohorts, verifyFreshSettingsReadNative,
+    freshVerifiers: [verifyFreshOmpMutations, verifyFreshSettingsCluster, verifyFreshCompressionCombos, verifyFreshServiceStatus, verifyFreshServiceToggles, verifyFreshCliExtras, verifyFreshCliMutations, verifyFreshVscodeCatalog, verifyFreshCliMasked, verifyFreshCliSeven,verifyFreshComboExport, verifyFreshSpecialtyFive, verifyFreshV1CatalogHeads, verifyFreshHealthHead, verifyFreshIngressCohorts, verifyFreshSettingsReadNative,
       verifyFreshStoredUsageDirect, verifyFreshCompressionConfig, verifyFreshUsageModels, verifyFreshSqliteReads,
       verifyFreshDiscovery, verifyFreshCliOmp, verifyFreshGamificationReads, verifyFreshKeyTemplates,
       verifyFreshSettingsStore, verifyFreshManagementReadNative],

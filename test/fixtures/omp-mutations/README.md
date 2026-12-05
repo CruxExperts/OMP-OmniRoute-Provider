@@ -23,3 +23,7 @@ are distinct even though the observed partial effect matches. Tests recover insi
 OMP profile is used. The test does not establish all possible preexisting YAML,
 missing-table or host environment states. Evidence is held for later combined
 review and is not public qualification.
+
+The release verifier replays POST and DELETE together against a fresh native
+fixture and the isolated stock image when these operations enter the inventory.
+Running only one sibling fails before the backend starts.
