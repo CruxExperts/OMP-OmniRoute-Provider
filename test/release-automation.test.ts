@@ -1869,6 +1869,8 @@ it("release scan admits the synthetic invalid model ID only in its original test
 
 it("release scan admits only exact reviewed native receipts", async () => {
   for (const [kind, digest] of [
+    ["catalog-query-native", "499d36cef541a2acab94b6562647190bd6baeff1d8871541eb7b73ddd8c684e8"],
+    ["catalog-refresh-native", "0222f4037d45f51696f4c71950c45556ad98cc5542495df1c32d61e90da12efb"],
     ["catalog-four-native", "f45eeb789036313e22141d55ec2fcd8aea283cf4dba6d93f6ecf4497c7a2dd83"],
     ["provider-inference-native", "51ae5ac0fe0479deabe159f9887bc8834485e4e4b2bc422569d683c05f6b490f"],
     ["provider-inference-native", "aedcc4707c690ca704e20da60b6fc066eaacb7ad78b22d3d27565f10f7f060d8"],
