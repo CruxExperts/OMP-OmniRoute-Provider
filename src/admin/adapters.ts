@@ -1,4 +1,5 @@
 import { assertCliMutationDestination, cliMutationIdentity, projectCliMutation } from './source-cli-settings-mutations.ts';
+import { serviceToggleIdentity } from './source-service-toggles.ts';
 import { isPinnedVscodeCatalog, vscodeCatalogIdentity, VSCODE_PATH_PLACEHOLDER } from './source-vscode-catalog.ts';
 import type { OperationPathParameterDescriptor, OperationRequest } from "./registry.ts";
 import type { AdminQueryParameter } from "./types.ts";
@@ -381,8 +382,36 @@ export async function invokeJsonAdapter(invocation: AdapterInvocation): Promise<
   if (body && new TextEncoder().encode(body).byteLength > ADMIN_ADAPTER_LIMITS.maxRequestBytes) throw new AdminAdapterError("body_too_large", "request exceeds the bounded size limit");
   const headers = headersFor(invocation.credential);
   if (body) headers.set("content-type", "application/json");
-  const lifetime = await fetchTyped(invocation, body, headers);
+  const identity = serviceToggleIdentity(invocation.descriptor.operationId);
+  if (identity && !isServiceToggleDescriptor(invocation.descriptor)) throw new AdminAdapterError("adapter_unavailable", "operation has no qualified service setting adapter");
+  if (identity) {
+    const value = invocation.body;
+    if (invocation.queryParameters.length !== 0 || !value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).length !== 1 || typeof (value as Record<string, unknown>).enabled !== "boolean") throw new AdminAdapterError("invalid_payload", "service setting request is invalid");
+  }
+  let lifetime: FetchLifetime;
+  try { lifetime = await fetchTyped(invocation, body, headers); }
+  catch (error) {
+    if (!identity) throw error;
+    if (error instanceof AdminAdapterError) throw new AdminAdapterError(error.code, "service setting request failed", error.status);
+    throw new AdminAdapterError("request_failed", "service setting request failed");
+  }
   try {
+    if (identity) try {
+      const response = lifetime.response;
+      if (!response.ok) { if (response.body) void response.body.cancel().catch(() => undefined); return { status: response.status, headers: {} }; }
+      if (response.status !== 204) throw new AdminAdapterError("invalid_payload", "service setting response status is invalid", response.status);
+      let bytes: Uint8Array;
+      try { bytes = await readBounded(response, ADMIN_ADAPTER_LIMITS.maxResponseBytes, invocation.onProgress, lifetime.signal, invocation.signal); }
+      catch (error) {
+        if (error instanceof AdminAdapterError) throw new AdminAdapterError(error.code, "service setting response failed", error.status);
+        throw new AdminAdapterError("request_failed", "service setting response failed");
+      }
+      if (bytes.byteLength !== 0) throw new AdminAdapterError("invalid_payload", "service setting response was not empty", response.status);
+      return { status: response.status, headers: {} };
+    } catch (error) {
+      if (error instanceof AdminAdapterError) throw new AdminAdapterError(error.code, "service setting response failed", error.status);
+      throw new AdminAdapterError("request_failed", "service setting response failed");
+    }
     const mutation=cliMutationIdentity(invocation.descriptor.operationId),protectedResponse=!!vscodeCatalogIdentity(invocation.descriptor.operationId)||!!mutation;
     if(protectedResponse&&!lifetime.response.ok){if(lifetime.response.body)void lifetime.response.body.cancel().catch(()=>undefined);return {status:lifetime.response.status,headers:{}};}
     const contentType = lifetime.response.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase();
@@ -658,6 +687,11 @@ export async function writeProtectedFile(input: string, bytes: Uint8Array): Prom
 }
 
 /** Select only an explicitly qualified protocol adapter; unknown metadata is never guessed. */
+function isServiceToggleDescriptor(descriptor: RegisteredOperation): boolean {
+  const identity=serviceToggleIdentity(descriptor.operationId);
+  return !!identity && typeof descriptor.adapterId === 'string' && descriptor.method === 'POST' && descriptor.operationId === `POST ${descriptor.pathTemplate}` && descriptor.source?.sha256 === identity[0] && descriptor.source.gitBlobSha === identity[1] && descriptor.coverage?.status === 'invokable' && descriptor.request?.body?.mediaType === 'application/json' && descriptor.mediaType?.response === null && descriptor.response?.variants.some(variant => variant.statusCode === '204' && variant.body === 'empty') === true;
+}
+
 export function adapterFor(descriptor: RegisteredOperation): "json" | "text" | "head" | "options" | "multipart" | "binary" | "sse" | "websocket" | "operator-required" | "unavailable" {
   ensureDescriptor(descriptor);
   if (descriptor.coverage?.status === "operator-required") return "operator-required";
@@ -668,6 +702,7 @@ export function adapterFor(descriptor: RegisteredOperation): "json" | "text" | "
   if (descriptor.method === "OPTIONS") return descriptor.coverage?.status === "invokable"
     && descriptor.request?.body === null && (descriptor.mediaType?.request ?? null) === null
     && descriptor.response?.variants.some(variant => /^2(?:\d\d|XX)$/i.test(variant.statusCode) && variant.body === "empty") ? "options" : "unavailable";
+  if (serviceToggleIdentity(descriptor.operationId)) return isServiceToggleDescriptor(descriptor) ? 'json' : 'unavailable';
   const request = descriptor.request?.body?.mediaType ?? descriptor.mediaType?.request ?? null;
   const response = descriptor.mediaType?.response?.split(";", 1)[0]?.trim().toLowerCase();
   const mode = descriptor.streaming?.mode ?? "unknown";
