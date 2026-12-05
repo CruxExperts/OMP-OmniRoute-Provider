@@ -4,6 +4,11 @@ All notable changes to OMP OmniRoute Provider are recorded here.
 
 ## 1.1.0 (unreleased)
 
+- Read installation, runnability and configuration status for twelve supported
+  CLI tools through authenticated OmniRoute settings routes. Status fields can
+  be unknown when the backend cannot distinguish an absent or unreadable file.
+- Preview combo names and model selections from a bounded export after
+  confirmation. Private configuration fields are filtered from the result.
 - Report local OMP detection and configuration status without exposing settings
   contents. Detection leaves runnability unknown. Reading the local settings
   requires confirmation and a dashboard session.

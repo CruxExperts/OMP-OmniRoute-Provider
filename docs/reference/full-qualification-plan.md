@@ -81,6 +81,18 @@ create and patch rollback checks. Fresh grouped backend replays also passed
 for all eleven new operations. Run the full backend verifier on the final
 release candidate.
 
+The next combined run exercised twelve CLI settings reads and combo export
+alongside the 251 previously accepted operations. On signed source `de3eaf2`,
+324 tests passed across 53 files in 10 minutes 40 seconds. Linux skipped two
+Windows-only cases. The native process checks passed on [Windows x64 and
+ARM64](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47514961173).
+The contract verifier accepted 264 operations, with 18 source-justified
+exclusions and 1,044 operations awaiting qualification.
+Fresh backend verification exercised all thirteen new operations with the
+pinned 3.8.54 fixtures. The CLI probes used inert executables and disposable
+settings. Combo export checked the projected model selections, filtered
+private fields and recovery from a storage fault.
+
 The three operations added between the eight-platform run and the
 221-operation checkpoint were GET requests to
 `/api/usage/local-summary`, `/api/settings/banked-reset-auto/history` and

@@ -45,10 +45,10 @@ Qualified means the inventory marks an operation invokable. It does not establis
 | api/cache | 0 | 8 | 0 |
 | api/chaos | 0 | 4 | 0 |
 | api/cli | 0 | 5 | 0 |
-| api/cli-tools | 1 | 78 | 0 |
+| api/cli-tools | 13 | 66 | 0 |
 | api/cloud | 0 | 5 | 0 |
 | api/codex | 0 | 2 | 0 |
-| api/combos | 6 | 9 | 0 |
+| api/combos | 7 | 8 | 0 |
 | api/compliance | 0 | 1 | 0 |
 | api/compression | 0 | 7 | 0 |
 | api/conductor | 0 | 5 | 0 |
