@@ -1,7 +1,7 @@
 import { createAssistantMessageEventStream, streamSimple, type Api, type AssistantMessageEventStream, type AssistantMessageEvent, type Context, type Model, type SimpleStreamOptions } from "@oh-my-pi/pi-ai";
 import { buildModel } from "@oh-my-pi/pi-catalog/build";
 import type { EndpointApi } from "./catalog.ts";
-import { VSCODE_INFERENCE_ALIASES, type VscodeInferenceAlias } from "./inference-routes.ts";
+import { canonicalInferenceRoute, VSCODE_INFERENCE_ALIASES, type VscodeInferenceAlias } from "./inference-routes.ts";
 
 export const OMNIROUTE_GUARDED_API = "omniroute-native-guard" as Api;
 export { VSCODE_INFERENCE_ALIASES, parseVscodeInferenceAliasSetting, type VscodeInferenceAlias } from "./inference-routes.ts";
@@ -217,7 +217,7 @@ export function createSingleDispatchFetch(
   vscodeAlias?: VscodeInferenceAlias,
 ): typeof fetch {
   const root = endpointApiRoot(endpoint);
-  const targetPath = `${root.pathname}${api === "openai-responses" ? "responses" : "chat/completions"}`;
+  const targetPath = `${root.pathname}${canonicalInferenceRoute(api).requestPath.slice("/v1/".length)}`;
   const alias = vscodeAlias && Object.hasOwn(VSCODE_INFERENCE_ALIASES, vscodeAlias) ? VSCODE_INFERENCE_ALIASES[vscodeAlias] : undefined;
   if (vscodeAlias !== undefined && (!alias || alias[0] !== api || !boundCredential)) {
     throw inferenceError("inference alias is unavailable", "inference-target-mismatch");

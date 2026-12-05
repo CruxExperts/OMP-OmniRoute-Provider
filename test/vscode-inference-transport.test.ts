@@ -158,3 +158,12 @@ test('closing a live iterator aborts its still-open transport',async()=>{
  let calls=0,aborted=false;const encoder=new TextEncoder();const capture:typeof fetch=Object.assign(async(_input:Parameters<typeof fetch>[0],init?:Parameters<typeof fetch>[1])=>{calls++;init?.signal?.addEventListener('abort',()=>{aborted=true;},{once:true});return new Response(new ReadableStream<Uint8Array>({start(controller){controller.enqueue(encoder.encode(chunk({content:'partial'})));}}),{headers:{'content-type':'text/event-stream'}});},{preconnect:fetch.preconnect});
  const endpoint='https://gateway.example',binding={endpoint,credential:'fixture-inference-key',generation:1},generation=new AbortController();const model=buildModel({id:'live',name:'live',api:OMNIROUTE_GUARDED_API,provider:'omniroute',baseUrl:`${endpoint}/v1`,reasoning:false,input:['text'],contextWindow:4096,maxTokens:512,cost:{input:0,output:0,cacheRead:0,cacheWrite:0}});const stream=createBoundInferenceStream({expectedEndpoint:endpoint,expectedGeneration:1,liveDelivery:()=>true,currentBinding:()=>binding,currentModelApi:()=> 'openai-completions',currentSignal:()=>generation.signal,stopped:()=>false,reconnectSettings:()=>({maxAttempts:2,delayMs:1})});const output=stream(model,{messages:[{role:'user',content:'hi',timestamp:1}],tools:[]},{fetch:capture}),iterator=output[Symbol.asyncIterator]();let found=false;for(let i=0;i<8;i++){const next=await iterator.next();if(next.done)break;if(next.value.type==='text_delta'){found=true;break;}}expect(found).toBe(true);await iterator.return?.();expect(aborted).toBe(true);expect(calls).toBe(1);
 },30000);
+
+test('shared canonical route identities preserve a configured gateway prefix',async()=>{
+ for(const [api,suffix] of [['openai-completions','chat/completions'],['openai-responses','responses']] as const){
+  const paths:string[]=[];const capture:typeof fetch=Object.assign(async(input:Parameters<typeof fetch>[0])=>{paths.push(new URL(String(input)).pathname);return new Response('{}');},{preconnect:fetch.preconnect});
+  const guarded=createSingleDispatchFetch('https://gateway.example/proxy',api,capture,()=>true,'fixture-key');
+  await guarded(`https://gateway.example/proxy/v1/${suffix}`,{method:'POST',body:'{}'});
+  expect(paths).toEqual([`/proxy/v1/${suffix}`]);
+ }
+});

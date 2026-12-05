@@ -15,6 +15,11 @@ export type VscodeInferenceAlias = Exclude<ProviderInferenceRoute, {selector:'ca
 export function providerInferenceRoute(operationId:string): ProviderInferenceRoute | undefined {
   return PROVIDER_INFERENCE_ROUTES.find(route=>route.operationId===operationId);
 }
+export function canonicalInferenceRoute(protocol:ProviderInferenceRoute['protocol']): ProviderInferenceRoute {
+  const route=PROVIDER_INFERENCE_ROUTES.find(entry=>entry.selector==='canonical'&&entry.protocol===protocol);
+  if(!route)throw Error('unknown inference protocol');
+  return route;
+}
 export const VSCODE_INFERENCE_ALIASES = Object.freeze(Object.fromEntries(
   PROVIDER_INFERENCE_ROUTES.filter(route=>route.selector!=='canonical').map(route=>[route.operationId,Object.freeze([route.protocol,route.requestPath.slice('/api/v1/'.length)])]),
 ) as Readonly<Record<VscodeInferenceAlias, readonly [ProviderInferenceRoute['protocol'],string]>>);
