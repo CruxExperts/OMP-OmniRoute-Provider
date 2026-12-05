@@ -112,7 +112,7 @@ jobs:
           bun test test/provider.test.ts test/transport.test.ts test/version-planning.test.ts test/ci-workflow.test.ts test/qualify-update.test.ts test/contract-inventory-update.test.ts
 
       - name: Verify package before backend qualification
-        if: ${{ github.event_name == 'pull_request' || steps.mode.outputs.full == 'true' }}
+        if: ${{ github.event_name == 'pull_request' || steps.mode.outputs.full == 'true' || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/qualification/')) }}
         run: bun run verify:package > "$RUNNER_TEMP/package-verification.json"
       - name: Authorize the exact hosted sandbox recipe
         if: ${{ steps.mode.outputs.full == 'true' || github.event_name == 'workflow_dispatch' }}

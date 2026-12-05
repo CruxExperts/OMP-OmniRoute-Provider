@@ -48,6 +48,7 @@ test("event routing preserves pull request checks and trusted full validation", 
     const prPackage = steps.find((step: any) => step.name === "Verify package before backend qualification");
     expect(prPackage.if).toContain("github.event_name == 'pull_request'");
     expect(prPackage.if).not.toContain("docs_only");
+    expect(prPackage.if).toContain("github.event_name == 'push' && startsWith(github.ref, 'refs/heads/qualification/')");
     expect(prPackage.if).toContain("steps.mode.outputs.full == 'true'");
     expect(prPackage.run).toContain('bun run verify:package > "$RUNNER_TEMP/package-verification.json"');
     expect(steps.indexOf(prPackage)).toBeLessThan(steps.findIndex((step: any) => step.id === "ingress_stage"));
