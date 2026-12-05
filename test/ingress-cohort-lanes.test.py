@@ -1,6 +1,9 @@
 import importlib.util
 import json
 import os
+import signal
+import subprocess
+import time
 from pathlib import Path
 import sys
 import tempfile
@@ -41,6 +44,65 @@ class CohortLanesTest(unittest.TestCase):
                       'finally:\n pathlib.Path(sys.argv[1]).touch()')
             self.assertFalse(lanes.run_lane([sys.executable, '-c', script, str(done)], None, timeout=.3))
             self.assertTrue(done.exists())
+
+    def test_helper_signal_reaps_both_owned_workers(self):
+        if lanes.available_lanes() == [None]:
+            self.skipTest('host lacks two safe affinity lanes')
+        for sig in (signal.SIGINT, signal.SIGTERM):
+            with self.subTest(signal=sig), tempfile.TemporaryDirectory() as directory:
+                ready = [Path(directory) / f'ready-{i}' for i in range(2)]
+                done = [Path(directory) / f'done-{i}' for i in range(2)]
+                script = ('import pathlib,sys,time\npathlib.Path(sys.argv[1]).touch()\n'
+                          'try:\n time.sleep(30)\nfinally:\n pathlib.Path(sys.argv[2]).touch()')
+                commands = [[sys.executable, '-c', script, str(ready[i]), str(done[i])] for i in range(2)]
+                helper = subprocess.Popen([sys.executable, str(ROOT / 'scripts/ingress-cohort-lanes.py')],
+                                          stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                try:
+                    helper.stdin.write(json.dumps(commands).encode())
+                    helper.stdin.close()
+                    deadline = time.monotonic() + 10
+                    while not all(path.exists() for path in ready) and time.monotonic() < deadline:
+                        time.sleep(.05)
+                    self.assertTrue(all(path.exists() for path in ready))
+                    helper.send_signal(sig)
+                    self.assertNotEqual(helper.wait(timeout=10), 0)
+                    self.assertTrue(all(path.exists() for path in done))
+                finally:
+                    if helper.poll() is None:
+                        helper.send_signal(signal.SIGTERM)
+                        helper.wait(timeout=35)
+
+    def test_outer_owner_exit_cancels_workers(self):
+        if lanes.available_lanes() == [None]:
+            self.skipTest('host lacks two safe affinity lanes')
+        with tempfile.TemporaryDirectory() as directory:
+            ready = [Path(directory) / f'ready-{i}' for i in range(2)]
+            done = [Path(directory) / f'done-{i}' for i in range(2)]
+            worker = ('import pathlib,sys,time\npathlib.Path(sys.argv[1]).touch()\n'
+                      'try:\n time.sleep(30)\nfinally:\n pathlib.Path(sys.argv[2]).touch()')
+            commands = [[sys.executable, '-c', worker, str(ready[i]), str(done[i])] for i in range(2)]
+            owner_script = ('import json,subprocess,sys,time\n'
+                            'p=subprocess.Popen([sys.executable,sys.argv[1]],stdin=subprocess.PIPE)\n'
+                            'p.stdin.write(sys.argv[2].encode());p.stdin.close()\n'
+                            'time.sleep(30)')
+            owner = subprocess.Popen([sys.executable, '-c', owner_script,
+                                      str(ROOT / 'scripts/ingress-cohort-lanes.py'), json.dumps(commands)],
+                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            try:
+                deadline = time.monotonic() + 10
+                while not all(path.exists() for path in ready) and time.monotonic() < deadline:
+                    time.sleep(.05)
+                self.assertTrue(all(path.exists() for path in ready))
+                owner.terminate()
+                owner.wait(timeout=5)
+                deadline = time.monotonic() + 10
+                while not all(path.exists() for path in done) and time.monotonic() < deadline:
+                    time.sleep(.05)
+                self.assertTrue(all(path.exists() for path in done))
+            finally:
+                if owner.poll() is None:
+                    owner.terminate()
+                    owner.wait(timeout=5)
 
     def test_failure_waits_for_active_lane_and_does_not_start_next(self):
         with tempfile.TemporaryDirectory() as directory:
