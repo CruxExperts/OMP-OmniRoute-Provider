@@ -3,10 +3,19 @@ import {copyFileSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} fr
 import {tmpdir} from 'node:os';
 import {dirname,resolve} from 'node:path';
 import {validateCliProjectionRebind} from '../scripts/cli-projection-rebind.ts';
-test('fresh captures bind the complete graph and reject a changed source',()=>{
- const root=process.cwd(),tmp=mkdtempSync(resolve(tmpdir(),'cli-refresh-test-'));
- const groups=[{kind:'seven',old:'0de48c9c9849e1162b71e40fc38fd83c0ce3371ac706e61ab2da421e59f0b5ff',fresh:'af860e84e1d239f58842c5b2df9d584dc7c152aca706212047d872a22ead73c8',oldSource:'48b914b67ed404ee46480d9de97f9c59c750038f81e1f35f6175dae71099a874'},{kind:'masked',old:'cb3d5fefbe8f421d6ab7f528a90c35fe4d2a4569d42bed560da41f26a0e0bf12',fresh:'72193efe3e1aa6bed53669e1d37f94d27b235f10686d71faf6d78b114dfcd219',oldSource:'ce6c0c8a7dbcb0bae5b8de70f8156b8fb4a5503f0adbf7815bc4f0bca9e3a273'}];
- try{for(const {kind,old,fresh,oldSource} of groups){const manifest=`provenance/qualification/cli-${kind}-projection-refresh-${fresh}.json`,graph=JSON.parse(readFileSync(resolve(root,manifest),'utf8'));const paths=[...Object.keys(graph.inputs),manifest,`provenance/qualification/cli-${kind}-projection-refresh-${graph.priorCaptureSha256}.json`,`provenance/qualification/cli-${kind}-projection-rebind-${old}.json`,`provenance/qualification/cli-${kind}-source-${oldSource}.json`,...['source','http','controller'].map(lane=>`provenance/qualification/cli-${kind}-${lane}-${graph[`${lane}Sha256`]}.json`)];for(const p of paths){const target=resolve(tmp,p);mkdirSync(dirname(target),{recursive:true});copyFileSync(resolve(root,p),target);}}
-  expect(()=>validateCliProjectionRebind(tmp,'seven')).not.toThrow();expect(()=>validateCliProjectionRebind(tmp,'masked')).not.toThrow();const p=resolve(tmp,'src/admin/eligibility.ts');writeFileSync(p,readFileSync(p,'utf8')+'\n');expect(()=>validateCliProjectionRebind(tmp,'seven')).toThrow();expect(()=>validateCliProjectionRebind(tmp,'masked')).toThrow();
+test('migration binds the complete rebuilt graph while unrelated registry edits stay independent',()=>{
+ const root=process.cwd(),tmp=mkdtempSync(resolve(tmpdir(),'cli-projection-rebind-'));
+ const groups=[{kind:'seven',capture:'4cc57b1db3363d84d60d666ec2b3cd40926c1b623bfe14a4af78c65580baf35b'},{kind:'masked',capture:'e43f9e054cd8b7066e34b1d2c3dc7584584a7920d1b3c90001e41d0014205697'}];
+ try{
+  for(const {kind,capture} of groups){const manifest=`provenance/qualification/cli-${kind}-projection-migration-${capture}.json`,graph=JSON.parse(readFileSync(resolve(root,manifest),'utf8'));const paths=[...Object.keys(graph.inputs),manifest,'scripts/cli-seven-stage.ts','scripts/official-image-ingress.py',`test/fixtures/ingress-cohorts/sqlite-read-cli-${kind}/http-driver.mjs`,`provenance/qualification/cli-${kind}-projection-refresh-${graph.priorCaptureSha256}.json`,`provenance/qualification/cli-${kind}-source-${graph.priorSourceSha256}.json`,...['source','http','controller'].map(lane=>`provenance/qualification/cli-${kind}-${lane}-${graph[`${lane}Sha256`]}.json`)];for(const p of paths){const target=resolve(tmp,p);mkdirSync(dirname(target),{recursive:true});copyFileSync(resolve(root,p),target);}}
+  expect(()=>validateCliProjectionRebind(tmp,'seven')).not.toThrow();expect(()=>validateCliProjectionRebind(tmp,'masked')).not.toThrow();
+  mkdirSync(resolve(tmp,'src/admin'),{recursive:true});writeFileSync(resolve(tmp,'src/admin/registry.ts'),'unrelated registry change');writeFileSync(resolve(tmp,'src/admin/eligibility.ts'),'unrelated eligibility change');
+  expect(()=>validateCliProjectionRebind(tmp,'seven')).not.toThrow();expect(()=>validateCliProjectionRebind(tmp,'masked')).not.toThrow();
+  const p=resolve(tmp,'src/admin/source-cli-settings-reads.ts');writeFileSync(p,readFileSync(p,'utf8')+'\n');expect(()=>validateCliProjectionRebind(tmp,'seven')).toThrow();expect(()=>validateCliProjectionRebind(tmp,'masked')).toThrow();
  }finally{rmSync(tmp,{recursive:true,force:true});}
+});
+
+test('bundle graph rejects external or unbound family imports',async()=>{
+ const {buildCliProjection}=await import('../scripts/cli-seven-stage.ts');const tmp=mkdtempSync(resolve(tmpdir(),'cli-build-graph-'));
+ try{for(const p of ['test/fixtures/cli-seven/projection.ts','src/admin/source-cli-settings-reads.ts']){const target=resolve(tmp,p);mkdirSync(dirname(target),{recursive:true});copyFileSync(resolve(process.cwd(),p),target);}const good=buildCliProjection(tmp,tmp);expect(Object.keys(good.inputs).sort()).toEqual(['src/admin/source-cli-settings-reads.ts','test/fixtures/cli-seven/projection.ts']);writeFileSync(resolve(tmp,'src/admin/source-cli-settings-reads.ts'),"import {readFileSync} from 'node:fs'; export function projectCliSettings(){return readFileSync('/tmp/fixture')}");expect(()=>buildCliProjection(tmp,tmp)).toThrow('unbound CLI build import');}finally{rmSync(tmp,{recursive:true,force:true});}
 });

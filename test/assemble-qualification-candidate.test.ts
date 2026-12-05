@@ -195,6 +195,20 @@ test('CLI replacements require all 13 signed source and direct test bindings',()
  expect(()=>validateCliReplacements(changedHttp,f.baseline,f.read,()=>{},f.input)).toThrow();
 });
 
+test('CLI migration accepts only the reviewed reduced producer closure',()=>{
+ const f=replacementFixture(),value=structuredClone(f.value),rows=structuredClone(f.baseline),entry=value.operations.find(x=>x.operationId===CLI_MASKED_IDS[0])!;
+ const oldSource=JSON.parse(f.read(entry.oldEffect).toString()),newSource=JSON.parse(f.read(entry.newEffect).toString()),oldBytes=Buffer.from('old'),newBytes=Buffer.from('new'),common=Buffer.from('common');
+ const family='src/admin/source-cli-settings-reads.ts',harness='test/fixtures/cli-settings/route-harness.ts',source='test/cli-masked-source.test.ts';
+ oldSource.inputSha256={[family]:digest(common),[harness]:digest(common),[source]:digest(oldBytes),'src/admin/registry.ts':digest(oldBytes),'src/admin/source-cli-settings-contracts.ts':digest(oldBytes)};
+ newSource.inputSha256={[family]:digest(common),[harness]:digest(common),[source]:digest(newBytes)};
+ const oldRef=f.put('cli-masked-source',oldSource),newRef=f.put('cli-masked-source',newSource),a=JSON.parse(f.read(entry.oldIngress).toString()),b=JSON.parse(f.read(entry.newIngress).toString());a.sourceSha256=oldRef.sha256;b.sourceSha256=newRef.sha256;const oldIngress=f.put('ingress',a),newIngress=f.put('ingress',b);
+ for(const item of value.operations.filter(x=>CLI_MASKED_IDS.includes(x.operationId as typeof CLI_MASKED_IDS[number]))){item.oldEffect=oldRef;item.newEffect=newRef;item.oldIngress=oldIngress;item.newIngress=newIngress;const row=rows.find(x=>x.operationId===item.operationId)!;row.effectEvidence=oldRef;row.ingressEvidence=oldIngress;}
+ const input=(name:string,old:boolean)=>name===family||name===harness?common:old?oldBytes:newBytes;
+ expect(validateCliReplacements(value,rows,f.read,()=>{},input).size).toBe(13);
+ const bad=structuredClone(value),target=bad.operations.find(x=>x.operationId===CLI_MASKED_IDS[0])!,changed=JSON.parse(f.read(target.newEffect).toString());changed.inputSha256['unreviewed.ts']=digest(newBytes);const changedRef=f.put('cli-masked-source',changed),changedIngress=JSON.parse(f.read(target.newIngress).toString());changedIngress.sourceSha256=changedRef.sha256;const changedIngressRef=f.put('ingress',changedIngress);for(const item of bad.operations.filter(x=>CLI_MASKED_IDS.includes(x.operationId as typeof CLI_MASKED_IDS[number]))){item.newEffect=changedRef;item.newIngress=changedIngressRef;}
+ expect(()=>validateCliReplacements(bad,rows,f.read,()=>{},input)).toThrow('unexpected CLI migration input closure');
+});
+
 test('shared lifecycle inputs are verified once per pass and changed inputs fail the final pass', () => {
   const input = Buffer.from('fixture');
   const digest = createHash('sha256').update(input).digest('hex');

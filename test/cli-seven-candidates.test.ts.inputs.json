@@ -31,6 +31,11 @@
     "provenance/qualification/cli-seven-source-dd32c8f934a71e20ea2f16b1e39f71ff0c61c42b1fa08da11c747ac224f613ce.json",
     "provenance/qualification/cli-seven-controller-63c6bce2ccbd3d17873215e489515451fa9d0ef5d5a63884177edf041354c926.json",
     "provenance/qualification/ingress-888da7aabc3a14637760b9cfeb21bf573ba9d4cfe1929fb2bb181a998ce20a27.json",
-    "provenance/qualification/cli-seven-projection-refresh-af860e84e1d239f58842c5b2df9d584dc7c152aca706212047d872a22ead73c8.json"
+    "provenance/qualification/cli-seven-projection-refresh-af860e84e1d239f58842c5b2df9d584dc7c152aca706212047d872a22ead73c8.json",
+    "test/cli-projection-family-parity.test.ts",
+    "provenance/qualification/cli-seven-source-6cb5bbd1fa0dc43e2fb06858dad08d154680f4361e925b6c1e95d963707ea129.json",
+    "provenance/qualification/cli-seven-controller-12aab36947ce37830bbc0f5e1ae6240b48be2f40d37026e0a93f01d6b0d8bbff.json",
+    "provenance/qualification/ingress-479d6d831a26d7335525f788e7a5b1831b1efad534ccde028cf5ccad0acc3c5d.json",
+    "provenance/qualification/cli-seven-projection-migration-4cc57b1db3363d84d60d666ec2b3cd40926c1b623bfe14a4af78c65580baf35b.json"
   ]
 }

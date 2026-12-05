@@ -875,9 +875,12 @@ source inputs and must precede the baseline; the source revision binds the new
 receipts and must precede the tested revision. Enumerate each masked, seven,
 and OMP read once, with `operationId`, `oldEffect`, `oldIngress`, `newEffect`,
 `newIngress`, `oldTest`, and `newTest`. The assembler verifies signed input
-bytes, permits only the reviewed registry or package input change, checks the
-stock observations and owning validators, and matches the current direct test
-outcome. Missing or substituted mappings fail closed.
+bytes, permits only the reviewed registry or package input change or the
+reviewed reduction to the CLI family projection, checks the stock observations
+and owning validators, and matches the current direct test outcome. The reduced
+producer binds the complete rebuilt bundle graph; direct tests compare its
+projection with the registry, including malformed and secret-bearing inputs.
+Missing or substituted mappings fail closed.
 
 When the native evidence for settings reads, management reads, or stored usage
 reads is stale, provide `effectOnlyReplacements` with a signed `sourceRevision`

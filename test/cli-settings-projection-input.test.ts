@@ -1,20 +1,10 @@
-import { expect, test } from 'bun:test';
-import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import { cliDescriptors } from '../scripts/cli-seven-stage.ts';
-import { CLI_MASKED_IDS } from '../src/admin/source-cli-masked.ts';
-import { CLI_SEVEN_IDS } from '../src/admin/source-cli-seven.ts';
-import { getOperation } from '../src/admin/registry.ts';
-
-test('qualified CLI inputs reproduce the captured descriptors without their verification receipts', () => {
-  for (const [family, ids] of [['seven', CLI_SEVEN_IDS], ['masked', CLI_MASKED_IDS]] as const) {
-    const input = new URL(`./fixtures/cli-${family}/source-inputs-capture.json`, import.meta.url);
-    const captured = JSON.parse(readFileSync(input, 'utf8'));
-    const descriptors = cliDescriptors(ids);
-    for (const id of ids) {
-      expect(getOperation(id)?.qualification).toBeDefined();
-      expect(descriptors[id]).not.toHaveProperty('qualification');
-    }
-    expect(createHash('sha256').update(JSON.stringify(descriptors)).digest('hex')).toBe(captured.descriptorSha256);
-  }
+import {expect,test} from 'bun:test';
+import {cliDescriptors} from '../scripts/cli-seven-stage.ts';
+import {CLI_MASKED_IDS} from '../src/admin/source-cli-masked.ts';
+import {CLI_SEVEN_IDS} from '../src/admin/source-cli-seven.ts';
+import {CLI_SETTINGS_IDENTITIES} from '../src/admin/source-cli-settings-reads.ts';
+import {getOperation} from '../src/admin/registry.ts';
+test('CLI producer descriptors carry only the exact source-bound family identity',()=>{
+ for(const ids of [CLI_SEVEN_IDS,CLI_MASKED_IDS]){const descriptors=cliDescriptors(ids);expect(Object.keys(descriptors)).toEqual([...ids]);for(const id of ids){const [sha256,gitBlobSha]=CLI_SETTINGS_IDENTITIES[id]!;expect(descriptors[id]).toEqual({operationId:id,sha256,gitBlobSha});expect(getOperation(id)?.source).toMatchObject({sha256,gitBlobSha});expect(descriptors[id]).not.toHaveProperty('qualification');}}
+ expect(()=>cliDescriptors(['GET /api/cli-tools/omp-settings'])).toThrow();expect(()=>cliDescriptors([CLI_SEVEN_IDS[0],CLI_SEVEN_IDS[0]])).toThrow();expect(()=>cliDescriptors(['GET /api/cli-tools/unknown-settings'])).toThrow();
 });
