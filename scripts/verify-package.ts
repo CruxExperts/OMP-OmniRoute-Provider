@@ -544,6 +544,54 @@ export async function v1CatalogRelocatedImports(root: string, files: string[], c
   return new Map([[fixture, new Set(imports)]]);
 }
 
+/** Discovery handlers are relocated only by these exact reviewed staging owners. */
+export async function discoveryRelocatedImports(root: string, files: string[], capsule: ReadonlySet<string>, sourceRoot = root): Promise<ReadonlyMap<string, ReadonlySet<string>>> {
+  const fixtures: Readonly<Record<string, string>> = {
+    'test/fixtures/discovery-native/lifecycle.mjs': '1dd70e2d442e0c05904fb6ad4848d5242670e299bef729519990be906d2fc57d',
+    'test/fixtures/discovery-native/failure.mjs': '71514a082a04680b75cd887b5be72bc796a02ee4ca1c964102dd5e3989a8055b',
+  };
+  if (!Object.keys(fixtures).some(path => files.includes(path))) return new Map();
+  const owners: Readonly<Record<string, string>> = {
+    'scripts/discovery-native-stage.ts': '264e20699780e44012f357711f0a65c0deb0109d6116e06ac61b1f7bc9e30c74',
+    'scripts/discovery-fault-stage.ts': 'f762a58d823b43879b99060fe1d33b048e85e272548c336c1dff8aea638f4bad',
+    'scripts/sqlite-read-native-replay.ts': 'bedc5656fa72d4c8089f34d6e206424b0284e51d36fd280c274138d488dd0495',
+    'test/fixtures/sqlite-read-native/owner.patch': '288c0583d4f0f01b5724a850c51eea84e50c520c2e8d3078da5cc8c44a1b3db1',
+    'test/fixtures/sqlite-read-native/failure.patch': '4e6942f9cc13024cb266bf159957ea8fa57fb09a7e5e61c7713d3665a2d78820',
+    'src/admin/source-discovery-catalog.ts': 'cdd55dca4cf23430d2cc23954ec92b022737639218e03ff8ba89fb855f63a66f',
+    'provenance/route-sources.json': '287b346b447f446224ac8cbbd23c360375c5c8de849a214f40517a4a60f38d29',
+    'scripts/pinned-ingress.py': '903a27bceb8cc358cae5ccc764b1888f96c6aa17f7e1facfce80c7a883a24c63',
+    'test/fixtures/pinned-ingress/source-manifest.json': 'fcae6c7ef50ba8f6dfe2f04e30cf7b182c0e95084d32adc17495d8f5c02dcedd',
+  };
+  if (!capsule.has('provenance/derivations/omniroute-3.8.54-startup/files/src/lib/db/core.ts')) throw new Error('Discovery fixture requires the reviewed signed core payload');
+  for (const [name, digest] of Object.entries({ ...owners, ...fixtures })) {
+    const sourceOnly = name === 'scripts/pinned-ingress.py' || name === 'test/fixtures/pinned-ingress/source-manifest.json';
+    if (!sourceOnly && !files.includes(name)) throw new Error(`Incomplete discovery fixture: ${name}`);
+    const inputRoot = sourceOnly && !files.includes(name) ? sourceRoot : root;
+    const info = await lstat(join(inputRoot, name));
+    if (!info.isFile() || info.isSymbolicLink() || (name !== 'scripts/pinned-ingress.py' && (info.mode & 0o111) !== 0)
+      || createHash('sha256').update(await readFile(join(inputRoot, name))).digest('hex') !== digest) throw new Error(`Invalid discovery fixture input: ${name}`);
+  }
+  const source = decodeRouteSources(JSON.parse(await readFile(join(root, 'provenance/route-sources.json'), 'utf8')));
+  if (!recordValue(source) || !recordValue(source.sourceCorpus) || !Array.isArray(source.sourceCorpus.files)) throw new Error('Missing discovery source corpus');
+  const routes: Readonly<Record<string, string>> = {
+    'src/app/api/models/alias/route.ts': '7de16f08dc148b3d50b5e17d726aaa2919b5d7f021bea25ef4ef2416c0389a32',
+    'src/app/api/models/catalog/route.ts': '1251331255bc3fa2037fd267ea75d8a2958e9a70e7011065bae8bb260fc21a0c',
+    'src/app/api/pricing/models/route.ts': 'f7c4eb0458121d3bbc403aca2e80789131cd01e5a84aed585c592e4ef7030b47',
+    'src/app/api/provider-models/route.ts': '994198e6024931590307a89d8f874db9d126e20d5f859b778d7031b9e0ff2cf3',
+    'src/lib/db/settings.ts': 'acbe109d53f467443ee1787a05b207d47044cea3ab7c909aa7fc7e67d37615de',
+    'src/lib/db/models.ts': '4ba7d0ecf4f989982e126e99d2ce943e959131cd2caf0f157a6e2eeae894ea95',
+  };
+  for (const [name, digest] of Object.entries(routes)) {
+    const matches = source.sourceCorpus.files.filter(value => recordValue(value) && value.path === name);
+    if (matches.length !== 1 || !recordValue(matches[0]) || matches[0].sha256 !== digest) throw new Error(`Discovery native source mismatch: ${name}`);
+  }
+  const shared = ['./core.ts', './settings.ts', './models.ts'];
+  return new Map([
+    ['test/fixtures/discovery-native/lifecycle.mjs', new Set([...shared, '../../app/api/models/alias/route.ts', '../../app/api/models/catalog/route.ts', '../../app/api/pricing/models/route.ts', '../../app/api/provider-models/route.ts'])],
+    ['test/fixtures/discovery-native/failure.mjs', new Set([...shared, '../../app/api/pricing/models/route.ts', '../../app/api/provider-models/route.ts'])],
+  ]);
+}
+
 export async function scanImports(root: string, files: string[], issues: ScanIssue[], opaquePayloads: ReadonlySet<string> = new Set(), relocatedImports: ReadonlyMap<string, ReadonlySet<string>> = new Map()): Promise<void> {
   for (const relativePath of files) {
     if (opaquePayloads.has(relativePath) || !/\.(?:ts|tsx|js|mjs|cjs)$/.test(relativePath)) continue;
@@ -966,6 +1014,9 @@ export async function scanText(root: string, files: string[], issues: ScanIssue[
     'test/fixtures/ingress-cohorts/sqlite-read-projections/http-driver.mjs': 'a2f54e75bc6ba41d5774a59a96c62189227026c57c54b9c753eae92838d363eb',
     'test/fixtures/ingress-cohorts/sqlite-read-settings-store/http-driver.mjs': 'b1109f81590ecc16cb99a7a720e3f24e17d85fbefa131f4a5d9485486c1b3a87',
     'test/fixtures/official-image/key-templates.mjs': 'db6ca740ccb93ab28c8913ef2799b8e01f60687ade0bf97c62c8f0b18bc02227',
+    'test/fixtures/cli-settings/route-harness.ts': 'a681edd9047f4e2c303a87812e59e2dddeb9f738d3439dc77be964c4555f1236',
+    'test/fixtures/discovery-catalog.fixture.ts': '49f168863cdbdf0b095a43833d170056f898acbefe4394744655d724d04bac2d',
+    'test/fixtures/ingress-cohorts/sqlite-read-cli-settings/http-driver.mjs': '031afc3e40f07f93fb0eeb55050accf48abe0b5f1b47d4039fee1f47a12a71c2',
   };
 
   for (const relativePath of files) {
@@ -1030,6 +1081,8 @@ export async function scanText(root: string, files: string[], issues: ScanIssue[
     for (const match of text.matchAll(credentialAssignmentPattern)) {
       const rawValue = match[1] ?? match[2] ?? "";
       if (reviewed && ((relativePath.startsWith('test/fixtures/ingress-cohorts/sqlite-read-') && rawValue===['Bearer', ['invalid', 'fixture', 'token'].join('-')].join(' '))
+        || (relativePath === 'test/fixtures/cli-settings/route-harness.ts' && rawValue === 'Bearer fixture-manage')
+        || (relativePath === 'test/fixtures/discovery-catalog.fixture.ts' && rawValue === 'Bearer fixture-session')
         || (relativePath==='test/fixtures/official-image/key-templates.mjs' && rawValue==='Bearer '
           && /^\s*\+\s*(?:activeSecret|manage)\b/.test(text.slice((match.index??0)+match[0].length))))) continue;
       const cookie = /^cookie\s*(?::|=)/i.test(match[0]);
@@ -1090,6 +1143,9 @@ export async function scanText(root: string, files: string[], issues: ScanIssue[
         && value === String.raw`\{[A-Za-z][A-Za-z0-9]*\}`
         && /re\.finditer\(r$/.test(text.slice(Math.max(0, start - 32), start))) continue;
       const jsonLiteral = jsonLiterals?.get(match.index ?? -1);
+      if (jsonLiteral && !jsonLiteral.isKey && relativePath === 'provenance/qualification/discovery-native-f2e6f8ed658f5d346cce48c10f17dae69699df8bf83243ff35f076f5ad82b8bb.json'
+        && hashes[relativePath] === 'f2e6f8ed658f5d346cce48c10f17dae69699df8bf83243ff35f076f5ad82b8bb'
+        && jsonLiteral.fieldPath.join('.') === 'observations.cases.pricing.projection.providers.models.id') continue;
       if (jsonLiteral && publicPricingIdentifier(relativePath, jsonLiteral, pricingOutcome)) continue;
       if (jsonLiteral ? jsonValueHasContext(relativePath, jsonLiteral.fieldPath, value) : (!jsonLiterals && !python && sourceLiteralHasContext(text, match.index ?? -1))) continue;
       if (sourceLiteral) {
@@ -1313,7 +1369,8 @@ export async function verifyPackage(options: { root?: string; keepTemporary?: bo
     const capsule = await capsulePayloads(extractedRoot, files);
     const relocated = await relocatedNativeImports(extractedRoot, files, capsule, packageRoot);
     const catalogRelocated = await v1CatalogRelocatedImports(extractedRoot, files, capsule);
-    await scanImports(extractedRoot, files, issues, capsule, new Map([...relocated, ...catalogRelocated]));
+    const discoveryRelocated = await discoveryRelocatedImports(extractedRoot, files, capsule, packageRoot);
+    await scanImports(extractedRoot, files, issues, capsule, new Map([...relocated, ...catalogRelocated, ...discoveryRelocated]));
     const fileSha256 = await scanText(extractedRoot, files, issues);
     await verifyDocumentation(extractedRoot, files, issues);
     if (issues.length > 0) throw new Error(`package verification failed:\n${issues.map(issue => `${issue.kind}: ${issue.path}: ${issue.detail}`).join("\n")}`);

@@ -6,6 +6,8 @@ import { validateGamificationReadReferences } from "./gamification-read-evidence
 import { settingsStoreContract, settingsStoreIdentity } from '../src/admin/source-settings-store-contracts.ts';
 import { sqliteReadContract, sqliteReadIdentity } from "../src/admin/source-sqlite-settings-usage-contracts.ts";
 import { validateSqliteReadBinding, validateSqliteReadReferences } from "./sqlite-read-evidence.ts";
+import { discoveryCatalogContract, discoveryCatalogIdentity } from '../src/admin/source-discovery-catalog-contracts.ts';
+import { validateDiscoveryReferences } from './discovery-evidence.ts';
 import { validateUsageImageComposite } from "./usage-models-image-evidence.ts";
 import type { OperationSourceContract } from "../src/admin/eligibility.ts";
 import { gamificationReadIdentity } from "../src/admin/source-gamification-reads.ts";
@@ -314,6 +316,14 @@ export function testOutcomeHash(
   if (binding.sideEffect !== "read" && binding.sideEffect !== "unknown" && (before === null || after === null)) {
     throw new Error(`side-effect evidence requires observed before and after state: ${operationId}`);
   }
+  if (discoveryCatalogIdentity(operationId)) {
+    const expectedBody = operationId === 'GET /api/pricing/models'
+      ? { providers: [{ provider: 'fixture', models: [{ id: 'model-a' }] }] }
+      : { models: [{ id: 'model-a' }] };
+    if (canonicalJson(before) !== canonicalJson({ relevantStateObserved: true })
+      || canonicalJson(after) !== canonicalJson({ relevantStateUnchanged: true })
+      || result.status !== 200 || canonicalJson(body) !== canonicalJson(expectedBody)) throw new Error(`${operationId} discovery direct outcome mismatch`);
+  }
   if (operationId === "GET /api/auth/mfa/status") {
     const expectedState = { rows: 1, unchanged: true };
     const expectedBody = { enabled: true, backupCodesRemaining: 2, recoverySwitchSet: false };
@@ -513,6 +523,11 @@ export function validateHealthIngressEvidence(value: unknown, binding: Operation
     throw new Error(`${label} artifact digest mismatch`);
   }
   const artifact = requireRecord(JSON.parse(bytes.toString("utf8")) as unknown, label);
+  if (discoveryCatalogIdentity(operationId)) {
+    if (!usageContext || specializedStatuses.some(status => !['200', '500'].includes(status))) throw new Error(`${operationId} requires bounded discovery evidence`);
+    validateDiscoveryReferences(usageContext.nativeReference, evidence, operationId, binding, packageRoot);
+    return;
+  }
   if (supportedKeyTemplateIdentity(operationId)) {
     const observedSuccess = operationId.startsWith('POST ')?'201':'200';
     if (!usageContext || specializedStatuses.some(status => status !== observedSuccess)) throw new Error(`${operationId} requires bounded key-template evidence`);
@@ -2633,10 +2648,13 @@ function validateEligibility(
     if (typeof ingress.artifact !== "string" || !/^provenance\/qualification\/ingress-[a-f0-9]{64}\.json$/.test(ingress.artifact)) {
       throw new Error(`eligibility ingress artifact must be retained in provenance: ${operationId}`);
     }
-    validateHealthIngressEvidence(ingress, expectedBinding, operationId, specializedStatuses, (settingsStoreIdentity(operationId) || supportedKeyTemplateIdentity(operationId) || gamificationReadIdentity(operationId) || usageModelsIdentity(operationId) || sqliteReadIdentity(operationId)) ? { contract: record.contract as unknown as OperationSourceContract, directOutcomePath: requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), nativeReference: record.effectEvidence } : undefined);
+    validateHealthIngressEvidence(ingress, expectedBinding, operationId, specializedStatuses, (discoveryCatalogIdentity(operationId) || settingsStoreIdentity(operationId) || supportedKeyTemplateIdentity(operationId) || gamificationReadIdentity(operationId) || usageModelsIdentity(operationId) || sqliteReadIdentity(operationId)) ? { contract: record.contract as unknown as OperationSourceContract, directOutcomePath: requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), nativeReference: record.effectEvidence } : undefined);
   }
   else if (record.ingressEvidence !== undefined) throw new Error(`ingress evidence is unsupported for ${operationId}`);
-  if (supportedKeyTemplateIdentity(operationId)) {
+  if (discoveryCatalogIdentity(operationId)) {
+    if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error(`independent discovery evidence required: ${operationId}`);
+    validateDiscoveryReferences(record.effectEvidence, record.ingressEvidence, operationId, expectedBinding, packageRoot);
+  } else if (supportedKeyTemplateIdentity(operationId)) {
     if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error(`independent key-template evidence required: ${operationId}`);
     validateKeyTemplateReferences(record.effectEvidence, record.ingressEvidence, operationId, expectedBinding, requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), packageRoot);
   } else if (settingsStoreIdentity(operationId)) {
@@ -3363,6 +3381,13 @@ function validateOperationContract(value: unknown, base: RecordValue, operationI
     if (source.sha256 !== v1Identity[0] || source.gitBlobSha !== v1Identity[1] || canonicalJson(toJson(contract, "v1 catalog contract")) !== canonicalJson(toJson(expected, "reviewed v1 catalog contract"))) throw new Error(`${operationId} requires the exact source-bound v1 catalog contract`);
   }
   const sqliteIdentity = sqliteReadIdentity(operationId);
+  const discoveryIdentity = discoveryCatalogIdentity(operationId);
+  if (discoveryIdentity) {
+    const source = requireRecord(base.source, `${operationId}.source`);
+    const expected = discoveryCatalogContract(operationId, contractFromOperation(base) as unknown as OperationSourceContract);
+    if (source.sha256 !== discoveryIdentity[0] || source.gitBlobSha !== discoveryIdentity[1]
+      || canonicalJson(toJson(contract, 'discovery contract')) !== canonicalJson(toJson(expected, 'reviewed discovery contract'))) throw new Error(`${operationId} requires the exact source-bound discovery contract`);
+  }
   if (sqliteIdentity) {
     const source = requireRecord(base.source, `${operationId}.source`);
     const expected = sqliteReadContract(operationId, contractFromOperation(base) as unknown as Parameters<typeof sqliteReadContract>[1]);

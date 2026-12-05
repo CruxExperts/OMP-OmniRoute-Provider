@@ -3,7 +3,7 @@ import { chmod, cp, mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promi
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { resolveQualificationSource } from "../scripts/route-source-store.ts";
-import { buildSbom, capsulePayloads, relocatedNativeImports, v1CatalogRelocatedImports, scanImports, scanText, verifyPackage } from "../scripts/verify-package.ts";
+import { buildSbom, capsulePayloads, discoveryRelocatedImports, relocatedNativeImports, v1CatalogRelocatedImports, scanImports, scanText, verifyPackage } from "../scripts/verify-package.ts";
 
 function dependencyMap(sbom: { dependencies: Array<{ ref: string; dependsOn: string[] }> }) {
   return new Map(sbom.dependencies.map(edge => [edge.ref, edge.dependsOn]));
@@ -717,4 +717,48 @@ test('v1 catalog fixture imports bind exact staging and pinned source', async ()
     await cp(join(import.meta.dir,'..',names[1]!),join(root,names[1]!));
     await expect(v1CatalogRelocatedImports(root,names.filter(name=>name!==names[2]),core)).rejects.toThrow('Incomplete catalog fixture');
   } finally { await rm(root,{recursive:true,force:true}); }
+});
+
+test('discovery native imports require the complete exact source and staging owners', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'discovery-package-relocation-'));
+  const source = resolve(import.meta.dir, '..');
+  const names = [
+    'test/fixtures/discovery-native/lifecycle.mjs', 'test/fixtures/discovery-native/failure.mjs',
+    'scripts/discovery-native-stage.ts', 'scripts/discovery-fault-stage.ts', 'scripts/sqlite-read-native-replay.ts',
+    'test/fixtures/sqlite-read-native/owner.patch', 'test/fixtures/sqlite-read-native/failure.patch',
+    'src/admin/source-discovery-catalog.ts', 'provenance/route-sources.json',
+    'scripts/pinned-ingress.py', 'test/fixtures/pinned-ingress/source-manifest.json',
+  ];
+  try {
+    for (const name of names) { await mkdir(dirname(join(root, name)), { recursive: true }); await cp(join(source, name), join(root, name)); }
+    const core = new Set(['provenance/derivations/omniroute-3.8.54-startup/files/src/lib/db/core.ts']);
+    const imports = await discoveryRelocatedImports(root, names, core), issues: Parameters<typeof scanImports>[2] = [];
+    await scanImports(root, names.slice(0, 2), issues, new Set(), imports);
+    expect(issues).toEqual([]);
+    await expect(discoveryRelocatedImports(root, names, new Set())).rejects.toThrow('signed core');
+    await expect(discoveryRelocatedImports(root, names.filter(name => name !== names[2]), core)).rejects.toThrow('Incomplete discovery fixture');
+    await writeFile(join(root, names[2]!), 'changed');
+    await expect(discoveryRelocatedImports(root, names, core)).rejects.toThrow('Invalid discovery fixture input');
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+test('discovery and CLI synthetic exemptions require exact bytes and do not hide other credentials', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'discovery-package-literals-'));
+  const source = resolve(import.meta.dir, '..');
+  const names = ['test/fixtures/cli-settings/route-harness.ts', 'test/fixtures/discovery-catalog.fixture.ts', 'test/fixtures/ingress-cohorts/sqlite-read-cli-settings/http-driver.mjs'];
+  const receipt = 'provenance/qualification/discovery-native-f2e6f8ed658f5d346cce48c10f17dae69699df8bf83243ff35f076f5ad82b8bb.json';
+  try {
+    for (const name of [...names, receipt]) { await mkdir(dirname(join(root, name)), { recursive: true }); await cp(join(source, name), join(root, name)); }
+    const clean: Parameters<typeof scanText>[2] = [];
+    await scanText(root, [...names, receipt], clean);
+    expect(clean).toEqual([]);
+    await writeFile(join(root, names[0]!), 'const authorization = "Bearer Z8x7Y6w5V4u3T2s1R0q9";');
+    const changed: Parameters<typeof scanText>[2] = [];
+    await scanText(root, [names[0]!], changed);
+    expect(changed.some(issue => issue.kind === 'secret')).toBe(true);
+    await writeFile(join(root, receipt), '{"observations":[{"cases":{"pricing":{"projection":{"providers":[{"models":[{"id":"Z8x7Y6w5V4u3T2s1R0q9"}]}]}}}}]}');
+    const tampered: Parameters<typeof scanText>[2] = [];
+    await scanText(root, [receipt], tampered);
+    expect(tampered.some(issue => issue.kind === 'secret')).toBe(true);
+  } finally { await rm(root, { recursive: true, force: true }); }
 });
