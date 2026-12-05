@@ -141,6 +141,8 @@ jobs:
       - name: Stage approved sandbox and ingress inputs
         if: ${{ steps.mode.outputs.full == 'true' }}
         id: ingress_stage
+        env:
+          PINNED_INGRESS_PUSH_CONSENT: ${{ vars.PINNED_INGRESS_PUSH_CONSENT }}
         run: |
           set -euo pipefail
           python3 scripts/pinned-ingress.py --bwrap-stage-only --bwrap-stage-dir "$RUNNER_TEMP/pinned-bwrap" --approve-bwrap-sha256 70aca4fa8daeacb677ec00e8063eb586f08ae3d94b1f11e684370b5524c43431
@@ -180,6 +182,8 @@ jobs:
           retention-days: 14
       - name: Remove temporary hosted CI AppArmor profile
         if: ${{ always() && steps.ingress_stage.outcome != 'skipped' && steps.ingress_stage.outcome != '' }}
+        env:
+          PINNED_INGRESS_PUSH_CONSENT: ${{ vars.PINNED_INGRESS_PUSH_CONSENT }}
         run: python3 scripts/pinned-ingress.py --ci-apparmor-cleanup --approve-ci-apparmor
 
   host-smoke:

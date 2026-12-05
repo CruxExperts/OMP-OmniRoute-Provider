@@ -78,6 +78,14 @@ test("full validation authorization rejects unapproved dispatch and untrusted re
   expect(status({ GITHUB_EVENT_NAME: "push", PINNED_INGRESS_PUSH_CONSENT: "14b5371b94572f6c9026888de35af0d48bfaafe10444dbdf9d26c9262496cb6c" })).toBe(0);
 });
 
+test("hosted profile load and cleanup receive trusted push consent", () => {
+  const steps = jobs.package.steps.filter((step: any) => /--ci-apparmor-(load|cleanup)/.test(step.run ?? ""));
+  expect(steps).toHaveLength(2);
+  for (const step of steps) {
+    expect(step.env.PINNED_INGRESS_PUSH_CONSENT).toBe("${{ vars.PINNED_INGRESS_PUSH_CONSENT }}");
+  }
+});
+
 test("change classification selects source checks for code and unknown bases", () => {
   const directory = mkdtempSync(join(tmpdir(), "ci-changes-"));
   const run = (args: string[], env?: Record<string, string>) => {
