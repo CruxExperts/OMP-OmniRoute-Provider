@@ -59,6 +59,7 @@ async function reviewedFiles(root: string): Promise<{ paths: string[]; sourceRev
 // These ten keys and each complete receipt were checked against the pinned
 // upstream archive. A changed or relocated receipt is scanned raw.
 const reviewedNativeReceipts: Readonly<Record<string, readonly string[]>> = {
+  "health-head-native": ["0f5ea6b31758772b6ab3d151ee783ce2c245cc8c36a1d4c667ca554434933d51"],
   "combo-export-native": ["a1aaa5615093fa38925f0ccc8df67526e34556b06845df4801a9aceb44d06e96"],
   "combo-projection-native": ["185234d70aa8ff1eab426c9a84fd84be9e4c7cd3ad754852dd0009041e3856ab", "c33d56180fea59abfc461e671f9b9d74f11b239fb2c5ebe04208d8ed18fb1e31"],
   "vscode-catalog-native": ["2bf626c3ba25161f39ce6ffd2389a4cecafb519d5a8f580e00f95e4055a3aac8"],
