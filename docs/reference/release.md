@@ -48,6 +48,13 @@ configured. The command writes the file list, log and exit code under
 `.agents/state/RUN_NAME/` for the candidate assembler. An existing run
 directory is preserved.
 
+For an existing inference provider group, pass `--refresh` as the last
+argument of `build-provider-inference-candidate.ts`. It checks both OMP
+host receipts and rebuilds the eight proofs using current direct observations.
+The assembler accepts this refresh when the production inputs, fixture drivers,
+backend behavior and route contracts match the signed baseline. The verifier
+dispatch file and the test source references may advance together.
+
 Before starting release qualification, run `bun scripts/qualify-update.ts` from
 the candidate checkout. To select its workflow branch and revision explicitly, pass `--ref BRANCH` and
 `--revision FULL_COMMIT_SHA`. The command reads existing GitHub Actions results.

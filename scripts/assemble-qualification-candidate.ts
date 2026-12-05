@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { basename, dirname, isAbsolute, relative, resolve, sep } from 'node:path';
+import { PROVIDER_INFERENCE_ROUTES } from '../src/inference-routes.ts';
 import { CLI_MASKED_IDS } from '../src/admin/source-cli-masked.ts';
 import { CLI_SEVEN_IDS } from '../src/admin/source-cli-seven.ts';
 import { CLI_MASKED_SOURCE, CLI_MASKED_INGRESS, validateCliMaskedReferences } from './cli-masked-evidence.ts';
@@ -576,6 +577,17 @@ export function readBuiltProviderProof(directory: string, row: Record<string, an
   return bytes;
 }
 
+/** Only the new direct test and the verifier dispatch file may differ on this refresh path. */
+export function validateProviderProofRefresh(previous: Record<string, any>, next: Record<string, any>, verifierDigest: string): void {
+  const {test: oldTest, fixtureInputs: oldInputs, ...oldBody} = previous;
+  const {test: nextTest, fixtureInputs: nextInputs, ...newBody} = next;
+  const dispatch = 'scripts/verify-qualification.ts';
+  need(oldBody.kind === 'provider-inference' && same(oldBody, newBody), 'provider observations or runtime changed');
+  need(oldTest.id === nextTest.id && oldTest.outcomeSha256 === nextTest.outcomeSha256, 'provider direct outcome changed');
+  need(typeof oldInputs[dispatch] === 'string' && nextInputs[dispatch] === verifierDigest
+    && same({...oldInputs, [dispatch]: verifierDigest}, nextInputs), 'provider fixture inputs changed');
+}
+
 /** Existing root evidence must be an ordinary matching file, including its ancestors. */
 export function validateExistingProviderProof(path: string, proof: Buffer): void {
   need(isAbsolute(path) && realpathSync(dirname(path)) === dirname(path), 'invalid proof parent');
@@ -625,9 +637,30 @@ export function assemble(manifestPath: string, output: string): void {
     path,
     candidate: validateFamilyCandidate(JSON.parse(file(path).toString()), m.evidenceRevision, inventoryHash),
   }));
-  const additions = builders.flatMap((x: any) => x.candidate.operations.map((row: unknown) => ({ row: object(row), parent: resolve(x.path, '..') })));
+  const builtRows = builders.flatMap((x: any) => x.candidate.operations.map((row: unknown) => ({
+    row: object(row), parent: resolve(x.path, '..'), refresh: x.candidate.refreshProviderEvidence === true
+  })));
+  const additions = builtRows.filter((entry: any) => !entry.refresh);
+  const providerRefresh = new Map<string, Record<string, any>>();
+  for (const {row, parent, refresh} of builtRows) {
+    if (!refresh) continue;
+    const id = row.operationId;
+    const retained = baseline.find(entry => entry.operationId === id);
+    need(retained && !providerRefresh.has(id) && PROVIDER_INFERENCE_ROUTES.some(route => route.operationId === id), 'invalid provider refresh operation');
+    const {test: priorTest, executionEvidence: oldRef, ...oldRow} = retained;
+    const {test: newTest, executionEvidence: newRef, ...newRow} = row;
+    need(same(oldRow, newRow) && priorTest.id === newTest.id, 'provider contract changed during proof refresh');
+    const prev = file(resolve(root, oldRef.artifact));
+    need(hash(prev) === oldRef.sha256 && prev.equals(Buffer.from(git('show', `${m.baselineRevision}:${oldRef.artifact}`))), 'provider baseline proof mismatch');
+    const oldProof = object(JSON.parse(prev.toString()));
+    need(same(oldProof.test, priorTest), 'provider baseline test mismatch');
+    const next = readBuiltProviderProof(parent, row);
+    validateProviderProofRefresh(oldProof, object(JSON.parse(next.toString())), hash(file(resolve(root, 'scripts/verify-qualification.ts'))));
+    providerRefresh.set(id, {test: newTest, ref: newRef});
+  }
+  need(!providerRefresh.size || providerRefresh.size === PROVIDER_INFERENCE_ROUTES.length, 'partial provider refresh group');
   const providerProofs = new Map<string, Buffer>();
-  for (const {row, parent} of additions) {
+  for (const {row, parent} of builtRows) {
     if (!row.executionEvidence || row.test?.id !== 'test/provider-inference-candidates.test.ts') continue;
     const proof = readBuiltProviderProof(parent, row);
     const name = row.executionEvidence.artifact;
@@ -807,6 +840,11 @@ export function assemble(manifestPath: string, output: string): void {
     if (!familyReplacement && !effectReplacement && !additionalReplacement && !(old && replacements.has(id))) need(currentOutcome === test.outcomeSha256, `fresh outcome mismatch: ${id}`);
     const digest = hash(canonicalJson(freshRecord as never)); cases.set(digest, fresh);
     const updated = structuredClone(row); updated.test = { id: test.id, caseSha256: currentCase, outcomeSha256: currentOutcome, observedOutcome: `provenance/qualification/${digest}.json` };
+    const provider = providerRefresh.get(id);
+    if (provider) {
+      need(old && same(updated.test, provider.test), 'provider refresh test differs from direct run');
+      updated.executionEvidence = provider.ref;
+    }
     if (familyReplacement) validateFamilyFreshTest(familyReplacement, updated.test, id);
     if (effectReplacement) validateFamilyFreshTest(effectReplacement, updated.test, id);
     if (additionalReplacement) validateFamilyFreshTest(additionalReplacement, updated.test, id);
@@ -846,7 +884,7 @@ export function assemble(manifestPath: string, output: string): void {
     for (const capture of [...coreCaptures.values(), ...ingressCaptures.values()]) writeFileSync(resolve(output, 'evidence', basename(capture.ref.artifact)), capture.bytes, {mode: 0o600, flag: 'wx'});
   }
   writeFileSync(resolve(output, 'candidate.json'), `${JSON.stringify({ ...inventory, operations: rows }, null, 2)}\n`, { mode: 0o600, flag: 'wx' });
-  writeFileSync(resolve(output, 'audit.json'), `${JSON.stringify({ status: 'held-not-production-qualification', assemblyRevision, builderProviderProofs: providerProofs.size, baselineRevision: m.baselineRevision, testedRevision: m.testedRevision, evidenceRevision: m.evidenceRevision, acpSha256: m.acpSha256, baselineOperations: baseline.length, newOperations: additions.length, testFiles: tests.size, manifestSha256: hash(manifestBytes), ...(m.evidenceReplacements === undefined ? {} : { replacementSourceRevision: m.evidenceReplacements.sourceRevision, replacementOperations: replacements.size }), ...(m.familyEvidenceReplacements === undefined ? {} : { familyReplacementSourceRevision: m.familyEvidenceReplacements.sourceRevision, familyReplacementOperations: familyReplacements.size }), ...(m.effectOnlyReplacements === undefined ? {} : { effectOnlySourceRevision: m.effectOnlyReplacements.sourceRevision, effectOnlyOperations: effectOnlyReplacements.size }), ...(m.additionalReplacements === undefined ? {} : { additionalSourceRevision: m.additionalReplacements.sourceRevision, additionalOperations: additionalReplacements.size }), ...(m.ingressCaptures === undefined ? {} : { ingressPreviousRevision: m.ingressCaptures.previousRevision, ingressCaptureCount: ingressCaptures.size }), pending: ['existing generator verification', 'fresh source and platform qualification'] }, null, 2)}\n`, { mode: 0o600, flag: 'wx' });
+  writeFileSync(resolve(output, 'audit.json'), `${JSON.stringify({ status: 'held-not-production-qualification', assemblyRevision, builderProviderProofs: providerProofs.size, refreshedProviderProofs: providerRefresh.size, baselineRevision: m.baselineRevision, testedRevision: m.testedRevision, evidenceRevision: m.evidenceRevision, acpSha256: m.acpSha256, baselineOperations: baseline.length, newOperations: additions.length, testFiles: tests.size, manifestSha256: hash(manifestBytes), ...(m.evidenceReplacements === undefined ? {} : { replacementSourceRevision: m.evidenceReplacements.sourceRevision, replacementOperations: replacements.size }), ...(m.familyEvidenceReplacements === undefined ? {} : { familyReplacementSourceRevision: m.familyEvidenceReplacements.sourceRevision, familyReplacementOperations: familyReplacements.size }), ...(m.effectOnlyReplacements === undefined ? {} : { effectOnlySourceRevision: m.effectOnlyReplacements.sourceRevision, effectOnlyOperations: effectOnlyReplacements.size }), ...(m.additionalReplacements === undefined ? {} : { additionalSourceRevision: m.additionalReplacements.sourceRevision, additionalOperations: additionalReplacements.size }), ...(m.ingressCaptures === undefined ? {} : { ingressPreviousRevision: m.ingressCaptures.previousRevision, ingressCaptureCount: ingressCaptures.size }), pending: ['existing generator verification', 'fresh source and platform qualification'] }, null, 2)}\n`, { mode: 0o600, flag: 'wx' });
   console.log(JSON.stringify({ status: 'held', baselineOperations: baseline.length, newOperations: additions.length, caseFiles: cases.size }));
 }
 if (import.meta.main) {

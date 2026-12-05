@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { validateHealthIngressEvidence } from '../scripts/generate-contracts.ts';
 import { CLI_MASKED_IDS } from '../src/admin/source-cli-masked.ts';
 import { CLI_SEVEN_IDS } from '../src/admin/source-cli-seven.ts';
-import { readBuiltProviderProof, validateExistingProviderProof, validateAssemblyToolChanges, checkCandidateLifecycles, validateCoreCaptures, validateIngressCaptures, validateCliReplacements, requireCurrentCliEvidence, validateFamilyEvidenceReplacements, validateEffectOnlyReplacements, validateAdditionalReplacements, sameAdditionalSource, sameDiscoveryObservations, validateFamilyFreshTest, requireCurrentFamilyEvidence, validateFamilyCandidate, validateRun } from '../scripts/assemble-qualification-candidate.ts';
+import { validateProviderProofRefresh, readBuiltProviderProof, validateExistingProviderProof, validateAssemblyToolChanges, checkCandidateLifecycles, validateCoreCaptures, validateIngressCaptures, validateCliReplacements, requireCurrentCliEvidence, validateFamilyEvidenceReplacements, validateEffectOnlyReplacements, validateAdditionalReplacements, sameAdditionalSource, sameDiscoveryObservations, validateFamilyFreshTest, requireCurrentFamilyEvidence, validateFamilyCandidate, validateRun } from '../scripts/assemble-qualification-candidate.ts';
 import { HEALTH_HEAD_ID } from '../src/admin/source-health-head.ts';
 import { SERVICE_STATUS_IDENTITIES } from '../src/admin/source-service-status.ts';
 import { SERVICE_TOGGLE_IDENTITIES } from '../src/admin/source-service-toggles.ts';
@@ -430,4 +430,19 @@ test('existing provider proof rejects dangling links and non-ordinary ancestors'
       expect(() => validateExistingProviderProof(join(directory, 'link', 'proof.json'), proof)).toThrow();
     }
   } finally { rmSync(directory, {recursive: true, force: true}); }
+});
+
+
+test('provider proof refresh preserves the route, runtime, fixture and direct outcome', () => {
+  const dispatch = 'scripts/verify-qualification.ts';
+  const previous = {kind: 'provider-inference', operationId: 'POST /api/v1/responses',
+    test: {id: 'test/provider-inference-candidates.test.ts', caseSha256: 'a', outcomeSha256: 'b'},
+    runtimeInputs: {provider: 'x'}, fixtureInputs: {[dispatch]: 'c', driver: 'y'}};
+  const next = {...previous, test: {...previous.test, caseSha256: 'd'}, fixtureInputs: {...previous.fixtureInputs, [dispatch]: 'e'}};
+  expect(() => validateProviderProofRefresh(previous, next, 'e')).not.toThrow();
+  for (const change of [{operationId: 'POST /other'}, {runtimeInputs: {}}, {fixtureInputs: {[dispatch]: 'e'}},
+    {fixtureInputs: {...next.fixtureInputs, driver: 'changed'}}, {test: {...next.test, outcomeSha256: 'changed'}}]) {
+    expect(() => validateProviderProofRefresh(previous, {...next, ...change}, 'e')).toThrow();
+  }
+  expect(() => validateProviderProofRefresh(previous, next, 'wrong')).toThrow();
 });
