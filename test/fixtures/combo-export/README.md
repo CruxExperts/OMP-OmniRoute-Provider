@@ -1,0 +1,23 @@
+# Combo export candidate
+
+This candidate covers only `GET /api/combos/export`. It uses the source-bound
+management guard and a bounded JSON projection. The projection retains reviewed
+portable fields and removes credentials and local connection identifiers; it can
+omit unreviewed configuration fields, so it is not a full-fidelity backup.
+
+The native and stock-image fixtures use two disposable synthetic combo records.
+Both observe the attachment response, exclusion of the hidden record and
+credential marker, and the free-model result when paid models are hidden. The
+stock image also observes anonymous and invalid-credential denial. The separate
+native fault fixture injects a failure at the SQLite access seam, observes the
+handler's safe 500 and unchanged combo/settings tables, then verifies a later
+successful response. It does not claim stock-image fault injection.
+
+Reads may initialize storage or settings. The candidate therefore requires
+confirmation, disables automatic retry and uses unknown settlement. Import and
+mutation routes remain outside this candidate. The evidence is research until
+combined-source eligibility and release verification accept it.
+
+The native and stock HTTP receipts retain sanitized observations of the export.
+The client projection test uses a synthetic response. Passing that test alone
+does not verify how the client projects the actual export body.

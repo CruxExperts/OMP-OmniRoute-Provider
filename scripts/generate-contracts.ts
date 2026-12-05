@@ -1,3 +1,5 @@
+import { COMBO_EXPORT_ID, COMBO_EXPORT_SHA256, COMBO_EXPORT_BLOB, comboExportResponse } from '../src/admin/source-combo-export.ts';
+import { validateComboExportReferences } from './combo-export-evidence.ts';
 import { specialtyFiveIdentity } from '../src/admin/source-specialty-five.ts';
 import { validateSpecialtyFiveReferences } from './specialty-five-evidence.ts';
 import { V1_HEAD_IDS, validateV1HeadReferences } from './v1-catalog-head-evidence.ts';
@@ -542,6 +544,11 @@ export function validateHealthIngressEvidence(value: unknown, binding: Operation
   if (discoveryCatalogIdentity(operationId)) {
     if (!usageContext || specializedStatuses.some(status => !['200', '500'].includes(status))) throw new Error(`${operationId} requires bounded discovery evidence`);
     validateDiscoveryReferences(usageContext.nativeReference, evidence, operationId, binding, packageRoot);
+    return;
+  }
+  if (operationId === COMBO_EXPORT_ID) {
+    if (!usageContext?.nativeReference || !usageContext.directOutcomePath || specializedStatuses.some(status => status !== '200')) throw new Error('combo export evidence context missing');
+    validateComboExportReferences(usageContext.nativeReference, evidence, operationId, binding, usageContext.directOutcomePath, packageRoot);
     return;
   }
   if (specialtyFiveIdentity(operationId)) {
@@ -2674,7 +2681,7 @@ function validateEligibility(
     if (typeof ingress.artifact !== "string" || !/^provenance\/qualification\/ingress-[a-f0-9]{64}\.json$/.test(ingress.artifact)) {
       throw new Error(`eligibility ingress artifact must be retained in provenance: ${operationId}`);
     }
-    validateHealthIngressEvidence(ingress, expectedBinding, operationId, specializedStatuses, (ompSettingsIdentity(operationId) || discoveryCatalogIdentity(operationId) || settingsStoreIdentity(operationId) || supportedKeyTemplateIdentity(operationId) || gamificationReadIdentity(operationId) || usageModelsIdentity(operationId) || sqliteReadIdentity(operationId) || V1_HEAD_IDS.includes(operationId as typeof V1_HEAD_IDS[number]) || specialtyFiveIdentity(operationId)) ? { contract: record.contract as unknown as OperationSourceContract, directOutcomePath: requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), nativeReference: record.effectEvidence } : undefined);
+    validateHealthIngressEvidence(ingress, expectedBinding, operationId, specializedStatuses, (operationId === COMBO_EXPORT_ID || ompSettingsIdentity(operationId) || discoveryCatalogIdentity(operationId) || settingsStoreIdentity(operationId) || supportedKeyTemplateIdentity(operationId) || gamificationReadIdentity(operationId) || usageModelsIdentity(operationId) || sqliteReadIdentity(operationId) || V1_HEAD_IDS.includes(operationId as typeof V1_HEAD_IDS[number]) || specialtyFiveIdentity(operationId)) ? { contract: record.contract as unknown as OperationSourceContract, directOutcomePath: requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), nativeReference: record.effectEvidence } : undefined);
   }
   else if (record.ingressEvidence !== undefined) throw new Error(`ingress evidence is unsupported for ${operationId}`);
   if (ompSettingsIdentity(operationId)) {
@@ -2683,6 +2690,9 @@ function validateEligibility(
   } else if (discoveryCatalogIdentity(operationId)) {
     if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error(`independent discovery evidence required: ${operationId}`);
     validateDiscoveryReferences(record.effectEvidence, record.ingressEvidence, operationId, expectedBinding, packageRoot);
+  } else if (operationId === COMBO_EXPORT_ID) {
+    if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error('combo export native evidence required');
+    validateComboExportReferences(record.effectEvidence, record.ingressEvidence, operationId, expectedBinding, requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), packageRoot);
   } else if (specialtyFiveIdentity(operationId)) {
     if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error(`independent specialty evidence required: ${operationId}`);
     validateSpecialtyFiveReferences(record.effectEvidence, record.ingressEvidence, operationId, expectedBinding, requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), packageRoot);
@@ -2968,6 +2978,10 @@ export function validateResponseContract(value: unknown, baseValue: unknown, ope
 
   const base = requireRecord(baseValue, `${operationId}.base.response`);
   const baseVariants = requireArray(base.variants, `${operationId}.base.response.variants`);
+  if (operationId === COMBO_EXPORT_ID) {
+    if (!isRecord(source) || source.file !== 'src/app/api/combos/export/route.ts' || source.sha256 !== COMBO_EXPORT_SHA256 || source.gitBlobSha !== COMBO_EXPORT_BLOB || canonicalJson(toJson(response, 'combo export response')) !== canonicalJson(toJson(comboExportResponse(base as unknown as Parameters<typeof comboExportResponse>[0]), 'expected combo export response'))) throw new Error('combo export requires exact source-bound response');
+    return;
+  }
   const templateIdentity = keyTemplateIdentity(operationId);
   if (templateIdentity) {
     const path = operationId.endsWith(" /api/key-templates") ? "src/app/api/key-templates/route.ts" : operationId.endsWith(" /api/key-templates/{id}") ? "src/app/api/key-templates/[id]/route.ts" : "src/app/api/keys/[id]/template-policy/route.ts";
