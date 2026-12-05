@@ -443,6 +443,24 @@ Process one source-owned route family at a time:
 Advance only operations with that evidence. Do not substitute generated default
 attributes, broad route exclusions, or successful catalog reads for qualification.
 
+For a local development check, first run the owning direct tests against the
+current source so their fresh observations exist. Then select existing verified
+operations by their exact inventory IDs, repeating the option as needed:
+
+```sh
+bun scripts/verify-qualification.ts \
+  --operation 'GET /healthz' \
+  --operation 'GET /readyz'
+```
+
+The command checks each selected direct outcome against its reviewed result and
+runs its existing owning fresh verifiers. Select every operation required by an
+owning family or cohort; an incomplete group fails. The JSON result identifies
+itself as `development-subset` and lists the exact IDs. It does not establish
+that unselected backends were replayed, and it is not release qualification or
+publication evidence. With no options, the command retains the full
+qualification behavior and output.
+
 The protected environment must also allow the selected source branch or release
 tag. With self-review prevented, the account dispatching the publication cannot
 approve its own deployment; use a distinct authorized initiating account or a

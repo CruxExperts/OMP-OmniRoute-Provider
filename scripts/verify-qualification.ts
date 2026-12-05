@@ -18,37 +18,78 @@ const record = (value: unknown): RecordValue => {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Invalid qualification record");
   return value as RecordValue;
 };
-/** Compare freshly executed outcomes with reviewed, content-addressed reference evidence. */
-export function verifyFreshQualification(): { verifiedOperations: number } {
-  const eligibility = record(JSON.parse(readFileSync(resolve(root, "contracts/release-eligibility.json"), "utf8")));
-  if (!Array.isArray(eligibility.operations)) throw new Error("Qualification operation inventory is missing");
-  const sourceHasher = createTestCaseSourceHasher();
-  for (const value of eligibility.operations) {
-    const entry = record(value);
-    if (entry.status !== "verified" || typeof entry.operationId !== "string") throw new Error("Invalid qualified operation identity");
+type QualificationBinding = ReturnType<typeof operationEvidenceBinding>;
+type FreshVerifier = (entries: readonly unknown[], root: string) => unknown;
+export interface QualificationChecks {
+  sourceHash(testId: string): string;
+  binding(operationId: string, contract: unknown): QualificationBinding;
+  outcome(operationId: string, testId: string, caseSha256: string, binding: QualificationBinding, contract: unknown, path: string): string;
+  outcomePath(operationId: string): string;
+  freshVerifiers: readonly FreshVerifier[];
+}
+export type QualificationResult = { verifiedOperations: number } | { mode: 'development-subset'; operationIds: string[]; checkedOperations: number };
+
+/** Accept only explicit repeated operation arguments; no arguments retain release behavior. */
+export function parseQualificationArgs(args: readonly string[]): string[] | undefined {
+  if (args.length === 0) return undefined;
+  const operations: string[] = [];
+  for (let index = 0; index < args.length; index += 2) {
+    const id = args[index + 1];
+    if (args[index] !== '--operation' || !id || id.trim() !== id || !id.trim() || id.startsWith('--')) throw new Error('Usage: verify-qualification.ts [--operation "METHOD /path" ...]');
+    if (operations.includes(id)) throw new Error(`Duplicate operation: ${id}`);
+    operations.push(id);
+  }
+  return operations;
+}
+
+/** Run the same evidence checks and owning fresh verifiers on the selected records. */
+export function verifyQualificationRecords(values: readonly unknown[], operationIds: readonly string[] | undefined, checks: QualificationChecks, sourceRoot: string): QualificationResult {
+  let entries = values.map(record);
+  if (operationIds !== undefined) {
+    if (!operationIds.length || new Set(operationIds).size !== operationIds.length || operationIds.some(id => !id || id.trim() !== id)) throw new Error('Invalid or duplicate operation selection');
+    const selected = new Map<string, RecordValue>();
+    for (const entry of entries) {
+      if (typeof entry.operationId !== 'string') throw new Error('Invalid qualification record');
+      if (!operationIds.includes(entry.operationId)) continue;
+      if (selected.has(entry.operationId)) throw new Error(`Ambiguous operation: ${entry.operationId}`);
+      selected.set(entry.operationId, entry);
+    }
+    entries = operationIds.map(id => {
+      const entry = selected.get(id);
+      if (!entry) throw new Error(`Unknown qualified operation: ${id}`);
+      return entry;
+    });
+  }
+  for (const entry of entries) {
+    if (entry.status !== 'verified' || typeof entry.operationId !== 'string') throw new Error('Invalid qualified operation identity');
     const test = record(entry.test);
-    if (typeof test.id !== "string" || typeof test.observedOutcome !== "string" || !/^provenance\/qualification\/[a-f0-9]{64}\.json$/.test(test.observedOutcome)) throw new Error("Qualification must reference reviewed content-addressed evidence");
-    const binding = operationEvidenceBinding(entry.operationId, entry.contract);
-    const currentCase = sourceHasher.hash(test.id);
+    if (typeof test.id !== 'string' || typeof test.observedOutcome !== 'string' || !/^provenance\/qualification\/[a-f0-9]{64}\.json$/.test(test.observedOutcome)) throw new Error('Qualification must reference reviewed content-addressed evidence');
+    const binding = checks.binding(entry.operationId, entry.contract);
+    const currentCase = checks.sourceHash(test.id);
     if (test.caseSha256 !== currentCase) throw new Error(`Qualification test source changed: ${entry.operationId}`);
-    const referenceOutcome = testOutcomeHash(entry.operationId, test.id, currentCase, binding, entry.contract, test.observedOutcome);
+    const referenceOutcome = checks.outcome(entry.operationId, test.id, currentCase, binding, entry.contract, test.observedOutcome);
     if (referenceOutcome !== test.outcomeSha256) throw new Error(`Reviewed outcome digest changed: ${entry.operationId}`);
-    const freshOutcome = testOutcomeHash(entry.operationId, test.id, currentCase, binding, entry.contract, outcomeArtifactPath(entry.operationId));
+    const freshOutcome = checks.outcome(entry.operationId, test.id, currentCase, binding, entry.contract, checks.outcomePath(entry.operationId));
     if (freshOutcome !== referenceOutcome) throw new Error(`Fresh outcome differs from reviewed qualification: ${entry.operationId}`);
   }
-  verifyFreshV1CatalogHeads(eligibility.operations, root);
-  verifyFreshIngressCohorts(eligibility.operations, root);
-  verifyFreshSettingsReadNative(eligibility.operations, root);
-  verifyFreshStoredUsageDirect(eligibility.operations, root);
-  verifyFreshCompressionConfig(eligibility.operations, root);
-  verifyFreshUsageModels(eligibility.operations, root);
-  verifyFreshSqliteReads(eligibility.operations, root);
-  verifyFreshDiscovery(eligibility.operations, root);
-  verifyFreshCliOmp(eligibility.operations, root);
-  verifyFreshGamificationReads(eligibility.operations, root);
-  verifyFreshKeyTemplates(eligibility.operations, root);
-  verifyFreshSettingsStore(eligibility.operations, root);
-  verifyFreshManagementReadNative(eligibility.operations, root);
-  return { verifiedOperations: eligibility.operations.length };
+  for (const verify of checks.freshVerifiers) verify(entries, sourceRoot);
+  return operationIds === undefined ? { verifiedOperations: entries.length } : { mode: 'development-subset', operationIds: [...operationIds], checkedOperations: entries.length };
 }
-if (import.meta.main) console.log(JSON.stringify(verifyFreshQualification()));
+
+/** Compare freshly executed outcomes with reviewed, content-addressed reference evidence. */
+export function verifyFreshQualification(operationIds?: readonly string[]): QualificationResult {
+  const eligibility = record(JSON.parse(readFileSync(resolve(root, 'contracts/release-eligibility.json'), 'utf8')));
+  if (!Array.isArray(eligibility.operations)) throw new Error('Qualification operation inventory is missing');
+  const sourceHasher = createTestCaseSourceHasher();
+  return verifyQualificationRecords(eligibility.operations, operationIds, {
+    sourceHash: id => sourceHasher.hash(id),
+    binding: operationEvidenceBinding,
+    outcome: testOutcomeHash,
+    outcomePath: outcomeArtifactPath,
+    freshVerifiers: [verifyFreshV1CatalogHeads, verifyFreshIngressCohorts, verifyFreshSettingsReadNative,
+      verifyFreshStoredUsageDirect, verifyFreshCompressionConfig, verifyFreshUsageModels, verifyFreshSqliteReads,
+      verifyFreshDiscovery, verifyFreshCliOmp, verifyFreshGamificationReads, verifyFreshKeyTemplates,
+      verifyFreshSettingsStore, verifyFreshManagementReadNative],
+  }, root);
+}
+if (import.meta.main) console.log(JSON.stringify(verifyFreshQualification(parseQualificationArgs(process.argv.slice(2)))));
