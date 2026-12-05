@@ -224,6 +224,11 @@ a reason to repeat a write, and a stale revision must be re-read and reviewed.
 The candidate permits explicit-policy creation and revision-checked name updates only;
 creation from a key and deletion remain unavailable without a safe target preflight.
 A missing acknowledgement remains unknown and is never retried automatically.
+In a disposable SQLite fixture, failures injected after an insert and a
+revision-checked update caused the source transaction to roll back. A separate
+connection saw the previous committed rows throughout, and the client kept the
+500 response unknown without retrying. This does not establish HTTP or storage
+failure behavior in the stock image.
 The candidate observation compares acknowledged creates, revision updates, conflicts
 and deletes with a separate item read; it returns only an observation status and
 does not settle a lost response or prove audit or backup completion. The isolated
