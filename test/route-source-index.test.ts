@@ -25,6 +25,12 @@ test('source lookup rechecks changed manifest bytes and invalidates derived inde
     };
     const write = (routes: unknown[]) => writeFileSync(path, JSON.stringify({ routeFiles: routes }));
 
+    cpSync(resolve(root, 'provenance/route-sources.json'), path);
+    const live = generator.operationContractTemplate('GET /livez');
+    expect(generator.operationContractTemplate('GET /livez')).toEqual(live);
+    write([{ ...fixture, routeTemplate: '/livez', classification: 'external' }]);
+    expect(() => generator.operationContractTemplate('GET /livez')).toThrow('manifest.frameworkContext must be an object');
+
     write([fixture]);
     expect(() => generator.operationContractTemplate('GET /probe')).toThrow('not externally invokable');
     expect(() => generator.operationContractTemplate('TRACE /probe')).toThrow('invalid operation method');
