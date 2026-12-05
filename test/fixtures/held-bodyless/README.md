@@ -21,3 +21,30 @@ The other 153 entries are already qualified or explicitly non-invokable.
 
 `test/held-bodyless-family.test.ts` binds each case to the exact upstream source
 receipt and verifies the direct behavior. It does not promote any operation.
+
+## Isolated stock-image observation
+
+The stock fixture runs after the image owner reports readiness, in a fresh
+network-isolated rootless container with `REQUIRE_API_KEY=true`. It creates a
+synthetic session and key, requests each route anonymously, with an invalid
+key, with the synthetic valid key, and with a synthetic Origin. The retained
+result and controller record bind the exact image, driver, source anchor and
+container cleanup. The existing native capsule is an environment/source anchor;
+its observations are not direct observations of these two routes.
+
+Health HEAD returned 401 for anonymous and invalid keys and 200 for the valid
+key, with JSON content type. A2A OPTIONS returned 204 in all four cases with
+its source-observed headers and no allow-origin header. Renaming the disposable
+`key_value` table left those valid-key responses at 200 and 204; both returned
+the same statuses after restoration. The two monitored tables did not change
+during the normal requests. Other tables and asynchronous effects were not
+measured. Fetch's HEAD handling cannot independently prove that a server emitted
+no wire body.
+
+The image was probed only after readiness, with background services disabled.
+Cold request behavior, draining, other auth configurations and broader storage
+failures remain open. These results remain held; they do not qualify an adapter.
+To stage the reusable stock lane, pass the retained v1 catalog native capsule to
+`stock/stage.py`, then run its staged official-image owner with group
+`held-bodyless`, the same capsule and a new private output directory. The owner
+uses the already configured rootless image wrapper and does not pull images.
