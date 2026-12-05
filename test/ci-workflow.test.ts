@@ -30,11 +30,15 @@ test("event routing preserves pull request checks and trusted full validation", 
       }
     }
     expect(route("workflow_dispatch", main).full).toBe("true");
+    const reordered = ["19.4.4", "18.12.5", "19.4.3", "18.12.2"];
+    expect(JSON.parse(route("pull_request", main, repo, consent, reordered).host_versions!)).toEqual(["18.12.2", "19.4.4"]);
+    expect(JSON.parse(route("pull_request", main, repo, consent, ["19.4.4"]).host_versions!)).toEqual(["19.4.4"]);
+
     for (const ref of ["refs/pull/1/merge", main]) {
       const pr = route("pull_request", ref);
       expect(pr.full).toBe("false");
       expect(pr.host_smoke).toBe("true");
-      expect(JSON.parse(pr.host_versions!)).toEqual(["18.12.2", "18.12.5"]);
+      expect(JSON.parse(pr.host_versions!)).toEqual(["18.12.2", "19.4.4"]);
     }
     for (const result of [route("push", main, repo, ""), route("push", "refs/heads/feature"), route("push", main, "other/repo"), route("workflow_dispatch", "refs/heads/feature")]) {
       expect(result.full).toBe("false");
@@ -135,4 +139,21 @@ test("qualification input drift stops reviewed builds before backend staging", (
   expect(check.run).toContain("bun scripts/qualify-update.ts --changed-tests");
   expect(check.run).toContain("set -euo pipefail");
   expect(check.run).toContain("jq -e '.changedOperations == 0'");
+});
+
+test("supported smoke hosts have one pinned Linux asset before download", () => {
+  const manifest = JSON.parse(readFileSync(join(import.meta.dir, "../package.json"), "utf8"));
+  const sources = JSON.parse(readFileSync(join(import.meta.dir, "../provenance/release-artifacts.json"), "utf8"));
+  const versions = manifest.omp.compatibility.tested as string[];
+  expect(versions.length).toBeGreaterThan(0);
+  for (const version of versions) {
+    const matches = sources.artifacts.filter((row: any) => row.upstream === "omp" && row.release_tag === `v${version}` && row.url.endsWith("/omp-linux-x64"));
+    expect(matches).toHaveLength(1);
+    expect(matches[0].sha256).toMatch(/^[a-f0-9]{64}$/);
+    expect(matches[0].checksums_sha256).toMatch(/^[a-f0-9]{64}$/);
+  }
+  const download = jobs["host-smoke"].steps.find((step: any) => step.name === "Download and verify OMP release through GitHub CLI").run as string;
+  expect(download.indexOf('asset="$(jq -ce')).toBeLessThan(download.indexOf("gh release download"));
+  expect(download.indexOf('expected_sums="$(jq -er')).toBeLessThan(download.indexOf("gh release download"));
+  expect(download).toContain('if length == 1 then .[0] else error("missing or ambiguous pinned OMP asset") end');
 });

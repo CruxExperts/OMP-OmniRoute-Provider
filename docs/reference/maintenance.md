@@ -31,6 +31,10 @@ runner. Trusted pushes are limited to this repository's `main` and
 runtime-digest and temporary-profile approval inputs. Cleanup is always attempted
 after staging, including partial failures.
 
+Pull-request host smoke uses the oldest and newest versions in the declared tested
+list, with pinned Linux asset and checksum digests checked before download.
+Trusted full package validation continues to exercise the entire declared list.
+
 Pull-request, fork, and other branch code never receives this sandbox permission.
 Its nonprivileged source checks run first, but absent full qualification remains
 a failed check, not a passing exception. Validate an accepted candidate through
