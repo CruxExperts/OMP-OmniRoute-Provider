@@ -60,7 +60,7 @@ async function reviewedFiles(root: string): Promise<{ paths: string[]; sourceRev
 // upstream archive. A changed or relocated receipt is scanned raw.
 const reviewedNativeReceipts: Readonly<Record<string, readonly string[]>> = {
   "provider-inference-native": ["51ae5ac0fe0479deabe159f9887bc8834485e4e4b2bc422569d683c05f6b490f", "aedcc4707c690ca704e20da60b6fc066eaacb7ad78b22d3d27565f10f7f060d8"],
-  "settings-cluster-native": ["2cea8ff154b928c31ded8af10d26e6e8e571a53d58476e5c0580d54fff985bcb", "630eb8c3e99315ae004adf246e0572910e845f049a947fe767ba9733aae5cbde"],
+  "settings-cluster-native": ["26a3d15f3db14a535895db98381aba709a2e4983067a42ded45b56f91c9ad4cf", "2cea8ff154b928c31ded8af10d26e6e8e571a53d58476e5c0580d54fff985bcb", "630eb8c3e99315ae004adf246e0572910e845f049a947fe767ba9733aae5cbde"],
   "compression-combos-native": ["2204131e65e9ea95e77227a21b493fee96e58115cfd79f0b0cbea2e0b08c4a34"],
   "service-status-native": ["307ca9691029cab01acc9b77b48ca5b85b00852603739353e6502bf1ea207b21"],
   "service-toggles-native": ["8e4dd9e49ba4b12c071bfe8cce2b0beed725b6036a9e794b99f32bd2a7a4e981"],
