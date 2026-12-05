@@ -868,22 +868,16 @@ observations and source bindings, checks lifecycle inputs, and writes a held
 candidate to the fresh private output directory. It does not promote eligibility
 or replace the existing generator, fresh backend checks, or release qualification.
 
-When all twelve existing masked and seven CLI settings reads have reviewed
-replacement captures, the manifest may additionally include
-`evidenceReplacements`: an object with `sourceRevision` and `operations`.
-`sourceRevision` is the full signed commit containing the replacement evidence;
-it must descend from the baseline and be an ancestor of the tested revision.
-`operations` must enumerate each of the twelve CLI IDs exactly once. Each row
-has exactly `operationId`, `oldEffect`, `oldIngress`, `newEffect`, and
-`newIngress`; each reference contains exactly `artifact` and `sha256`.
-The assembler checks the old references and bytes against the signed baseline,
-the new bytes against the signed replacement revision and current checkout,
-and the new references through their owning CLI validators and current
-projection inputs. It requires identical source-case semantics and HTTP result
-digests. Other eligibility fields retain the ordinary assembly behavior. A
-missing, duplicate, extra or changed mapping fails closed. Omitting the object
-retains the original assembler behavior; this option produces only a held
-candidate and does not waive release validation.
+When all thirteen CLI settings reads have reviewed replacement captures, the
+manifest may include `evidenceReplacements` with signed `previousRevision`,
+`sourceRevision`, and `operations`. The previous revision binds the historical
+source inputs and must precede the baseline; the source revision binds the new
+receipts and must precede the tested revision. Enumerate each masked, seven,
+and OMP read once, with `operationId`, `oldEffect`, `oldIngress`, `newEffect`,
+`newIngress`, `oldTest`, and `newTest`. The assembler verifies signed input
+bytes, permits only the reviewed registry or package input change, checks the
+stock observations and owning validators, and matches the current direct test
+outcome. Missing or substituted mappings fail closed.
 
 When the native evidence for settings reads, management reads, or stored usage
 reads is stale, provide `effectOnlyReplacements` with a signed `sourceRevision`

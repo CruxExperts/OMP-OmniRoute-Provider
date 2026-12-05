@@ -162,38 +162,35 @@ test('typed family envelopes reject substituted stock results and altered fault 
  expect(()=>validateFamilyEvidenceReplacements(changed,rows,g.read,()=>{})).toThrow('family fault observations or inputs changed');
 });
 function replacementFixture() {
- const blobs = new Map<string, Buffer>(), all = [...CLI_MASKED_IDS, ...CLI_SEVEN_IDS];
- const put = (prefix: string, value: unknown) => { const b = Buffer.from(JSON.stringify(value)), sha256 = digest(b), artifact = `provenance/qualification/${prefix}-${sha256}.json`; blobs.set(artifact, b); return {artifact, sha256}; };
- const groups = [CLI_MASKED_IDS, CLI_SEVEN_IDS].map((ids, i) => {
-  const cases = Object.fromEntries(ids.map(id => [id, {status:200, configured:true}]));
-  const oldEffect = put(`cli-${i}-source`, {classification:'research-only-not-qualification', cases, inputSha256:{file:'old'}});
-  const newEffect = put(`cli-${i}-source`, {classification:'research-only-not-qualification', cases, inputSha256:{file:'new'}});
-  const ingress = (effect: {sha256:string}, controller: string) => ({schemaVersion:1, classification:'research-only-not-qualification', profile:i?'cli-seven':'cli-masked', operations:ids, sourceSha256:effect.sha256, httpSha256:'a'.repeat(64), controllerSha256:controller});
-  return {oldEffect,newEffect,oldIngress:put('ingress',ingress(oldEffect,'old')),newIngress:put('ingress',ingress(newEffect,'new'))};
+ const blobs=new Map<string,Buffer>(),oldFile=Buffer.from('old'),newFile=Buffer.from('new');
+ const put=(prefix:string,value:unknown)=>{const b=Buffer.from(JSON.stringify(value)),sha256=digest(b),artifact=`provenance/qualification/${prefix}-${sha256}.json`;blobs.set(artifact,b);return {artifact,sha256};};
+ const test={id:'test/fixture.test.ts',caseSha256:'c'.repeat(64),outcomeSha256:'d'.repeat(64),observedOutcome:`provenance/qualification/${'e'.repeat(64)}.json`};
+ const groups=[{ids:CLI_MASKED_IDS,name:'cli-masked',key:'src/admin/registry.ts'},{ids:CLI_SEVEN_IDS,name:'cli-seven',key:'src/admin/registry.ts'},{ids:['GET /api/cli-tools/omp-settings'],name:'cli-settings-omp',key:'package.json'}].map(({ids,name,key})=>{
+  const cases=Object.fromEntries(ids.map(id=>[id,{status:200,configured:true}]));
+  const oldEffect=put(`${name}-source`,{classification:'research-only-not-qualification',cases,inputSha256:{[key]:digest(oldFile)}}),newEffect=put(`${name}-source`,{classification:'research-only-not-qualification',cases,inputSha256:{[key]:digest(newFile)}});
+  const ingress=(effect:{sha256:string})=>{if(name!=='cli-settings-omp')return {schemaVersion:1,classification:'research-only-not-qualification',profile:name,operations:ids,sourceSha256:effect.sha256,httpSha256:'a'.repeat(64),controllerSha256:'b'.repeat(64)};const result=put('omp-result',{status:200}),controller=put('omp-controller',{nativeCapsuleSha256:effect.sha256,resultSha256:result.sha256,groupSha256:effect.sha256});return {schemaVersion:1,classification:'research-only-not-qualification',profile:name,controller,result};};
+  return {ids,oldEffect,newEffect,oldIngress:put('ingress',ingress(oldEffect)),newIngress:put('ingress',ingress(newEffect))};
  });
- const operations=all.map((operationId,i)=>({operationId,...groups[i<CLI_MASKED_IDS.length?0:1]!}));
- const baseline=operations.map(x=>({operationId:x.operationId,effectEvidence:x.oldEffect,ingressEvidence:x.oldIngress}));
+ const operations=groups.flatMap(group=>group.ids.map(operationId=>({operationId,oldEffect:group.oldEffect,newEffect:group.newEffect,oldIngress:group.oldIngress,newIngress:group.newIngress,oldTest:test,newTest:test})));
+ const baseline=operations.map(x=>({operationId:x.operationId,effectEvidence:x.oldEffect,ingressEvidence:x.oldIngress,test:x.oldTest}));
  const read=(ref:{artifact:string;sha256:string})=>{const b=blobs.get(ref.artifact);if(!b||digest(b)!==ref.sha256)throw Error('bad evidence');return b;};
- return {value:{sourceRevision:'b'.repeat(40),operations},baseline,read,blobs,put};
+ const input=(_name:string,old:boolean)=>old?oldFile:newFile;
+ return {value:{previousRevision:'a'.repeat(40),sourceRevision:'b'.repeat(40),operations},baseline,read,input,blobs,put};
 }
 
-test('optional CLI replacement requires complete exact mappings and preserved observations',()=>{
+test('CLI replacements require all 13 signed source and direct test bindings',()=>{
  const f=replacementFixture();let checked=0;
- expect(validateCliReplacements(f.value,f.baseline,f.read,()=>{checked++;}).size).toBe(12);expect(checked).toBe(12);
- for(const mutate of [
-  (v:any)=>v.operations.pop(),
-  (v:any)=>{v.operations[1]=structuredClone(v.operations[0]);},
-  (v:any)=>{v.operations[0].operationId='GET /api/cli-tools/omp-settings';},
-  (v:any)=>{v.operations[0].oldEffect=v.operations[0].newEffect;},
-  (v:any)=>{v.operations[0].extra=true;},
-  (v:any)=>{delete v.operations[0].newIngress;},
- ]){const changed=structuredClone(f.value);mutate(changed);expect(()=>validateCliReplacements(changed,f.baseline,f.read,()=>{})).toThrow();}
- expect(()=>validateCliReplacements({...f.value,unexpected:true},f.baseline,f.read,()=>{})).toThrow();
- expect(()=>validateCliReplacements(f.value,f.baseline,f.read,()=>{throw Error('owner denied');})).toThrow();
+ expect(validateCliReplacements(f.value,f.baseline,f.read,()=>{checked++;},f.input).size).toBe(13);expect(checked).toBe(13);
+ for(const mutate of [(v:any)=>v.operations.pop(),(v:any)=>{v.operations[1]=structuredClone(v.operations[0]);},(v:any)=>{v.operations[0].operationId='GET /unknown';},(v:any)=>{v.operations[0].oldEffect=v.operations[0].newEffect;},(v:any)=>{v.operations[0].newTest.id='test/other.test.ts';},(v:any)=>{delete v.operations[0].newIngress;}]){const changed=structuredClone(f.value);mutate(changed);expect(()=>validateCliReplacements(changed,f.baseline,f.read,()=>{},f.input)).toThrow();}
+ expect(()=>validateCliReplacements(f.value,f.baseline,f.read,()=>{throw Error('owner denied');},f.input)).toThrow('owner denied');
+ expect(()=>validateCliReplacements(f.value,f.baseline,f.read,()=>{},()=>Buffer.from('changed'))).toThrow('CLI signed input mismatch');
+ const fresh=structuredClone(f.value);fresh.operations[0]!.newTest={...fresh.operations[0]!.newTest,caseSha256:'f'.repeat(64)};const checkedNew=validateCliReplacements(fresh,f.baseline,f.read,()=>{},f.input).get(fresh.operations[0]!.operationId)!;expect(()=>validateFamilyFreshTest(checkedNew,fresh.operations[0]!.newTest,fresh.operations[0]!.operationId)).not.toThrow();expect(()=>validateFamilyFreshTest(checkedNew,fresh.operations[0]!.oldTest,fresh.operations[0]!.operationId)).toThrow('fresh test mismatch');
+ const omp=structuredClone(f.value),selected=omp.operations.find(x=>x.operationId==='GET /api/cli-tools/omp-settings')!,envelope=JSON.parse(f.read(selected.newIngress).toString()),wrongResult=f.put('omp-result',{status:500}),controller=JSON.parse(f.read(envelope.controller).toString());controller.resultSha256=wrongResult.sha256;envelope.result=wrongResult;envelope.controller=f.put('omp-controller',controller);selected.newIngress=f.put('ingress',envelope);expect(()=>validateCliReplacements(omp,f.baseline,f.read,()=>{},f.input)).toThrow('OMP stock observations changed');
+
  const changedCase=structuredClone(f.value),row=changedCase.operations[0]!,source=JSON.parse(f.read(row.newEffect).toString());source.cases[row.operationId].status=500;row.newEffect=f.put('changed-source',source);
- expect(()=>validateCliReplacements(changedCase,f.baseline,f.read,()=>{})).toThrow();
+ expect(()=>validateCliReplacements(changedCase,f.baseline,f.read,()=>{},f.input)).toThrow();
  const changedHttp=structuredClone(f.value),entry=changedHttp.operations[0]!,receipt=JSON.parse(f.read(entry.newIngress).toString());receipt.httpSha256='b'.repeat(64);entry.newIngress=f.put('ingress',receipt);
- expect(()=>validateCliReplacements(changedHttp,f.baseline,f.read,()=>{})).toThrow();
+ expect(()=>validateCliReplacements(changedHttp,f.baseline,f.read,()=>{},f.input)).toThrow();
 });
 
 test('shared lifecycle inputs are verified once per pass and changed inputs fail the final pass', () => {

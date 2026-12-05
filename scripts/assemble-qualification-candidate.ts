@@ -7,6 +7,8 @@ import { CLI_MASKED_IDS } from '../src/admin/source-cli-masked.ts';
 import { CLI_SEVEN_IDS } from '../src/admin/source-cli-seven.ts';
 import { validateCliMaskedReferences } from './cli-masked-evidence.ts';
 import { validateCliSevenReferences } from './cli-seven-evidence.ts';
+import { validateCliOmpReferences } from './cli-settings-omp-evidence.ts';
+import { OMP_SETTINGS_ID } from '../src/admin/source-omp-settings.ts';
 import { HEALTH_HEAD_ID } from '../src/admin/source-health-head.ts';
 import { SERVICE_STATUS_IDENTITIES } from '../src/admin/source-service-status.ts';
 import { SERVICE_TOGGLE_IDENTITIES } from '../src/admin/source-service-toggles.ts';
@@ -92,41 +94,39 @@ export function validateRun(log: string, filesText: string, tested: string, expe
 type EvidenceRef = { artifact: string; sha256: string };
 type Replacement = { operationId: string; oldEffect: EvidenceRef; oldIngress: EvidenceRef; newEffect: EvidenceRef; newIngress: EvidenceRef };
 type FamilyReplacement = Replacement & { oldTest: Record<string, any>; newTest: Record<string, any> };
-const replacementIds: readonly string[] = [...CLI_MASKED_IDS, ...CLI_SEVEN_IDS];
+const replacementIds: readonly string[] = [...CLI_MASKED_IDS, ...CLI_SEVEN_IDS, OMP_SETTINGS_ID];
 function exactKeys(value: Record<string, any>, keys: readonly string[]): void {
   need(same(Object.keys(value).sort(), [...keys].sort()), 'unexpected replacement fields');
 }
-/** Validate the complete explicit mapping and its old/new semantic equivalence. */
-export function validateCliReplacements(value: unknown, baseline: readonly Record<string, any>[], readEvidence: (ref: EvidenceRef, old: boolean) => Buffer, validateOwner: (row: Record<string, any>, replacement: Replacement) => void): Map<string, Replacement> {
-  const input = object(value); exactKeys(input, ['sourceRevision', 'operations']);
-  need(typeof input.sourceRevision === 'string' && /^[a-f0-9]{40}$/.test(input.sourceRevision) && Array.isArray(input.operations), 'invalid replacement manifest');
-  const mappings = input.operations.map((value: unknown) => object(value));
-  need(mappings.length === replacementIds.length && new Set(mappings.map((x: Record<string, any>) => x.operationId)).size === replacementIds.length && replacementIds.every(id => mappings.some((x: Record<string, any>) => x.operationId === id)), 'replacement operation set mismatch');
-  const result = new Map<string, Replacement>(), groupRefs = new Map<string, unknown>();
-  for (const item of mappings) {
-    exactKeys(item, ['operationId', 'oldEffect', 'oldIngress', 'newEffect', 'newIngress']);
-    const id = item.operationId as string, rows = baseline.filter(row => row.operationId === id);
-    need(rows.length === 1, `replacement baseline missing: ${id}`);
-    const row = rows[0]!;
-    for (const key of ['oldEffect', 'oldIngress', 'newEffect', 'newIngress'] as const) {
-      const ref = object(item[key]); exactKeys(ref, ['artifact', 'sha256']);
-      need(typeof ref.artifact === 'string' && /^provenance\/qualification\/[A-Za-z0-9-]+\.json$/.test(ref.artifact) && typeof ref.sha256 === 'string' && /^[a-f0-9]{64}$/.test(ref.sha256), 'invalid replacement reference');
-    }
-    need(same(item.oldEffect, row.effectEvidence) && same(item.oldIngress, row.ingressEvidence) && !same(item.oldEffect, item.newEffect) && !same(item.oldIngress, item.newIngress), `replacement baseline mismatch: ${id}`);
-    const oldSource = object(JSON.parse(readEvidence(item.oldEffect, true).toString())), newSource = object(JSON.parse(readEvidence(item.newEffect, false).toString()));
-    const oldIngress = object(JSON.parse(readEvidence(item.oldIngress, true).toString())), newIngress = object(JSON.parse(readEvidence(item.newIngress, false).toString()));
-    const kind = CLI_MASKED_IDS.includes(id as typeof CLI_MASKED_IDS[number]) ? 'cli-masked' : 'cli-seven';
-    const expected = kind === 'cli-masked' ? CLI_MASKED_IDS : CLI_SEVEN_IDS;
-    need(oldSource.classification === 'research-only-not-qualification' && newSource.classification === oldSource.classification && same(object(oldSource.cases), object(newSource.cases)) && Object.hasOwn(object(oldSource.cases), id), `replacement case semantics changed: ${id}`);
-    const {inputSha256: _oldInputs, ...oldRest} = oldSource, {inputSha256: _newInputs, ...newRest} = newSource;
-    need(same(oldRest, newRest), `replacement source semantics changed: ${id}`);
-    for (const [receipt, effect] of [[oldIngress, item.oldEffect], [newIngress, item.newEffect]] as const) need(receipt.schemaVersion === 1 && receipt.classification === 'research-only-not-qualification' && receipt.profile === kind && same(receipt.operations, expected) && receipt.sourceSha256 === effect.sha256 && typeof receipt.httpSha256 === 'string' && /^[a-f0-9]{64}$/.test(receipt.httpSha256), `replacement ingress mismatch: ${id}`);
-    need(oldIngress.httpSha256 === newIngress.httpSha256, `replacement HTTP result changed: ${id}`);
-    const refs = [item.oldEffect, item.oldIngress, item.newEffect, item.newIngress];
-    if (groupRefs.has(kind)) need(same(groupRefs.get(kind), refs), `inconsistent replacement group: ${id}`); else groupRefs.set(kind, refs);
-    validateOwner(row, item as Replacement); result.set(id, item as Replacement);
+/** Bind all three CLI groups to signed source inputs, observations and direct cases. */
+export function validateCliReplacements(value: unknown, baseline: readonly Record<string, any>[], readEvidence: (ref: EvidenceRef, old: boolean) => Buffer, validateOwner: (row: Record<string, any>, replacement: FamilyReplacement) => void, readInput: (path:string,old:boolean)=>Buffer): Map<string, FamilyReplacement> {
+ const input=object(value);exactKeys(input,['previousRevision','sourceRevision','operations']);need(typeof input.previousRevision==='string'&&/^[a-f0-9]{40}$/.test(input.previousRevision)&&typeof input.sourceRevision==='string'&&/^[a-f0-9]{40}$/.test(input.sourceRevision)&&Array.isArray(input.operations),'invalid replacement manifest');
+ const mappings=input.operations.map((x:unknown)=>object(x));need(mappings.length===replacementIds.length&&new Set(mappings.map((x:Record<string,any>)=>x.operationId)).size===replacementIds.length&&replacementIds.every(id=>mappings.some((x:Record<string,any>)=>x.operationId===id)),'replacement operation set mismatch');
+ const result=new Map<string,FamilyReplacement>(),groupRefs=new Map<string,unknown>(),checked=new Set<string>();
+ const read=(ref:EvidenceRef,old:boolean)=>{const r=object(ref);exactKeys(r,['artifact','sha256']);need(typeof r.artifact==='string'&&/^provenance\/qualification\/[A-Za-z0-9-]+\.json$/.test(r.artifact)&&typeof r.sha256==='string'&&/^[a-f0-9]{64}$/.test(r.sha256),'invalid replacement reference');const bytes=readEvidence(ref,old);need(hash(bytes)===r.sha256,'replacement digest mismatch');return object(JSON.parse(bytes.toString()));};
+ for(const item of mappings){
+  exactKeys(item,['operationId','oldEffect','oldIngress','newEffect','newIngress','oldTest','newTest']);const id=item.operationId as string,rows=baseline.filter(row=>row.operationId===id);need(rows.length===1,`replacement baseline missing: ${id}`);const row=rows[0]!;
+  need(same(item.oldEffect,row.effectEvidence)&&same(item.oldIngress,row.ingressEvidence)&&same(item.oldTest,row.test)&&!same(item.oldEffect,item.newEffect)&&!same(item.oldIngress,item.newIngress),`replacement baseline mismatch: ${id}`);
+  const test=object(item.newTest);exactKeys(test,['id','caseSha256','outcomeSha256','observedOutcome']);need(test.id===row.test.id&&/^[a-f0-9]{64}$/.test(test.caseSha256)&&/^[a-f0-9]{64}$/.test(test.outcomeSha256)&&/^provenance\/qualification\/[a-f0-9]{64}\.json$/.test(test.observedOutcome),'invalid CLI test binding');
+  const kind=id===OMP_SETTINGS_ID?'cli-settings-omp':CLI_MASKED_IDS.includes(id as typeof CLI_MASKED_IDS[number])?'cli-masked':'cli-seven';const refs=[item.oldEffect,item.oldIngress,item.newEffect,item.newIngress];if(groupRefs.has(kind))need(same(groupRefs.get(kind),refs),'inconsistent replacement group');else groupRefs.set(kind,refs);
+  if(!checked.has(kind)){
+   const oldSource=read(item.oldEffect,true),newSource=read(item.newEffect,false),oldIngress=read(item.oldIngress,true),newIngress=read(item.newIngress,false);
+   need(oldSource.classification==='research-only-not-qualification'&&newSource.classification===oldSource.classification,'invalid CLI source');
+   const {inputSha256:oi,...oldRest}=oldSource,{inputSha256:ni,...newRest}=newSource,oldInputs=object(oi),newInputs=object(ni);need(same(oldRest,newRest)&&same(Object.keys(oldInputs).sort(),Object.keys(newInputs).sort()),'CLI source observations or input closure changed');
+   const allowed=kind==='cli-settings-omp'?'package.json':'src/admin/registry.ts';let changed=0;
+   for(const name of Object.keys(oldInputs)){need(!isAbsolute(name)&&!name.includes('\\')&&name.split('/').every(x=>x&&x!=='.'&&x!=='..')&&typeof oldInputs[name]==='string'&&/^[a-f0-9]{64}$/.test(oldInputs[name])&&typeof newInputs[name]==='string'&&/^[a-f0-9]{64}$/.test(newInputs[name]),'invalid CLI input');need(hash(readInput(name,true))===oldInputs[name]&&hash(readInput(name,false))===newInputs[name],`CLI signed input mismatch: ${name}`);if(oldInputs[name]!==newInputs[name]){need(name===allowed,'unexpected CLI input changed');changed++;}}
+   need(changed===1,'expected CLI input did not change');
+   if(kind==='cli-settings-omp'){
+    for(const envelope of [oldIngress,newIngress]){exactKeys(envelope,['schemaVersion','classification','profile','controller','result']);need(envelope.schemaVersion===1&&envelope.classification==='research-only-not-qualification'&&envelope.profile===kind,'invalid OMP ingress');}
+    const oldController=read(oldIngress.controller,true),newController=read(newIngress.controller,false),oldResult=read(oldIngress.result,true),newResult=read(newIngress.result,false);
+    need(oldController.nativeCapsuleSha256===item.oldEffect.sha256&&newController.nativeCapsuleSha256===item.newEffect.sha256&&oldController.resultSha256===oldIngress.result.sha256&&newController.resultSha256===newIngress.result.sha256&&same(oldResult,newResult),'OMP stock observations changed');
+    for(const controller of [oldController,newController])for(const key of ['nativeCapsuleSha256','groupSha256','driverSha256','producerSha256'])delete controller[key];need(same(oldController,newController),'OMP controller changed');
+   }else{const ids=kind==='cli-masked'?CLI_MASKED_IDS:CLI_SEVEN_IDS;for(const [receipt,effect] of [[oldIngress,item.oldEffect],[newIngress,item.newEffect]] as const)need(receipt.schemaVersion===1&&receipt.classification==='research-only-not-qualification'&&receipt.profile===kind&&same(receipt.operations,ids)&&receipt.sourceSha256===effect.sha256&&typeof receipt.httpSha256==='string'&&/^[a-f0-9]{64}$/.test(receipt.httpSha256),'CLI ingress mismatch');need(oldIngress.httpSha256===newIngress.httpSha256,'CLI HTTP result changed');}
+   checked.add(kind);
   }
-  return result;
+  validateOwner(row,item as FamilyReplacement);result.set(id,item as FamilyReplacement);
+ }
+ return result;
 }
 
 const familySpecs = [
@@ -576,9 +576,11 @@ export function assemble(manifestPath: string, output: string): void {
   const baseline = inventory.operations.map(object), baselineIds = baseline.map(x => x.operationId);
   need(new Set(baselineIds).size === baseline.length && wanted.every((x: any) => !baselineIds.includes(x.operationId)), 'operation collision');
   requireCurrentFamilyEvidence(baseline,m.familyEvidenceReplacements);
-  let replacements = new Map<string, Replacement>();
+  let replacements = new Map<string, FamilyReplacement>();
   if (m.evidenceReplacements !== undefined) {
-    const replacement = object(m.evidenceReplacements); const sourceRevision = replacement.sourceRevision;
+    const replacement = object(m.evidenceReplacements); const sourceRevision = replacement.sourceRevision, previousRevision = replacement.previousRevision;
+    need(typeof previousRevision === 'string' && /^[a-f0-9]{40}$/.test(previousRevision), 'invalid CLI previous revision');
+    signed(previousRevision); git('merge-base', '--is-ancestor', previousRevision, m.baselineRevision);
     need(typeof sourceRevision === 'string' && /^[a-f0-9]{40}$/.test(sourceRevision), 'invalid replacement source revision');
     signed(sourceRevision); git('merge-base', '--is-ancestor', m.baselineRevision, sourceRevision); git('merge-base', '--is-ancestor', sourceRevision, m.testedRevision);
     const readEvidence = (ref: EvidenceRef, old: boolean): Buffer => {
@@ -589,8 +591,9 @@ export function assemble(manifestPath: string, output: string): void {
     replacements = validateCliReplacements(replacement, baseline, readEvidence, (row, item) => {
       const binding = operationEvidenceBinding(row.operationId, row.contract);
       if (CLI_MASKED_IDS.includes(row.operationId as typeof CLI_MASKED_IDS[number])) validateCliMaskedReferences(item.newEffect, item.newIngress, row.operationId, binding, root);
-      else validateCliSevenReferences(item.newEffect, item.newIngress, row.operationId, binding, root);
-    });
+      else if (CLI_SEVEN_IDS.includes(row.operationId as typeof CLI_SEVEN_IDS[number])) validateCliSevenReferences(item.newEffect, item.newIngress, row.operationId, binding, root);
+      else validateCliOmpReferences(item.newEffect,item.newIngress,row.operationId,binding,root);
+    }, (name,old)=>execFileSync('git',['show',`${old ? previousRevision : sourceRevision}:${name}`],{cwd:root,maxBuffer:64*1024*1024}));
   }
   let familyReplacements = new Map<string, FamilyReplacement>();
   if (m.familyEvidenceReplacements !== undefined) {
@@ -745,7 +748,7 @@ export function assemble(manifestPath: string, output: string): void {
     const familyReplacement = old ? familyReplacements.get(id) : undefined;
     const effectReplacement = old ? effectOnlyReplacements.get(id) : undefined;
     const additionalReplacement = old ? additionalReplacements.get(id) : undefined;
-    if (!familyReplacement && !effectReplacement && !additionalReplacement) need(currentOutcome === test.outcomeSha256, `fresh outcome mismatch: ${id}`);
+    if (!familyReplacement && !effectReplacement && !additionalReplacement && !(old && replacements.has(id))) need(currentOutcome === test.outcomeSha256, `fresh outcome mismatch: ${id}`);
     const digest = hash(canonicalJson(freshRecord as never)); cases.set(digest, fresh);
     const updated = structuredClone(row); updated.test = { id: test.id, caseSha256: currentCase, outcomeSha256: currentOutcome, observedOutcome: `provenance/qualification/${digest}.json` };
     if (familyReplacement) validateFamilyFreshTest(familyReplacement, updated.test, id);
@@ -758,7 +761,7 @@ export function assemble(manifestPath: string, output: string): void {
       if (capture) updated[field] = capture.ref;
     }
     const replacement = old ? replacements.get(id) : undefined;
-    if (replacement) { updated.effectEvidence = replacement.newEffect; updated.ingressEvidence = replacement.newIngress; }
+    if (replacement) { validateFamilyFreshTest(replacement, updated.test, id); updated.effectEvidence = replacement.newEffect; updated.ingressEvidence = replacement.newIngress; }
     if (familyReplacement) { updated.effectEvidence = familyReplacement.newEffect; updated.ingressEvidence = familyReplacement.newIngress; }
     if (effectReplacement) { need(!familyReplacement && !replacement, 'overlapping effect replacement'); updated.effectEvidence = effectReplacement.newEffect; }
     if (additionalReplacement) { need(!familyReplacement && !effectReplacement && !replacement, 'overlapping additional replacement'); updated.effectEvidence=additionalReplacement.newEffect;updated.ingressEvidence=additionalReplacement.newIngress; }
