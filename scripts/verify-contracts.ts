@@ -2,7 +2,7 @@ import { assertQualificationManifest, readRouteSources, verifyQualificationSourc
 import { createHash, randomUUID } from "node:crypto";
 import { createReadStream, existsSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, resolve, sep } from "node:path";
-import { canonicalJson, generateContracts, normalizeNextRoutePath, retiredContextComboMethod, sha256 } from "./generate-contracts.ts";
+import { canonicalJson, embeddedServiceUiMethod, generateContracts, normalizeNextRoutePath, retiredContextComboMethod, sha256 } from "./generate-contracts.ts";
 
 type AnyRecord = Record<string, unknown>;
 type Receipt = { path: string; bytes: number; sha256: string; gitBlobSha: string };
@@ -289,7 +289,7 @@ export function verifyDescriptor(operation: AnyRecord, routeByKey: Map<string, A
   } else if (status === "non-invokable") {
     if (record || qualification !== undefined || coverage.adapterId !== null) throw new Error(`non-invokable operation has eligibility or adapter: ${id}`);
     const reason = requireString(coverage.reason, `${id}.coverage.reason`);
-    const expectedReason = route.classification === "external" ? retiredContextComboMethod(route, method) : undefined;
+    const expectedReason = route.classification === "external" ? retiredContextComboMethod(route, method) ?? embeddedServiceUiMethod(route, method) : undefined;
     if (reason !== (expectedReason ?? route.classificationReason)) throw new Error(`non-invokable reason drift: ${id}`);
   } else throw new Error(`unsupported coverage status ${status}: ${id}`);
 }

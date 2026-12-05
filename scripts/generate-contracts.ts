@@ -3565,6 +3565,21 @@ export function retiredContextComboMethod(route: RecordValue, method: string): s
   return "The pinned handler rejects this retired method with HTTP 410 after management authorization; use the compression settings operation instead.";
 }
 
+/** The six methods rehost an embedded service UI; OPTIONS is classified independently. */
+export function embeddedServiceUiMethod(route: RecordValue, method: string): string | undefined {
+  if (!['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD'].includes(method)
+    || route.sourceFile !== 'src/app/(dashboard)/dashboard/providers/services/[name]/embed/[[...path]]/route.ts'
+    || route.routeTemplate !== '/dashboard/providers/services/{name}/embed/*path'
+    || route.sha256 !== '32c8860fc039ed06a3140f6e61f45968fe08022d8ae19ebc22d5f9110e2d1fef'
+    || route.gitBlobSha !== '9630180710f7b98f79777485d858a7bcf84e8dff'
+    || route.resolvedImportsSha256 !== 'a5a0a80a3b82b89a00aced06f4abf5e0695cca6767e1d76effffe4bd4a7bacd6') return undefined;
+  const exports = route.exports;
+  if (!isRecord(exports) || !Array.isArray(exports.direct) || !exports.direct.includes(method)
+    || !Array.isArray(exports.resolved) || !exports.resolved.includes(method)
+    || !Array.isArray(exports.reExports) || exports.reExports.length !== 0) return undefined;
+  return 'The pinned route rehosts an embedded service browser UI through a generic reverse proxy; its arbitrary paths and forwarded requests do not define an OmniRoute administration operation.';
+}
+
 /** Project the reviewed effect receipt into the generated runtime qualification. */
 export function qualificationEffectEvidence(operationId: string, eligibilityRecord: RecordValue): { effectSha256?: unknown } {
   return operationRequiresEffectEvidence(operationId)
@@ -3695,7 +3710,7 @@ function makeOperation(
     }
   }
   const sourceClass = requireString(route.classification, `${String(route.sourceFile)}.classification`);
-  const retiredReason = sourceClass === "external" ? retiredContextComboMethod(route, method) : undefined;
+  const retiredReason = sourceClass === "external" ? retiredContextComboMethod(route, method) ?? embeddedServiceUiMethod(route, method) : undefined;
   const routeClass = retiredReason ? "source-justified-non-invokable" : sourceClass;
   const reason = retiredReason ?? (routeClass === "source-justified-non-invokable"
     ? requireString(route.classificationReason, `${String(route.sourceFile)}.classificationReason`)

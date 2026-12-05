@@ -147,6 +147,15 @@ statistics. The fixtures checked authorization, validation, empty and seeded
 data, query limits, and the exclusion of private names from model-visible
 output. [Stored-usage HTTP cases](../../provenance/qualification/ingress-8818130b0531fc41aa6522022410eb942c55b62dea5410d5f109610868aedc50.json) and [original handlers with native SQLite](../../provenance/qualification/stored-usage-direct-native-aa428696df29db6d911bd51836f9418f1d230fd34cca4c83e9e7f9a36b586456.json).
 
+The six forwarding methods on `/dashboard/providers/services/{name}/embed/{path}`
+rehost an embedded service browser UI through a generic reverse proxy. The
+upstream path, request and response belong to that service, so the proxy does
+not define a fixed OmniRoute administration operation; it can forward service
+API traffic as well as UI assets. A source-bound isolated proxy fixture replaces
+operation qualification for these six methods. OPTIONS remains independent.
+Changes to the route, method exports or transitive proxy source closure require
+reassessment of this disposition.
+
 The retired POST and PUT methods on `/api/context/combos/default` return 410 after management
 authorization. GET on the same route remains functional. Both Windows
 architectures passed their ACP cases for the settings changes.
