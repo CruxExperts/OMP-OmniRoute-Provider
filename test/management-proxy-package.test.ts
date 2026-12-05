@@ -4,7 +4,7 @@ import {tmpdir} from 'node:os';
 import {dirname,join} from 'node:path';
 import {releaseContentRejected} from '../scripts/export-release.ts';
 import {MANAGEMENT_PROXY_NATIVE} from '../scripts/management-proxy-evidence.ts';
-import {managementProxyRelocatedImports,scanImports} from '../scripts/verify-package.ts';
+import {managementProxyRelocatedImports,scanImports,scanText} from '../scripts/verify-package.ts';
 test('package admits only the exact relocated inventory fixtures and source owners',async()=>{
  const root=await mkdtemp(join(tmpdir(),'management-proxy-package-')),source=process.cwd(),fixtures=['test/fixtures/management-proxy-native/lifecycle.mjs','test/fixtures/management-proxy-native/failure.mjs'];
  const files=[...fixtures,'scripts/management-proxy-native-stage.ts','src/admin/source-management-proxy-views.ts','scripts/sqlite-read-native-replay.ts','test/fixtures/sqlite-read-native/owner.patch','test/fixtures/sqlite-read-native/failure.patch','provenance/route-sources.json'];
@@ -13,3 +13,21 @@ test('package admits only the exact relocated inventory fixtures and source owne
 });
 
 test('native receipt export exception is exact and rejects altered bytes',async()=>{const path=`provenance/qualification/management-proxy-native-${MANAGEMENT_PROXY_NATIVE}.json`,bytes=await readFile(path);expect(releaseContentRejected(path,bytes)).toBe(false);expect(releaseContentRejected(path,Buffer.concat([bytes,Buffer.from(' ')]))).toBe(true);});
+
+test('lookup fixture text is approved only at its reviewed digest', async () => {
+ const paths = ['test/fixtures/management-proxy-native/lifecycle.mjs', 'test/fixtures/ingress-cohorts/sqlite-read-management-proxy/http-driver.mjs'];
+ const issues: Parameters<typeof scanText>[2] = [];
+ await scanText(process.cwd(), paths, issues);
+ expect(issues).toEqual([]);
+ const temporary = await mkdtemp(join(tmpdir(), 'proxy-package-text-'));
+ try {
+  for (const path of paths) {
+   await mkdir(dirname(join(temporary, path)), {recursive: true});
+   await writeFile(join(temporary, path), (await readFile(path, 'utf8')) + '\n');
+  }
+  await scanText(temporary, paths, issues);
+  for (const path of paths) expect(issues.some(issue => issue.path === path && issue.kind === 'secret')).toBe(true);
+ } finally {
+  await rm(temporary, {recursive: true, force: true});
+ }
+});

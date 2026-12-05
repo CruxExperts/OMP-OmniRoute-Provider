@@ -1375,6 +1375,7 @@ export async function scanText(root: string, files: string[], issues: ScanIssue[
     'test/fixtures/eval-read-native/lifecycle.mjs': 'fd44b48a2eb1c352b6ffff7a228a9695b65311b812e7cb6486a53e8af53c04c1',
     'test/fixtures/eval-read-native/failure.mjs': 'beb0e72a0d50984a401462a024bd9deecfdb3b8d0197907d7a5be3a5a606bc05',
     'test/fixtures/ingress-cohorts/sqlite-read-db-inventory/http-driver.mjs': 'f095825e275abc424ceb113d2ed9933db0c53ebe49a9c43af57aaec4cd924afe',
+    'test/fixtures/management-proxy-native/lifecycle.mjs': 'cf53d2eb6f4355121c7769eda8dd84b82a498f380d872f901b10489d2030803f',
     'test/fixtures/ingress-cohorts/sqlite-read-management-proxy/http-driver.mjs': '584bad89fc5bf96ca5b611e04806190d5eb73dfc9226ee5c19e738468cc3f99a',
     'test/fixtures/db-inventory-native/lifecycle.mjs': '3a909feeee2df0a94bca795ed2d123d994fd31b40038e77a8e068ee4b872aca6',
     'test/fixtures/db-inventory-native/failure.mjs': '59e43bb9a90f93c2adcc4abca6855e1e2cf5a6e572cb30ed2d1b7cc6777c9c99',
@@ -1495,6 +1496,12 @@ export async function scanText(root: string, files: string[], issues: ScanIssue[
         ? value.replace(/\{[A-Za-z_][A-Za-z0-9_]*(?:\([A-Za-z_][A-Za-z0-9_]*\))?\}/g, "").replace(/\\[0abfnrtv\\]/g, "")
         : value;
       const sourceLiteral = !jsonLiterals && !python && /\.[cm]?[jt]sx?$/.test(relativePath);
+      if (reviewed && (relativePath === 'test/fixtures/management-proxy-native/lifecycle.mjs'
+        || relativePath === 'test/fixtures/ingress-cohorts/sqlite-read-management-proxy/http-driver.mjs')) {
+        const proxy = '?id=fixture-proxy-a';
+        const missing = '?id=fixture-missing';
+        if ([proxy + '&where_used=1', proxy + '&where_used=0', missing + '&where_used=1'].includes(value)) continue;
+      }
       if (reviewed && ((['test/fixtures/ingress-cohorts/sqlite-read-quota-preview/http-driver.mjs','test/fixtures/quota-preview/native.mjs'].includes(relativePath) && [['?apiKeyId=fixture-key&poolId=fixture-pool&estimatedRequests=','1'].join(''),['?apiKeyId=fixture-key&poolId=fixture-pool&estimatedRequests=','0'].join(''),['?apiKeyId=fixture-key&poolId=fixture-pool&estimatedRequests=','-1'].join(''),['?apiKeyId=fixture-key&poolId=fixture-pool&estimatedTokens=','-1'].join('')].includes(value)) || (['test/fixtures/ingress-cohorts/sqlite-read-quota-read-variants/http-driver.mjs','test/fixtures/quota-read-variants/native.mjs','test/fixtures/ingress-cohorts/sqlite-read-quota-read/http-driver.mjs','test/fixtures/quota-read/native.mjs'].includes(relativePath) && [['?apiKeyId=fixture-key&poolId=fixture-pool&estimatedRequests=','1'].join(''),['?apiKeyId=fixture-key&poolId=fixture-pool&estimatedRequests=','-1'].join('')].includes(value)) || (['test/fixtures/ingress-cohorts/sqlite-read-teams-read/http-driver.mjs','test/fixtures/teams-read/native.mjs'].includes(relativePath) && [['?startDate=','2099-01-01','&endDate=','2099-01-02'].join(''),['?startDate=','2099-01-02','&endDate=','2099-01-01'].join('')].includes(value)) || (['test/fixtures/ingress-cohorts/sqlite-read-usage-analytics-variants/http-driver.mjs','test/fixtures/usage-analytics-variants/native.mjs'].includes(relativePath) && [['?range=30d&','apiKeyIds=fixture-a'].join(''),['?range=30d&','apiKeyIds=fixture-a',',fixture-b'].join(''),['?range=30d&presets=','1d,7d,30d,invalid','&includeFlatRate','Estimates=true'].join(''),['?apiKeyIds=fixture-a','%27%20OR%201%3D1--'].join(''),['?startDate=','2099-01-01','&endDate=','2099-02-01'].join(''),['?range=30d&presets=','1d,7d,30d,invalid'].join('')].includes(value)) || (relativePath==='test/fixtures/held-bodyless/stock/fresh.ts' && value===JSON.stringify(['a2a_options','health_head'])) || (relativePath==='scripts/key-template-evidence.ts' && value===[',KEY_TEMPLATE_NATIVE_', 'SHA256),', 'ingressRef=reference('].join(''))
         || (relativePath==='scripts/catalog-four-evidence.ts' && value===['v1','catalog','auth','result'].join('-'))
         || (relativePath==='scripts/catalog-four-fresh.ts' && ['controller','result'].some(kind => value===['v1','catalog','auth',kind].join('-')))
