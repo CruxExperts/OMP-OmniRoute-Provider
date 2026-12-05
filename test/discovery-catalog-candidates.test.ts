@@ -53,7 +53,7 @@ test('candidate contracts restrict requests and retain lifecycle confirmation', 
     const identity = DISCOVERY_CATALOG_IDENTITIES[id]!;
     expect([operation.source.sha256, operation.source.gitBlobSha]).toEqual([...identity]);
     const descriptor = candidate(id), adapter = fixtureRegistry([descriptor]).require(id);
-    expect(operation.coverage.status).toBe('unqualified');
+    expect(fixtureRegistry([]).getEligibility(id).status).toBe('unavailable');
     expect(operationRequiresEffectEvidence(id)).toBe(true);
     expect(operationRequiresIngressEvidence(id)).toBe(true);
     expect(adapter.risk).toBe('lifecycle');
