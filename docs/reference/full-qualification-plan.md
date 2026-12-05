@@ -389,7 +389,11 @@ then retain the verified receipt and update its pointer. This catches a stale
 rollback receipt before the expensive backend replay. Check retained receipts against their
 complete input hashes. Regenerate affected receipts and run the combined direct
 test list once. Collect Windows ACP evidence for the combined source, then run
-the batch assembler once with all family outputs. It verifies each distinct
+the batch assembler once. For each supported family, it compares the signed
+baseline’s effect and ingress references with the current references. Supply
+replacement mappings for every member of each changed family and omit families
+whose references still match. A partial family or duplicate operation fails
+assembly. The assembler verifies each distinct
 lifecycle receipt and its producer files before binding operations and again
 before writing the combined result. A changed test, producer or
 source binding invalidates affected evidence even if the operation count stays
