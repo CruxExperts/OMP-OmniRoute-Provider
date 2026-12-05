@@ -3967,6 +3967,15 @@ export function generateOperations(manifestValue: unknown, eligibility = eligibi
     operations,
   };
 }
+// The source store rechecks file bytes on every read and returns a deeply frozen
+// object for a digest. Keep derived indexes private and tied to that identity.
+type SourceOperationIndex = {
+  routes: RecordValue[];
+  byPath: Map<string, RecordValue[]>;
+  validated?: { frameworkContextSha256: string; centralIngress: CentralIngressContext };
+};
+const sourceOperationIndexes = new WeakMap<object, SourceOperationIndex>();
+
 function sourceOperationFor(operationId: string): {
   manifest: RecordValue;
   route: RecordValue;
@@ -3981,19 +3990,33 @@ function sourceOperationFor(operationId: string): {
   const method = methodValue as Method;
   const path = operationId.slice(separator + 1);
   const manifest = requireRecord(readRouteSources(manifestPath), "route source manifest");
-  const routes = requireArray(manifest.routeFiles, "manifest.routeFiles").map((route, index) => requireRecord(route, `manifest.routeFiles[${index}]`));
-  const matches = routes.filter(candidate => requireString(candidate.routeTemplate, `${String(candidate.sourceFile)}.routeTemplate`).replace(/\*([A-Za-z0-9._~-]+)/g, "{$1}") === path
-    && requireArray(requireRecord(candidate.exports, `${String(candidate.sourceFile)}.exports`).resolved, "route exports").includes(method));
+  let index = sourceOperationIndexes.get(manifest);
+  if (!index) {
+    const routes = requireArray(manifest.routeFiles, "manifest.routeFiles").map((route, position) => requireRecord(route, `manifest.routeFiles[${position}]`));
+    const byPath = new Map<string, RecordValue[]>();
+    for (const route of routes) {
+      const template = requireString(route.routeTemplate, `${String(route.sourceFile)}.routeTemplate`).replace(/\*([A-Za-z0-9._~-]+)/g, "{$1}");
+      const matches = byPath.get(template);
+      if (matches) matches.push(route); else byPath.set(template, [route]);
+    }
+    index = { routes, byPath };
+    sourceOperationIndexes.set(manifest, index);
+  }
+  const matches = (index.byPath.get(path) ?? []).filter(candidate =>
+    requireArray(requireRecord(candidate.exports, `${String(candidate.sourceFile)}.exports`).resolved, "route exports").includes(method));
   if (matches.length !== 1) throw new Error(matches.length === 0
     ? `operation is absent from pinned source inventory: ${operationId}`
     : `operation maps ambiguously to pinned source handlers: ${operationId}`);
   const route = matches[0]!;
   if (route.classification !== "external") throw new Error(`source operation is not externally invokable: ${operationId}`);
-  const framework = requireRecord(manifest.frameworkContext, "manifest.frameworkContext");
-  const frameworkContextSha256 = requireString(framework.sha256, "manifest.frameworkContext.sha256");
-  const centralIngress = validateCentralIngressContext(manifest, frameworkContextSha256);
-  validateCentralResponseHintCoverage(routes, centralIngress);
-  return { manifest, route, method, frameworkContextSha256, centralIngress };
+  if (!index.validated) {
+    const framework = requireRecord(manifest.frameworkContext, "manifest.frameworkContext");
+    const frameworkContextSha256 = requireString(framework.sha256, "manifest.frameworkContext.sha256");
+    const centralIngress = validateCentralIngressContext(manifest, frameworkContextSha256);
+    validateCentralResponseHintCoverage(index.routes, centralIngress);
+    index.validated = { frameworkContextSha256, centralIngress };
+  }
+  return { manifest, route, method, ...index.validated };
 }
 
 export function operationContractTemplate(operationId: string): RecordValue {
