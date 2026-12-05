@@ -1,3 +1,5 @@
+import { keyTemplateFailureReference } from "./key-template-evidence.ts";
+import { validateKeyTemplateFailureEvidence } from "./key-template-failure-evidence.ts";
 import { providerInferenceRoute } from "../src/inference-routes.ts";
 import { assertProviderCoverage, type OperationDescriptor } from "../src/admin/registry.ts";
 import { assertQualificationManifest, readRouteSources, verifyQualificationSource } from "./route-source-store.ts";
@@ -391,6 +393,19 @@ function verifySchemaShapes(): void {
   }
 }
 async function generateVerifiedInventory(): Promise<string> {
+  const eligibility = readJson(eligibilityPath);
+  const eligibilityRecords = new Map(requireArray(eligibility.operations, "eligibility.operations").map(value => {
+    const record = requireObject(value, "eligibility record");
+    return [requireString(record.operationId, "eligibility.operationId"), record] as const;
+  }));
+  if (eligibilityRecords.has("POST /api/key-templates") || eligibilityRecords.has("PATCH /api/key-templates/{id}")) {
+    const rollback = keyTemplateFailureReference(packageRoot);
+    try {
+      validateKeyTemplateFailureEvidence(readJson(resolve(packageRoot, rollback.artifact)), packageRoot);
+    } catch (cause) {
+      throw new Error("Key-template rollback evidence is stale. Refresh it from the matched operation and eligibility inventories before backend replay.", { cause });
+    }
+  }
   const manifest = requireObject(readRouteSources(manifestPath), "route source manifest");
   const pin = expectedOmniRoutePin();
   const release = requireObject(manifest.release, "manifest.release");
@@ -418,11 +433,6 @@ async function generateVerifiedInventory(): Promise<string> {
   }
   const generatedFrom = requireObject(operations.generatedFrom, "operations.generatedFrom");
   if (generatedFrom.manifestSha256 !== sha256(canonicalJson(readRouteSources(manifestPath)))) throw new Error("operations manifest digest drift");
-  const eligibility = readJson(eligibilityPath);
-  const eligibilityRecords = new Map(requireArray(eligibility.operations, "eligibility.operations").map(value => {
-    const record = requireObject(value, "eligibility record");
-    return [requireString(record.operationId, "eligibility.operationId"), record] as const;
-  }));
   const operationsList = requireArray(operations.operations, "operations.operations");
   if (operationsList.length === 0) throw new Error("operation inventory is empty");
   const ids = new Set<string>();

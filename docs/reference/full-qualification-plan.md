@@ -404,7 +404,8 @@ After integrating all groups planned for an update, freeze the shared registry,
 projectors, generator and test inputs. Before starting backend replay, run
 `bun test test/key-template-failure-evidence.test.ts`. The rollback receipt
 binds the lockfile, generator, registry, authorization and adapter sources.
-If a bound source changed, run `bun test test/key-template-storage-failure.test.ts`
+The contract verifier checks the retained rollback receipt before starting backend replay.
+If a bound source changed, use a checkout with matching operation and eligibility inventories and run `bun test test/key-template-storage-failure.test.ts`
 against the pinned backend. Compare the new observations to the retained ones,
 then retain the verified receipt and update its pointer. This catches a stale
 rollback receipt before the expensive backend replay. When package metadata or registry sources change, run
