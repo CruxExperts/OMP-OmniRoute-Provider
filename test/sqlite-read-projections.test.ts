@@ -37,7 +37,7 @@ describe("proposed SQLite read projections", () => {
     const root = new URL("./fixtures/ingress-cohorts/sqlite-read-projections/", import.meta.url);
     const bytes = (name: string) => readFileSync(new URL(name, root));
     const digest = (value: Buffer) => createHash("sha256").update(value).digest("hex");
-    const controller = JSON.parse(readFileSync(new URL("../provenance/qualification/sqlite-read-http-controller-14a80de9b9de786040ab8e28c5bd5beb397c459dbfe15b2c45662bf1244f7bb8.json", import.meta.url), "utf8"));
+    const controller = JSON.parse(readFileSync(new URL("../provenance/qualification/sqlite-read-http-controller-e5fb47de4c8b73234844b0de28e51e4bedffbfd3e784830606ba968a8508d06a.json", import.meta.url), "utf8"));
     const result = JSON.parse(readFileSync(new URL("../provenance/qualification/sqlite-read-http-result-67cdb9bbfcc33ae75858ef47a457c7d0efeecbd6c67de263d1dc3e025a6ae43d.json", import.meta.url), "utf8"));
     const nativeBytes = readFileSync(new URL("../provenance/qualification/sqlite-read-native-a2a12f8b1c45a98759b615b95fd29afccb26b06c4926e4ecd641a9ac4c8a76f0.json", import.meta.url));
     const native = JSON.parse(nativeBytes.toString());

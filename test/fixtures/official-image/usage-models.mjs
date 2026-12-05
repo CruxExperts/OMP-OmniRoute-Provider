@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFile, readdir, lstat, realpath } from 'node:fs/promises';
 import { join } from 'node:path';
 const base='http://127.0.0.1:20128', dataDir='/qualification/usage-data';
-const nativeSha='2c67ebec038c3debf484444b57c10ea4a94d01240b5d7111e1edac47db81aa22';
+const nativeSha='31e8b219ac9a44850f1e2d4f04550a6619f99cc724e51e32a880dff846867fba';
 const image='sha256:2be638c210c7a559643e8f68bdcac2167e4eacfef370fdd9eabb825eebe56d32';
 const result={kind:'official-gateway-usage-models-probe',qualification:false,stage:'preflight',imageClaim:image,statuses:{},setup:[],checks:{},limitations:['OCI image identity is verified by the controller, not this process.','Audit storage failure can return an empty history and is not exercised here.','No controlled database-failure boundary or provider secret migration is claimed.']};
 let stage='preflight',db;

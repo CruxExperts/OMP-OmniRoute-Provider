@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
   "files": [
-    "provenance/qualification/sqlite-read-http-controller-14a80de9b9de786040ab8e28c5bd5beb397c459dbfe15b2c45662bf1244f7bb8.json",
+    "provenance/qualification/sqlite-read-http-controller-e5fb47de4c8b73234844b0de28e51e4bedffbfd3e784830606ba968a8508d06a.json",
     "test/fixtures/ingress-cohorts/sqlite-read-projections/http-driver.mjs",
     "provenance/qualification/sqlite-read-native-a2a12f8b1c45a98759b615b95fd29afccb26b06c4926e4ecd641a9ac4c8a76f0.json",
     "provenance/qualification/sqlite-read-http-result-67cdb9bbfcc33ae75858ef47a457c7d0efeecbd6c67de263d1dc3e025a6ae43d.json",
     "test/fixtures/sqlite-read-native/lifecycle.mjs",
     "provenance/qualification/sqlite-read-native-failure-832eef6ad4f6582a3fd68fa4ff86f791c6f8e88932f6d5a94a0337a46c301f58.json",
-    "provenance/qualification/ingress-83d0b05a725871d33462e1781b28c8abc5b362583a26744ee54ac0a4d1252f32.json",
+    "provenance/qualification/ingress-705a9c90642d5e7937c38ee6cdeea439dc0214309dce40a920746b2d87afae2e.json",
     "scripts/official-image-ingress.py",
     "test/fixtures/official-image/sqlite-read-groups/projections.json",
     "test/fixtures/sqlite-read-native/owner.patch",

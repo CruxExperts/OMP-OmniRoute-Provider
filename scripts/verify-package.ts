@@ -857,7 +857,7 @@ export async function scanText(root: string, files: string[], issues: ScanIssue[
     // fixture-only credential syntax; changed bytes never inherit this exception.
     const exactPublicFixtureDigests: Readonly<Record<string, string>> = {
       "test/fixtures/official-image/registry/provenance.json": "6f5c9b642cab9a5cb34759aca264738a4adb7d6f9a6339c4426f09b0e3f58ea8",
-      "test/fixtures/official-image/usage-models.mjs": "7b5542517c1ff7a16e33cd006776cc790536d140dba8e938705140b3f7fac446",
+      "test/fixtures/official-image/usage-models.mjs": "4414d08c6db7f708a4dbff210ae3e13c1667b68bb3beef69db7886797ed24c06",
       "test/fixtures/usage-models-failure/owner.patch": "84b094a7b0129ddd7761259ca80aff8ae384d57a8c780a2234c3b6e480c2a618",
     };
     if (Object.hasOwn(exactPublicFixtureDigests, relativePath)) {

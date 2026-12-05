@@ -12,7 +12,7 @@ eligibility or prove production behavior.
   provider-date 500 exposed the synthetic marker; client error handling must
   keep that body private. Authentication also had a fail-closed settings
   fallback in the private fault log.
-- `provenance/qualification/ingress-83d0b05a725871d33462e1781b28c8abc5b362583a26744ee54ac0a4d1252f32.json`
+- `provenance/qualification/ingress-705a9c90642d5e7937c38ee6cdeea439dc0214309dce40a920746b2d87afae2e.json`
   binds the independently retained official-image controller, sanitized HTTP
   result, and native fault artifact. `http-driver.mjs` records no raw HTTP
   bodies or credentials. `scenarios.json` contains source-derived expectations,

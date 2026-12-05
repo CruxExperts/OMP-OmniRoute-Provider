@@ -20,13 +20,13 @@ FIXTURE = ROOT / 'test/fixtures/official-image'
 MANIFEST = 'sha256:2be638c210c7a559643e8f68bdcac2167e4eacfef370fdd9eabb825eebe56d32'
 CONFIG = 'cf67388f4ca15d982600551f0ebbbe748719097f416588db1ead81720d304680'
 REF = 'ghcr.io/cheaper-inference/omniroute@' + MANIFEST
-DRIVER_SHA = '7b5542517c1ff7a16e33cd006776cc790536d140dba8e938705140b3f7fac446'
-NATIVE_SHA = '2c67ebec038c3debf484444b57c10ea4a94d01240b5d7111e1edac47db81aa22'
+DRIVER_SHA = '4414d08c6db7f708a4dbff210ae3e13c1667b68bb3beef69db7886797ed24c06'
+NATIVE_SHA = '31e8b219ac9a44850f1e2d4f04550a6619f99cc724e51e32a880dff846867fba'
 PROFILES = {
     'usage-models': ('usage-models.mjs', DRIVER_SHA, NATIVE_SHA, 'usage', 'usage-data'),
     'sqlite-read': ('http-driver.mjs', None, None, 'usage', 'usage-data'),
-    'key-templates': ('key-templates.mjs', '1040b1c2d4dee8d2663793ea6aeea293cab41c39a7b7f20fe921f69feb00c9b7',
-                      'd0613595a3df6137d7dc2fead4395752181f96d1fa4c6c11140077686640bae4', 'templates', 'template-data'),
+    'key-templates': ('key-templates.mjs', 'db6ca740ccb93ab28c8913ef2799b8e01f60687ade0bf97c62c8f0b18bc02227',
+                      '7c09ab07d1b8d2dec3954236b01b05e834a9b907e7e9526596c12577cf2d75d4', 'templates', 'template-data'),
 }
 REGISTRY = {'index.json': '2c4c755a54f8ce5341bc1856580b71f47a0f16a9afab4a55f84d540810631f68', 'manifest.json': MANIFEST[7:], 'attestation-manifest.json': 'a99152c0821536db0332b06de9253af8fb92e13d7f499f013c03e672302fb70a', 'provenance.json': '6f5c9b642cab9a5cb34759aca264738a4adb7d6f9a6339c4426f09b0e3f58ea8'}
 

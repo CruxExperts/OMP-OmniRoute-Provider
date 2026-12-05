@@ -11,8 +11,8 @@ const fixture = "test/fixtures/ingress-cohorts/sqlite-read-projections";
 const root = resolve(import.meta.dir, "..");
 export const SQLITE_NATIVE_SHA256 = "a2a12f8b1c45a98759b615b95fd29afccb26b06c4926e4ecd641a9ac4c8a76f0";
 export const SQLITE_FAULT_SHA256 = "832eef6ad4f6582a3fd68fa4ff86f791c6f8e88932f6d5a94a0337a46c301f58";
-export const SQLITE_INGRESS_SHA256 = "83d0b05a725871d33462e1781b28c8abc5b362583a26744ee54ac0a4d1252f32";
-const controllerDigest = "14a80de9b9de786040ab8e28c5bd5beb397c459dbfe15b2c45662bf1244f7bb8";
+export const SQLITE_INGRESS_SHA256 = "705a9c90642d5e7937c38ee6cdeea439dc0214309dce40a920746b2d87afae2e";
+const controllerDigest = "e5fb47de4c8b73234844b0de28e51e4bedffbfd3e784830606ba968a8508d06a";
 const routeNames = ["database", "wakeups", "pii", "filters", "dates", "utilization"] as const;
 const ids = ["GET /api/settings/database", "GET /api/settings/codex-wakeups", "GET /api/settings/pii", "GET /api/usage/call-logs/filters", "GET /api/usage/requests-by-provider-date", "GET /api/usage/utilization"] as const;
 const hash = (value: Uint8Array): string => createHash("sha256").update(value).digest("hex");
@@ -27,12 +27,14 @@ const same = (a: unknown, b: unknown): boolean => canonicalizeJson(a) === canoni
 
 export function validateSqliteReadEvidence(): { classification: "research-only"; operations: number; warmUtilization: "held" } {
   const read = (name: string) => file(`${fixture}/${name}`);
-  const controllerBytes = file("provenance/qualification/sqlite-read-http-controller-14a80de9b9de786040ab8e28c5bd5beb397c459dbfe15b2c45662bf1244f7bb8.json"), nativeBytes = file("provenance/qualification/sqlite-read-native-a2a12f8b1c45a98759b615b95fd29afccb26b06c4926e4ecd641a9ac4c8a76f0.json"), resultBytes = file("provenance/qualification/sqlite-read-http-result-67cdb9bbfcc33ae75858ef47a457c7d0efeecbd6c67de263d1dc3e025a6ae43d.json"), driverBytes = read("http-driver.mjs");
+  const controllerBytes = file("provenance/qualification/sqlite-read-http-controller-e5fb47de4c8b73234844b0de28e51e4bedffbfd3e784830606ba968a8508d06a.json"), nativeBytes = file("provenance/qualification/sqlite-read-native-a2a12f8b1c45a98759b615b95fd29afccb26b06c4926e4ecd641a9ac4c8a76f0.json"), resultBytes = file("provenance/qualification/sqlite-read-http-result-67cdb9bbfcc33ae75858ef47a457c7d0efeecbd6c67de263d1dc3e025a6ae43d.json"), driverBytes = read("http-driver.mjs");
   requireEvidence(hash(controllerBytes) === controllerDigest, "controller digest mismatch");
   const controller = object(JSON.parse(controllerBytes.toString())), native = object(JSON.parse(nativeBytes.toString())), result = object(JSON.parse(resultBytes.toString()));
   requireEvidence(controller.backend === "rootless-podman" && controller.manifest === "sha256:2be638c210c7a559643e8f68bdcac2167e4eacfef370fdd9eabb825eebe56d32"
     && controller.config === "sha256:cf67388f4ca15d982600551f0ebbbe748719097f416588db1ead81720d304680" && controller.platform === "linux/amd64"
-    && controller.profile === "http-driver.mjs" && controller.readonlyBind === true && controller.readonlyRoot === true && controller.uid === 1000 && controller.network === "none"
+    && controller.profile === "sqlite-read" && controller.group === "projections" && controller.completed === true && controller.freshData === true
+    && controller.producerSha256 === hash(file("scripts/official-image-ingress.py"))
+    && controller.groupSha256 === hash(Buffer.from(canonicalizeJson(JSON.parse(file("test/fixtures/official-image/sqlite-read-groups/projections.json").toString())))) && controller.readonlyBind === true && controller.readonlyRoot === true && controller.uid === 1000 && controller.network === "none"
     && controller.memoryBytes === 4294967296 && controller.cpuQuota === 200000 && controller.isolatedNamespaceChecksPassed === true && controller.removed === true
     && controller.driverSha256 === hash(driverBytes) && controller.nativeCapsuleSha256 === hash(nativeBytes) && controller.resultSha256 === hash(resultBytes), "controller identity or input mismatch");
   const faultBytes = file(`provenance/qualification/sqlite-read-native-failure-${SQLITE_FAULT_SHA256}.json`);
