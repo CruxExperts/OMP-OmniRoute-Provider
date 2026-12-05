@@ -31,4 +31,4 @@ historical.
 The CLI settings additions changed the projection build's input graph. A
 rebuild with the captured Bun 1.4.4 compiler reproduced the bundle, operation
 descriptor, native fixture and stock HTTP driver byte for byte. The updated
-input manifest records all 36 compiler inputs for that graph.
+input manifest records all 37 compiler inputs for that graph.

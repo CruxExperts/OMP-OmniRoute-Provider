@@ -7,10 +7,11 @@
   "driverSha256": "304a1196da59027c2da925b698e7857067b80efdab44616a92e7769e0ac7e26c",
   "inputs": {
     "src/admin/authorization-policy.ts": "55a8e56d67d0d0e66ba8bb4f15ff5ecf78b89720fcc76d4edb36814a3e7a4939",
-    "src/admin/eligibility.ts": "75d5fec2247839bf3bbc9257dcbf70eafb2fb09ab4e68c74edd5b35d529f788d",
+    "src/admin/eligibility.ts": "afff235307e5abd62b5e51a9c3148a4fd6d298a16305d438d3c797930286a526",
     "src/admin/preflight-operations.json": "57ed93c7fb54798d3a115e80cfbcc74e5aa8b1ae2fb499de17fef251afe4782d",
     "src/admin/preflight-operations.ts": "4dd53681ff3a62c8931c92a768a88f7422f237587d7e32a43551c680752aa7b4",
     "src/admin/registry.ts": "f2f2e20bf9a064741cef8e9b8f0c4ce8e68da468ccbb3956bdbb91ae57cc713a",
+    "src/admin/source-cli-masked.ts": "63cc03e81a34f6eae7515b20c5ba09dbbb6055382a03ce7d04d4a258685452ae",
     "src/admin/source-cli-settings-reads.ts": "92ad60944393a60d8f2b5115b21e297f38efcb2043b8ab9db22c30825ed15d98",
     "src/admin/source-cli-seven.ts": "130014cdfbdbdf82a6298f57c2d989b632bd7f5e234c398a2d43f25b892ccfc7",
     "src/admin/source-combo-export.ts": "0344b84113506a169ac9ccfb25ba994aa71df30f423deca26cdbebb5fa741903",
