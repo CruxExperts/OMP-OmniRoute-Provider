@@ -13,6 +13,7 @@ import { verifyFreshComboExport } from './combo-export-fresh.ts';
 import { verifyFreshVscodeCatalog } from './vscode-catalog-fresh.ts';
 
 import { verifyFreshSpecialtyFive } from './specialty-five-fresh.ts';
+import { verifyFreshCatalogFour } from './catalog-four-fresh.ts';
 import { verifyFreshV1CatalogHeads } from './v1-catalog-head-fresh.ts';
 import { verifyFreshKeyTemplates } from './key-template-fresh.ts';
 import { verifyFreshSettingsStore } from "./settings-store-fresh.ts";
@@ -101,7 +102,7 @@ export function verifyFreshQualification(operationIds?: readonly string[]): Qual
     binding: operationEvidenceBinding,
     outcome: testOutcomeHash,
     outcomePath: outcomeArtifactPath,
-    freshVerifiers: [verifyFreshProviderInference, verifyFreshOmpMutations, verifyFreshSettingsCluster, verifyFreshCompressionCombos, verifyFreshServiceStatus, verifyFreshServiceToggles, verifyFreshCliExtras, verifyFreshCliMutations, verifyFreshVscodeCatalog, verifyFreshCliMasked, verifyFreshCliSeven,verifyFreshComboExport, verifyFreshSpecialtyFive, verifyFreshV1CatalogHeads, verifyFreshHealthHead, verifyFreshIngressCohorts, verifyFreshSettingsReadNative,
+    freshVerifiers: [verifyFreshProviderInference, verifyFreshOmpMutations, verifyFreshSettingsCluster, verifyFreshCompressionCombos, verifyFreshServiceStatus, verifyFreshServiceToggles, verifyFreshCliExtras, verifyFreshCliMutations, verifyFreshVscodeCatalog, verifyFreshCliMasked, verifyFreshCliSeven,verifyFreshComboExport, verifyFreshSpecialtyFive, verifyFreshV1CatalogHeads, verifyFreshCatalogFour, verifyFreshHealthHead, verifyFreshIngressCohorts, verifyFreshSettingsReadNative,
       verifyFreshStoredUsageDirect, verifyFreshCompressionConfig, verifyFreshUsageModels, verifyFreshSqliteReads,
       verifyFreshDiscovery, verifyFreshCliOmp, verifyFreshGamificationReads, verifyFreshKeyTemplates,
       verifyFreshSettingsStore, verifyFreshManagementReadNative],
