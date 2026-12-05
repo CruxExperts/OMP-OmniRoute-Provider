@@ -1,34 +1,10 @@
 import { createAssistantMessageEventStream, streamSimple, type Api, type AssistantMessageEventStream, type AssistantMessageEvent, type Context, type Model, type SimpleStreamOptions } from "@oh-my-pi/pi-ai";
 import { buildModel } from "@oh-my-pi/pi-catalog/build";
 import type { EndpointApi } from "./catalog.ts";
+import { VSCODE_INFERENCE_ALIASES, type VscodeInferenceAlias } from "./inference-routes.ts";
 
 export const OMNIROUTE_GUARDED_API = "omniroute-native-guard" as Api;
-
-/** Closed candidate routes. A fixed placeholder keeps credentials out of URLs. */
-export const VSCODE_INFERENCE_ALIASES = Object.freeze({
-  'POST /api/v1/vscode/{token}/chat/completions': ['openai-completions', 'vscode/fixed-placeholder/chat/completions'],
-  'POST /api/v1/vscode/{token}/v1/chat/completions': ['openai-completions', 'vscode/fixed-placeholder/v1/chat/completions'],
-  'POST /api/v1/vscode/{token}/responses': ['openai-responses', 'vscode/fixed-placeholder/responses'],
-  'POST /api/v1/vscode/raw/{token}/chat/completions': ['openai-completions', 'vscode/raw/fixed-placeholder/chat/completions'],
-  'POST /api/v1/vscode/raw/{token}/v1/chat/completions': ['openai-completions', 'vscode/raw/fixed-placeholder/v1/chat/completions'],
-  'POST /api/v1/vscode/raw/{token}/responses': ['openai-responses', 'vscode/raw/fixed-placeholder/responses'],
-} as const);
-for (const route of Object.values(VSCODE_INFERENCE_ALIASES)) Object.freeze(route);
-export type VscodeInferenceAlias = keyof typeof VSCODE_INFERENCE_ALIASES;
-
-const VSCODE_ALIAS_SETTINGS: Readonly<Record<string, VscodeInferenceAlias>> = Object.freeze({
-  'normal-chat': 'POST /api/v1/vscode/{token}/chat/completions',
-  'normal-v1-chat': 'POST /api/v1/vscode/{token}/v1/chat/completions',
-  'normal-responses': 'POST /api/v1/vscode/{token}/responses',
-  'raw-chat': 'POST /api/v1/vscode/raw/{token}/chat/completions',
-  'raw-v1-chat': 'POST /api/v1/vscode/raw/{token}/v1/chat/completions',
-  'raw-responses': 'POST /api/v1/vscode/raw/{token}/responses',
-});
-export function parseVscodeInferenceAliasSetting(settings: Record<string, unknown>): VscodeInferenceAlias | "invalid" | undefined {
-  const value = settings.vscodeInferenceAlias;
-  if (value === undefined || value === "canonical") return undefined;
-  return typeof value === "string" && Object.hasOwn(VSCODE_ALIAS_SETTINGS, value) ? VSCODE_ALIAS_SETTINGS[value] : "invalid";
-}
+export { VSCODE_INFERENCE_ALIASES, parseVscodeInferenceAliasSetting, type VscodeInferenceAlias } from "./inference-routes.ts";
 
 export interface InferenceBinding {
   readonly endpoint: string;
