@@ -30,6 +30,11 @@ import { discoveryCatalogIdentity } from '../src/admin/source-discovery-catalog-
 import { SETTINGS_STORE_IDENTITIES } from '../src/admin/source-settings-store-reads.ts';
 import { DISCOVERY_NATIVE_SHA256, DISCOVERY_INGRESS_SHA256, DISCOVERY_FAULT_SHA256, validateDiscoveryReferences } from './discovery-evidence.ts';
 import { SETTINGS_STORE_NATIVE_SHA256, SETTINGS_STORE_INGRESS_SHA256, SETTINGS_STORE_FAULT_SHA256, validateSettingsStoreReferences } from './settings-store-evidence.ts';
+import { SETTINGS_READ_IDENTITIES } from '../src/admin/source-settings-read.ts';
+import { MANAGEMENT_CONFIG_IDENTITIES } from '../src/admin/source-management-config.ts';
+import { STORED_USAGE_IDENTITIES } from '../src/admin/source-stored-usage.ts';
+import { validateSettingsReadNativeEvidence, validateStoredUsageDirectNativeEvidence } from './settings-read-native-evidence.ts';
+import { validateManagementReadNativeEvidence } from './management-read-native-evidence.ts';
 import { canonicalJson, createTestCaseSourceHasher, operationEvidenceBinding, outcomeArtifactPath, testOutcomeHash, validateAcpNativeEvidence, validateHealthIngressEvidence } from './generate-contracts.ts';
 
 const root = realpathSync(resolve(import.meta.dir, '..'));
@@ -143,6 +148,50 @@ function staleFamilySpecs(baseline: readonly Record<string, any>[]) {
     return rows.some(([row]) => !same(row!.effectEvidence,{artifact:`provenance/qualification/${spec.name}-native-${spec.native}.json`,sha256:spec.native})
       || !same(row!.ingressEvidence,{artifact:`provenance/qualification/ingress-${spec.ingress}.json`,sha256:spec.ingress}));
   });
+}
+
+const effectOnlySpecs = [
+  { name:'settings-read-native', ids:Object.keys(SETTINGS_READ_IDENTITIES), sha:'10d119a8c22f3ebd3301448aeac822417bf50b6ab5e393cdf9563e256f7c60b0' },
+  { name:'management-read-native', ids:Object.keys(MANAGEMENT_CONFIG_IDENTITIES), sha:'9c929b4736f1103ef887d7d78d5190e870d4a3836ac60cd4c8183fda0dfa68f8' },
+  { name:'stored-usage-direct-native', ids:Object.keys(STORED_USAGE_IDENTITIES), sha:'20875cb787316742b23723b3d18ffa3bb9e2426c8d75d2883ff26427ec80655c' },
+] as const;
+type EffectOnlyReplacement = { operationId:string; oldEffect:EvidenceRef; newEffect:EvidenceRef; oldTest:Record<string,any>; newTest:Record<string,any> };
+function staleEffectOnlySpecs(baseline:readonly Record<string,any>[]) {
+  return effectOnlySpecs.filter(spec=>{
+    const rows=spec.ids.map(id=>baseline.filter(row=>row.operationId===id));
+    need(rows.every(group=>group.length<=1),'duplicate effect-only baseline operation');
+    const present=rows.filter(group=>group.length===1).length;
+    if(!present)return false;
+    need(present===spec.ids.length,'partial effect-only baseline');
+    return rows.some(([row])=>!same(row!.effectEvidence,{artifact:`provenance/qualification/${spec.name}-${spec.sha}.json`,sha256:spec.sha}));
+  });
+}
+/** Rebind complete stale native families without touching their independent ingress. */
+export function validateEffectOnlyReplacements(value:unknown, baseline:readonly Record<string,any>[], readEvidence:(ref:EvidenceRef,old:boolean)=>Buffer, validateOwner:(row:Record<string,any>,receipt:unknown)=>void):Map<string,EffectOnlyReplacement> {
+  const input=object(value);exactKeys(input,['sourceRevision','operations']);
+  need(typeof input.sourceRevision==='string' && /^[a-f0-9]{40}$/.test(input.sourceRevision) && Array.isArray(input.operations),'invalid effect-only manifest');
+  const specs=staleEffectOnlySpecs(baseline), ids=specs.flatMap(spec=>spec.ids), mappings=input.operations.map((x:unknown)=>object(x));
+  need(ids.length>0 && mappings.length===ids.length && new Set(mappings.map((x:Record<string,any>)=>x.operationId)).size===ids.length && ids.every(id=>mappings.some((x:Record<string,any>)=>x.operationId===id)),'incomplete effect-only replacement set');
+  const result=new Map<string,EffectOnlyReplacement>(), checked=new Set<string>(), refs=new Map<string,unknown>();
+  for(const item of mappings){
+    exactKeys(item,['operationId','oldEffect','newEffect','oldTest','newTest']);
+    const spec=specs.find(x=>x.ids.includes(item.operationId)),row=baseline.find(x=>x.operationId===item.operationId);
+    need(spec && row,'unexpected effect-only operation');
+    for(const key of ['oldEffect','newEffect'] as const){const ref=object(item[key]);exactKeys(ref,['artifact','sha256']);need(typeof ref.sha256==='string' && /^[a-f0-9]{64}$/.test(ref.sha256) && ref.artifact===`provenance/qualification/${spec.name}-${ref.sha256}.json`,'invalid effect-only reference');}
+    need(same(item.oldEffect,row.effectEvidence) && same(item.oldTest,row.test) && same(item.newEffect,{artifact:`provenance/qualification/${spec.name}-${spec.sha}.json`,sha256:spec.sha}) && !same(item.oldEffect,item.newEffect),'effect-only reference mismatch');
+    const freshTest=object(item.newTest);exactKeys(freshTest,['id','caseSha256','outcomeSha256','observedOutcome']);
+    need(freshTest.id===row.test.id && /^[a-f0-9]{64}$/.test(freshTest.caseSha256) && /^[a-f0-9]{64}$/.test(freshTest.outcomeSha256) && /^provenance\/qualification\/[a-f0-9]{64}\.json$/.test(freshTest.observedOutcome),'invalid effect-only test binding');
+    if(refs.has(spec.name))need(same(refs.get(spec.name),item.oldEffect),'inconsistent effect-only family');else refs.set(spec.name,item.oldEffect);
+    const bytes=readEvidence(item.newEffect,false);need(hash(bytes)===item.newEffect.sha256,'effect-only digest mismatch');const fresh=object(JSON.parse(bytes.toString()));
+    if(!checked.has(spec.name)){
+      const before=readEvidence(item.oldEffect,true);need(hash(before)===item.oldEffect.sha256,'effect-only digest mismatch');const previous=object(JSON.parse(before.toString()));
+      const {inputSha256:oi,...a}=previous,{inputSha256:ni,...b}=fresh,oldInputs=object(oi),newInputs=object(ni);
+      need(same(a,b) && same(Object.keys(oldInputs).sort(),Object.keys(newInputs).sort()) && Object.hasOwn(oldInputs,WORKFLOW_INPUT) && oldInputs[WORKFLOW_INPUT]!==newInputs[WORKFLOW_INPUT] && Object.keys(oldInputs).every(key=>typeof oldInputs[key]==='string' && /^[a-f0-9]{64}$/.test(oldInputs[key]) && typeof newInputs[key]==='string' && /^[a-f0-9]{64}$/.test(newInputs[key]) && (key===WORKFLOW_INPUT || oldInputs[key]===newInputs[key])),'effect-only observations or inputs changed');
+      checked.add(spec.name);
+    }
+    validateOwner(row,fresh);result.set(item.operationId,item as EffectOnlyReplacement);
+  }
+  return result;
 }
 
 /** Ignore only bounded asynchronous telemetry attribution; retain all other observations. */
@@ -511,6 +560,21 @@ export function assemble(manifestPath: string, output: string): void {
       else throw new Error(`candidate assembly: unowned family operation: ${id}`);
     });
   }
+  let effectOnlyReplacements = new Map<string, EffectOnlyReplacement>();
+  need(!staleEffectOnlySpecs(baseline).length || m.effectOnlyReplacements !== undefined, 'outdated effect-only evidence requires replacements');
+  if (m.effectOnlyReplacements !== undefined) {
+    const replacement=object(m.effectOnlyReplacements), sourceRevision=replacement.sourceRevision;
+    need(typeof sourceRevision==='string' && /^[a-f0-9]{40}$/.test(sourceRevision),'invalid effect-only source revision');
+    signed(sourceRevision);git('merge-base','--is-ancestor',m.baselineRevision,sourceRevision);git('merge-base','--is-ancestor',sourceRevision,m.testedRevision);
+    effectOnlyReplacements=validateEffectOnlyReplacements(replacement,baseline,(ref,old)=>{
+      const bytes=file(resolve(root,ref.artifact));need(Buffer.from(git('show',`${old ? m.baselineRevision : sourceRevision}:${ref.artifact}`)).equals(bytes),'effect-only receipt not signed');return bytes;
+    },(row,receipt)=>{
+      const id=row.operationId,binding=operationEvidenceBinding(id,row.contract);
+      if(Object.hasOwn(SETTINGS_READ_IDENTITIES,id))validateSettingsReadNativeEvidence(receipt,binding,id,root);
+      else if(Object.hasOwn(MANAGEMENT_CONFIG_IDENTITIES,id))validateManagementReadNativeEvidence(receipt,binding,id,root);
+      else validateStoredUsageDirectNativeEvidence(receipt,binding,id,root);
+    });
+  }
   let coreCaptures = new Map<string, {ref: EvidenceRef; bytes: Buffer; path: string}>();
   if (m.coreCaptures !== undefined) {
     const captureManifest = object(m.coreCaptures), previousRevision = captureManifest.previousRevision;
@@ -611,10 +675,12 @@ export function assemble(manifestPath: string, output: string): void {
     }
     const currentOutcome = testOutcomeHash(id, test.id, currentCase, binding, row.contract, freshPath);
     const familyReplacement = old ? familyReplacements.get(id) : undefined;
-    if (!familyReplacement) need(currentOutcome === test.outcomeSha256, `fresh outcome mismatch: ${id}`);
+    const effectReplacement = old ? effectOnlyReplacements.get(id) : undefined;
+    if (!familyReplacement && !effectReplacement) need(currentOutcome === test.outcomeSha256, `fresh outcome mismatch: ${id}`);
     const digest = hash(canonicalJson(freshRecord as never)); cases.set(digest, fresh);
     const updated = structuredClone(row); updated.test = { id: test.id, caseSha256: currentCase, outcomeSha256: currentOutcome, observedOutcome: `provenance/qualification/${digest}.json` };
     if (familyReplacement) validateFamilyFreshTest(familyReplacement, updated.test, id);
+    if (effectReplacement) validateFamilyFreshTest(effectReplacement, updated.test, id);
     for (const [field, value] of Object.entries(row)) {
       if (!field.endsWith('Evidence') || !value || typeof value !== 'object' || Array.isArray(value)) continue;
       const artifact = String((value as Record<string, unknown>).artifact);
@@ -624,6 +690,7 @@ export function assemble(manifestPath: string, output: string): void {
     const replacement = old ? replacements.get(id) : undefined;
     if (replacement) { updated.effectEvidence = replacement.newEffect; updated.ingressEvidence = replacement.newIngress; }
     if (familyReplacement) { updated.effectEvidence = familyReplacement.newEffect; updated.ingressEvidence = familyReplacement.newIngress; }
+    if (effectReplacement) { need(!familyReplacement && !replacement, 'overlapping effect replacement'); updated.effectEvidence = effectReplacement.newEffect; }
     for (const [field, value] of Object.entries(row)) {
       if (field === 'lifecycleEvidence' || !field.endsWith('Evidence') || !value || typeof value !== 'object' || Array.isArray(value) || !('artifact' in value)) continue;
       checkedReference(value, old);
@@ -648,7 +715,7 @@ export function assemble(manifestPath: string, output: string): void {
     for (const capture of [...coreCaptures.values(), ...ingressCaptures.values()]) writeFileSync(resolve(output, 'evidence', basename(capture.ref.artifact)), capture.bytes, {mode: 0o600, flag: 'wx'});
   }
   writeFileSync(resolve(output, 'candidate.json'), `${JSON.stringify({ ...inventory, operations: rows }, null, 2)}\n`, { mode: 0o600, flag: 'wx' });
-  writeFileSync(resolve(output, 'audit.json'), `${JSON.stringify({ status: 'held-not-production-qualification', baselineRevision: m.baselineRevision, testedRevision: m.testedRevision, evidenceRevision: m.evidenceRevision, acpSha256: m.acpSha256, baselineOperations: baseline.length, newOperations: additions.length, testFiles: tests.size, manifestSha256: hash(manifestBytes), ...(m.evidenceReplacements === undefined ? {} : { replacementSourceRevision: m.evidenceReplacements.sourceRevision, replacementOperations: replacements.size }), ...(m.familyEvidenceReplacements === undefined ? {} : { familyReplacementSourceRevision: m.familyEvidenceReplacements.sourceRevision, familyReplacementOperations: familyReplacements.size }), ...(m.ingressCaptures === undefined ? {} : { ingressPreviousRevision: m.ingressCaptures.previousRevision, ingressCaptureCount: ingressCaptures.size }), pending: ['existing generator verification', 'fresh source and platform qualification'] }, null, 2)}\n`, { mode: 0o600, flag: 'wx' });
+  writeFileSync(resolve(output, 'audit.json'), `${JSON.stringify({ status: 'held-not-production-qualification', baselineRevision: m.baselineRevision, testedRevision: m.testedRevision, evidenceRevision: m.evidenceRevision, acpSha256: m.acpSha256, baselineOperations: baseline.length, newOperations: additions.length, testFiles: tests.size, manifestSha256: hash(manifestBytes), ...(m.evidenceReplacements === undefined ? {} : { replacementSourceRevision: m.evidenceReplacements.sourceRevision, replacementOperations: replacements.size }), ...(m.familyEvidenceReplacements === undefined ? {} : { familyReplacementSourceRevision: m.familyEvidenceReplacements.sourceRevision, familyReplacementOperations: familyReplacements.size }), ...(m.effectOnlyReplacements === undefined ? {} : { effectOnlySourceRevision: m.effectOnlyReplacements.sourceRevision, effectOnlyOperations: effectOnlyReplacements.size }), ...(m.ingressCaptures === undefined ? {} : { ingressPreviousRevision: m.ingressCaptures.previousRevision, ingressCaptureCount: ingressCaptures.size }), pending: ['existing generator verification', 'fresh source and platform qualification'] }, null, 2)}\n`, { mode: 0o600, flag: 'wx' });
   console.log(JSON.stringify({ status: 'held', baselineOperations: baseline.length, newOperations: additions.length, caseFiles: cases.size }));
 }
 if (import.meta.main) {

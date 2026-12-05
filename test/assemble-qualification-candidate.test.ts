@@ -1,10 +1,13 @@
+import { SETTINGS_READ_IDENTITIES } from '../src/admin/source-settings-read.ts';
+import { MANAGEMENT_CONFIG_IDENTITIES } from '../src/admin/source-management-config.ts';
+import { STORED_USAGE_IDENTITIES } from '../src/admin/source-stored-usage.ts';
 import { expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { validateHealthIngressEvidence } from '../scripts/generate-contracts.ts';
 import { CLI_MASKED_IDS } from '../src/admin/source-cli-masked.ts';
 import { CLI_SEVEN_IDS } from '../src/admin/source-cli-seven.ts';
-import { checkCandidateLifecycles, validateCoreCaptures, validateIngressCaptures, validateCliReplacements, validateFamilyEvidenceReplacements, sameDiscoveryObservations, validateFamilyFreshTest, requireCurrentFamilyEvidence, validateFamilyCandidate, validateRun } from '../scripts/assemble-qualification-candidate.ts';
+import { checkCandidateLifecycles, validateCoreCaptures, validateIngressCaptures, validateCliReplacements, validateFamilyEvidenceReplacements, validateEffectOnlyReplacements, sameDiscoveryObservations, validateFamilyFreshTest, requireCurrentFamilyEvidence, validateFamilyCandidate, validateRun } from '../scripts/assemble-qualification-candidate.ts';
 import { HEALTH_HEAD_ID } from '../src/admin/source-health-head.ts';
 import { SERVICE_STATUS_IDENTITIES } from '../src/admin/source-service-status.ts';
 import { SERVICE_TOGGLE_IDENTITIES } from '../src/admin/source-service-toggles.ts';
@@ -283,4 +286,30 @@ test('discovery accepts only bounded cold traffic count drift',()=>{
  expect(()=>sameDiscoveryObservations(previous,tables)).toThrow('invalid discovery traffic attribution');
  const changed=structuredClone(current);changed[0].cases.catalog.status=599;
  expect(sameDiscoveryObservations(previous,changed)).toBe(false);
+});
+
+test('effect-only replacements require complete owned families and unchanged native observations',()=>{
+ const groups=[
+  {name:'settings-read-native', ids:Object.keys(SETTINGS_READ_IDENTITIES),old:'d2a95bf28b5bdbef1b18d59e5be5af693edba4890c1f20c21c13f05c9eeb82b1',fresh:'10d119a8c22f3ebd3301448aeac822417bf50b6ab5e393cdf9563e256f7c60b0'},
+  {name:'management-read-native',ids:Object.keys(MANAGEMENT_CONFIG_IDENTITIES),old:'ed9c2f633927f244445068bafbbbabf57fb709619cf05394081d4fa840b7e710',fresh:'9c929b4736f1103ef887d7d78d5190e870d4a3836ac60cd4c8183fda0dfa68f8'},
+  {name:'stored-usage-direct-native',ids:Object.keys(STORED_USAGE_IDENTITIES),old:'8f684e37a58b209aafa5bb311503a3d7969edba9c6ce127a9d5012735da104db',fresh:'20875cb787316742b23723b3d18ffa3bb9e2426c8d75d2883ff26427ec80655c'},
+ ];
+ const oldTest={id:'test/example.test.ts',caseSha256:'c'.repeat(64),outcomeSha256:'d'.repeat(64),observedOutcome:`provenance/qualification/${'e'.repeat(64)}.json`};
+ const ref=(name:string,sha:string)=>({artifact:`provenance/qualification/${name}-${sha}.json`,sha256:sha});
+ const baseline=groups.flatMap(g=>g.ids.map(operationId=>({operationId,effectEvidence:ref(g.name,g.old),test:oldTest})));
+ const operations=groups.flatMap(g=>g.ids.map(operationId=>({operationId,oldEffect:ref(g.name,g.old),newEffect:ref(g.name,g.fresh),oldTest,newTest:oldTest})));
+ const data={sourceRevision:revision,operations},overrides=new Map<string,Buffer>();
+ const read=(r:{artifact:string})=>overrides.get(r.artifact)??readFileSync(r.artifact);
+ let owners=0;expect(validateEffectOnlyReplacements(data,baseline,read,()=>{owners++;}).size).toBe(12);expect(owners).toBe(12);
+ for(const mutate of [(x:any)=>x.operations.pop(),(x:any)=>x.operations[0].operationId='GET /unknown',(x:any)=>x.operations[0].newEffect=x.operations[0].oldEffect,(x:any)=>x.operations[0].oldTest.id='test/other.test.ts']){
+  const x=structuredClone(data);mutate(x);expect(()=>validateEffectOnlyReplacements(x,baseline,read,()=>{})).toThrow();
+ }
+ expect(()=>validateEffectOnlyReplacements(data,baseline,read,()=>{throw Error('owner rejected');})).toThrow('owner rejected');
+ const modified=structuredClone(data),rows=structuredClone(baseline),entry=modified.operations[0]!,old=JSON.parse(read(entry.oldEffect).toString());old.observations[0].status=599;
+ const bytes=Buffer.from(JSON.stringify(old)),sha=digest(bytes),oldRef=ref(groups[0]!.name,sha);overrides.set(oldRef.artifact,bytes);
+ for(const op of modified.operations.filter(x=>x.oldEffect.artifact===entry.oldEffect.artifact)){rows.find(row=>row.operationId===op.operationId)!.effectEvidence=oldRef;op.oldEffect=oldRef;}
+ expect(()=>validateEffectOnlyReplacements(modified,rows,read,()=>{})).toThrow('effect-only observations or inputs changed');
+ const one=groups[0]!, mixed=structuredClone(baseline);for(const row of mixed)if(!one.ids.includes(row.operationId)){const op=operations.find(x=>x.operationId===row.operationId)!;row.effectEvidence=op.newEffect;}
+ expect(validateEffectOnlyReplacements({sourceRevision:revision,operations:operations.filter(x=>one.ids.includes(x.operationId))},mixed,read,()=>{}).size).toBe(5);
+ expect(()=>validateEffectOnlyReplacements(data,mixed,read,()=>{})).toThrow('incomplete effect-only replacement set');
 });

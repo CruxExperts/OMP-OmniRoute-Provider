@@ -885,6 +885,15 @@ missing, duplicate, extra or changed mapping fails closed. Omitting the object
 retains the original assembler behavior; this option produces only a held
 candidate and does not waive release validation.
 
+When the native evidence for settings reads, management reads, or stored usage
+reads is stale, provide `effectOnlyReplacements` with a signed `sourceRevision`
+and `operations`. Each operation supplies `operationId`, `oldEffect`,
+`newEffect`, `oldTest`, and `newTest`. Include every operation in each stale
+family and no current families. The assembler verifies signed old and new
+receipts, unchanged observations and non-workflow inputs, each owning native
+validator, and the independently computed direct outcome. Ingress remains
+bound through its separately validated ingress captures.
+
 The held service-status candidate covers the bifrost, cliproxy, dario,
 llmlingua, mux, openwa and singbox status routes. It exposes only bounded
 state, health, adoption and automatic-start flags and the update-available
