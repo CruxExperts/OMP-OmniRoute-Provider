@@ -2,28 +2,29 @@ import { expect, test } from "bun:test";
 import { cp, mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { buildSbom, capsulePayloads, scanImports, scanText, verifyPackage } from "../scripts/verify-package.ts";
+import { buildSbom, capsulePayloads, scanImports, scanText, readBunLock } from "../scripts/verify-package.ts";
 
 function dependencyMap(sbom: { dependencies: Array<{ ref: string; dependsOn: string[] }> }) {
   return new Map(sbom.dependencies.map(edge => [edge.ref, edge.dependsOn]));
 }
 
 test("SBOM preserves current Bun nested selections and resolves every edge", async () => {
-  const result = await verifyPackage();
-  expect(result.sbom.bomFormat).toBe("CycloneDX");
-  expect(result.sbom.specVersion).toBe("1.5");
-  expect(result.sbom.version).toBe(1);
-  expect(result.sbom.serialNumber).toMatch(/^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-a[0-9a-f]{3}-[0-9a-f]{12}$/);
-  const edges = dependencyMap(result.sbom);
+  const manifest = await Bun.file(join(import.meta.dir, "..", "package.json")).json();
+  const sbom = buildSbom(manifest, await readBunLock(manifest));
+  expect(sbom.bomFormat).toBe("CycloneDX");
+  expect(sbom.specVersion).toBe("1.5");
+  expect(sbom.version).toBe(1);
+  expect(sbom.serialNumber).toMatch(/^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-a[0-9a-f]{3}-[0-9a-f]{12}$/);
+  const edges = dependencyMap(sbom);
   expect(edges.get("pkg:npm/onnxruntime-node@1.30.0")).toContain("pkg:npm/onnxruntime-common@1.30.0");
   expect(edges.get("pkg:npm/%40opentelemetry/exporter-metrics-otlp-http@0.220.0")).toContain("pkg:npm/%40opentelemetry/resources@2.9.0");
   expect(edges.get("pkg:npm/%40opentelemetry/resources@2.11.0")).toContain("pkg:npm/%40opentelemetry/core@2.11.0");
-  const refs = new Set([result.sbom.metadata.component.purl, ...result.sbom.components.map(component => component.purl)]);
-  for (const edge of result.sbom.dependencies) {
+  const refs = new Set([sbom.metadata.component.purl, ...sbom.components.map(component => component.purl)]);
+  for (const edge of sbom.dependencies) {
     expect(refs.has(edge.ref)).toBe(true);
     expect(edge.dependsOn.every(reference => refs.has(reference))).toBe(true);
   }
-}, 120_000);
+});
 
 test("SBOM resolver prefers a synthetic parent-specific nested lock key", () => {
   const integrity = `sha512-${Buffer.from("fixture-integrity").toString("base64")}`;

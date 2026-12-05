@@ -154,7 +154,7 @@ function parseBunLock(text: string): unknown {
 }
 
 
-async function readBunLock(manifest: PackageManifest): Promise<LockEvidence> {
+export async function readBunLock(manifest: PackageManifest): Promise<LockEvidence> {
   const lockPath = join(packageRoot, "bun.lock");
   let bytes: Uint8Array;
   try {
