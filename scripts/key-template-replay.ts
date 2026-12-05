@@ -5,6 +5,7 @@ import {copyFileSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,r
 import {tmpdir} from 'node:os';
 import {isAbsolute,relative,resolve,sep} from 'node:path';
 import {validateKeyTemplateNativeEvidence,validateKeyTemplatePortableController,KEY_TEMPLATE_NATIVE_SHA256} from './key-template-evidence.ts';
+import {stageKeyTemplateImage} from './key-template-image-stage.ts';
 import type {OperationEvidenceBinding} from '../src/admin/eligibility.ts';
 const sha=(p:string)=>createHash('sha256').update(readFileSync(p)).digest('hex');
 function need(v:unknown):asserts v{if(!v)throw Error('Invalid key-template replay');}
@@ -28,7 +29,7 @@ export function replayKeyTemplateNative(root:string,binding:OperationEvidenceBin
 }
 export function replayKeyTemplateImage(root:string):{controller:unknown;resultBytes:Buffer}{
  need(isAbsolute(root)&&realpathSync(root)===root);const wrapper=process.env.PINNED_INGRESS_PODMAN;need(wrapper&&isAbsolute(wrapper));const path=`provenance/qualification/key-template-native-${KEY_TEMPLATE_NATIVE_SHA256}.json`,native=file(root,path);need(sha(native)===KEY_TEMPLATE_NATIVE_SHA256);const parent=mkdtempSync(resolve(realpathSync(tmpdir()),'key-template-image-replay-'));
- try{const output=resolve(parent,'case'),completion=object(JSON.parse(execFileSync('python3',[file(root,'scripts/official-image-ingress.py'),'--profile','key-templates','--native-capsule',native,'--output-dir',output],{cwd:root,encoding:'utf8',stdio:['ignore','pipe','ignore'],timeout:900_000,maxBuffer:1024*1024})));need(completion.profile==='key-templates'&&completion.completed===true);
-  const controller:unknown=JSON.parse(readFileSync(file(output,'controller.json'),'utf8')),resultBytes=readFileSync(file(output,'result.json'));validateKeyTemplatePortableController({controller,resultBytes,nativeBytes:readFileSync(native),driver:readFileSync(file(root,'test/fixtures/official-image/key-templates.mjs')),producer:readFileSync(file(root,'scripts/official-image-ingress.py'))});rmSync(parent,{recursive:true,force:true});return {controller,resultBytes};
+ try{const stage=stageKeyTemplateImage(root,parent),producer=file(stage,'scripts/official-image-ingress.py'),output=resolve(parent,'case'),completion=object(JSON.parse(execFileSync('python3',[producer,'--profile','key-templates','--native-capsule',native,'--output-dir',output],{cwd:root,encoding:'utf8',stdio:['ignore','pipe','ignore'],timeout:900_000,maxBuffer:1024*1024})));need(completion.profile==='key-templates'&&completion.completed===true);
+  const controller:unknown=JSON.parse(readFileSync(file(output,'controller.json'),'utf8')),resultBytes=readFileSync(file(output,'result.json'));validateKeyTemplatePortableController({controller,resultBytes,nativeBytes:readFileSync(native),driver:readFileSync(file(root,'test/fixtures/official-image/key-templates.mjs')),producer:readFileSync(producer)});rmSync(parent,{recursive:true,force:true});return {controller,resultBytes};
  }catch{const error=Error('Key-template image replay failed; private workspace retained');Object.defineProperty(error,'workspace',{value:parent,enumerable:false});throw error;}
 }

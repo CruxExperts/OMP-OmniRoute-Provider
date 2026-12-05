@@ -5,6 +5,7 @@ import {tmpdir} from 'node:os';
 import {operationContractTemplate,operationEvidenceBinding,validateHealthIngressEvidence} from '../scripts/generate-contracts.ts';
 import {KEY_TEMPLATE_NATIVE_SHA256,KEY_TEMPLATE_INGRESS_SHA256,validateKeyTemplateReferences} from '../scripts/key-template-evidence.ts';
 import {replayKeyTemplateImage,replayKeyTemplateNative,stageKeyTemplateNative} from '../scripts/key-template-replay.ts';
+import {keyTemplateImageProducer} from '../scripts/key-template-image-stage.ts';
 import {keyTemplateReadContract,keyTemplateWriteContract,supportedKeyTemplateIdentity} from '../src/admin/source-key-templates.ts';
 const root = process.cwd();
 const stateDirectory = resolve(root, '.agents/state');
@@ -33,6 +34,14 @@ test('each supported route binds the refreshed native, stock image, and direct o
 test('fresh qualification rejects incomplete groups before any producer dispatch',async()=>{
  const {verifyFreshKeyTemplates}=await import('../scripts/key-template-fresh.ts');expect(verifyFreshKeyTemplates([],root)).toBe(0);expect(()=>verifyFreshKeyTemplates([{operationId:ids[0],status:'verified'}],root)).toThrow('Incomplete');
 });
+test('derived image producer rejects changed shared owner and driver',()=>{
+ const fixture=resolve(dir,'producer-inputs');mkdirSync(resolve(fixture,'scripts'),{recursive:true});mkdirSync(resolve(fixture,'test/fixtures/official-image'),{recursive:true});
+ const owner=readFileSync('scripts/official-image-ingress.py'),driver=readFileSync('test/fixtures/official-image/key-templates.mjs');
+ const ownerPath=resolve(fixture,'scripts/official-image-ingress.py'),driverPath=resolve(fixture,'test/fixtures/official-image/key-templates.mjs');
+ writeFileSync(ownerPath,owner);writeFileSync(driverPath,driver);expect(keyTemplateImageProducer(fixture)).toEqual(keyTemplateImageProducer(root));
+ writeFileSync(ownerPath,Buffer.concat([owner,Buffer.from('\n')]));expect(()=>keyTemplateImageProducer(fixture)).toThrow();writeFileSync(ownerPath,owner);
+ writeFileSync(driverPath,Buffer.concat([driver,Buffer.from('\n')]));expect(()=>keyTemplateImageProducer(fixture)).toThrow();
+});
 test('portable replay stages exact producer and validates captured results before cleanup',()=>{
  const {stage}=stageKeyTemplateNative(root,dir);expect(readFileSync(resolve(stage,'test/fixtures/pinned-ingress/key-template-native-lifecycle.mjs')).equals(readFileSync('test/fixtures/key-template-native/lifecycle.mjs'))).toBe(true);
  const bin=resolve(dir,'bin');mkdirSync(bin);const python=resolve(bin,'python3');writeFileSync(python,`#!/bin/sh
@@ -42,7 +51,7 @@ while [ "$#" -gt 0 ]; do if [ "$1" = --output-dir ]; then shift; out="$1"; fi; i
 if [ "$mode" = image ]; then mkdir -p "$out"; cp "$FIXTURE_CTRL" "$out/controller.json"; cp "$FIXTURE_RESULT" "$out/result.json"; printf '{"profile":"key-templates","completed":true}\\n'; else run="$out/ingress-run-0123456789ab"; mkdir -p "$run/export"; cp "$FIXTURE_NATIVE" "$run/export/key-template-native.json"; printf '{"output":"%s","exitCode":0,"researchOnly":true,"scenario":"actual-core-cold-warm"}\\n' "$run"; fi
 `);chmodSync(python,0o700);
  const keys=['PATH','TMPDIR','PINNED_INGRESS_NODE','PINNED_INGRESS_ARCHIVE','PINNED_INGRESS_DEPENDENCIES','PINNED_INGRESS_BWRAP','PINNED_INGRESS_PODMAN','FIXTURE_NATIVE','FIXTURE_CTRL','FIXTURE_RESULT'] as const,old=Object.fromEntries(keys.map(k=>[k,process.env[k]]));
- try{process.env.PATH=`${bin}:${old.PATH}`;process.env.TMPDIR=dir;for(const key of keys.slice(2,7))process.env[key]='/fixture/approved';process.env.FIXTURE_NATIVE=resolve(effect.artifact);process.env.FIXTURE_CTRL=resolve('provenance/qualification/key-template-image-controller-2fa6f2cc87a80e46794f9b3eefc3af76f05e4241b987d2020b591c3de22c21e5.json');process.env.FIXTURE_RESULT=resolve('provenance/qualification/key-template-image-result-cb379a01d4927b5fca2d973fcca86493e0e0c26ee6c8472f98ba9eb82ac46069.json');
+ try{process.env.PATH=`${bin}:${old.PATH}`;process.env.TMPDIR=dir;for(const key of keys.slice(2,7))process.env[key]='/fixture/approved';process.env.FIXTURE_NATIVE=resolve(effect.artifact);process.env.FIXTURE_CTRL=resolve('provenance/qualification/key-template-image-controller-ccef44c620667730b19aefc8a97022a8b319fc7235558bd52f05d74d08f080ec.json');process.env.FIXTURE_RESULT=resolve('provenance/qualification/key-template-image-result-cb379a01d4927b5fca2d973fcca86493e0e0c26ee6c8472f98ba9eb82ac46069.json');
   expect(replayKeyTemplateNative(root,operationEvidenceBinding(ids[0]!,contract(ids[0]!)),ids[0]!)).toEqual(JSON.parse(readFileSync(effect.artifact,'utf8')));const image=replayKeyTemplateImage(root);expect(image.resultBytes.equals(readFileSync(process.env.FIXTURE_RESULT))).toBe(true);expect(readdirSync(dir).filter(x=>x.startsWith('key-template-native-replay-')||x.startsWith('key-template-image-replay-'))).toEqual([]);
  }finally{for(const key of keys){const value=old[key];if(value===undefined)delete process.env[key];else process.env[key]=value;}}
 });

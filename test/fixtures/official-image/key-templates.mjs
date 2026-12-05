@@ -3,7 +3,7 @@ import {createHash,randomBytes} from 'node:crypto';
 import {readFile,readdir,lstat,realpath} from 'node:fs/promises';
 import {join} from 'node:path';
 const base='http://127.0.0.1:20128',dataDir='/qualification/template-data';
-const nativeSha='7c09ab07d1b8d2dec3954236b01b05e834a9b907e7e9526596c12577cf2d75d4';
+const nativeSha='db27e8a81b974fa8b2891ad56c0d769a64d1819c5701dd6fdede008183bb2164';
 const image='sha256:2be638c210c7a559643e8f68bdcac2167e4eacfef370fdd9eabb825eebe56d32';
 const result={kind:'official-gateway-key-template-probe',qualification:false,stage:'preflight',imageClaim:image,statuses:{},snapshots:[],checks:{},limitations:['Image identity and cleanup are verified by the controller.','Backup and audit completion are not established by a successful mutation.','The revoked synthetic row is inspected as management and is never used as a credential.']};
 let stage='preflight',db;const secrets=[];

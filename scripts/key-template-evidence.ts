@@ -5,6 +5,7 @@ import type { OperationEvidenceBinding } from '../src/admin/eligibility.ts';
 import { keyTemplateIdentity } from '../src/admin/source-key-templates.ts';
 import { canonicalizeJson } from '../src/admin/registry.ts';
 import { validateKeyTemplateFailureEvidence } from './key-template-failure-evidence.ts';
+import { keyTemplateImageProducer } from './key-template-image-stage.ts';
 const sha=(bytes:Uint8Array|string)=>createHash('sha256').update(bytes).digest('hex');
 const same=(a:unknown,b:unknown)=>canonicalizeJson(a)===canonicalizeJson(b);
 function requireEvidence(value:unknown,message:string):asserts value {if(!value)throw Error(`key template evidence: ${message}`);}
@@ -60,12 +61,12 @@ function validateKeyTemplateImageResult(r:Record<string,unknown>,image:string):v
 export function validateKeyTemplatePortableController(input:{controller:unknown;driver:Uint8Array;producer:Uint8Array;nativeBytes:Uint8Array;resultBytes:Uint8Array}):void {
  const c=object(input.controller);
  requireEvidence(same(Object.keys(c).sort(),['backend','completed','config','cpuQuota','driverSha256','freshData','isolatedNamespaceChecksPassed','manifest','memoryBytes','nativeCapsuleSha256','network','platform','producerSha256','profile','readonlyBind','readonlyRoot','removed','resultSha256','schemaVersion','uid'])&&c.schemaVersion===1&&c.backend==='rootless-podman'&&c.profile==='key-templates'&&c.completed===true&&c.freshData===true&&c.manifest==='sha256:2be638c210c7a559643e8f68bdcac2167e4eacfef370fdd9eabb825eebe56d32'&&c.config==='sha256:cf67388f4ca15d982600551f0ebbbe748719097f416588db1ead81720d304680'&&c.platform==='linux/amd64'&&c.readonlyBind===true&&c.readonlyRoot===true&&c.uid===1000&&c.network==='none'&&c.memoryBytes===4294967296&&c.cpuQuota===200000&&c.isolatedNamespaceChecksPassed===true&&c.removed===true,'portable controller isolation');
- requireEvidence(c.driverSha256==='db6ca740ccb93ab28c8913ef2799b8e01f60687ade0bf97c62c8f0b18bc02227'&&c.driverSha256===sha(input.driver)&&c.producerSha256===sha(input.producer)&&c.nativeCapsuleSha256===sha(input.nativeBytes)&&c.resultSha256===sha(input.resultBytes),'portable controller input binding');
+ requireEvidence(c.driverSha256==='8e5ce179aef35341297a6cef617dffd21ff4a58b4d33255db2c5eac537c50b17'&&c.driverSha256===sha(input.driver)&&c.producerSha256===sha(input.producer)&&c.nativeCapsuleSha256===sha(input.nativeBytes)&&c.resultSha256===sha(input.resultBytes),'portable controller input binding');
 }
 
-export const KEY_TEMPLATE_NATIVE_SHA256='7c09ab07d1b8d2dec3954236b01b05e834a9b907e7e9526596c12577cf2d75d4';
-export const KEY_TEMPLATE_INGRESS_SHA256='d3e091b88c697bed3161d7e76eaa00f9215622f2fcad1404c34846c2fbeb5214';
-const controllerSha='2fa6f2cc87a80e46794f9b3eefc3af76f05e4241b987d2020b591c3de22c21e5';
+export const KEY_TEMPLATE_NATIVE_SHA256='db27e8a81b974fa8b2891ad56c0d769a64d1819c5701dd6fdede008183bb2164';
+export const KEY_TEMPLATE_INGRESS_SHA256='35d4afe32efb731e376c8c401fa75f723941250d4f60d940750c38dc7114b50a';
+const controllerSha='ccef44c620667730b19aefc8a97022a8b319fc7235558bd52f05d74d08f080ec';
 const resultSha='cb379a01d4927b5fca2d973fcca86493e0e0c26ee6c8472f98ba9eb82ac46069';
 const reference=(prefix:string,digest:string)=>({artifact:`provenance/qualification/${prefix}-${digest}.json`,sha256:digest});
 /** Resolve the signed source's content-addressed rollback receipt. */
@@ -85,9 +86,9 @@ export function validateKeyTemplateReferences(effect:unknown,ingress:unknown,id:
  const read=(r:{artifact:string;sha256:string})=>{const bytes=file(root,r.artifact);requireEvidence(sha(bytes)===r.sha256,'receipt digest');return bytes;};
  const envelope=object(JSON.parse(read(ingressRef).toString())),controllerRef=reference('key-template-image-controller',controllerSha),resultRef=reference('key-template-image-result',resultSha);
  requireEvidence(same(envelope,{schemaVersion:1,classification:'research-only-not-qualification',profile:'key-templates',controller:controllerRef,result:resultRef}),'image envelope');
- const nativeBytes=read(nativeRef),controller=JSON.parse(read(controllerRef).toString()),resultBytes=read(resultRef),driver=file(root,'test/fixtures/official-image/key-templates.mjs'),producer=file(root,'scripts/official-image-ingress.py');
+ const nativeBytes=read(nativeRef),controller=JSON.parse(read(controllerRef).toString()),resultBytes=read(resultRef),driver=file(root,'test/fixtures/official-image/key-templates.mjs'),producer=keyTemplateImageProducer(root);
  validateKeyTemplateNativeEvidence(JSON.parse(nativeBytes.toString()),binding,id,root);validateKeyTemplatePortableController({controller,driver,producer,nativeBytes,resultBytes});
- requireEvidence(sha(producer)==='ef60b41d82cdd36b16330351efeddb595b9c6fb1a2edf0f4ed14a9e564c4d118','producer identity');
+ requireEvidence(sha(producer)==='aacfd86bf27c1c46df86c56268f3fd77f70c184df71e057a726307a025d966a2','producer identity');
  validateKeyTemplateImageResult(object(JSON.parse(resultBytes.toString())),'sha256:2be638c210c7a559643e8f68bdcac2167e4eacfef370fdd9eabb825eebe56d32');
  if(id.startsWith('POST ')||id.startsWith('PATCH ')){
   const failure=read(keyTemplateFailureReference(root));

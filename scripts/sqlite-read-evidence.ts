@@ -9,10 +9,10 @@ import { stageSqliteReadNative, validateSqliteReadNativeReceipt } from "./sqlite
 
 const fixture = "test/fixtures/ingress-cohorts/sqlite-read-projections";
 const root = resolve(import.meta.dir, "..");
-export const SQLITE_NATIVE_SHA256 = "a2a12f8b1c45a98759b615b95fd29afccb26b06c4926e4ecd641a9ac4c8a76f0";
-export const SQLITE_FAULT_SHA256 = "832eef6ad4f6582a3fd68fa4ff86f791c6f8e88932f6d5a94a0337a46c301f58";
-export const SQLITE_INGRESS_SHA256 = "705a9c90642d5e7937c38ee6cdeea439dc0214309dce40a920746b2d87afae2e";
-const controllerDigest = "e5fb47de4c8b73234844b0de28e51e4bedffbfd3e784830606ba968a8508d06a";
+export const SQLITE_NATIVE_SHA256 = "1a42ed417bebfce6d7050a9eb4f5a65ebe2ccfea0e83450919c4bc45cf38a07a";
+export const SQLITE_FAULT_SHA256 = "76f0bf963cb5acf48ea4d638ad3cc57a88f65a22bfb4f4126277cd77f6e0bc58";
+export const SQLITE_INGRESS_SHA256 = "d87e5b9eb57867cf23e86166b11821350350ec6ea650221e951c4177dd2670ca";
+const controllerDigest = "25306774db5eca20c4041aa59e3403f5d8b7c36b3f00d8cb910ef22fc5366e3e";
 const routeNames = ["database", "wakeups", "pii", "filters", "dates", "utilization"] as const;
 const ids = ["GET /api/settings/database", "GET /api/settings/codex-wakeups", "GET /api/settings/pii", "GET /api/usage/call-logs/filters", "GET /api/usage/requests-by-provider-date", "GET /api/usage/utilization"] as const;
 const hash = (value: Uint8Array): string => createHash("sha256").update(value).digest("hex");
@@ -27,7 +27,7 @@ const same = (a: unknown, b: unknown): boolean => canonicalizeJson(a) === canoni
 
 export function validateSqliteReadEvidence(): { classification: "research-only"; operations: number; warmUtilization: "held" } {
   const read = (name: string) => file(`${fixture}/${name}`);
-  const controllerBytes = file("provenance/qualification/sqlite-read-http-controller-e5fb47de4c8b73234844b0de28e51e4bedffbfd3e784830606ba968a8508d06a.json"), nativeBytes = file("provenance/qualification/sqlite-read-native-a2a12f8b1c45a98759b615b95fd29afccb26b06c4926e4ecd641a9ac4c8a76f0.json"), resultBytes = file("provenance/qualification/sqlite-read-http-result-67cdb9bbfcc33ae75858ef47a457c7d0efeecbd6c67de263d1dc3e025a6ae43d.json"), driverBytes = read("http-driver.mjs");
+  const controllerBytes = file("provenance/qualification/sqlite-read-http-controller-25306774db5eca20c4041aa59e3403f5d8b7c36b3f00d8cb910ef22fc5366e3e.json"), nativeBytes = file("provenance/qualification/sqlite-read-native-1a42ed417bebfce6d7050a9eb4f5a65ebe2ccfea0e83450919c4bc45cf38a07a.json"), resultBytes = file("provenance/qualification/sqlite-read-http-result-67cdb9bbfcc33ae75858ef47a457c7d0efeecbd6c67de263d1dc3e025a6ae43d.json"), driverBytes = read("http-driver.mjs");
   requireEvidence(hash(controllerBytes) === controllerDigest, "controller digest mismatch");
   const controller = object(JSON.parse(controllerBytes.toString())), native = object(JSON.parse(nativeBytes.toString())), result = object(JSON.parse(resultBytes.toString()));
   requireEvidence(controller.backend === "rootless-podman" && controller.manifest === "sha256:2be638c210c7a559643e8f68bdcac2167e4eacfef370fdd9eabb825eebe56d32"

@@ -1,0 +1,13 @@
+{
+  "classification": "research-only-not-qualification",
+  "controller": {
+    "artifact": "provenance/qualification/key-template-image-controller-ccef44c620667730b19aefc8a97022a8b319fc7235558bd52f05d74d08f080ec.json",
+    "sha256": "ccef44c620667730b19aefc8a97022a8b319fc7235558bd52f05d74d08f080ec"
+  },
+  "profile": "key-templates",
+  "result": {
+    "artifact": "provenance/qualification/key-template-image-result-cb379a01d4927b5fca2d973fcca86493e0e0c26ee6c8472f98ba9eb82ac46069.json",
+    "sha256": "cb379a01d4927b5fca2d973fcca86493e0e0c26ee6c8472f98ba9eb82ac46069"
+  },
+  "schemaVersion": 1
+}

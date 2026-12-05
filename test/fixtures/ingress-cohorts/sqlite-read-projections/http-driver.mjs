@@ -12,7 +12,7 @@ const paths = [
   '/api/usage/call-logs/filters', '/api/usage/requests-by-provider-date?range=all',
   '/api/usage/utilization?range=24h',
 ];
-const nativeSha256 = 'a2a12f8b1c45a98759b615b95fd29afccb26b06c4926e4ecd641a9ac4c8a76f0';
+const nativeSha256 = '1a42ed417bebfce6d7050a9eb4f5a65ebe2ccfea0e83450919c4bc45cf38a07a';
 const result = { classification: 'research-only-not-qualification', stage: 'preflight', image, cases: {}, limitations: ['Backend storage failures were not induced over HTTP; the 400 range validation is the tested HTTP error.', 'Only disposable synthetic records and a session credential were used.', 'Native route and central authorization are distinct observations.', 'Warm utilization is not compared because native warm startup removed the seeded quota row.', 'In-memory caches and state outside the listed SQLite tables are not covered.'] };
 let stage = 'preflight', db;
 const check = (ok, code) => { if (!ok) throw Error(code); };

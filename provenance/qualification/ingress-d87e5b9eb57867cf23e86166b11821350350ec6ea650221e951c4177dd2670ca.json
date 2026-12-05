@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "classification": "research-only-not-qualification",
+  "profile": "sqlite-read-projections",
+  "controller": {
+    "artifact": "provenance/qualification/sqlite-read-http-controller-25306774db5eca20c4041aa59e3403f5d8b7c36b3f00d8cb910ef22fc5366e3e.json",
+    "sha256": "25306774db5eca20c4041aa59e3403f5d8b7c36b3f00d8cb910ef22fc5366e3e"
+  },
+  "result": {
+    "artifact": "provenance/qualification/sqlite-read-http-result-67cdb9bbfcc33ae75858ef47a457c7d0efeecbd6c67de263d1dc3e025a6ae43d.json",
+    "sha256": "67cdb9bbfcc33ae75858ef47a457c7d0efeecbd6c67de263d1dc3e025a6ae43d"
+  },
+  "fault": {
+    "artifact": "provenance/qualification/sqlite-read-native-failure-76f0bf963cb5acf48ea4d638ad3cc57a88f65a22bfb4f4126277cd77f6e0bc58.json",
+    "sha256": "76f0bf963cb5acf48ea4d638ad3cc57a88f65a22bfb4f4126277cd77f6e0bc58"
+  }
+}
