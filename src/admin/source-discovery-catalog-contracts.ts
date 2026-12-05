@@ -1,11 +1,15 @@
 /** Prospective contracts for independently observed discovery reads; no eligibility is granted. */
 import type { OperationSourceContract } from './eligibility.ts';
 import type { JsonSchema } from './registry.ts';
+import { DISCOVERY_CATALOG_IDENTITIES } from './source-discovery-catalog.ts';
 
 const PRICE = 'GET /api/pricing/models';
 const PROVIDER = 'GET /api/provider-models';
 const object = (properties: Record<string, JsonSchema>): JsonSchema => ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false });
 const model = object({ id: { type: 'string', minLength: 1, maxLength: 300 } });
+export function discoveryCatalogIdentity(id: string): readonly [string, string] | undefined {
+  return id === PRICE || id === PROVIDER ? DISCOVERY_CATALOG_IDENTITIES[id] : undefined;
+}
 
 /** Catalog and alias remain held; this contract does not install a registry projection. */
 export function discoveryCatalogContract(id: string, template: OperationSourceContract): OperationSourceContract {
@@ -21,7 +25,9 @@ export function discoveryCatalogContract(id: string, template: OperationSourceCo
     response: { ...template.response, schema },
     secrets: { inputFields: [], outputFields: ['apiKey', 'password', 'token', 'name'] },
     sideEffect: 'lifecycle', pagination: { mode: 'none', parameters: [] }, streaming: { mode: 'json', framing: 'application/json' },
-    confirmation: { required: true, reason: 'The request can initialize storage or record traffic, including on denial.' },
+    confirmation: { required: true, reason: provider
+      ? 'The request can initialize storage or record traffic, including on denial.'
+      : 'The request can initialize storage or record traffic; a storage failure can produce a partial catalogue.' },
     retry: { allowed: false, maxAttempts: 1, statusCodes: [] }, reconciliation: null,
     mutationSafety: { preflight: { kind: 'not-applicable', sourceReason: 'No independent read settles initialization and traffic effects.' }, reconciliation: { kind: 'unknown' }, settlement: { responseComplete: { statusCodes: [] }, definiteRejection: null } },
   };

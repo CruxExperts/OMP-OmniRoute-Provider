@@ -12,7 +12,7 @@ const routes = [
   ['pricing', '/api/pricing/models'],
   ['provider', '/api/provider-models?provider=fixture-provider'],
 ];
-const result = { classification: 'research-only-not-qualification', stage: 'preflight', image, cases: {}, limitations: ['Synthetic local session only; no production credentials or network egress.', 'Native handler identity and stock-image HTTP are distinct observations.', 'Storage faults and special query branches are not tested over HTTP.', 'State checks cover key_value and proxy_payload_traffic only, not other tables or in-memory side effects.'] };
+const result = { classification: 'research-only-not-qualification', stage: 'preflight', image, cases: {}, limitations: ['Synthetic local session only; no production credentials or network egress.', 'Native handler identity and stock-image HTTP are distinct observations.', 'HTTP faults use disposable table unavailability and a malformed synthetic row; the native fault separately injects getDbInstance failure.', 'State checks cover key_value, provider_nodes and proxy_payload_traffic only, not other tables or in-memory side effects.'] };
 const check = (value, message) => { if (!value) throw Error(message); };
 const object = value => { check(value && typeof value === 'object' && !Array.isArray(value), 'invalid_object'); return value; };
 const id = value => { check(typeof value === 'string' && value.length > 0 && value.length <= 300 && !/^[\\/]|^[A-Za-z]:[\\/]|[\x00-\x1f\x7f]|\.\.|:\/\//.test(value) && !/(?:password|secret|api[_-]?key|token)[=:]/i.test(value) && !/(?:^|[/:\s])(?:sk-|oma_|gh[pousr]_|github_pat_|bearer\s|akia[0-9a-z]{16}|AIza[0-9A-Za-z_-]{30,}|eyJ[A-Za-z0-9_-]{10,}\.)/i.test(value), 'invalid_identifier'); return value; };
@@ -54,7 +54,7 @@ try {
   check(info.isFile() && !info.isSymbolicLink() && await realpath(file) === file, 'database_path_invalid');
   db = new DatabaseSync(file);
   db.exec('PRAGMA busy_timeout=5000');
-  const tables = ['key_value', 'proxy_payload_traffic'];
+  const tables = ['key_value', 'provider_nodes', 'proxy_payload_traffic'];
   const state = () => Object.fromEntries(tables.map(table => [table, JSON.stringify(db.prepare(`SELECT * FROM ${table}`).all().map(row => JSON.stringify(row)).sort())]));
   const changedTables = (before, after) => tables.filter(table => before[table] !== after[table]);
   const existing = db.prepare("SELECT COUNT(*) AS n FROM key_value WHERE namespace='customModels' AND key='fixture-provider'").get().n;
@@ -87,6 +87,31 @@ try {
       projectionSha256: createHash('sha256').update(canonical).digest('hex'),
       rawContainedSyntheticPrivateValue: JSON.stringify(response.body).includes('fixture-private'), modelProjectionExcludedSyntheticPrivateValue: true });
   }
+  result.stage = 'faults';
+  const pricingPath = routes.find(([name]) => name === 'pricing')[1];
+  const providerPath = routes.find(([name]) => name === 'provider')[1];
+  const providerNodesBefore = state().provider_nodes;
+  let pricingFault;
+  db.exec('ALTER TABLE provider_nodes RENAME TO fixture_provider_nodes_held');
+  try { pricingFault = await request(pricingPath, { cookie }); }
+  finally { db.exec('ALTER TABLE fixture_provider_nodes_held RENAME TO provider_nodes'); }
+  check(pricingFault.status === 500 && JSON.stringify(pricingFault.body) === JSON.stringify({ error: 'Failed to fetch model catalog' }), 'pricing_fault_status');
+  check(state().provider_nodes === providerNodesBefore, 'pricing_fault_not_restored');
+  const pricingRecovery = await request(pricingPath, { cookie });
+  check(pricingRecovery.status === 200 && createHash('sha256').update(JSON.stringify(project('pricing', pricingRecovery.body))).digest('hex') === result.cases.pricing.projectionSha256, 'pricing_recovery');
+  result.cases.pricing.fault = { status: pricingFault.status, sourceHandlerErrorMatched: true, syntheticDetailExcluded: true, sampledStorageRestored: true, recoveredStatus: pricingRecovery.status, recoveredProjectionMatched: true };
+  const keyBefore = state().key_value;
+  const rowQuery = db.prepare("SELECT value FROM key_value WHERE namespace='customModels' AND key='fixture-provider'");
+  const originalValue = rowQuery.get().value;
+  check(db.prepare("UPDATE key_value SET value=? WHERE namespace='customModels' AND key='fixture-provider'").run('fixture-private-invalid-json').changes === 1, 'provider_fault_setup');
+  let providerFault;
+  try { providerFault = await request(providerPath, { cookie }); }
+  finally { db.prepare("UPDATE key_value SET value=? WHERE namespace='customModels' AND key='fixture-provider'").run(originalValue); }
+  check(providerFault.status === 500 && JSON.stringify(providerFault.body) === JSON.stringify({ error: { message: 'Failed to fetch provider models', type: 'server_error' } }), 'provider_fault_status');
+  check(state().key_value === keyBefore, 'provider_fault_not_restored');
+  const providerRecovery = await request(providerPath, { cookie });
+  check(providerRecovery.status === 200 && createHash('sha256').update(JSON.stringify(project('provider', providerRecovery.body))).digest('hex') === result.cases.provider.projectionSha256, 'provider_recovery');
+  result.cases.provider.fault = { status: providerFault.status, sourceHandlerErrorMatched: true, syntheticDetailExcluded: true, sampledStorageRestored: true, recoveredStatus: providerRecovery.status, recoveredProjectionMatched: true };
   result.rowsUnchanged = Object.values(result.cases).every(row => row.sampledStateUnchanged);
   result.seedCounts = { custom_models: 1 };
   result.stage = 'complete';

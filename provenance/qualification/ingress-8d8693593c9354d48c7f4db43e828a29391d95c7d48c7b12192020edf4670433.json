@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "classification": "research-only-not-qualification",
+  "profile": "discovery-models",
+  "controller": {
+    "artifact": "provenance/qualification/discovery-http-controller-e5efd04afe4f678d7e402965eaf939d9f2ee2c0add920e152e94b6114be114ae.json",
+    "sha256": "e5efd04afe4f678d7e402965eaf939d9f2ee2c0add920e152e94b6114be114ae"
+  },
+  "result": {
+    "artifact": "provenance/qualification/discovery-http-result-63ad3458e11e0261b665cf92fc8b6e2e3ca5d8875ee43411efcef225da977957.json",
+    "sha256": "63ad3458e11e0261b665cf92fc8b6e2e3ca5d8875ee43411efcef225da977957"
+  },
+  "fault": {
+    "artifact": "provenance/qualification/discovery-fault-0e88345eb33abd99551aa7c50fcee577dead064b3f47296930d26e1584860cc0.json",
+    "sha256": "0e88345eb33abd99551aa7c50fcee577dead064b3f47296930d26e1584860cc0"
+  }
+}

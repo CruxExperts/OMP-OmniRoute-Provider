@@ -37,8 +37,22 @@ anonymous HTTP request coincided with a change in the traffic table, while the
 provider-models denial did not in this run; this does not establish which
 asynchronous activity caused a particular change. Both authenticated reads
 left the sampled HTTP tables unchanged. Native denials left all sampled tables
-unchanged. Full HTTP storage-fault coverage, registry projection integration,
-and release-gate bindings remain outstanding.
+unchanged. A separate real-core fault lane makes `getDbInstance` fail: both
+handlers returned 500 without the synthetic fault marker, then returned 200
+with their complete pre-fault projections after recovery. Its table snapshots
+did not change during fault or recovery. A normal adapter and executor test
+also confirms 500 details are suppressed and no retry occurs. Separately, the
+stock HTTP server returned each handler's specific 500 after a disposable
+provider-nodes table was temporarily unavailable or a synthetic model row was
+malformed. Both cases restored the relevant sampled storage and recovered the
+exact prior projection. The HTTP faults are different from the native
+`getDbInstance` seam, and pricing's separately observed masked inner-store
+failure can instead produce a partial 200 response.
+
+The runtime projection, exact-source contract check, evidence validator, and
+fresh replay hook are wired for pricing and provider-models. The candidate
+builder creates private operation records only. Combined-source qualification
+and independent review are still required before release inventory changes.
 
 Alias is held because its stock HTTP projection differed from both native
 phases. Catalog is held because its native handler made SQLite changes in

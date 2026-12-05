@@ -1,5 +1,7 @@
 import { projectSqliteRead } from "./source-sqlite-settings-usage-reads.ts";
 import { sqliteReadIdentity } from "./source-sqlite-settings-usage-contracts.ts";
+import { discoveryCatalogIdentity } from "./source-discovery-catalog-contracts.ts";
+import { projectDiscoveryCatalog } from "./source-discovery-catalog.ts";
 import { usageModelsIdentity, projectUsageModels } from "./source-usage-models.ts";
 import { compressionConfigIdentity, projectCompressionConfig } from "./source-compression-config.ts";
 import { keyTemplateIdentity } from "./source-key-templates.ts";
@@ -1270,6 +1272,12 @@ function projectJsonResponse(descriptor: OperationDescriptor, response: unknown,
   }
   assertJsonValue(response, "response");
   if (Buffer.byteLength(JSON.stringify(response), "utf8") > 8 * 1024 * 1024) throw new RegistryError("invalid-inventory", "response size limit exceeded", descriptor.operationId);
+  if (discoveryCatalogIdentity(descriptor.operationId)) {
+    let summary: ReturnType<typeof projectDiscoveryCatalog>;
+    try { summary = projectDiscoveryCatalog({ operationId: descriptor.operationId, sha256: descriptor.source.sha256, gitBlobSha: descriptor.source.gitBlobSha }, response); }
+    catch { throw new RegistryError("invalid-input", "invalid discovery catalogue response", descriptor.operationId); }
+    return projectNode(summary, descriptor.response.schema, descriptor, undefined, 0, privateTarget, []);
+  }
   if (sqliteReadIdentity(descriptor.operationId)) {
     let summary: ReturnType<typeof projectSqliteRead>;
     try { summary = projectSqliteRead({ operationId: descriptor.operationId, sha256: descriptor.source.sha256, gitBlobSha: descriptor.source.gitBlobSha }, response); }
