@@ -3,28 +3,30 @@ import { chmod, cp, mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promi
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { resolveQualificationSource } from "../scripts/route-source-store.ts";
-import { buildSbom, capsulePayloads, discoveryRelocatedImports, relocatedNativeImports, v1CatalogRelocatedImports, specialtyFiveRelocatedImports, scanImports, scanText, verifyPackage } from "../scripts/verify-package.ts";
+import { buildSbom, capsulePayloads, discoveryRelocatedImports, relocatedNativeImports, v1CatalogRelocatedImports, specialtyFiveRelocatedImports, scanImports, scanText, readBunLock } from "../scripts/verify-package.ts";
 
 function dependencyMap(sbom: { dependencies: Array<{ ref: string; dependsOn: string[] }> }) {
   return new Map(sbom.dependencies.map(edge => [edge.ref, edge.dependsOn]));
 }
 
 test("SBOM preserves current Bun nested selections and resolves every edge", async () => {
-  const result = await verifyPackage();
-  expect(result.sbom.bomFormat).toBe("CycloneDX");
-  expect(result.sbom.specVersion).toBe("1.5");
-  expect(result.sbom.version).toBe(1);
-  expect(result.sbom.serialNumber).toMatch(/^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-a[0-9a-f]{3}-[0-9a-f]{12}$/);
-  const edges = dependencyMap(result.sbom);
+  const root = resolve(import.meta.dir, "..");
+  const manifest = await Bun.file(join(root, "package.json")).json();
+  const sbom = buildSbom(manifest, await readBunLock(manifest, root));
+  expect(sbom.bomFormat).toBe("CycloneDX");
+  expect(sbom.specVersion).toBe("1.5");
+  expect(sbom.version).toBe(1);
+  expect(sbom.serialNumber).toMatch(/^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-a[0-9a-f]{3}-[0-9a-f]{12}$/);
+  const edges = dependencyMap(sbom);
   expect(edges.get("pkg:npm/onnxruntime-node@1.30.0")).toContain("pkg:npm/onnxruntime-common@1.30.0");
   expect(edges.get("pkg:npm/%40opentelemetry/exporter-metrics-otlp-http@0.220.0")).toContain("pkg:npm/%40opentelemetry/resources@2.9.0");
   expect(edges.get("pkg:npm/%40opentelemetry/resources@2.11.0")).toContain("pkg:npm/%40opentelemetry/core@2.11.0");
-  const refs = new Set([result.sbom.metadata.component.purl, ...result.sbom.components.map(component => component.purl)]);
-  for (const edge of result.sbom.dependencies) {
+  const refs = new Set([sbom.metadata.component.purl, ...sbom.components.map(component => component.purl)]);
+  for (const edge of sbom.dependencies) {
     expect(refs.has(edge.ref)).toBe(true);
     expect(edge.dependsOn.every(reference => refs.has(reference))).toBe(true);
   }
-}, 120_000);
+});
 
 test("SBOM resolver prefers a synthetic parent-specific nested lock key", () => {
   const integrity = `sha512-${Buffer.from("fixture-integrity").toString("base64")}`;
@@ -667,7 +669,7 @@ test("relocated native imports require the exact reviewed fixtures and staging o
 test("reviewed public and synthetic matches do not suppress scanning changed files", async () => {
   const root = await mkdtemp(join(tmpdir(), "crux-reviewed-literals-"));
   const files = [
-    "scripts/gamification-read-evidence.ts", "scripts/official-image-ingress.py", "scripts/stage-official-image.py",
+    "scripts/key-template-evidence.ts", "scripts/gamification-read-evidence.ts", "scripts/official-image-ingress.py", "scripts/stage-official-image.py",
     "test/fixtures/gamification-native/read-failure-owner.patch", "test/fixtures/gamification-native/read-owner.patch",
     "test/fixtures/sqlite-read-native/failure.patch", "test/fixtures/ingress-cohorts/sqlite-read-gamification/http-driver.mjs",
     "test/fixtures/ingress-cohorts/sqlite-read-projections/http-driver.mjs", "test/fixtures/ingress-cohorts/sqlite-read-settings-store/http-driver.mjs",
