@@ -1120,7 +1120,7 @@ export async function scanText(root: string, files: string[], issues: ScanIssue[
     'test/fixtures/settings-cluster/alias-http-driver.mjs': '24896df7115d083ca069fb5428574f3808cda59b26d10404db72933145c6cea7',
     'test/fixtures/settings-cluster/http-driver.mjs': '42337332bf1fc734864ac317723c26d0386534ca0171b50a4085ee100e267973',
     'test/fixtures/ingress-cohorts/sqlite-read-vscode-inference/http-driver.mjs': '9fdb163f3db2a252b0f15be763092212467afa769d071d9714c05136e4d19179',
-    'test/fixtures/held-bodyless/stock/fresh.ts': 'c21389576deab350f4c2ad64fd4c7bb26a9da2f294696c48ac5e62bd63e1fbc9',
+    'test/fixtures/held-bodyless/stock/fresh.ts': '7a826650aeaadfea8bb202a8599fd9d2f462fdfa2c7149d0689a53533d0d2e36',
     'test/fixtures/held-bodyless/stock/http-driver.mjs': 'aed5834a182f13387425e9ae5a241d72df3a0feeeea4659d97f9800727a9182a',
     'test/fixtures/service-status/http-driver.mjs': '8eb24e34887fa067035b149f9b6aeef776ddd45edbff142965077565f24d6318',
     'test/fixtures/service-toggles/http-driver.mjs': 'f124db3b206c6653457db43889e3569bb2d61d146c3ff9775002c4ce8cd7b50f',
