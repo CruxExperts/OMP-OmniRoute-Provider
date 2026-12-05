@@ -3,7 +3,8 @@ import {createHash} from 'node:crypto';
 import {readFileSync,realpathSync} from 'node:fs';
 import {isAbsolute,relative,resolve} from 'node:path';
 import ts from 'typescript';
-const sourceRoot=process.env.V1_CATALOG_SOURCE_ROOT;
+import {catalogFixtureSourceRoot} from './fixtures/v1-catalog/route-harness.ts';
+const sourceRoot = catalogFixtureSourceRoot();
 const sourceHashes:Record<string,string>={
  '_shared/specialtyCatalog.ts':'01e4705433d03062e66d5e936a544ad6701fd74bcaf7319685308310f65e4f34',
  'embeddings/route.ts':'fd0e96f32eeceaa71194a0a26bf7ba2a05827f31ba73102a51b9975ce3d85d56',

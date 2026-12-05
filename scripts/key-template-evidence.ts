@@ -65,10 +65,18 @@ export function validateKeyTemplatePortableController(input:{controller:unknown;
 
 export const KEY_TEMPLATE_NATIVE_SHA256='7c09ab07d1b8d2dec3954236b01b05e834a9b907e7e9526596c12577cf2d75d4';
 export const KEY_TEMPLATE_INGRESS_SHA256='d3e091b88c697bed3161d7e76eaa00f9215622f2fcad1404c34846c2fbeb5214';
-export const KEY_TEMPLATE_FAILURE_SHA256='2f282c0bcb0b49fec0fafd876b09d84e5d556085a8c1beba2e9545ef5f0f6405';
 const controllerSha='2fa6f2cc87a80e46794f9b3eefc3af76f05e4241b987d2020b591c3de22c21e5';
 const resultSha='cb379a01d4927b5fca2d973fcca86493e0e0c26ee6c8472f98ba9eb82ac46069';
 const reference=(prefix:string,digest:string)=>({artifact:`provenance/qualification/${prefix}-${digest}.json`,sha256:digest});
+/** Resolve the signed source's content-addressed rollback receipt. */
+export function keyTemplateFailureReference(root:string):{artifact:string;sha256:string} {
+ const pointer=object(JSON.parse(file(root,'provenance/qualification/key-template-failure-current.json').toString()));
+ requireEvidence(same(Object.keys(pointer).sort(),['artifact','sha256'])&&typeof pointer.sha256==='string'&&/^[a-f0-9]{64}$/.test(pointer.sha256),'failure pointer');
+ const expected=reference('key-template-failure',pointer.sha256);
+ requireEvidence(same(pointer,expected),'failure pointer identity');
+ requireEvidence(sha(file(root,expected.artifact))===expected.sha256,'failure receipt digest');
+ return expected;
+}
 /** Bind the five observed variants to independent native, image and direct evidence. */
 export function validateKeyTemplateReferences(effect:unknown,ingress:unknown,id:string,binding:OperationEvidenceBinding,directPath:string,root:string):void {
  requireEvidence(id!=='DELETE /api/key-templates/{id}'&&keyTemplateIdentity(id),'unsupported operation');
@@ -82,7 +90,7 @@ export function validateKeyTemplateReferences(effect:unknown,ingress:unknown,id:
  requireEvidence(sha(producer)==='ef60b41d82cdd36b16330351efeddb595b9c6fb1a2edf0f4ed14a9e564c4d118','producer identity');
  validateKeyTemplateImageResult(object(JSON.parse(resultBytes.toString())),'sha256:2be638c210c7a559643e8f68bdcac2167e4eacfef370fdd9eabb825eebe56d32');
  if(id.startsWith('POST ')||id.startsWith('PATCH ')){
-  const failure=read(reference('key-template-failure',KEY_TEMPLATE_FAILURE_SHA256));
+  const failure=read(keyTemplateFailureReference(root));
   validateKeyTemplateFailureEvidence(JSON.parse(failure.toString()),root);
  }
  const direct=object(JSON.parse(file(root,directPath).toString())),obs=object(direct.observation),outcome=object(obs.result),before=object(obs.before),after=object(obs.after),body=object(outcome.body);
