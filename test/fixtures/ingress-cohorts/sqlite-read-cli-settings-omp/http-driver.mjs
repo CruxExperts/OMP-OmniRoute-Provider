@@ -6,7 +6,7 @@ import {chmod,lstat,mkdir,readFile,readdir,realpath,writeFile} from 'node:fs/pro
 import {join} from 'node:path';
 const base='http://127.0.0.1:20128',dataDir='/qualification/usage-data';
 const image='sha256:2be638c210c7a559643e8f68bdcac2167e4eacfef370fdd9eabb825eebe56d32';
-const nativeSha='2cda743793b0562f968f29679a8a4f98307b39eb846fe130388bd96566a176e9';
+const nativeSha='153fc900c3b9bf73e6690db490e1a7ff66f56890522d3805bc94bbad48cd9854';
 const agent='/tmp/.omp/agent', config=join(agent,'models.yml'), marker=join(agent,'agent.db');
 let stage='preflight',db;
 const result={classification:'research-only-not-qualification',stage,image,seedCounts:{synthetic_home:0},cases:{},limitations:['Stock detection uses the agent.db fallback; the source test separately exercises real which against an inert PATH entry.','Configuration and file faults use a disposable home; no host CLI or personal configuration is mounted.']};

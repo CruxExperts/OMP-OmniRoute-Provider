@@ -386,7 +386,10 @@ binds the lockfile, generator, registry, authorization and adapter sources.
 If a bound source changed, run `bun test test/key-template-storage-failure.test.ts`
 against the pinned backend. Compare the new observations to the retained ones,
 then retain the verified receipt and update its pointer. This catches a stale
-rollback receipt before the expensive backend replay. Check retained receipts against their
+rollback receipt before the expensive backend replay. When package metadata or registry sources change, run
+`bun test test/cli-{seven,masked}-evidence.test.ts test/cli-settings-omp-evidence.test.ts`
+before the combined suite. These checks cover the 13 CLI settings reads and
+validate the compiled projection inputs without starting a gateway. Check retained receipts against their
 complete input hashes. Regenerate affected receipts and run the combined direct
 test list once. Collect Windows ACP evidence for the combined source, then run
 the batch assembler once. For each supported family, it compares the signed

@@ -9,8 +9,8 @@ const same=(a:unknown,b:unknown)=>canonicalizeJson(a)===canonicalizeJson(b);
 function need(value:unknown):asserts value{if(!value)throw Error('Invalid CLI-settings research evidence');}
 function object(v:unknown):Record<string,any>{need(v&&typeof v==='object'&&!Array.isArray(v));return v as Record<string,any>;}
 function file(root:string,name:string):Buffer {need(!isAbsolute(name)&&!name.includes('\\')&&name.split('/').every(x=>x&&x!=='.'&&x!=='..'));const p=resolve(root,name),r=relative(root,p),i=lstatSync(p);need(r!=='..'&&!r.startsWith(`..${sep}`)&&!isAbsolute(r)&&i.isFile()&&!i.isSymbolicLink()&&realpathSync(p)===p&&i.size<=64*1024*1024);return readFileSync(p);}
-export const CLI_SETTINGS_SOURCE_SHA256='2cda743793b0562f968f29679a8a4f98307b39eb846fe130388bd96566a176e9';
-export const CLI_SETTINGS_CONTROLLER_SHA256='cb98fca1279db33f4be1176fada43fe4c8b24fd4bfec514a531b72a15207ac48';
+export const CLI_SETTINGS_SOURCE_SHA256='153fc900c3b9bf73e6690db490e1a7ff66f56890522d3805bc94bbad48cd9854';
+export const CLI_SETTINGS_CONTROLLER_SHA256='ccdd8eb1f67108a0bfcd8649b3fc75feac73d0b6dad590b579c110dbc51bec2e';
 export const CLI_SETTINGS_HTTP_SHA256='2aa7c2b2a232854a4464933b46a9a149c92878b9e6c103ecf28301c09c41e844';
 const sourcePath=`provenance/qualification/cli-settings-source-${CLI_SETTINGS_SOURCE_SHA256}.json`;
 const names=['claude','cline','droid','kilo','openclaw','codewhale','codex','crush','deepseek-tui','forge','jcode','smelt','omp'];

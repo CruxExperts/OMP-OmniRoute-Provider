@@ -1184,7 +1184,7 @@ export async function scanText(root: string, files: string[], issues: ScanIssue[
     'test/fixtures/official-image/key-templates.mjs': 'db6ca740ccb93ab28c8913ef2799b8e01f60687ade0bf97c62c8f0b18bc02227',
     'test/fixtures/cli-settings/route-harness.ts': 'a681edd9047f4e2c303a87812e59e2dddeb9f738d3439dc77be964c4555f1236',
     'test/fixtures/discovery-catalog.fixture.ts': '49f168863cdbdf0b095a43833d170056f898acbefe4394744655d724d04bac2d',
-    'test/fixtures/ingress-cohorts/sqlite-read-cli-settings/http-driver.mjs': '031afc3e40f07f93fb0eeb55050accf48abe0b5f1b47d4039fee1f47a12a71c2',
+    'test/fixtures/ingress-cohorts/sqlite-read-cli-settings/http-driver.mjs': 'f71cf539695e5f5d096c9774085828513978c6bcb1ce6d89f6ca6752ed9e94d0',
   };
 
   for (const relativePath of files) {

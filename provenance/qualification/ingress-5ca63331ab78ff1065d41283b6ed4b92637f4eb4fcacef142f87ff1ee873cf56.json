@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "classification": "research-only-not-qualification",
+  "profile": "cli-settings-omp",
+  "controller": {
+    "artifact": "provenance/qualification/cli-settings-omp-controller-09f4f2226bf2b140a9b2faf00eb6517ee99b65bdf86c1fab2641e10f0f7d6b2c.json",
+    "sha256": "09f4f2226bf2b140a9b2faf00eb6517ee99b65bdf86c1fab2641e10f0f7d6b2c"
+  },
+  "result": {
+    "artifact": "provenance/qualification/cli-settings-omp-result-6652c948a48b2a6aa2d9666e3048c620300a8a7ed23bb03bd1d48e6f38d761bc.json",
+    "sha256": "6652c948a48b2a6aa2d9666e3048c620300a8a7ed23bb03bd1d48e6f38d761bc"
+  }
+}

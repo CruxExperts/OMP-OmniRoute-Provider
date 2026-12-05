@@ -10,8 +10,8 @@ const need=(v:unknown)=>{if(!v)throw Error('Invalid OMP stock research evidence'
 const asObject=(v:unknown):Record<string,any>=>{need(v&&typeof v==='object'&&!Array.isArray(v));return v as Record<string,any>;};
 const equal=(a:unknown,b:unknown)=>canonicalizeJson(a)===canonicalizeJson(b);
 export const CLI_OMP_RESULT_SHA256='6652c948a48b2a6aa2d9666e3048c620300a8a7ed23bb03bd1d48e6f38d761bc';
-export const CLI_OMP_CONTROLLER_SHA256='ffbbe67f0c18ac67617a5842f6e2b065ea30dcf79beba659fb48ae330de35988';
-export const CLI_OMP_INGRESS_SHA256='2b65699bd50a6893423115babde4934a7df0f93d385e448b86e07591a94fba8b';
+export const CLI_OMP_CONTROLLER_SHA256='09f4f2226bf2b140a9b2faf00eb6517ee99b65bdf86c1fab2641e10f0f7d6b2c';
+export const CLI_OMP_INGRESS_SHA256='5ca63331ab78ff1065d41283b6ed4b92637f4eb4fcacef142f87ff1ee873cf56';
 export function validateCliOmpResearch(root:string):void{
  validateCliSettingsResearch(root);
  const file=(name:string)=>{const base=realpathSync(root),p=resolve(base,name),info=lstatSync(p);need(p.startsWith(`${base}${sep}`)&&info.isFile()&&!info.isSymbolicLink()&&realpathSync(p)===p&&info.size<=64*1024*1024);return readFileSync(p);};

@@ -5,7 +5,7 @@ import {existsSync} from 'node:fs';
 import {readdir,lstat,realpath,readFile} from 'node:fs/promises';
 import {join,resolve,sep} from 'node:path';
 const base='http://127.0.0.1:20128',dataDir='/qualification/usage-data',image='sha256:2be638c210c7a559643e8f68bdcac2167e4eacfef370fdd9eabb825eebe56d32';
-const sourceDigest='2cda743793b0562f968f29679a8a4f98307b39eb846fe130388bd96566a176e9';
+const sourceDigest='153fc900c3b9bf73e6690db490e1a7ff66f56890522d3805bc94bbad48cd9854';
 const names=['claude','cline','droid','kilo','openclaw','codewhale','codex','crush','deepseek-tui','forge','jcode','smelt','omp'];
 const homePaths=['.claude','.cline','.factory','.local/share/kilo','.openclaw','.codewhale','.deepseek','.codex','.config/crush','.config/deepseek-tui','.forge','.jcode','.smelt','.omp'];
 const masks=new Set(['claude','cline','droid','kilo','openclaw','omp']);let stage='preflight',db;
