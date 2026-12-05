@@ -1,3 +1,4 @@
+import {quotaKeyModelsIdentity,projectQuotaKeyModels} from './source-quota-key-models.ts';
 import {quotaPlanIdentity,projectQuotaPlans} from './source-quota-plans.ts';
 import {quotaGroupsIdentity,projectQuotaGroups} from './source-quota-groups.ts';
 import {teamsReadIdentity,projectTeamsRead} from './source-teams-read.ts';
@@ -1303,6 +1304,11 @@ function projectJsonResponse(descriptor: OperationDescriptor, response: unknown,
   if(dbInventoryIdentity(descriptor.operationId)){
     let summary:ReturnType<typeof projectDbInventory>;
     try{summary=projectDbInventory({operationId:descriptor.operationId,sha256:descriptor.source.sha256,gitBlobSha:descriptor.source.gitBlobSha},response);}catch{throw new RegistryError('invalid-input','invalid inventory response',descriptor.operationId);}
+    return projectNode(summary,descriptor.response.schema,descriptor,undefined,0,privateTarget,[]);
+  }
+  if(quotaKeyModelsIdentity(descriptor.operationId)){
+    let summary:ReturnType<typeof projectQuotaKeyModels>;
+    try{summary=projectQuotaKeyModels({operationId:descriptor.operationId,sha256:descriptor.source.sha256,gitBlobSha:descriptor.source.gitBlobSha},response);}catch{throw new RegistryError('invalid-input','invalid quota key models response',descriptor.operationId);}
     return projectNode(summary,descriptor.response.schema,descriptor,undefined,0,privateTarget,[]);
   }
   if(quotaPlanIdentity(descriptor.operationId)){
