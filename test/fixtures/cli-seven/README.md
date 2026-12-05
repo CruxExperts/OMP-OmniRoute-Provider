@@ -26,3 +26,7 @@ run `bun build test/fixtures/cli-seven/projection.ts --target=node --format=esm
 --outfile /tmp/cli-projection.mjs --metafile=/tmp/cli-projection-meta.json`.
 The rebind also checks the captured bundle, descriptor, driver and producer
 bytes; it does not normalize source changes or alter the original receipt.
+
+The later shared-projector integration rebuilt the bundle and captured both CLI
+groups again against native and isolated stock handlers. Their recorded cases
+match the prior captures; the refresh receipts bind the new inputs and outputs.

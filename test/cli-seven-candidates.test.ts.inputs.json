@@ -11,10 +11,10 @@
     "src/admin/source-cli-settings-reads.ts",
     "scripts/cli-seven-evidence.ts",
     "scripts/cli-seven-stage.ts",
-    "provenance/qualification/cli-seven-source-48b914b67ed404ee46480d9de97f9c59c750038f81e1f35f6175dae71099a874.json",
+    "provenance/qualification/cli-seven-source-78da7315b671df05cd9f8f18db3030222291fd9df774dd3c249ebee95f56a4c3.json",
     "provenance/qualification/cli-seven-http-9a942c6e7f9c86d5870d1cfebf8e95c32a5023450ff5e284b0370de0550bff72.json",
-    "provenance/qualification/cli-seven-controller-3de0ff04b1a895de2d38f0990105377477ab1d8fa7d2e6dfea4b7fe4296c121d.json",
-    "provenance/qualification/ingress-eaf0cbcb190ac69fa2d4685abf4c2d6f63904b48dec672cf13e8a0eba85e17c2.json",
+    "provenance/qualification/cli-seven-controller-a3335d5b9f406e60a67e9458ea1cccec4f438f72f81cbce0e98d2e451eb25b5d.json",
+    "provenance/qualification/ingress-3071e8f0bfa2df8f635cef76e3d89256db21bc9f062cb7055737a89ea650d202.json",
     "scripts/cli-seven-fresh.ts",
     "test/cli-settings-source.test.ts",
     "test/fixtures/official-image/sqlite-read-profiles.json",
@@ -26,6 +26,7 @@
     "provenance/qualification/cli-settings-http-2aa7c2b2a232854a4464933b46a9a149c92878b9e6c103ecf28301c09c41e844.json",
     "scripts/cli-projection-rebind.ts",
     "test/fixtures/cli-seven/source-inputs-capture.json",
-    "provenance/qualification/cli-seven-projection-rebind-0de48c9c9849e1162b71e40fc38fd83c0ce3371ac706e61ab2da421e59f0b5ff.json"
+    "provenance/qualification/cli-seven-projection-rebind-0de48c9c9849e1162b71e40fc38fd83c0ce3371ac706e61ab2da421e59f0b5ff.json",
+    "provenance/qualification/cli-seven-projection-refresh-d0c51d11115fd2383c456a1533501fb90d1af2ac3d92ef51778eaf7c2256fb67.json"
   ]
 }

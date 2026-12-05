@@ -544,6 +544,19 @@ export async function v1CatalogRelocatedImports(root: string, files: string[], c
   return new Map([[fixture, new Set(imports)]]);
 }
 
+/** Exact catalog fixtures execute only inside the reviewed staged SQLite owner. */
+export async function sharedCatalogRelocatedImports(root:string,files:string[],capsule:ReadonlySet<string>):Promise<ReadonlyMap<string,ReadonlySet<string>>>{
+ const native='test/fixtures/shared-catalog/native-lifecycle.mjs',fault='test/fixtures/shared-catalog/storage-fault.mjs';
+ if(!files.includes(native)&&!files.includes(fault))return new Map();
+ if(!capsule.has('provenance/derivations/omniroute-3.8.54-startup/files/src/lib/db/core.ts'))throw Error('Shared catalog fixture requires signed core payload');
+ const reviewed:Record<string,string>={[native]:'78e2a6499a917971474cc9f889d2e576d0771cd30186a433df4b156461364a12',[fault]:'5a4f842fa04716ec57b296b931eb85871686fa07a3933ad52027178daf63c3b8','scripts/shared-catalog-fault-stage.ts':'8b7689dc338b5e6deb5725677f21203728dde2b93140e8022b3be16e01d238d4','scripts/sqlite-read-native-replay.ts':'bedc5656fa72d4c8089f34d6e206424b0284e51d36fd280c274138d488dd0495','test/fixtures/sqlite-read-native/owner.patch':'288c0583d4f0f01b5724a850c51eea84e50c520c2e8d3078da5cc8c44a1b3db1','test/fixtures/sqlite-read-native/failure.patch':'4e6942f9cc13024cb266bf159957ea8fa57fb09a7e5e61c7713d3665a2d78820','provenance/route-sources.json':'287b346b447f446224ac8cbbd23c360375c5c8de849a214f40517a4a60f38d29'};
+ for(const [name,digest] of Object.entries(reviewed)){if(!files.includes(name))throw Error(`Incomplete shared catalog fixture: ${name}`);const info=await lstat(join(root,name));if(!info.isFile()||info.isSymbolicLink()||(info.mode&0o111)!==0||createHash('sha256').update(await readFile(join(root,name))).digest('hex')!==digest)throw Error(`Invalid shared catalog fixture input: ${name}`);}
+ const common=['./core.ts','./providers.ts','../../../open-sse/services/aihordeImageCatalog.ts'];
+ const nativeImports=[...common,'./settings.ts','./models.ts','./apiKeys.ts','../../../open-sse/config/embeddingRegistry.ts','../../app/api/combos/route.ts','../../app/api/v1/models/route.ts','../../app/api/v1/models/query/route.ts','../../app/api/v1/models/[...model]/route.ts','../../app/api/v1/embeddings/route.ts','../../app/api/v1/multimodal-embeddings/route.ts','../../app/api/v1/images/generations/route.ts','../../app/api/v1/music/generations/route.ts','../../app/api/v1/videos/generations/route.ts','../../app/api/v1/vscode/[token]/v1/models/route.ts'];
+ const faultImports=[...common,'../../app/api/v1/models/route.ts','../../app/api/models/catalog/route.ts','../../app/api/v1/vscode/[token]/models/route.ts','../../app/api/v1/vscode/raw/[token]/models/route.ts','../../app/api/v1/combos/route.ts','../../app/api/v1/providers/[provider]/models/route.ts','../../app/api/v1/vscode/[token]/v1/models/route.ts','../../app/api/v1/vscode/raw/[token]/v1/models/route.ts'];
+ return new Map([[native,new Set(nativeImports)],[fault,new Set(faultImports)]]);
+}
+
 /** Discovery handlers are relocated only by these exact reviewed staging owners. */
 /** Additional exact fixture staged beside the pinned v1 catalog core. */
 export async function specialtyFiveRelocatedImports(root:string,files:string[],capsule:ReadonlySet<string>):Promise<ReadonlyMap<string,ReadonlySet<string>>> {
@@ -1027,6 +1040,10 @@ export async function scanText(root: string, files: string[], issues: ScanIssue[
     'test/fixtures/ingress-cohorts/sqlite-read-combo-export/http-driver.mjs': 'd95424519b3fe0acdc83f7be5abf47f924bb4cf42f514dd5f2b418489369d979',
     'scripts/gamification-read-evidence.ts': '7d6efbe8255f6964d541b7fbf3bc1d8c1630cc9a0511ef5daf46c16537dccd23',
     'test/fixtures/v1-catalog-native/lifecycle.mjs': '7cd15c203cf4bf71b4849932bcffa9eac3673e81599fef990fec09ef55c0c963',
+    'test/fixtures/shared-catalog/native-lifecycle.mjs':'78e2a6499a917971474cc9f889d2e576d0771cd30186a433df4b156461364a12',
+    'test/fixtures/shared-catalog/storage-fault.mjs':'5a4f842fa04716ec57b296b931eb85871686fa07a3933ad52027178daf63c3b8',
+    'test/fixtures/ingress-cohorts/sqlite-read-shared-catalog/http-driver.mjs':'4a2a8a9a8319ea6e4a49f9fdae31766b72fc6d87a5f1067848e123432e47fcc6',
+    'test/fixtures/ingress-cohorts/sqlite-read-vscode-catalog/http-driver.mjs':'0033126f0665777eb62322589b968735a105cdb9478320788b520a358c77e824',
     'provenance/qualification/v1-catalog-head-open-controller-6fc0018f54154ea9f861efbf90d1926dd4f25d86eef2002d7af62be8fa707100.json': '6fc0018f54154ea9f861efbf90d1926dd4f25d86eef2002d7af62be8fa707100',
     'scripts/official-image-ingress.py': 'ef60b41d82cdd36b16330351efeddb595b9c6fb1a2edf0f4ed14a9e564c4d118',
     'scripts/stage-official-image.py': '5f6eff0db4cbfb4a1d01dd5bae9182c067a23736885455bc3b9bfc8eae787247',
@@ -1103,7 +1120,7 @@ export async function scanText(root: string, files: string[], issues: ScanIssue[
     if (absolutePathPattern.test(text) || privateTempPathPattern.test(text)) issues.push({ kind: "private-path", path: relativePath, detail: "private filesystem path marker" });
     for (const match of text.matchAll(credentialAssignmentPattern)) {
       const rawValue = match[1] ?? match[2] ?? "";
-      if (reviewed && ((relativePath==='test/fixtures/ingress-cohorts/sqlite-read-combo-export/http-driver.mjs' && hashes[relativePath]==='d95424519b3fe0acdc83f7be5abf47f924bb4cf42f514dd5f2b418489369d979' && rawValue==='Bearer fixture-invalid')
+      if (reviewed && (((relativePath==='test/fixtures/ingress-cohorts/sqlite-read-shared-catalog/http-driver.mjs'||relativePath==='test/fixtures/ingress-cohorts/sqlite-read-vscode-catalog/http-driver.mjs')&&rawValue==='Bearer fixture-invalid') || (relativePath==='test/fixtures/shared-catalog/storage-fault.mjs'&&rawValue==='fixed-placeholder') || (relativePath==='test/fixtures/ingress-cohorts/sqlite-read-combo-export/http-driver.mjs' && hashes[relativePath]==='d95424519b3fe0acdc83f7be5abf47f924bb4cf42f514dd5f2b418489369d979' && rawValue==='Bearer fixture-invalid')
         || (relativePath.startsWith('test/fixtures/ingress-cohorts/sqlite-read-') && rawValue===['Bearer', ['invalid', 'fixture', 'token'].join('-')].join(' '))
         || (relativePath === 'test/fixtures/cli-settings/route-harness.ts' && rawValue === 'Bearer fixture-manage')
         || (relativePath === 'test/fixtures/discovery-catalog.fixture.ts' && rawValue === 'Bearer fixture-session')
@@ -1151,7 +1168,7 @@ export async function scanText(root: string, files: string[], issues: ScanIssue[
       const sourceLiteral = !jsonLiterals && !python && /\.[cm]?[jt]sx?$/.test(relativePath);
       if (reviewed && ((relativePath==='scripts/key-template-evidence.ts' && value===[',KEY_TEMPLATE_NATIVE_', 'SHA256),', 'ingressRef=reference('].join(''))
         || (relativePath==='scripts/gamification-read-evidence.ts' && value===[',GAMIFICATION_', 'FAULT_', 'SHA256)}),'].join(''))
-        || (relativePath==='test/fixtures/v1-catalog-native/lifecycle.mjs' && value===['text', 'embedding', '3', 'small'].join('-'))
+        || ((relativePath==='test/fixtures/v1-catalog-native/lifecycle.mjs'||relativePath==='test/fixtures/shared-catalog/native-lifecycle.mjs') && value===['text', 'embedding', '3', 'small'].join('-'))
         || (relativePath.startsWith('provenance/qualification/v1-catalog-head-open-controller-') && value===['v1', 'catalog', 'head', 'open'].join('-'))
         || (relativePath==='scripts/official-image-ingress.py' && value===['[a-z]', '[a-z0-9_]', '{0,63}'].join(''))
         || (relativePath==='scripts/stage-official-image.py' && value===['--approved', 'image', 'sha256'].join('-'))
@@ -1395,10 +1412,11 @@ export async function verifyPackage(options: { root?: string; keepTemporary?: bo
     const capsule = await capsulePayloads(extractedRoot, files);
     const relocated = await relocatedNativeImports(extractedRoot, files, capsule, packageRoot);
     const catalogRelocated = await v1CatalogRelocatedImports(extractedRoot, files, capsule);
+    const sharedCatalogRelocated = await sharedCatalogRelocatedImports(extractedRoot, files, capsule);
     const discoveryRelocated = await discoveryRelocatedImports(extractedRoot, files, capsule, packageRoot);
     const specialtyRelocated = await specialtyFiveRelocatedImports(extractedRoot, files, capsule);
     const comboRelocated = await comboExportRelocatedImports(extractedRoot, files, capsule);
-    await scanImports(extractedRoot, files, issues, capsule, new Map([...relocated, ...catalogRelocated, ...discoveryRelocated, ...specialtyRelocated, ...comboRelocated]));
+    await scanImports(extractedRoot, files, issues, capsule, new Map([...relocated, ...catalogRelocated, ...sharedCatalogRelocated, ...discoveryRelocated, ...specialtyRelocated, ...comboRelocated]));
     const fileSha256 = await scanText(extractedRoot, files, issues);
     await verifyDocumentation(extractedRoot, files, issues);
     if (issues.length > 0) throw new Error(`package verification failed:\n${issues.map(issue => `${issue.kind}: ${issue.path}: ${issue.detail}`).join("\n")}`);

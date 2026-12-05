@@ -11,10 +11,10 @@
     "src/admin/source-cli-settings-reads.ts",
     "scripts/cli-masked-evidence.ts",
     "scripts/cli-seven-stage.ts",
-    "provenance/qualification/cli-masked-source-ce6c0c8a7dbcb0bae5b8de70f8156b8fb4a5503f0adbf7815bc4f0bca9e3a273.json",
+    "provenance/qualification/cli-masked-source-7aea7184d824e33806bb08ec9d5a3836fc0ae5a7f194a904629dbdc0cfc21d4a.json",
     "provenance/qualification/cli-masked-http-fdc8ad9c16700a40b4a8bf8947f5ca336ca7a54b5c78d59ad10cae23c8317f15.json",
-    "provenance/qualification/cli-masked-controller-f3620973361d0f512a17731b11703d351a2253fd0a1e3b10aebe452c257b0da9.json",
-    "provenance/qualification/ingress-61b3437795275824e76d157f974501f517975a9564e4876ed02881b839eb8715.json",
+    "provenance/qualification/cli-masked-controller-97c9725b372ae0b5e0a301598e142ff24b54e6ade3dbbfd634d14982864bf5e2.json",
+    "provenance/qualification/ingress-5b858d4cb342f507e508df66c93d7e0bbede82d1141863ef40797180bb32f951.json",
     "scripts/cli-masked-fresh.ts",
     "test/cli-settings-source.test.ts",
     "test/fixtures/official-image/sqlite-read-profiles.json",
@@ -25,6 +25,7 @@
     "provenance/qualification/cli-settings-controller-cb98fca1279db33f4be1176fada43fe4c8b24fd4bfec514a531b72a15207ac48.json",
     "provenance/qualification/cli-settings-http-2aa7c2b2a232854a4464933b46a9a149c92878b9e6c103ecf28301c09c41e844.json",
     "scripts/cli-projection-rebind.ts",
-    "provenance/qualification/cli-masked-projection-rebind-cb3d5fefbe8f421d6ab7f528a90c35fe4d2a4569d42bed560da41f26a0e0bf12.json"
+    "provenance/qualification/cli-masked-projection-rebind-cb3d5fefbe8f421d6ab7f528a90c35fe4d2a4569d42bed560da41f26a0e0bf12.json",
+    "provenance/qualification/cli-masked-projection-refresh-cfb101ee5c17a4bde8a951b9e674a2ccc052adeed7a906017948e34be43287aa.json"
   ]
 }

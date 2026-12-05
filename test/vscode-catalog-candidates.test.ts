@@ -1,0 +1,21 @@
+import {expect,test} from 'bun:test';
+import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {canonicalizeJson,getOperation,projectResponse} from '../src/admin/registry.ts';
+import {operationContractTemplate,operationEvidenceBinding,outcomeArtifactPath,testCaseSourceHash,testOutcomeHash,validateHealthIngressEvidence} from '../scripts/generate-contracts.ts';
+import {vscodeCatalogContract} from '../src/admin/source-vscode-catalog-contracts.ts';
+import {VSCODE_IDS,VSCODE_NATIVE,VSCODE_INGRESS,validateVscodeReferences,validateVscodeResearch} from '../scripts/vscode-catalog-evidence.ts';
+import type {OperationSourceContract} from '../src/admin/eligibility.ts';
+const native=JSON.parse(readFileSync(`provenance/qualification/vscode-catalog-native-${VSCODE_NATIVE}.json`,'utf8'));
+const names=['normal_models','normal_alias','raw_models','raw_alias'];
+for(const [index,id] of VSCODE_IDS.entries())test(`${id} binds observed source, projection, and independent ingress`,()=>{
+ validateVscodeResearch(process.cwd());const contract=vscodeCatalogContract(id,operationContractTemplate(id) as unknown as OperationSourceContract),binding=operationEvidenceBinding(id,contract),base=getOperation(id)!;
+ const item=native.observations[0].cases[names[index]!] as {status:number;modelCount:number;changedTables:string[]};expect(item.status).toBe(200);
+ const descriptor={...base,...contract,mediaType:{...base.mediaType,response:'application/json'},coverage:{status:'invokable' as const,adapterId:'typed.fixture.vscode-catalog',reason:null}};
+ expect(projectResponse(descriptor,{object:'list',data:Array.from({length:item.modelCount},()=>({url:'synthetic-private',id:'private'}))})).toEqual({modelCount:item.modelCount});
+ const testId='test/vscode-catalog-candidates.test.ts',caseSha256=testCaseSourceHash(testId),artifact=outcomeArtifactPath(id),observation={before:{phase:'cold'},after:{changedTables:item.changedTables},result:{status:item.status,body:{modelCount:item.modelCount}}};
+ mkdirSync(resolve(artifact,'..'),{recursive:true,mode:0o700});writeFileSync(resolve(artifact),`${canonicalizeJson({operationId:id,testId,caseSha256,binding,observation})}\n`,{mode:0o600});testOutcomeHash(id,testId,caseSha256,binding,contract,artifact);
+ const effect={artifact:`provenance/qualification/vscode-catalog-native-${VSCODE_NATIVE}.json`,sha256:VSCODE_NATIVE},ingress={artifact:`provenance/qualification/ingress-${VSCODE_INGRESS}.json`,sha256:VSCODE_INGRESS};
+ validateVscodeReferences(effect,ingress,id,binding,artifact,process.cwd());validateHealthIngressEvidence(ingress,binding,id,[],{contract,directOutcomePath:artifact,nativeReference:effect});
+ expect(()=>validateVscodeReferences(effect,{...ingress,sha256:'0'.repeat(64)},id,binding,artifact,process.cwd())).toThrow();
+});

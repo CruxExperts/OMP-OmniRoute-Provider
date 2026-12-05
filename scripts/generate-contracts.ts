@@ -6,6 +6,10 @@ import {validateCliSevenReferences} from './cli-seven-evidence.ts';
 import { validateComboProjectionResearch } from './combo-projection-evidence.ts';
 import { COMBO_EXPORT_ID, COMBO_EXPORT_SHA256, COMBO_EXPORT_BLOB, comboExportResponse } from '../src/admin/source-combo-export.ts';
 import { validateComboExportReferences } from './combo-export-evidence.ts';
+import { vscodeCatalogIdentity } from '../src/admin/source-vscode-catalog.ts';
+import { vscodeCatalogContract, vscodeCatalogResponse } from '../src/admin/source-vscode-catalog-contracts.ts';
+import { validateVscodeReferences } from './vscode-catalog-evidence.ts';
+
 import { specialtyFiveIdentity } from '../src/admin/source-specialty-five.ts';
 import { validateSpecialtyFiveReferences } from './specialty-five-evidence.ts';
 import { V1_HEAD_IDS, validateV1HeadReferences } from './v1-catalog-head-evidence.ts';
@@ -575,6 +579,10 @@ export function validateHealthIngressEvidence(value: unknown, binding: Operation
     if (!usageContext || specializedStatuses.length) throw new Error(`${operationId} requires exact specialty evidence`);
     validateSpecialtyFiveReferences(usageContext.nativeReference, evidence, operationId, binding, usageContext.directOutcomePath, packageRoot);
     return;
+  }
+  if(vscodeCatalogIdentity(operationId)){
+    if(!usageContext || specializedStatuses.some(status=>status!=='200'))throw new Error(`${operationId} requires exact vscode catalog evidence`);
+    validateVscodeReferences(usageContext.nativeReference,evidence,operationId,binding,usageContext.directOutcomePath,packageRoot);return;
   }
   if (V1_HEAD_IDS.includes(operationId as typeof V1_HEAD_IDS[number])) {
     if (!usageContext || specializedStatuses.length) throw new Error(`${operationId} requires exact bodyless HEAD evidence`);
@@ -2701,7 +2709,7 @@ function validateEligibility(
     if (typeof ingress.artifact !== "string" || !/^provenance\/qualification\/ingress-[a-f0-9]{64}\.json$/.test(ingress.artifact)) {
       throw new Error(`eligibility ingress artifact must be retained in provenance: ${operationId}`);
     }
-    validateHealthIngressEvidence(ingress, expectedBinding, operationId, specializedStatuses, (cliMaskedIdentity(operationId) || cliSevenIdentity(operationId) || operationId === COMBO_EXPORT_ID || ompSettingsIdentity(operationId) || discoveryCatalogIdentity(operationId) || settingsStoreIdentity(operationId) || supportedKeyTemplateIdentity(operationId) || gamificationReadIdentity(operationId) || usageModelsIdentity(operationId) || sqliteReadIdentity(operationId) || V1_HEAD_IDS.includes(operationId as typeof V1_HEAD_IDS[number]) || specialtyFiveIdentity(operationId)) ? { contract: record.contract as unknown as OperationSourceContract, directOutcomePath: requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), nativeReference: record.effectEvidence } : undefined);
+    validateHealthIngressEvidence(ingress, expectedBinding, operationId, specializedStatuses, (vscodeCatalogIdentity(operationId) || cliMaskedIdentity(operationId) || cliSevenIdentity(operationId) || operationId === COMBO_EXPORT_ID || ompSettingsIdentity(operationId) || discoveryCatalogIdentity(operationId) || settingsStoreIdentity(operationId) || supportedKeyTemplateIdentity(operationId) || gamificationReadIdentity(operationId) || usageModelsIdentity(operationId) || sqliteReadIdentity(operationId) || V1_HEAD_IDS.includes(operationId as typeof V1_HEAD_IDS[number]) || specialtyFiveIdentity(operationId)) ? { contract: record.contract as unknown as OperationSourceContract, directOutcomePath: requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), nativeReference: record.effectEvidence } : undefined);
   }
   else if (record.ingressEvidence !== undefined) throw new Error(`ingress evidence is unsupported for ${operationId}`);
   if (cliMaskedIdentity(operationId)) {
@@ -2722,6 +2730,9 @@ function validateEligibility(
   } else if (specialtyFiveIdentity(operationId)) {
     if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error(`independent specialty evidence required: ${operationId}`);
     validateSpecialtyFiveReferences(record.effectEvidence, record.ingressEvidence, operationId, expectedBinding, requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), packageRoot);
+  } else if(vscodeCatalogIdentity(operationId)){
+    if(!binding.databaseInitializationRequired||record.effectEvidence===undefined)throw new Error(`independent vscode catalog evidence required: ${operationId}`);
+    validateVscodeReferences(record.effectEvidence,record.ingressEvidence,operationId,expectedBinding,requireString(test.observedOutcome,`${operationId}.test.observedOutcome`),packageRoot);
   } else if (V1_HEAD_IDS.includes(operationId as typeof V1_HEAD_IDS[number])) {
     if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error(`independent HEAD evidence required: ${operationId}`);
     validateV1HeadReferences(record.effectEvidence, record.ingressEvidence, operationId, expectedBinding, requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), packageRoot);
@@ -3006,6 +3017,11 @@ export function validateResponseContract(value: unknown, baseValue: unknown, ope
   const baseVariants = requireArray(base.variants, `${operationId}.base.response.variants`);
   if (operationId === COMBO_EXPORT_ID) {
     if (!isRecord(source) || source.file !== 'src/app/api/combos/export/route.ts' || source.sha256 !== COMBO_EXPORT_SHA256 || source.gitBlobSha !== COMBO_EXPORT_BLOB || canonicalJson(toJson(response, 'combo export response')) !== canonicalJson(toJson(comboExportResponse(base as unknown as Parameters<typeof comboExportResponse>[0]), 'expected combo export response'))) throw new Error('combo export requires exact source-bound response');
+    return;
+  }
+  if(vscodeCatalogIdentity(operationId)){
+    const identity=vscodeCatalogIdentity(operationId)!;
+    if(!isRecord(source)||source.sha256!==identity[0]||source.gitBlobSha!==identity[1]||source.file!==`src/app${operationId.slice(4).replace('{token}','[token]')}/route.ts`||canonicalJson(toJson(response,'vscode response'))!==canonicalJson(toJson(vscodeCatalogResponse(operationId,base as unknown as Parameters<typeof vscodeCatalogResponse>[1]),'expected vscode response')))throw new Error(`${operationId} requires the exact vscode catalog response`);
     return;
   }
   const templateIdentity = keyTemplateIdentity(operationId);
@@ -3449,6 +3465,8 @@ function validateOperationContract(value: unknown, base: RecordValue, operationI
   if (!retry.allowed && (retry.maxAttempts !== 1 || retryStatuses.length > 0)) throw new Error(`${operationId}.disabled retry must have one attempt and no statuses`);
   validateReconciliation(contract.reconciliation, operationId);
   validateMutationSafety(contract.mutationSafety, operationId, contract.sideEffect, contract.response);
+  const vscodeIdentity=vscodeCatalogIdentity(operationId);
+  if(vscodeIdentity){const source=requireRecord(base.source,`${operationId}.source`),expected=vscodeCatalogContract(operationId,contractFromOperation(base) as unknown as Parameters<typeof vscodeCatalogContract>[1]);if(source.sha256!==vscodeIdentity[0]||source.gitBlobSha!==vscodeIdentity[1]||canonicalJson(toJson(contract,'vscode contract'))!==canonicalJson(toJson(expected,'reviewed vscode contract')))throw new Error(`${operationId} requires the exact source-bound vscode contract`);}
   const v1Identity = v1CatalogIdentity(operationId);
   const cliIdentity = cliSevenIdentity(operationId) ?? cliMaskedIdentity(operationId);
   if (cliIdentity) {

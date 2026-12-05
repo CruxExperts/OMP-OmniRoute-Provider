@@ -1,3 +1,4 @@
+import { isPinnedVscodeCatalog, vscodeCatalogIdentity, VSCODE_PATH_PLACEHOLDER } from './source-vscode-catalog.ts';
 import type { OperationPathParameterDescriptor, OperationRequest } from "./registry.ts";
 import type { AdminQueryParameter } from "./types.ts";
 import { constants } from "node:fs";
@@ -61,6 +62,7 @@ export type AdminCredential =
 /** A descriptor is supplied by the closed registry; callers cannot choose an arbitrary route. */
 export interface RegisteredOperation {
   readonly operationId: string;
+  readonly source?: { readonly sha256: string; readonly gitBlobSha: string };
   readonly adapterId: string | null;
   readonly method: string;
   readonly pathTemplate: string;
@@ -146,6 +148,9 @@ function buildUrl(invocation: AdapterInvocation): URL {
   if (typeof invocation.descriptor.adapterId !== "string") throw new AdminAdapterError("adapter_unavailable", "operation has no executable adapter");
   const endpoint = validateAdminEndpoint(invocation.endpoint, invocation.requireLoopback ?? invocation.descriptor.auth?.domain === "local");
   const path = invocation.resolvedPath;
+  const knownVscode=vscodeCatalogIdentity(invocation.descriptor.operationId);
+  if(knownVscode){const source=invocation.descriptor.source;if(!source||!isPinnedVscodeCatalog({operationId:invocation.descriptor.operationId,...source})||invocation.descriptor.method!=='GET'||path!==invocation.descriptor.operationId.slice(4).replace('{token}',VSCODE_PATH_PLACEHOLDER)||invocation.credential?.kind!=='apiKey'||invocation.queryParameters.length!==0||invocation.body!==undefined)throw new AdminAdapterError('invalid_path','invalid vscode catalog request');}
+
   if (/\{[^}]+\}/.test(path) || !path.startsWith("/") || /[?#\u0000-\u001f\u007f]/.test(path)) {
     throw new AdminAdapterError("invalid_path", "unresolved or unsafe operation path");
   }
@@ -297,9 +302,10 @@ async function fetchTyped(invocation: AdapterInvocation, requestBody?: BodyInit,
   } catch (error) {
     lifetime.dispose();
     if (lifetime.signal.aborted) {
-      if (invocation.signal?.aborted) throw new AdminAdapterError("cancelled", "administration request cancelled", undefined, { cause: error });
-      throw new AdminAdapterError("timeout", "administration request timed out", undefined, { cause: error });
+      if (invocation.signal?.aborted) throw new AdminAdapterError("cancelled", "administration request cancelled", undefined, vscodeCatalogIdentity(invocation.descriptor.operationId) ? undefined : { cause: error });
+      throw new AdminAdapterError("timeout", "administration request timed out", undefined, vscodeCatalogIdentity(invocation.descriptor.operationId) ? undefined : { cause: error });
     }
+    if (vscodeCatalogIdentity(invocation.descriptor.operationId)) throw new AdminAdapterError("request_failed", "administration request failed");
     if (error instanceof AdminAdapterError) throw error;
     throw new AdminAdapterError("request_failed", "administration request failed", undefined, { cause: error });
   }
@@ -373,6 +379,8 @@ export async function invokeJsonAdapter(invocation: AdapterInvocation): Promise<
   if (body) headers.set("content-type", "application/json");
   const lifetime = await fetchTyped(invocation, body, headers);
   try {
+    const protectedVscode=!!vscodeCatalogIdentity(invocation.descriptor.operationId);
+    if(protectedVscode&&!lifetime.response.ok){if(lifetime.response.body)void lifetime.response.body.cancel().catch(()=>undefined);return {status:lifetime.response.status,headers:{}};}
     const contentType = lifetime.response.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase();
     const expected = invocation.descriptor.mediaType?.response?.split(";", 1)[0]?.trim().toLowerCase();
     if (lifetime.response.ok && (!expected || contentType !== expected)) {
@@ -380,7 +388,9 @@ export async function invokeJsonAdapter(invocation: AdapterInvocation): Promise<
       throw new AdminAdapterError("invalid_payload", "response content type does not match the qualified JSON media type", lifetime.response.status);
     }
     const bytes = await readBounded(lifetime.response, ADMIN_ADAPTER_LIMITS.maxResponseBytes, invocation.onProgress, lifetime.signal, invocation.signal);
-    return { status: lifetime.response.status, headers: Object.fromEntries(lifetime.response.headers.entries()), data: parseJson(bytes) };
+    let data: unknown;
+    try { data=parseJson(bytes); } catch(error) { if(protectedVscode)throw new AdminAdapterError('invalid_payload','invalid catalog response',lifetime.response.status); throw error; }
+    return { status: lifetime.response.status, headers: protectedVscode ? {} : Object.fromEntries(lifetime.response.headers.entries()), data };
   } finally {
     lifetime.dispose();
   }

@@ -1,3 +1,4 @@
+import { isPinnedVscodeCatalog, projectVscodeCatalog, vscodeCatalogIdentity, VSCODE_PATH_PLACEHOLDER } from './source-vscode-catalog.ts';
 import { V1_CATALOG_IDENTITIES, projectV1Catalog } from './source-v1-catalog-reads.ts';
 import { cliSettingsIdentity, projectCliSettings } from './source-cli-settings-reads.ts';
 import { ompSettingsIdentity, projectOmpSettings } from './source-omp-settings.ts';
@@ -1275,6 +1276,13 @@ function projectJsonResponse(descriptor: OperationDescriptor, response: unknown,
   }
   assertJsonValue(response, "response");
   if (Buffer.byteLength(JSON.stringify(response), "utf8") > 8 * 1024 * 1024) throw new RegistryError("invalid-inventory", "response size limit exceeded", descriptor.operationId);
+  if (vscodeCatalogIdentity(descriptor.operationId)) {
+    if(!isPinnedVscodeCatalog({operationId:descriptor.operationId,sha256:descriptor.source.sha256,gitBlobSha:descriptor.source.gitBlobSha}))throw new RegistryError('invalid-inventory','unreviewed vscode catalog source',descriptor.operationId);
+    let summary: ReturnType<typeof projectVscodeCatalog>;
+    try { summary=projectVscodeCatalog({operationId:descriptor.operationId,sha256:descriptor.source.sha256,gitBlobSha:descriptor.source.gitBlobSha},response); }
+    catch { throw new RegistryError('invalid-input','invalid vscode catalog response',descriptor.operationId); }
+    return projectNode(summary,descriptor.response.schema,descriptor,undefined,0,privateTarget,[]);
+  }
   if (Object.hasOwn(V1_CATALOG_IDENTITIES, descriptor.operationId)) {
     let summary: ReturnType<typeof projectV1Catalog>;
     try { summary = projectV1Catalog({ operationId: descriptor.operationId, sha256: descriptor.source.sha256, gitBlobSha: descriptor.source.gitBlobSha }, response); }
@@ -1450,7 +1458,7 @@ export class OperationRegistry {
         validate: (input: unknown) => this.validate(descriptor, input),
         project: (response: unknown) => projectResponse(descriptor, response),
         projectTarget: (response: unknown) => projectJsonResponse(descriptor, response, true),
-        buildPath: (input: ValidatedOperationInput) => buildPath(descriptor.pathTemplate, input.path, descriptor.operationId, descriptor.request.pathParameters),
+        buildPath: (input: ValidatedOperationInput) => isPinnedVscodeCatalog({operationId:descriptor.operationId,sha256:descriptor.source.sha256,gitBlobSha:descriptor.source.gitBlobSha}) ? descriptor.pathTemplate.replace('{token}',VSCODE_PATH_PLACEHOLDER) : buildPath(descriptor.pathTemplate, input.path, descriptor.operationId, descriptor.request.pathParameters),
         buildQuery: (input: ValidatedOperationInput) => buildQuery(input.query, descriptor.request.parameters, descriptor.operationId),
         eligibility: deepFreeze(eligibility),
       });
