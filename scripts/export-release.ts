@@ -61,7 +61,7 @@ async function reviewedFiles(root: string): Promise<{ paths: string[]; sourceRev
 const reviewedNativeReceipts: Readonly<Record<string, readonly string[]>> = {
   "key-groups-native": ["0c744a0934c7bb065773ded5d95d695446bb8fddd0728b8024a3a95b26861be6", "ba9e911a46193011d6c553dfa3896a77413ab95cf879acfc384957608f095341"],
   "usage-reporting-native": ["d7b72b278db3777a826ee05035f9dbdec260f56b4b722d7444d9877e2179b3fc"],
-  "usage-cache-health-native": ["c9d4b2c9cfae68addd4db99866493e1865c4de10dd3182c648079347605fef4d"],
+  "usage-cache-health-native": ["d3a7262964bbcbf1594897e7938439afdd117791a423b5f5f9a237b9652b979b", "c9d4b2c9cfae68addd4db99866493e1865c4de10dd3182c648079347605fef4d"],
   "catalog-query-native": ["499d36cef541a2acab94b6562647190bd6baeff1d8871541eb7b73ddd8c684e8"],
   "catalog-refresh-native": ["0222f4037d45f51696f4c71950c45556ad98cc5542495df1c32d61e90da12efb"],
   "catalog-four-native": ["f45eeb789036313e22141d55ec2fcd8aea283cf4dba6d93f6ecf4497c7a2dd83"],
