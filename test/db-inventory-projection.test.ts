@@ -1,0 +1,12 @@
+import {describe,expect,test} from 'bun:test';
+import {DB_INVENTORY_IDENTITIES,projectDbInventory} from '../src/admin/source-db-inventory-reads.ts';
+const cases:[string,unknown,Record<string,number>][]=[
+ ['GET /api/discovery/results',{results:[{notes:'fixture-private',endpoint:'fixture-private'}]},{resultCount:1}],
+ ['GET /api/discovery/results/{id}',{result:{models:['fixture-private'],notes:'fixture-private'}},{modelCount:1}],
+ ['GET /api/v1/registered-keys',{keys:[{key:'fixture-private',idempotencyKey:'fixture-private'}],total:1},{keyCount:1}],
+ ['GET /api/v1/registered-keys/{id}',{key:{key:'fixture-private'}},{keyCount:1}],
+ ['GET /api/relay/tokens',[{tokenHash:'fixture-private'}],{tokenCount:1}],
+ ['GET /api/relay/tokens/{id}',{tokenHash:'fixture-private',logs:[{request_id:'fixture-private'}],usage:{lastHour:{requestCount:1},lastDay:{requestCount:2}}},{logCount:1,hourRequests:1,dayRequests:2}],
+];
+describe('source-bound inventory projections',()=>{for(const [id,body,expected] of cases)test(id,()=>{const [sha256,gitBlobSha]=DB_INVENTORY_IDENTITIES[id]!,identity={operationId:id,sha256,gitBlobSha};expect(projectDbInventory(identity,body)).toEqual(expected);expect(JSON.stringify(projectDbInventory(identity,body))).not.toContain('fixture-private');expect(()=>projectDbInventory({...identity,sha256:'0'.repeat(64)},body)).toThrow();expect(()=>projectDbInventory(identity,null)).toThrow();});test('rejects inconsistent totals and noninteger usage',()=>{const [sha256,gitBlobSha]=DB_INVENTORY_IDENTITIES['GET /api/v1/registered-keys']!;expect(()=>projectDbInventory({operationId:'GET /api/v1/registered-keys',sha256,gitBlobSha},{keys:[],total:1})).toThrow();const [a,b]=DB_INVENTORY_IDENTITIES['GET /api/relay/tokens/{id}']!;expect(()=>projectDbInventory({operationId:'GET /api/relay/tokens/{id}',sha256:a,gitBlobSha:b},{logs:[],usage:{lastHour:{requestCount:-1},lastDay:{requestCount:0}}})).toThrow();});});
+test('only the pinned scalar count bypasses token-name redaction',async()=>{const {isSecretOutputField}=await import('../src/admin/registry.ts');const id='GET /api/relay/tokens',[sha256,gitBlobSha]=DB_INVENTORY_IDENTITIES[id]!,identity={operationId:id,sha256,gitBlobSha};expect(isSecretOutputField('tokenCount',2,[],[],identity)).toBe(false);expect(isSecretOutputField('tokenCount','fixture-private',[],[],identity)).toBe(true);expect(isSecretOutputField('tokenCount',2,[],[],{...identity,sha256:'0'.repeat(64)})).toBe(true);expect(isSecretOutputField('tokenHash','fixture-private',[],[],identity)).toBe(true);});

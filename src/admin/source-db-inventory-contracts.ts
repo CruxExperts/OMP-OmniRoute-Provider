@@ -1,0 +1,14 @@
+/** Held contracts for source-pinned discovery and credential inventories. */
+import type {OperationSourceContract} from './eligibility.ts';
+import type {JsonSchema} from './registry.ts';
+import {DB_INVENTORY_IDENTITIES} from './source-db-inventory-reads.ts';
+export const dbInventoryIdentity=(id:string)=>Object.hasOwn(DB_INVENTORY_IDENTITIES,id)?DB_INVENTORY_IDENTITIES[id]:undefined;
+export function dbInventoryContract(id:string,base:OperationSourceContract):OperationSourceContract{
+ if(!dbInventoryIdentity(id))throw Error('unreviewed inventory handler');
+ const count:JsonSchema={type:'integer',minimum:0,maximum:Number.MAX_SAFE_INTEGER};
+ const keys=id==='GET /api/discovery/results'?['resultCount']:id==='GET /api/discovery/results/{id}'?['modelCount']:id.includes('/registered-keys')?['keyCount']:id.endsWith('/relay/tokens')?['tokenCount']:['logCount','hourRequests','dayRequests'];
+ const properties=Object.fromEntries(keys.map(key=>[key,count])),schema:JsonSchema={type:'object',properties,required:keys,additionalProperties:false};
+ const query:Record<string,JsonSchema>=id==='GET /api/discovery/results'?{providerId:{type:'string'}}:id==='GET /api/v1/registered-keys'?{provider:{type:'string'},accountId:{type:'string'}}:{};
+ const sourceFile=`src/app${id.slice(4).replace('{id}','[id]')}/route.ts`,parameters=Object.entries(query).map(([name,schema])=>({name,in:'query' as const,required:false,style:'form',explode:true,allowReserved:false,schema,inputAllowed:true,sourceFile}));
+ return {...base,request:{...base.request,querySchema:{type:'object',properties:query,additionalProperties:false},parameters,body:null},auth:{domain:'management',specificationAlternatives:base.auth.specificationAlternatives,sourcePolicy:{status:'qualified',source:'omniroute-v3.8.54',routeClass:'management',localOnly:id.startsWith('GET /api/discovery/'),handlerGuard:'requireManagementAuth',bootstrap:'none',alternatives:[{kind:'dashboard-session'}]}},response:{...base.response,schema,variants:base.response.variants.map(v=>v.statusCode==='200'?{...v,content:v.content.map(c=>c.mediaType==='application/json'?{...c,schema}:c)}:v)},secrets:{inputFields:[],outputFields:['key','tokenHash','tokenPrefix','idempotencyKey','name','description','endpoint','notes','models','metadata','logs']},sideEffect:'lifecycle',pagination:{mode:'none',parameters:[]},streaming:{mode:'json',framing:'application/json'},confirmation:{required:true,reason:'The read can initialize storage and authentication can migrate credentials.'},retry:{allowed:false,maxAttempts:1,statusCodes:[]},reconciliation:null,mutationSafety:{preflight:{kind:'not-applicable',sourceReason:'A separate read cannot settle storage initialization or credential migration.'},reconciliation:{kind:'unknown'},settlement:{responseComplete:{statusCodes:[]},definiteRejection:null}}};
+}

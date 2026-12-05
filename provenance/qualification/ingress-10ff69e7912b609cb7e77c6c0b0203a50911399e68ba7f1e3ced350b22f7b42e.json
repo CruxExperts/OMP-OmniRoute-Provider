@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "classification": "research-only-not-qualification",
+  "profile": "db-inventory",
+  "controller": {
+    "artifact": "provenance/qualification/db-inventory-controller-2ee778246730e165c648076a5126862be7f2849c6860f963179302f6b9ad2af9.json",
+    "sha256": "2ee778246730e165c648076a5126862be7f2849c6860f963179302f6b9ad2af9"
+  },
+  "result": {
+    "artifact": "provenance/qualification/db-inventory-http-75aaa5b883aafb9a851ba10c61d8848b79d9998409f093c012291d95a061e80d.json",
+    "sha256": "75aaa5b883aafb9a851ba10c61d8848b79d9998409f093c012291d95a061e80d"
+  },
+  "fault": {
+    "artifact": "provenance/qualification/db-inventory-fault-a1ffddebcffa048029f1761bd7c75110911ec5825576a6d6d12a4a6e575342f1.json",
+    "sha256": "a1ffddebcffa048029f1761bd7c75110911ec5825576a6d6d12a4a6e575342f1"
+  }
+}

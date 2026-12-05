@@ -941,6 +941,14 @@ tables, seed a default or upgrade a legacy default, so they require confirmation
 and do not retry. The isolated proof uses synthetic rows and a storage fault;
 concurrent writes and other failures remain outside that proof.
 
+The held discovery-results, registered-key and relay-token reads expose only
+bounded counts. Discovery is loopback-only; relay reads require credentials even
+when login is disabled. The upstream registered-key responses include hashed
+key material and relay-token detail includes a token hash, which the client
+projection removes. Discovery storage errors can include upstream error text;
+the client suppresses it and does not retry. Their isolated proof covers both
+storage recovery and the documented list filters using synthetic rows.
+
 The held settings cluster binds 12 bounded writes and the model-alias read to
 individual pinned sources and a shared isolated store proof. It keeps raw
 errors, credentials, prompt text and configuration values outside the public

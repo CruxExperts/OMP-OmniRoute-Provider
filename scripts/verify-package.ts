@@ -531,6 +531,35 @@ export async function keyGroupsRelocatedImports(root:string,files:string[],capsu
  return new Map(Object.keys(fixtures).map(name=>[name,new Set(['./core.ts'])]));
 }
 
+/** Only exact inventory fixtures may import the relocated pinned core. */
+export async function dbInventoryRelocatedImports(root:string,files:string[],capsule:ReadonlySet<string>):Promise<ReadonlyMap<string,ReadonlySet<string>>> {
+ const fixtures:Readonly<Record<string,string>>={
+  'test/fixtures/db-inventory-native/lifecycle.mjs':'3a909feeee2df0a94bca795ed2d123d994fd31b40038e77a8e068ee4b872aca6',
+  'test/fixtures/db-inventory-native/failure.mjs':'59e43bb9a90f93c2adcc4abca6855e1e2cf5a6e572cb30ed2d1b7cc6777c9c99',
+ };
+ if(!Object.keys(fixtures).some(path=>files.includes(path)))return new Map();
+ const owners:Readonly<Record<string,string>>={
+  'scripts/db-inventory-native-stage.ts':'3f45bd1308ac6b5151a72f86b563c245c5e3ed3012b0a4d2f04350c34a376a80',
+  'src/admin/source-db-inventory-reads.ts':'400be8dab4211bab43fa177254063dfc3a8f2b1301612fffd69cbcbb7ba4d6a8',
+  'scripts/sqlite-read-native-replay.ts':'bedc5656fa72d4c8089f34d6e206424b0284e51d36fd280c274138d488dd0495',
+  'test/fixtures/sqlite-read-native/owner.patch':'288c0583d4f0f01b5724a850c51eea84e50c520c2e8d3078da5cc8c44a1b3db1',
+  'test/fixtures/sqlite-read-native/failure.patch':'4e6942f9cc13024cb266bf159957ea8fa57fb09a7e5e61c7713d3665a2d78820',
+ };
+ if(!capsule.has('provenance/derivations/omniroute-3.8.54-startup/files/src/lib/db/core.ts'))throw Error('DB inventory relocated fixtures require the signed core payload');
+ for(const [name,digest] of Object.entries({...fixtures,...owners})){if(!files.includes(name))throw Error(`Incomplete DB inventory relocated fixture: ${name}`);const info=await lstat(join(root,name));if(!info.isFile()||info.isSymbolicLink()||(info.mode&0o111)!==0||createHash('sha256').update(await readFile(join(root,name))).digest('hex')!==digest)throw Error(`Invalid DB inventory relocated fixture: ${name}`);}
+ const source=decodeRouteSources(JSON.parse(await readFile(join(root,'provenance/route-sources.json'),'utf8')));if(!recordValue(source)||!recordValue(source.sourceCorpus)||!Array.isArray(source.sourceCorpus.files))throw Error('Missing DB inventory source corpus');
+ for(const [name,digest] of Object.entries({
+  'src/app/api/discovery/results/route.ts':'e3f657ca4ae8db14052b318675d48e8fba11b5bad695f1736f884c366daaea5d',
+  'src/app/api/discovery/results/[id]/route.ts':'dc53c5493e593af1c2b38b491f1620f67119d30c184f150d224976f067c48dab',
+  'src/app/api/v1/registered-keys/route.ts':'b685fc70391d902c1d67db81cd3eea4eb75300c7b3ce24922e09d771435aacb1',
+  'src/app/api/v1/registered-keys/[id]/route.ts':'157ecdf33d29428f0c17598b6dce0e3cbb48ab219cbeb56f47eef0381bebad4e',
+  'src/app/api/relay/tokens/route.ts':'f0651b646a9c1158cbfc6db786dc24d4abd462bd633302e420fc93db3a61a226',
+  'src/app/api/relay/tokens/[id]/route.ts':'c924366c4e68f4c6697b2d0467525e5b8094ab340b7e95fdf22b8f14627973de',
+ })){const matches=source.sourceCorpus.files.filter(x=>recordValue(x)&&x.path===name);if(matches.length!==1||!recordValue(matches[0])||matches[0].sha256!==digest)throw Error(`DB inventory source mismatch: ${name}`);}
+ return new Map(Object.keys(fixtures).map(name=>[name,new Set(['./core.ts'])]));
+}
+
+
 /** The catalog native driver is staged under the signed upstream SQLite core. */
 export async function v1CatalogRelocatedImports(root: string, files: string[], capsule: ReadonlySet<string>): Promise<ReadonlyMap<string, ReadonlySet<string>>> {
   const fixture = 'test/fixtures/v1-catalog-native/lifecycle.mjs';
@@ -1240,6 +1269,9 @@ export async function scanText(root: string, files: string[], issues: ScanIssue[
     'test/fixtures/sqlite-read-native/failure.patch': '4e6942f9cc13024cb266bf159957ea8fa57fb09a7e5e61c7713d3665a2d78820',
     'test/fixtures/ingress-cohorts/sqlite-read-gamification/http-driver.mjs': 'be2b4b16ae690bc49c0ec63eea8260024f26c000f7826ab3456cdf853304e966',
     'test/fixtures/ingress-cohorts/sqlite-read-projections/http-driver.mjs': '6be7109ec1d7625863dfd0c5c20bb7dfebba4683915378b8236c924a6f64e543',
+    'test/fixtures/ingress-cohorts/sqlite-read-db-inventory/http-driver.mjs': 'f095825e275abc424ceb113d2ed9933db0c53ebe49a9c43af57aaec4cd924afe',
+    'test/fixtures/db-inventory-native/lifecycle.mjs': '3a909feeee2df0a94bca795ed2d123d994fd31b40038e77a8e068ee4b872aca6',
+    'test/fixtures/db-inventory-native/failure.mjs': '59e43bb9a90f93c2adcc4abca6855e1e2cf5a6e572cb30ed2d1b7cc6777c9c99',
     'test/fixtures/ingress-cohorts/sqlite-read-key-groups/http-driver.mjs': 'd11e616568329507843e146cefac85bec8296ac027f73d04a5520a952e787bb3',
     'test/fixtures/key-groups-native/lifecycle.mjs': '0121eeeea8b27a3e215bad694121e4c04c5bed9dce60c36d8d30ca1dfd9c6bac',
     'test/fixtures/key-groups-native/failure.mjs': '624563b8901732da4c89845f00b69f200df2894324291b3ad64b437c908b6da4',
@@ -1606,6 +1638,7 @@ export async function verifyPackage(options: { root?: string; keepTemporary?: bo
     const capsule = await capsulePayloads(extractedRoot, files);
     const relocated = await relocatedNativeImports(extractedRoot, files, capsule, packageRoot);
     const keyGroupsRelocated = await keyGroupsRelocatedImports(extractedRoot, files, capsule);
+    const dbInventoryRelocated = await dbInventoryRelocatedImports(extractedRoot, files, capsule);
     const catalogRelocated = await v1CatalogRelocatedImports(extractedRoot, files, capsule);
     const catalog = async () => catalogRelocated;
     const sharedCatalogRelocated = await sharedCatalogRelocatedImports(extractedRoot, files, capsule);
@@ -1618,7 +1651,7 @@ export async function verifyPackage(options: { root?: string; keepTemporary?: bo
     const heldServiceRelocated = await heldServiceRelocatedImportsImpl(extractedRoot, files, capsule, catalog);
     const heldSettingsRelocated = await heldSettingsRelocatedImportsImpl(extractedRoot, files, capsule, catalog);
     const vscodeInferenceRelocated = await vscodeInferenceRelocatedImportsImpl(extractedRoot, files, capsule, catalog);
-    await scanImports(extractedRoot, files, issues, capsule, new Map([...relocated, ...keyGroupsRelocated, ...usageCacheRelocated, ...usageReportingRelocated, ...usageAnalyticsVariantsRelocated, ...catalogRelocated, ...sharedCatalogRelocated, ...discoveryRelocated, ...specialtyRelocated, ...comboRelocated, ...heldServiceRelocated, ...heldSettingsRelocated, ...vscodeInferenceRelocated]));
+    await scanImports(extractedRoot, files, issues, capsule, new Map([...relocated, ...keyGroupsRelocated, ...dbInventoryRelocated, ...usageCacheRelocated, ...usageReportingRelocated, ...usageAnalyticsVariantsRelocated, ...catalogRelocated, ...sharedCatalogRelocated, ...discoveryRelocated, ...specialtyRelocated, ...comboRelocated, ...heldServiceRelocated, ...heldSettingsRelocated, ...vscodeInferenceRelocated]));
     const fileSha256 = await scanText(extractedRoot, files, issues);
     await verifyDocumentation(extractedRoot, files, issues);
     if (issues.length > 0) throw new Error(`package verification failed:\n${issues.map(issue => `${issue.kind}: ${issue.path}: ${issue.detail}`).join("\n")}`);

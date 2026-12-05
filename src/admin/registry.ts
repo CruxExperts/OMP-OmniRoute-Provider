@@ -1,3 +1,5 @@
+import {dbInventoryIdentity} from './source-db-inventory-contracts.ts';
+import {projectDbInventory} from './source-db-inventory-reads.ts';
 import {usageReportingIdentity,projectUsageReporting} from './source-usage-reporting.ts';
 import {usageCacheHealthIdentity,projectUsageCacheHealth} from './source-usage-cache-health.ts';
 import { providerInferenceRoute } from "../inference-routes.ts";
@@ -1066,6 +1068,7 @@ export function isSecretOutputField(
   // Count only: never exempt key identifiers, values, or unreviewed source revisions.
   if (identity?.operationId === "GET /api/usage/call-logs/filters" && identity.sha256 === "3d0411e816377825291591a392168d57bdf4163e2f131394a78b5432014ab13d" && identity.gitBlobSha === "0471ab06303066d1b73e2fd9d7cad2861143ce77" && key === "apiKeyCount" && parentPath.length === 0 && typeof value === "number" && Number.isSafeInteger(value) && value >= 0) return false;
   if (identity?.operationId === "GET /api/usage/local-summary" && identity.sha256 === "44b29bfab0d8b36f1e6ed639cdb41b5b7b80d6691ddda3abf84bf14b9d45717c" && identity.gitBlobSha === "9452e1c42491ecd1c24900dad2782f6a6041712b" && key === "tokens" && parentPath.length === 0 && typeof value === "number" && Number.isSafeInteger(value) && value >= 0) return false;
+  if (identity?.operationId === "GET /api/relay/tokens" && identity.sha256 === "f0651b646a9c1158cbfc6db786dc24d4abd462bd633302e420fc93db3a61a226" && identity.gitBlobSha === "9193a1c87f8387ff85e7153929a07a15aabde426" && key === "tokenCount" && parentPath.length === 0 && typeof value === "number" && Number.isSafeInteger(value) && value >= 0) return false;
   if (identity && identity.operationId.startsWith("GET ")) {
     const pinned = keyTemplateIdentity(identity.operationId);
     const path = parentPath[0] === "template" || parentPath[0] === "templates" ? parentPath.slice(1) : parentPath;
@@ -1287,6 +1290,11 @@ function projectJsonResponse(descriptor: OperationDescriptor, response: unknown,
   }
   assertJsonValue(response, "response");
   if (Buffer.byteLength(JSON.stringify(response), "utf8") > 8 * 1024 * 1024) throw new RegistryError("invalid-inventory", "response size limit exceeded", descriptor.operationId);
+  if(dbInventoryIdentity(descriptor.operationId)){
+    let summary:ReturnType<typeof projectDbInventory>;
+    try{summary=projectDbInventory({operationId:descriptor.operationId,sha256:descriptor.source.sha256,gitBlobSha:descriptor.source.gitBlobSha},response);}catch{throw new RegistryError('invalid-input','invalid inventory response',descriptor.operationId);}
+    return projectNode(summary,descriptor.response.schema,descriptor,undefined,0,privateTarget,[]);
+  }
   if(usageReportingIdentity(descriptor.operationId)){
     let summary:ReturnType<typeof projectUsageReporting>;
     try{summary=projectUsageReporting({operationId:descriptor.operationId,sha256:descriptor.source.sha256,gitBlobSha:descriptor.source.gitBlobSha},response);}catch{throw new RegistryError('invalid-input','invalid usage reporting response',descriptor.operationId);}

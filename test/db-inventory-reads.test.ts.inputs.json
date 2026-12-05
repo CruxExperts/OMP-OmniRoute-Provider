@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "files": [
+    "test/db-inventory-projection.test.ts",
+    "src/admin/source-db-inventory-reads.ts",
+    "src/admin/source-db-inventory-contracts.ts",
+    "test/fixtures/db-inventory-native/lifecycle.mjs",
+    "test/fixtures/db-inventory-native/failure.mjs",
+    "test/fixtures/ingress-cohorts/sqlite-read-db-inventory/http-driver.mjs",
+    "test/db-inventory-transport.test.ts",
+    "scripts/db-inventory-evidence.ts",
+    "scripts/db-inventory-native-stage.ts",
+    "scripts/db-inventory-http-stage.py",
+    "provenance/qualification/db-inventory-native-1f86a1b4ed9efc646ddc073ff4368187046178545b25163ee0e8421ad73931b8.json",
+    "provenance/qualification/db-inventory-fault-a1ffddebcffa048029f1761bd7c75110911ec5825576a6d6d12a4a6e575342f1.json",
+    "provenance/qualification/db-inventory-http-75aaa5b883aafb9a851ba10c61d8848b79d9998409f093c012291d95a061e80d.json",
+    "provenance/qualification/db-inventory-controller-2ee778246730e165c648076a5126862be7f2849c6860f963179302f6b9ad2af9.json",
+    "provenance/qualification/ingress-10ff69e7912b609cb7e77c6c0b0203a50911399e68ba7f1e3ced350b22f7b42e.json"
+  ]
+}
