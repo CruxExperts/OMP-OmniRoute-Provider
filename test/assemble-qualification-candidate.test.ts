@@ -6,13 +6,13 @@ import { MANAGEMENT_CONFIG_IDENTITIES } from '../src/admin/source-management-con
 import { STORED_USAGE_IDENTITIES } from '../src/admin/source-stored-usage.ts';
 import { expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { validateHealthIngressEvidence } from '../scripts/generate-contracts.ts';
 import { CLI_MASKED_IDS } from '../src/admin/source-cli-masked.ts';
 import { CLI_SEVEN_IDS } from '../src/admin/source-cli-seven.ts';
-import { readBuiltProviderProof, validateAssemblyToolChanges, checkCandidateLifecycles, validateCoreCaptures, validateIngressCaptures, validateCliReplacements, validateFamilyEvidenceReplacements, validateEffectOnlyReplacements, validateAdditionalReplacements, sameAdditionalSource, sameDiscoveryObservations, validateFamilyFreshTest, requireCurrentFamilyEvidence, validateFamilyCandidate, validateRun } from '../scripts/assemble-qualification-candidate.ts';
+import { readBuiltProviderProof, validateExistingProviderProof, validateAssemblyToolChanges, checkCandidateLifecycles, validateCoreCaptures, validateIngressCaptures, validateCliReplacements, validateFamilyEvidenceReplacements, validateEffectOnlyReplacements, validateAdditionalReplacements, sameAdditionalSource, sameDiscoveryObservations, validateFamilyFreshTest, requireCurrentFamilyEvidence, validateFamilyCandidate, validateRun } from '../scripts/assemble-qualification-candidate.ts';
 import { HEALTH_HEAD_ID } from '../src/admin/source-health-head.ts';
 import { SERVICE_STATUS_IDENTITIES } from '../src/admin/source-service-status.ts';
 import { SERVICE_TOGGLE_IDENTITIES } from '../src/admin/source-service-toggles.ts';
@@ -367,4 +367,23 @@ test('provider builder proof must bind its bytes, operation, and test', () => {
   } finally {
     rmSync(directory, {recursive: true, force: true});
   }
+});
+
+
+test('existing provider proof rejects dangling links and non-ordinary ancestors', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'omp-proof-existing-'));
+  const proof = Buffer.from('proof');
+  const path = join(directory, 'proof.json');
+  try {
+    expect(() => validateExistingProviderProof(path, proof)).not.toThrow();
+    symlinkSync(join(directory, 'missing'), path);
+    expect(() => validateExistingProviderProof(path, proof)).toThrow();
+    rmSync(path);
+    writeFileSync(path, proof);
+    expect(() => validateExistingProviderProof(path, proof)).not.toThrow();
+    expect(() => validateExistingProviderProof(path, Buffer.from('different'))).toThrow();
+    mkdirSync(join(directory, 'real'));
+    symlinkSync(join(directory, 'real'), join(directory, 'link'));
+    expect(() => validateExistingProviderProof(join(directory, 'link', 'proof.json'), proof)).toThrow();
+  } finally { rmSync(directory, {recursive: true, force: true}); }
 });

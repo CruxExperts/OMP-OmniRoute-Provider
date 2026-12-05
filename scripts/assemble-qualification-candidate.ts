@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
-import { basename, isAbsolute, relative, resolve, sep } from 'node:path';
+import { basename, dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { CLI_MASKED_IDS } from '../src/admin/source-cli-masked.ts';
 import { CLI_SEVEN_IDS } from '../src/admin/source-cli-seven.ts';
 import { validateCliMaskedReferences } from './cli-masked-evidence.ts';
@@ -559,6 +559,13 @@ export function readBuiltProviderProof(directory: string, row: Record<string, an
   return bytes;
 }
 
+/** Existing root evidence must be an ordinary matching file, including its ancestors. */
+export function validateExistingProviderProof(path: string, proof: Buffer): void {
+  need(isAbsolute(path) && realpathSync(dirname(path)) === dirname(path), 'invalid proof parent');
+  const info = lstatSync(path, {throwIfNoEntry: false});
+  if (info !== undefined) need(file(path).equals(proof), 'conflicting builder proof');
+}
+
 /** Produce only a private candidate; normal release gates still own acceptance. */
 export function assemble(manifestPath: string, output: string): void {
   privatePath(manifestPath); privatePath(output);
@@ -608,11 +615,15 @@ export function assemble(manifestPath: string, output: string): void {
     const proof = readBuiltProviderProof(parent, row);
     const name = row.executionEvidence.artifact;
     need(!providerProofs.has(name), 'duplicate builder proof');
-    if (existsSync(resolve(root, name))) need(file(resolve(root, name)).equals(proof), 'conflicting builder proof');
+    validateExistingProviderProof(resolve(root, name), proof);
     providerProofs.set(name, proof);
   }
   const newIds = additions.map((x: any) => x.row.operationId);
   need(newIds.length === wanted.length && new Set(newIds).size === newIds.length && wanted.every((x: any) => newIds.includes(x.operationId)), 'builder operation set mismatch');
+  const tests = new Set<string>([...baseline.map(x => object(x.test).id), ...additions.map((x: any) => object(x.row.test).id)]);
+  validateRun(logBytes.toString(), filesBytes.toString(), m.testedRevision, [...tests], wanted.map((x: any) => ({name:x.passName, testId:object(additions.find((entry: any) => entry.row.operationId === x.operationId).row.test).id})), m.allowedSkips);
+  const hasher = createTestCaseSourceHasher(), caseHashes = new Map<string, string>();
+  for (const id of tests) { const digest = hasher.hash(id); need(digest === hasher.hash(id, m.testedRevision), `test source changed: ${id}`); caseHashes.set(id, digest); }
   requireCurrentFamilyEvidence(baseline,m.familyEvidenceReplacements);
   let replacements = new Map<string, FamilyReplacement>();
   if (m.evidenceReplacements !== undefined) {
@@ -730,10 +741,6 @@ export function assemble(manifestPath: string, output: string): void {
       },
       (row, ref, bytes) => validateHealthIngressEvidence(ref, operationEvidenceBinding(row.operationId, row.contract), row.operationId, [], undefined, bytes));
   }
-  const tests = new Set<string>([...baseline.map(x => object(x.test).id), ...additions.map((x: any) => object(x.row.test).id)]);
-  validateRun(logBytes.toString(), filesBytes.toString(), m.testedRevision, [...tests], wanted.map((x: any) => ({name:x.passName, testId:object(additions.find((entry: any) => entry.row.operationId === x.operationId).row.test).id})), m.allowedSkips);
-  const hasher = createTestCaseSourceHasher(), caseHashes = new Map<string, string>();
-  for (const id of tests) { const digest = hasher.hash(id); need(digest === hasher.hash(id, m.testedRevision), `test source changed: ${id}`); caseHashes.set(id, digest); }
   const cases = new Map<string, Buffer>();
   let acpBindings = 0;
   function checkedReference(value: unknown, baselineOnly: boolean): Buffer {
