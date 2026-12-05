@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "classification": "combo-export-candidate",
+  "operations": [
+    "GET /api/combos/export"
+  ],
+  "nativeSha256": "0e232344943a20c7ee99d0c992ba66d47aaf92f03ed3477787afca8bf83c3e2e",
+  "failureSha256": "247bb71311db3971ddf1aa1b520c003b4e424d333a2286e365a4b521170fb15e",
+  "httpSha256": "7cd540d4c9abff301adc0b3799bc2b648e3c5145eea521ecd38079d93d08d152"
+}

@@ -4,10 +4,10 @@ import {lstatSync,readFileSync,realpathSync} from 'node:fs';
 import {isAbsolute,relative,resolve,sep} from 'node:path';
 import {canonicalizeJson} from '../src/admin/registry.ts';
 import {COMBO_EXPORT_SHA256} from '../src/admin/source-combo-export.ts';
-export const COMBO_EXPORT_NATIVE='a1aaa5615093fa38925f0ccc8df67526e34556b06845df4801a9aceb44d06e96';
-export const COMBO_EXPORT_FAILURE='b6363285bab69afbf2609a41d79601db553435fb6cd1d3478a438cdac03cc6e3';
+export const COMBO_EXPORT_NATIVE='0e232344943a20c7ee99d0c992ba66d47aaf92f03ed3477787afca8bf83c3e2e';
+export const COMBO_EXPORT_FAILURE='247bb71311db3971ddf1aa1b520c003b4e424d333a2286e365a4b521170fb15e';
 export const COMBO_EXPORT_HTTP='7cd540d4c9abff301adc0b3799bc2b648e3c5145eea521ecd38079d93d08d152';
-export const COMBO_EXPORT_CONTROLLER='eeaf232b0b3ebedc7cd556611e0ad084362d5654b470b46a55b2d0046f43d75c';
+export const COMBO_EXPORT_CONTROLLER='4c10f79905d25660837baef26c8553cd6148551090aaeebd29de9afff9f51c12';
 const hash=(v:Uint8Array|string)=>createHash('sha256').update(v).digest('hex');
 const need=(v:unknown)=>{if(!v)throw Error('Invalid combo export evidence')};
 const obj=(v:unknown):Record<string,any>=>{need(v&&typeof v==='object'&&!Array.isArray(v));return v as Record<string,any>};
@@ -31,9 +31,9 @@ export function validateComboExportStock(controllerValue:unknown,resultValue:unk
  need(r.classification==='research-only-not-qualification'&&r.stage==='complete'&&r.image===c.manifest&&same(r.seedCounts,{synthetic_combos:2})&&typeof r.rowsUnchanged==='boolean');const x=obj(obj(r.cases).export);need(x.nativeMatched===true&&x.anonymousStatus===401&&x.invalidStatus===403);for(const mode of ['normal','filtered']){const a=obj(x[mode]);need(a.status===200&&a.visibleCount===1&&a.secretAbsent===true&&a.hiddenAbsent===true&&a.attachment===true&&a.freePresent===true&&a.paidPresent===(mode==='normal')&&Array.isArray(a.changedTables)&&a.changedTables.every((t:unknown)=>['combos','key_value','api_keys'].includes(String(t))));}
 }
 export function validateComboExportResearch(root:string):void{
- const load=(lane:string,digest:string)=>{const b=file(root,`provenance/qualification/combo-export-${lane}-${digest}.json`);need(hash(b)===digest);return obj(JSON.parse(b.toString()));};const n=load('native',COMBO_EXPORT_NATIVE),r=load('http',COMBO_EXPORT_HTTP),c=load('controller',COMBO_EXPORT_CONTROLLER);validateComboExportNative(n,root);validateComboExportFailure(load('failure',COMBO_EXPORT_FAILURE),root);validateComboExportStock(c,r,COMBO_EXPORT_NATIVE,hash(file(root,'test/fixtures/ingress-cohorts/sqlite-read-combo-export/http-driver.mjs')),'e50ba99c265d2ca41266e5aa36fd9d2370b94f1f3b690cb55e1192fee8258edf');need(c.resultSha256===COMBO_EXPORT_HTTP);
+ const load=(lane:string,digest:string)=>{const b=file(root,`provenance/qualification/combo-export-${lane}-${digest}.json`);need(hash(b)===digest);return obj(JSON.parse(b.toString()));};const n=load('native',COMBO_EXPORT_NATIVE),r=load('http',COMBO_EXPORT_HTTP),c=load('controller',COMBO_EXPORT_CONTROLLER);validateComboExportNative(n,root);validateComboExportFailure(load('failure',COMBO_EXPORT_FAILURE),root);validateComboExportStock(c,r,COMBO_EXPORT_NATIVE,hash(file(root,'test/fixtures/ingress-cohorts/sqlite-read-combo-export/http-driver.mjs')),'3353d4fc6c71e544f8f865433ea3f655c6bf1e3543ec7ed06eb1e77c75971369');need(c.resultSha256===COMBO_EXPORT_HTTP);
 }
-export const COMBO_EXPORT_INGRESS='d00ff5e3826f47e38b791b40af539863099caf31398e0fec96fcd04ee1085f1c';
+export const COMBO_EXPORT_INGRESS='70e515fd2d129415de7061c269a93fac805480b6f9ec05eaf0415375ef99bc49';
 export function validateComboExportReferences(effect:unknown,ingress:unknown,id:string,binding:{handlerSha256:string;handlerGitBlobSha:string;databaseInitializationRequired?:true},outcomePath:string,root:string):void{
  need(id==='GET /api/combos/export'&&binding.handlerSha256===COMBO_EXPORT_SHA256&&binding.handlerGitBlobSha==='cdb07bd42ac3256ad880291ad76b2902e2dd6c9c'&&binding.databaseInitializationRequired===true);
  const exact=(v:unknown,path:string,digest:string)=>{const x=obj(v);need(Object.keys(x).sort().join(',')==='artifact,sha256'&&x.artifact===path&&x.sha256===digest)};

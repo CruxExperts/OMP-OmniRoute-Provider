@@ -30,5 +30,11 @@ historical.
 
 The CLI settings additions changed the projection build's input graph. A
 rebuild with the captured Bun 1.4.4 compiler reproduced the bundle, operation
-descriptor, native fixture and stock HTTP driver byte for byte. The updated
-input manifest records all 37 compiler inputs for that graph.
+descriptor, native fixture and stock HTTP driver byte for byte. The earlier
+input manifest records the compiler inputs for that graph.
+
+The current-workflow capture refreshed the native success, storage-fault and
+stock bindings. The fault and stock outcomes match the earlier captures. A new
+projection capture used Bun 1.4.2+744846f84 and the current client source graph;
+its projected native cases and stock result also match the previous capture.
+Changing a recorded projection input requires a new capture.

@@ -48,11 +48,11 @@
     "scripts/combo-export-native-stage.ts",
     "scripts/combo-export-failure-run.ts",
     "scripts/combo-export-http-stage.py",
-    "provenance/qualification/combo-export-native-a1aaa5615093fa38925f0ccc8df67526e34556b06845df4801a9aceb44d06e96.json",
-    "provenance/qualification/combo-export-failure-b6363285bab69afbf2609a41d79601db553435fb6cd1d3478a438cdac03cc6e3.json",
+    "provenance/qualification/combo-export-native-0e232344943a20c7ee99d0c992ba66d47aaf92f03ed3477787afca8bf83c3e2e.json",
+    "provenance/qualification/combo-export-failure-247bb71311db3971ddf1aa1b520c003b4e424d333a2286e365a4b521170fb15e.json",
     "provenance/qualification/combo-export-http-7cd540d4c9abff301adc0b3799bc2b648e3c5145eea521ecd38079d93d08d152.json",
-    "provenance/qualification/combo-export-controller-eeaf232b0b3ebedc7cd556611e0ad084362d5654b470b46a55b2d0046f43d75c.json",
-    "provenance/qualification/ingress-d00ff5e3826f47e38b791b40af539863099caf31398e0fec96fcd04ee1085f1c.json",
+    "provenance/qualification/combo-export-controller-4c10f79905d25660837baef26c8553cd6148551090aaeebd29de9afff9f51c12.json",
+    "provenance/qualification/ingress-70e515fd2d129415de7061c269a93fac805480b6f9ec05eaf0415375ef99bc49.json",
     "scripts/combo-export-fresh.ts",
     "scripts/combo-projection-stage.ts",
     "scripts/combo-projection-evidence.ts",
@@ -67,6 +67,9 @@
     "provenance/qualification/combo-projection-refresh-ed1edad69d67c6198bf4c77d259516db5090b04a9716b030d4ea788dd47a7fc6.json",
     "provenance/qualification/combo-projection-native-ef8ff713bc15a472e27e84dc9b4e9ee2eda5887103f0b7a893777c05e453a9cc.json",
     "provenance/qualification/combo-projection-controller-11e4758e4dd569704cade977060db89437dd7f44bec10cdeca7d6094454364e3.json",
-    "provenance/qualification/combo-projection-refresh-8fe59694db9005d19e3bc34a218936e848f06c9101409124e07bf2f7cf5f0e24.json"
+    "provenance/qualification/combo-projection-refresh-8fe59694db9005d19e3bc34a218936e848f06c9101409124e07bf2f7cf5f0e24.json",
+    "provenance/qualification/combo-projection-native-4103f0b33b2f5503eb0031c82f2b83644e727b321067709db566b109a6be3eb9.json",
+    "provenance/qualification/combo-projection-controller-5cb6f5e6bec9982cdf6ecbed6ff53032fe0784e51f4b977656a0db8fdf16305b.json",
+    "provenance/qualification/combo-projection-refresh-64ca2c89a89eb0495a7c89a235e89d2044f7b72dba479b898b2525f2632387bd.json"
   ]
 }
