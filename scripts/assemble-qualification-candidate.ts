@@ -119,6 +119,50 @@ export function checkCandidateLifecycles(
   }
 }
 
+const CORE_RECEIPT_NAMES = ['core-lifecycle', 'a2a-lifecycle', 'csrf-lifecycle', 'combo-lifecycle', 'concurrency-lifecycle', 'deprecated-provider-sweep'] as const;
+const WORKFLOW_INPUT = '.github/workflows/qualification.yml';
+type CoreCapture = { old: EvidenceRef; newPath: string; newSha256: string; bindings: { operationId: string; field: string }[] };
+
+/** Join only complete, observed core captures whose signed input closure changed solely in the workflow. */
+export function validateCoreCaptures(value: unknown, baseline: readonly Record<string, any>[], readOld: (ref: EvidenceRef) => Buffer, readNew: (path: string) => Buffer, readInput: (path: string, old: boolean) => Buffer) {
+  const manifest = object(value); exactKeys(manifest, ['previousRevision', 'captures']);
+  need(typeof manifest.previousRevision === 'string' && /^[a-f0-9]{40}$/.test(manifest.previousRevision) && Array.isArray(manifest.captures) && manifest.captures.length === CORE_RECEIPT_NAMES.length, 'invalid core capture manifest');
+  const seen = new Set<string>(), result = new Map<string, {ref: EvidenceRef; bytes: Buffer; path: string}>();
+  for (const raw of manifest.captures) {
+    const entry = object(raw) as CoreCapture; exactKeys(entry, ['old', 'newPath', 'newSha256', 'bindings']);
+    const old = object(entry.old); exactKeys(old, ['artifact', 'sha256']);
+    need(typeof old.artifact === 'string' && typeof old.sha256 === 'string' && /^[a-f0-9]{64}$/.test(old.sha256), 'invalid core old reference');
+    const prefix = CORE_RECEIPT_NAMES.find(name => old.artifact === `provenance/qualification/${name}-${old.sha256}.json`);
+    need(prefix && !seen.has(prefix), 'unexpected or duplicate core capture'); seen.add(prefix);
+    need(typeof entry.newPath === 'string' && isAbsolute(entry.newPath) && typeof entry.newSha256 === 'string' && /^[a-f0-9]{64}$/.test(entry.newSha256) && Array.isArray(entry.bindings), 'invalid core capture');
+    const expected: {operationId:string;field:string}[] = [];
+    for (const row of baseline) for (const [field, ref] of Object.entries(row)) {
+      if (!field.endsWith('Evidence') || !ref || typeof ref !== 'object' || Array.isArray(ref)) continue;
+      if (String((ref as Record<string, unknown>).artifact).startsWith(`provenance/qualification/${prefix}-`)) {
+        need(same(ref, old), 'unexpected core artifact');
+        expected.push({operationId: row.operationId, field});
+      }
+    }
+    const key = (x: {operationId:string;field:string}) => `${x.operationId}\0${x.field}`;
+    need(expected.length > 0 && entry.bindings.every(x => x && typeof x.operationId === 'string' && typeof x.field === 'string' && Object.keys(x).sort().join(',') === 'field,operationId') && same(entry.bindings.map(key).sort(), expected.map(key).sort()), 'core capture bindings mismatch');
+    const oldBytes = readOld(old as EvidenceRef), newBytes = readNew(entry.newPath);
+    need(hash(oldBytes) === old.sha256 && hash(newBytes) === entry.newSha256 && old.sha256 !== entry.newSha256, 'core capture digest mismatch');
+    const previous = object(JSON.parse(oldBytes.toString())), fresh = object(JSON.parse(newBytes.toString()));
+    const oldInputs = object(previous.inputSha256), newInputs = object(fresh.inputSha256);
+    const {inputSha256: _old, ...oldRest} = previous, {inputSha256: _fresh, ...newRest} = fresh;
+    need(same(oldRest, newRest) && same(Object.keys(oldInputs).sort(), Object.keys(newInputs).sort()) && Object.hasOwn(oldInputs, WORKFLOW_INPUT), 'core capture observations or input closure changed');
+    for (const name of Object.keys(oldInputs)) {
+      need(!isAbsolute(name) && !name.includes('\\') && name.split('/').every(x => x && x !== '.' && x !== '..') && typeof oldInputs[name] === 'string' && /^[a-f0-9]{64}$/.test(oldInputs[name]) && typeof newInputs[name] === 'string' && /^[a-f0-9]{64}$/.test(newInputs[name]), 'unsafe core capture input');
+      need(hash(readInput(name, true)) === oldInputs[name] && hash(readInput(name, false)) === newInputs[name], `core capture input mismatch: ${name}`);
+      need(name === WORKFLOW_INPUT || oldInputs[name] === newInputs[name], `core capture unrelated input changed: ${name}`);
+    }
+    need(oldInputs[WORKFLOW_INPUT] !== newInputs[WORKFLOW_INPUT], 'core workflow input did not change');
+    result.set(old.artifact, {ref: {artifact: `provenance/qualification/${prefix}-${entry.newSha256}.json`, sha256: entry.newSha256}, bytes: newBytes, path: entry.newPath});
+  }
+  need(seen.size === CORE_RECEIPT_NAMES.length, 'incomplete core capture set');
+  return result;
+}
+
 /** Check a family before its rows lose their enclosing evidence scope. */
 export function validateFamilyCandidate(value: unknown, revision: string, inventoryHash: string) {
   const candidate = object(value);
@@ -175,6 +219,29 @@ export function assemble(manifestPath: string, output: string): void {
       else validateCliSevenReferences(item.newEffect, item.newIngress, row.operationId, binding, root);
     });
   }
+  let coreCaptures = new Map<string, {ref: EvidenceRef; bytes: Buffer; path: string}>();
+  if (m.coreCaptures !== undefined) {
+    const captureManifest = object(m.coreCaptures), previousRevision = captureManifest.previousRevision;
+    need(typeof previousRevision === 'string' && /^[a-f0-9]{40}$/.test(previousRevision), 'invalid core previous revision');
+    signed(previousRevision); git('merge-base', '--is-ancestor', previousRevision, m.evidenceRevision);
+    const coreInputs = new Map<string, Buffer>();
+    coreCaptures = validateCoreCaptures(captureManifest, baseline,
+      ref => {
+        const bytes = file(resolve(root, ref.artifact));
+        need(Buffer.from(git('show', `${m.baselineRevision}:${ref.artifact}`)).equals(bytes), 'core old receipt not in baseline');
+        return bytes;
+      },
+      path => { privatePath(path); return file(path); },
+      (name, old) => {
+        const revision = old ? previousRevision : m.evidenceRevision;
+        const key = `${revision}:${name}`;
+        if (coreInputs.has(key)) return coreInputs.get(key)!;
+        const bytes = execFileSync('git', ['show', `${revision}:${name}`], {cwd: root, timeout: 120_000, maxBuffer: 64 * 1024 * 1024});
+        if (!old) need(file(resolve(root, name), 64_000_000).equals(bytes), `core current input differs: ${name}`);
+        coreInputs.set(key, bytes);
+        return bytes;
+      });
+  }
   const inventoryHash = hash(baselineBytes);
   const builders = m.builders.map((path: string) => ({
     path,
@@ -196,9 +263,16 @@ export function assemble(manifestPath: string, output: string): void {
     need(hash(bytes) === ref.sha256 && (!baselineOnly || Buffer.from(git('show', `${m.baselineRevision}:${path}`)).equals(bytes)), `evidence mismatch: ${path}`);
     return bytes;
   }
-  const sourceRows = [...baseline, ...additions.map((entry: {row: Record<string, any>}) => entry.row)];
+  const sourceRows = [...baseline, ...additions.map((entry: {row: Record<string, any>}) => entry.row)].map(row => {
+    const copy = structuredClone(row);
+    if (copy.lifecycleEvidence && coreCaptures.has(copy.lifecycleEvidence.artifact)) copy.lifecycleEvidence = coreCaptures.get(copy.lifecycleEvidence.artifact)!.ref;
+    return copy;
+  });
   const checkLifecycleInputs = () => checkCandidateLifecycles(
-    sourceRows, ref => checkedReference(ref, true), name => file(resolve(root, name), 64_000_000),
+    sourceRows, ref => {
+      const capture = [...coreCaptures.values()].find(value => same(value.ref, ref));
+      return capture ? capture.bytes : checkedReference(ref, true);
+    }, name => file(resolve(root, name), 64_000_000),
   );
   checkLifecycleInputs();
   function bind(row: Record<string, any>, old: boolean, caseDirectory?: string): Record<string, any> {
@@ -223,6 +297,11 @@ export function assemble(manifestPath: string, output: string): void {
     need(testOutcomeHash(id, test.id, currentCase, binding, row.contract, freshPath) === test.outcomeSha256, `fresh outcome mismatch: ${id}`);
     const digest = hash(canonicalJson(freshRecord as never)); cases.set(digest, fresh);
     const updated = structuredClone(row); updated.test = { id: test.id, caseSha256: currentCase, outcomeSha256: test.outcomeSha256, observedOutcome: `provenance/qualification/${digest}.json` };
+    for (const [field, value] of Object.entries(row)) {
+      if (!field.endsWith('Evidence') || !value || typeof value !== 'object' || Array.isArray(value)) continue;
+      const capture = coreCaptures.get(String((value as Record<string, unknown>).artifact));
+      if (capture) updated[field] = capture.ref;
+    }
     const replacement = old ? replacements.get(id) : undefined;
     if (replacement) { updated.effectEvidence = replacement.newEffect; updated.ingressEvidence = replacement.newIngress; }
     for (const [field, value] of Object.entries(row)) {
@@ -239,9 +318,14 @@ export function assemble(manifestPath: string, output: string): void {
   for (const item of additions) rows.push(bind(item.row, false, resolve(item.parent, 'cases')));
   checkLifecycleInputs();
   need(acpBindings === 1 && cases.size === rows.length, 'ACP or case count mismatch');
+  for (const capture of coreCaptures.values()) need(file(capture.path).equals(capture.bytes), 'core capture changed during assembly');
   need(file(m.log).equals(logBytes) && file(m.files).equals(filesBytes) && file(manifestPath).equals(manifestBytes) && git('rev-parse', 'HEAD').trim() === m.evidenceRevision, 'inputs changed during assembly');
   mkdirSync(output, { mode: 0o700 }); mkdirSync(resolve(output, 'cases'), { mode: 0o700 });
   for (const [digest, bytes] of cases) writeFileSync(resolve(output, 'cases', `${digest}.json`), bytes, { mode: 0o600, flag: 'wx' });
+  if (coreCaptures.size) {
+    mkdirSync(resolve(output, 'evidence'), {mode: 0o700});
+    for (const capture of coreCaptures.values()) writeFileSync(resolve(output, 'evidence', basename(capture.ref.artifact)), capture.bytes, {mode: 0o600, flag: 'wx'});
+  }
   writeFileSync(resolve(output, 'candidate.json'), `${JSON.stringify({ ...inventory, operations: rows }, null, 2)}\n`, { mode: 0o600, flag: 'wx' });
   writeFileSync(resolve(output, 'audit.json'), `${JSON.stringify({ status: 'held-not-production-qualification', baselineRevision: m.baselineRevision, testedRevision: m.testedRevision, evidenceRevision: m.evidenceRevision, acpSha256: m.acpSha256, baselineOperations: baseline.length, newOperations: additions.length, testFiles: tests.size, manifestSha256: hash(manifestBytes), ...(m.evidenceReplacements === undefined ? {} : { replacementSourceRevision: m.evidenceReplacements.sourceRevision, replacementOperations: replacements.size }), pending: ['existing generator verification', 'fresh source and platform qualification'] }, null, 2)}\n`, { mode: 0o600, flag: 'wx' });
   console.log(JSON.stringify({ status: 'held', baselineOperations: baseline.length, newOperations: additions.length, caseFiles: cases.size }));

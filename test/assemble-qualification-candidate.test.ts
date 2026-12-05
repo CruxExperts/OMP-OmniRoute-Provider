@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
 import { CLI_MASKED_IDS } from '../src/admin/source-cli-masked.ts';
 import { CLI_SEVEN_IDS } from '../src/admin/source-cli-seven.ts';
-import { checkCandidateLifecycles, validateCliReplacements, validateFamilyCandidate, validateRun } from '../scripts/assemble-qualification-candidate.ts';
+import { checkCandidateLifecycles, validateCoreCaptures, validateCliReplacements, validateFamilyCandidate, validateRun } from '../scripts/assemble-qualification-candidate.ts';
 
 const revision = 'a'.repeat(40);
 const files = ['test/a.test.ts', 'test/b.test.ts'];
@@ -83,4 +83,37 @@ test('shared lifecycle inputs are verified once per pass and changed inputs fail
   expect(reads).toBe(2);
   const conflicting = { lifecycleEvidence: { ...ref, sha256: '0'.repeat(64) } };
   expect(() => checkCandidateLifecycles([...rows, conflicting], () => receipt, () => input)).toThrow('conflicting lifecycle references');
+});
+
+
+test('core captures require every shared receipt, complete bindings, and unchanged observations and non-workflow inputs', () => {
+ const names=['core-lifecycle','a2a-lifecycle','csrf-lifecycle','combo-lifecycle','concurrency-lifecycle','deprecated-provider-sweep'];
+ const wf='.github/workflows/qualification.yml', oldWorkflow=Buffer.from('old workflow'), newWorkflow=Buffer.from('new workflow'), fixture=Buffer.from('fixture');
+ const blobs=new Map<string,Buffer>(), paths=new Map<string,Buffer>();
+ const rows:any[]=[], captures=names.map((name,i)=>{
+  const base={status:'research-observed',qualification:false,identity:{source:'pinned'},observations:{ok:true}};
+  const before=Buffer.from(JSON.stringify({...base,inputSha256:{[wf]:digest(oldWorkflow),'fixture.ts':digest(fixture)}}));
+  const after=Buffer.from(JSON.stringify({...base,inputSha256:{[wf]:digest(newWorkflow),'fixture.ts':digest(fixture)}}));
+  const sha256=digest(before),old={artifact:`provenance/qualification/${name}-${sha256}.json`,sha256};
+  const newPath=`/private/${name}.json`;blobs.set(old.artifact,before);paths.set(newPath,after);
+  const operationId=`GET /${i}`,field=i?'effectEvidence':'lifecycleEvidence';rows.push({operationId,[field]:old});
+  return {old,newPath,newSha256:digest(after),bindings:[{operationId,field}]};
+ });
+ const manifest={previousRevision:'a'.repeat(40),captures};
+ const old=(ref:{artifact:string})=>blobs.get(ref.artifact)!;
+ const fresh=(path:string)=>paths.get(path)!;
+ const input=(name:string,previous:boolean)=>name===wf?(previous?oldWorkflow:newWorkflow):fixture;
+ expect(validateCoreCaptures(manifest,rows,old,fresh,input).size).toBe(6);
+ for (const mutate of [
+   (x:any)=>x.captures.pop(),
+   (x:any)=>{x.captures[1].bindings=[];},
+   (x:any)=>{x.captures[0].newSha256='0'.repeat(64);},
+   (x:any)=>{x.captures[1].old=x.captures[0].old;},
+ ]) {const x=structuredClone(manifest);mutate(x);expect(()=>validateCoreCaptures(x,rows,old,fresh,input)).toThrow();}
+ const target=captures[0]!,original=paths.get(target.newPath)!, changed=JSON.parse(original.toString());changed.observations.ok=false;
+ const bytes=Buffer.from(JSON.stringify(changed));paths.set(target.newPath,bytes);
+ const changedManifest=structuredClone(manifest);changedManifest.captures[0]!.newSha256=digest(bytes);
+ expect(()=>validateCoreCaptures(changedManifest,rows,old,fresh,input)).toThrow('observations');
+ paths.set(target.newPath,original);
+ expect(()=>validateCoreCaptures(manifest,rows,old,fresh,(name,previous)=>name==='fixture.ts'&&!previous?Buffer.from('changed'):input(name,previous))).toThrow('input mismatch');
 });
