@@ -326,13 +326,27 @@ A held candidate does not enable an operation or require a separate Windows run.
 Two held mutation families illustrate when the client must report an unknown
 outcome even after an HTTP success. The 16 service auto-start and restart-policy
 operations return 204 both after an update and when the service row is missing.
-The 18 CLI configure and reset operations can change multiple files or database
+The 24 held CLI configure and reset operations can change multiple files or database
 rows, and the Cline fixture observed a partial write. Both families require
 confirmation and disable automatic retry. CLI configuration also binds the
 destination to the active gateway before resolving a stored key. Each family
 uses one isolated stock gateway for its full set of cases. See the
 [service toggle fixture](../../test/fixtures/service-toggles/README.md) and
 [CLI mutation cases](../../test/cli-settings-mutations-client.test.ts).
+
+Codex, Droid and Qwen accounted for the six additional CLI operations. Their
+configure and reset tests checked selected credentials, files, backups, database
+changes and write failures. The stock image refused both operations for Pi and
+Grok Build with HTTP 422 because its home directory was ephemeral. Those four
+operations remain unqualified. See the [CLI fixture](../../test/fixtures/cli-settings-extra/README.md).
+
+Seven embedded-service status reads expose state, health, startup policy,
+adoption and whether an update is available. The stock gateway returned 401
+or 403 for rejected requests and recovered after a simulated storage failure.
+The client discards error bodies because the upstream 500 responses included
+database details. A direct fixture exercised an available update. External
+version lookups and running services were outside the isolated test. The
+9router status handler can create a key and needs its own qualification.
 
 After integrating all groups planned for an update, freeze the shared registry,
 projectors, generator and test inputs. Check retained receipts against their
