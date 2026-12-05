@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "classification": "catalog-four-candidate",
+  "operations": [
+    "GET /api/v1/models",
+    "GET /api/v1/models/query",
+    "POST /api/v1/models/query",
+    "GET /api/v1/models/{model}"
+  ],
+  "nativeSha256": "f45eeb789036313e22141d55ec2fcd8aea283cf4dba6d93f6ecf4497c7a2dd83",
+  "httpSha256": "5b91ba75556b0a0017b92a9f948a7802d204cecafba17e3ad52ebe8bfd1c9e1d",
+  "denialHttpSha256": "41704408f17e5fdb5b587b62a1acb41d03f3122058eddf527cabcbc306169daa",
+  "queryNativeSha256": "499d36cef541a2acab94b6562647190bd6baeff1d8871541eb7b73ddd8c684e8",
+  "queryHttpSha256": "d602e9a7b5ba6e682b1b10513cba8262c39a7180b3395e7da55b54a2560bba85",
+  "faultNativeSha256": "adf8ab9722ba2601aaf2f431ea4011d08bc971bc981fe5cd62aa366edc8e253a",
+  "faultHttpSha256": "0325b2d5b293c88d606b88be7fdb37587e40169377ffa8b6133cf5b8d69ff8ed",
+  "refreshNativeSha256": "0222f4037d45f51696f4c71950c45556ad98cc5542495df1c32d61e90da12efb",
+  "openHttpSha256": "38896431ab7b1ced2375e28e0edd6f8f32c63a536e245ad0159b4c644aaa4ae8"
+}
