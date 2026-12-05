@@ -379,7 +379,7 @@ function verifySchemaShapes(): void {
     throw new Error("eligibility observed outcome path must use a reviewed content-addressed qualification record");
   }
 }
-export async function verifyContracts(update = false): Promise<void> {
+async function generateVerifiedInventory(): Promise<string> {
   const manifest = requireObject(readRouteSources(manifestPath), "route source manifest");
   const pin = expectedOmniRoutePin();
   const release = requireObject(manifest.release, "manifest.release");
@@ -400,7 +400,6 @@ export async function verifyContracts(update = false): Promise<void> {
   const routeByKey = verifyFrameworkAndRoutes(manifest, receipts, source.root);
   verifySchemaShapes();
   const generated = generateContracts();
-  if (!update && generated !== readFileSync(operationsPath, "utf8")) throw new Error("operations.json differs from deterministic source/eligibility generation");
   const operations = requireObject(JSON.parse(generated), "operations");
   const operationRelease = requireObject(operations.release, "operations.release");
   for (const key of ["repository", "tag", "commit"]) {
@@ -450,16 +449,28 @@ export async function verifyContracts(update = false): Promise<void> {
   for (const [key, expected] of Object.entries(expectedCounts)) if (counts[key] !== expected) throw new Error(`operations count drift: ${key}`);
   if (canonical(actualMethodCounts) !== canonical(counts.methodCounts)) throw new Error("operation method counts drift");
   if (generatedFrom.sourceCorpusFileCount !== requireArray(requireObject(manifest.sourceCorpus, "manifest.sourceCorpus").files, "manifest.sourceCorpus.files").length) throw new Error("generated source corpus receipt count drift");
-  if (update) {
-    const temporary = `${operationsPath}.${randomUUID()}.tmp`;
-    try {
-      writeFileSync(temporary, generated, { flag: "wx" });
-      renameSync(temporary, operationsPath);
-    } finally {
-      rmSync(temporary, { force: true });
-    }
+  return generated;
+}
+
+export async function verifyInventoryFile(path: string, update: boolean, generateVerified: () => Promise<string>): Promise<void> {
+  const generated = await generateVerified();
+  if (!update) {
+    if (generated !== readFileSync(path, "utf8")) throw new Error("operations.json differs from deterministic source/eligibility generation");
+    return;
+  }
+  const temporary = `${path}.${randomUUID()}.tmp`;
+  try {
+    writeFileSync(temporary, generated, { flag: "wx" });
+    renameSync(temporary, path);
+  } finally {
+    rmSync(temporary, { force: true });
   }
 }
+
+export function verifyContracts(update = false): Promise<void> {
+  return verifyInventoryFile(operationsPath, update, generateVerifiedInventory);
+}
+
 if (import.meta.main) {
   const args = process.argv.slice(2);
   const usage = "Usage: bun scripts/verify-contracts.ts [--update]";
