@@ -875,3 +875,12 @@ disabled. The isolated stock proof blocks network access and uses synthetic
 rows, so it does not establish successful external lookups or running-service
 behavior. The 9router status route remains outside this group because it can
 create a service key. Raw upstream errors and version strings are discarded.
+
+The held compression-combo reads expose default and UUIDv4 identifiers for
+selection, bounded mode flags and pipeline counts. Unsupported identifiers in
+lists are omitted and counted; known custom IDs using bounded safe URL-segment
+characters can still be supplied for detail and assignment reads. Free-form
+names, descriptions and pipeline content are excluded. These reads may create
+tables, seed a default or upgrade a legacy default, so they require confirmation
+and do not retry. The isolated proof uses synthetic rows and a storage fault;
+concurrent writes and other failures remain outside that proof.

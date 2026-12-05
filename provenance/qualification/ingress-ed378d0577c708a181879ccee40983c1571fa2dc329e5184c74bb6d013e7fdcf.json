@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "classification": "research-only-not-qualification",
+  "profile": "compression-combos",
+  "operations": [
+    "GET /api/context/combos",
+    "GET /api/context/combos/{id}",
+    "GET /api/context/combos/{id}/assignments"
+  ],
+  "nativeSha256": "2204131e65e9ea95e77227a21b493fee96e58115cfd79f0b0cbea2e0b08c4a34",
+  "httpSha256": "196e34781a780a610bcc599a254cb731aaff17ea7dd9853bfab9dc27cb0394be",
+  "controllerSha256": "8d8d99f7307039849cadab089203ab455c181b5db06a810545063b21eeb9210f"
+}

@@ -1,5 +1,7 @@
 import {ompMutationIdentity,ompMutationContract} from '../src/admin/source-omp-mutations.ts';
 import {validateOmpMutationReferences} from './omp-mutations-evidence.ts';
+import { compressionComboContract, compressionComboIdentity } from '../src/admin/source-compression-combos.ts';
+import { validateCompressionCombosReferences } from './compression-combos-evidence.ts';
 import { serviceStatusContract, serviceStatusIdentity } from '../src/admin/source-service-status.ts';
 import { validateServiceStatusReferences } from './service-status-evidence.ts';
 import { validateServiceTogglesReferences } from './service-toggles-evidence.ts';
@@ -610,6 +612,10 @@ export function validateHealthIngressEvidence(value: unknown, binding: Operation
   if(vscodeCatalogIdentity(operationId)){
     if(!usageContext || specializedStatuses.some(status=>status!=='200'))throw new Error(`${operationId} requires exact vscode catalog evidence`);
     validateVscodeReferences(usageContext.nativeReference,evidence,operationId,binding,usageContext.directOutcomePath,packageRoot);return;
+  }
+  if (compressionComboIdentity(operationId)) {
+    if (!usageContext || specializedStatuses.some(status => !['404','500'].includes(status))) throw new Error(`${operationId} requires exact compression combo evidence`);
+    validateCompressionCombosReferences(usageContext.nativeReference,evidence,operationId,binding,usageContext.directOutcomePath,packageRoot);return;
   }
   if (serviceStatusIdentity(operationId)) {
     if (!usageContext || specializedStatuses.some(status => status !== '500')) throw new Error(`${operationId} requires exact service status evidence`);
@@ -2750,7 +2756,7 @@ function validateEligibility(
     if (typeof ingress.artifact !== "string" || !/^provenance\/qualification\/ingress-[a-f0-9]{64}\.json$/.test(ingress.artifact)) {
       throw new Error(`eligibility ingress artifact must be retained in provenance: ${operationId}`);
     }
-    validateHealthIngressEvidence(ingress, expectedBinding, operationId, specializedStatuses, (serviceStatusIdentity(operationId) || serviceToggleIdentity(operationId) || operationId === HEALTH_HEAD_ID || vscodeCatalogIdentity(operationId) || ompMutationIdentity(operationId) || cliExtraIdentity(operationId) || cliMutationIdentity(operationId) || cliMaskedIdentity(operationId) || cliSevenIdentity(operationId) || operationId === COMBO_EXPORT_ID || ompSettingsIdentity(operationId) || discoveryCatalogIdentity(operationId) || settingsStoreIdentity(operationId) || supportedKeyTemplateIdentity(operationId) || gamificationReadIdentity(operationId) || usageModelsIdentity(operationId) || sqliteReadIdentity(operationId) || V1_HEAD_IDS.includes(operationId as typeof V1_HEAD_IDS[number]) || specialtyFiveIdentity(operationId)) ? { contract: record.contract as unknown as OperationSourceContract, directOutcomePath: requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), nativeReference: record.effectEvidence } : undefined);
+    validateHealthIngressEvidence(ingress, expectedBinding, operationId, specializedStatuses, (compressionComboIdentity(operationId) || serviceStatusIdentity(operationId) || serviceToggleIdentity(operationId) || operationId === HEALTH_HEAD_ID || vscodeCatalogIdentity(operationId) || ompMutationIdentity(operationId) || cliExtraIdentity(operationId) || cliMutationIdentity(operationId) || cliMaskedIdentity(operationId) || cliSevenIdentity(operationId) || operationId === COMBO_EXPORT_ID || ompSettingsIdentity(operationId) || discoveryCatalogIdentity(operationId) || settingsStoreIdentity(operationId) || supportedKeyTemplateIdentity(operationId) || gamificationReadIdentity(operationId) || usageModelsIdentity(operationId) || sqliteReadIdentity(operationId) || V1_HEAD_IDS.includes(operationId as typeof V1_HEAD_IDS[number]) || specialtyFiveIdentity(operationId)) ? { contract: record.contract as unknown as OperationSourceContract, directOutcomePath: requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), nativeReference: record.effectEvidence } : undefined);
   }
   else if (record.ingressEvidence !== undefined) throw new Error(`ingress evidence is unsupported for ${operationId}`);
   if (ompMutationIdentity(operationId)) {
@@ -2783,6 +2789,9 @@ function validateEligibility(
   } else if(vscodeCatalogIdentity(operationId)){
     if(!binding.databaseInitializationRequired||record.effectEvidence===undefined)throw new Error(`independent vscode catalog evidence required: ${operationId}`);
     validateVscodeReferences(record.effectEvidence,record.ingressEvidence,operationId,expectedBinding,requireString(test.observedOutcome,`${operationId}.test.observedOutcome`),packageRoot);
+  } else if (compressionComboIdentity(operationId)) {
+    if(!binding.databaseInitializationRequired||record.effectEvidence===undefined)throw new Error(`${operationId} requires compression combo native evidence`);
+    validateCompressionCombosReferences(record.effectEvidence,record.ingressEvidence,operationId,expectedBinding,requireString(test.observedOutcome,`${operationId}.test.observedOutcome`),packageRoot);
   } else if (serviceStatusIdentity(operationId)) {
     if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error(`${operationId} requires service status native evidence`);
     validateServiceStatusReferences(record.effectEvidence,record.ingressEvidence,operationId,expectedBinding,requireString(test.observedOutcome,`${operationId}.test.observedOutcome`),packageRoot);
@@ -3074,6 +3083,10 @@ export function validateResponseContract(value: unknown, baseValue: unknown, ope
 
   const base = requireRecord(baseValue, `${operationId}.base.response`);
   const baseVariants = requireArray(base.variants, `${operationId}.base.response.variants`);
+  if (compressionComboIdentity(operationId)) {
+    const identity=compressionComboIdentity(operationId)!,template={request:{},auth:{specificationAlternatives:[]},response:base} as unknown as OperationSourceContract;
+    if(!isRecord(source)||source.file!==identity[2]||source.sha256!==identity[0]||source.gitBlobSha!==identity[1]||canonicalJson(toJson(response,'combo response'))!==canonicalJson(toJson(compressionComboContract(operationId,template).response,'expected combo response')))throw new Error(`${operationId} requires exact combo response`);return;
+  }
   if (serviceStatusIdentity(operationId)) {
     const identity=serviceStatusIdentity(operationId)!,template={request:{},auth:{specificationAlternatives:[]},response:base} as unknown as OperationSourceContract;
     if(!isRecord(source)||source.file!==`src/app${operationId.slice(4)}/route.ts`||source.sha256!==identity[0]||source.gitBlobSha!==identity[1]||canonicalJson(toJson(response,'service status response'))!==canonicalJson(toJson(serviceStatusContract(operationId,template).response,'expected service status response')))throw new Error(`${operationId} requires exact source-bound status response`);
@@ -3536,6 +3549,10 @@ function validateOperationContract(value: unknown, base: RecordValue, operationI
   validateMutationSafety(contract.mutationSafety, operationId, contract.sideEffect, contract.response);
   const vscodeIdentity=vscodeCatalogIdentity(operationId);
   if(vscodeIdentity){const source=requireRecord(base.source,`${operationId}.source`),expected=vscodeCatalogContract(operationId,contractFromOperation(base) as unknown as Parameters<typeof vscodeCatalogContract>[1]);if(source.sha256!==vscodeIdentity[0]||source.gitBlobSha!==vscodeIdentity[1]||canonicalJson(toJson(contract,'vscode contract'))!==canonicalJson(toJson(expected,'reviewed vscode contract')))throw new Error(`${operationId} requires the exact source-bound vscode contract`);}
+  if (compressionComboIdentity(operationId)) {
+    const source=requireRecord(base.source,`${operationId}.source`),identity=compressionComboIdentity(operationId)!,expected=compressionComboContract(operationId,contractFromOperation(base) as unknown as OperationSourceContract);
+    if(source.sha256!==identity[0]||source.gitBlobSha!==identity[1]||canonicalJson(toJson(contract,'combo contract'))!==canonicalJson(toJson(expected,'reviewed combo contract')))throw new Error(`${operationId} requires exact combo contract`);
+  }
   if (serviceStatusIdentity(operationId)) {
     const source=requireRecord(base.source,`${operationId}.source`),identity=serviceStatusIdentity(operationId)!,expected=serviceStatusContract(operationId,contractFromOperation(base) as unknown as OperationSourceContract);
     if(source.sha256!==identity[0]||source.gitBlobSha!==identity[1]||canonicalJson(toJson(contract,'service status contract'))!==canonicalJson(toJson(expected,'reviewed service status contract')))throw new Error(`${operationId} requires exact source-bound service status contract`);

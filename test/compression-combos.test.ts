@@ -1,0 +1,31 @@
+import {afterAll,expect,test} from 'bun:test';
+import {mkdirSync,writeFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import * as z from 'zod';
+import {canonicalizeJson,getOperation,projectResponse} from '../src/admin/registry.ts';
+import {COMPRESSION_COMBO_IDENTITIES,compressionComboContract} from '../src/admin/source-compression-combos.ts';
+import type {OperationSourceContract} from '../src/admin/eligibility.ts';
+import {operationContractTemplate,operationEvidenceBinding,outcomeArtifactPath,testCaseSourceHash,testOutcomeHash} from '../scripts/generate-contracts.ts';
+import {loadPinnedModule} from './fixtures/pinned-handler.fixture.ts';
+import {fixtureRegistry} from './fixtures/admin-qualification.fixture.ts';
+const ids=Object.keys(COMPRESSION_COMBO_IDENTITIES),testId='test/compression-combos.test.ts',observations=new Map<string,unknown>();const contract=(id:string)=>compressionComboContract(id,operationContractTemplate(id) as unknown as OperationSourceContract);
+afterAll(()=>{if(observations.size!==ids.length)return;const caseSha256=testCaseSourceHash(testId);for(const id of ids){const value=contract(id),binding=operationEvidenceBinding(id,value),artifact=outcomeArtifactPath(id);mkdirSync(resolve(artifact,'..'),{recursive:true,mode:0o700});writeFileSync(resolve(artifact),`${canonicalizeJson({operationId:id,testId,caseSha256,binding,observation:observations.get(id)})}\n`,{mode:0o600});testOutcomeHash(id,testId,caseSha256,binding,value,artifact);}});
+const row={id:'11111111-1111-4111-8111-111111111111',name:'fixture-private-name',description:'fixture-private-description',pipeline:[{engine:'lite'}],isDefault:false,outputMode:true},other={...row,id:'default-caveman',isDefault:true,outputMode:false};
+for(const id of ids)test(`${id} exposes safe selectable IDs and bounded settings`,async()=>{
+ let present=false,fail=false;const identity=COMPRESSION_COMBO_IDENTITIES[id]!;
+ const route=loadPinnedModule(identity[2],specifier=>{
+  if(specifier==='next/server')return {NextResponse:{json:Response.json}};
+  if(specifier==='zod')return z;
+  if(specifier==='@/lib/api/requireManagementAuth')return {requireManagementAuth:async()=>null};
+  if(specifier==='@/lib/db/compressionCombos')return {listCompressionCombos:()=>{if(fail)throw Error('fixture-private-error');return present?[other,row]:[other]},getCompressionCombo:(key:string)=>{if(fail)throw Error('fixture-private-error');return present&&key==='11111111-1111-4111-8111-111111111111'?row:null},getAssignmentsForCompressionCombo:()=>[{routingComboId:'22222222-2222-4222-8222-222222222222',id:'fixture-private-assignment'}]};
+  if(specifier==='@/shared/validation/helpers')return {isValidationFailure:()=>false,validateBody:()=>({})};
+  if(specifier==='@/shared/validation/compressionConfigSchemas')return {cavemanIntensitySchema:z.string(),outputStyleSelectionSchema:z.object({}),stackedPipelineStepSchema:z.object({})};
+  throw Error(`unexpected dependency ${specifier}`);
+ });
+ const original=getOperation(id)!,candidate={...original,...contract(id),mediaType:{request:null,response:'application/json'},coverage:{status:'invokable' as const,adapterId:'typed.fixture.combos',reason:null}},adapter=fixtureRegistry([candidate]).require(id),param=id.includes('{id}');
+ if(param){expect(()=>adapter.validate({path:{id:'../secret'}})).toThrow();expect(adapter.validate({path:{id:'my.custom-combo'}})).toBeDefined();}expect(()=>adapter.validate({query:{extra:'x'},...(param?{path:{id:'11111111-1111-4111-8111-111111111111'}}:{})})).toThrow();
+ const handle=route.GET as (req:Request,ctx:unknown)=>Promise<Response>,run=()=>handle(new Request('http://fixture.invalid'),{params:Promise.resolve({id:'11111111-1111-4111-8111-111111111111'})});
+ const before=await run();expect(before.status).toBe(param?404:200);present=true;const response=await run();expect(response.status).toBe(200);const projection=projectResponse(candidate,await response.json());
+ const expected=id.endsWith('/assignments')?{routingComboIds:['22222222-2222-4222-8222-222222222222'],unsupportedCount:0}:param?{isDefault:false,outputMode:true,pipelineCount:1}:{combos:[{id:'default-caveman',isDefault:true,outputMode:false,pipelineCount:1},{id:'11111111-1111-4111-8111-111111111111',isDefault:false,outputMode:true,pipelineCount:1}],unsupportedCount:0};expect(projection).toEqual(expected);expect(JSON.stringify(projection)).not.toContain('fixture-private');
+ observations.set(id,{before:{status:before.status},after:{status:response.status},result:{status:response.status,body:projection}});fail=true;await expect(run()).rejects.toThrow();fail=false;expect((await run()).status).toBe(200);
+});
