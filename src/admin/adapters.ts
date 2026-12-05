@@ -1,3 +1,4 @@
+import { assertCliMutationDestination, cliMutationIdentity, projectCliMutation } from './source-cli-settings-mutations.ts';
 import { isPinnedVscodeCatalog, vscodeCatalogIdentity, VSCODE_PATH_PLACEHOLDER } from './source-vscode-catalog.ts';
 import type { OperationPathParameterDescriptor, OperationRequest } from "./registry.ts";
 import type { AdminQueryParameter } from "./types.ts";
@@ -148,6 +149,9 @@ function buildUrl(invocation: AdapterInvocation): URL {
   if (typeof invocation.descriptor.adapterId !== "string") throw new AdminAdapterError("adapter_unavailable", "operation has no executable adapter");
   const endpoint = validateAdminEndpoint(invocation.endpoint, invocation.requireLoopback ?? invocation.descriptor.auth?.domain === "local");
   const path = invocation.resolvedPath;
+  const mutation=cliMutationIdentity(invocation.descriptor.operationId);
+  if(mutation){const source=invocation.descriptor.source;if(!source||source.sha256!==mutation[0]||source.gitBlobSha!==mutation[1]||invocation.descriptor.operationId!==`${invocation.descriptor.method} ${path}`||invocation.queryParameters.length)throw new AdminAdapterError('invalid_path','invalid CLI mutation request');
+    if(invocation.descriptor.method==='POST'){try{assertCliMutationDestination(invocation.endpoint,invocation.body);}catch{throw new AdminAdapterError('invalid_payload','invalid CLI configuration destination');}}else if(invocation.descriptor.method!=='DELETE'||invocation.body!==undefined)throw new AdminAdapterError('invalid_payload','invalid CLI mutation request');}
   const knownVscode=vscodeCatalogIdentity(invocation.descriptor.operationId);
   if(knownVscode){const source=invocation.descriptor.source;if(!source||!isPinnedVscodeCatalog({operationId:invocation.descriptor.operationId,...source})||invocation.descriptor.method!=='GET'||path!==invocation.descriptor.operationId.slice(4).replace('{token}',VSCODE_PATH_PLACEHOLDER)||invocation.credential?.kind!=='apiKey'||invocation.queryParameters.length!==0||invocation.body!==undefined)throw new AdminAdapterError('invalid_path','invalid vscode catalog request');}
 
@@ -302,10 +306,10 @@ async function fetchTyped(invocation: AdapterInvocation, requestBody?: BodyInit,
   } catch (error) {
     lifetime.dispose();
     if (lifetime.signal.aborted) {
-      if (invocation.signal?.aborted) throw new AdminAdapterError("cancelled", "administration request cancelled", undefined, vscodeCatalogIdentity(invocation.descriptor.operationId) ? undefined : { cause: error });
-      throw new AdminAdapterError("timeout", "administration request timed out", undefined, vscodeCatalogIdentity(invocation.descriptor.operationId) ? undefined : { cause: error });
+      if (invocation.signal?.aborted) throw new AdminAdapterError("cancelled", "administration request cancelled", undefined, (vscodeCatalogIdentity(invocation.descriptor.operationId)||cliMutationIdentity(invocation.descriptor.operationId)) ? undefined : { cause: error });
+      throw new AdminAdapterError("timeout", "administration request timed out", undefined, (vscodeCatalogIdentity(invocation.descriptor.operationId)||cliMutationIdentity(invocation.descriptor.operationId)) ? undefined : { cause: error });
     }
-    if (vscodeCatalogIdentity(invocation.descriptor.operationId)) throw new AdminAdapterError("request_failed", "administration request failed");
+    if (vscodeCatalogIdentity(invocation.descriptor.operationId)||cliMutationIdentity(invocation.descriptor.operationId)) throw new AdminAdapterError("request_failed", "administration request failed");
     if (error instanceof AdminAdapterError) throw error;
     throw new AdminAdapterError("request_failed", "administration request failed", undefined, { cause: error });
   }
@@ -379,8 +383,8 @@ export async function invokeJsonAdapter(invocation: AdapterInvocation): Promise<
   if (body) headers.set("content-type", "application/json");
   const lifetime = await fetchTyped(invocation, body, headers);
   try {
-    const protectedVscode=!!vscodeCatalogIdentity(invocation.descriptor.operationId);
-    if(protectedVscode&&!lifetime.response.ok){if(lifetime.response.body)void lifetime.response.body.cancel().catch(()=>undefined);return {status:lifetime.response.status,headers:{}};}
+    const mutation=cliMutationIdentity(invocation.descriptor.operationId),protectedResponse=!!vscodeCatalogIdentity(invocation.descriptor.operationId)||!!mutation;
+    if(protectedResponse&&!lifetime.response.ok){if(lifetime.response.body)void lifetime.response.body.cancel().catch(()=>undefined);return {status:lifetime.response.status,headers:{}};}
     const contentType = lifetime.response.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase();
     const expected = invocation.descriptor.mediaType?.response?.split(";", 1)[0]?.trim().toLowerCase();
     if (lifetime.response.ok && (!expected || contentType !== expected)) {
@@ -391,7 +395,7 @@ export async function invokeJsonAdapter(invocation: AdapterInvocation): Promise<
     try {
       bytes = await readBounded(lifetime.response, ADMIN_ADAPTER_LIMITS.maxResponseBytes, invocation.onProgress, lifetime.signal, invocation.signal);
     } catch (error) {
-      if (!protectedVscode) throw error;
+      if (!protectedResponse) throw error;
       if (lifetime.signal.aborted) {
         throw new AdminAdapterError(invocation.signal?.aborted ? "cancelled" : "timeout",
           invocation.signal?.aborted ? "administration request cancelled" : "administration request timed out");
@@ -402,8 +406,9 @@ export async function invokeJsonAdapter(invocation: AdapterInvocation): Promise<
       throw new AdminAdapterError("request_failed", "administration request failed");
     }
     let data: unknown;
-    try { data=parseJson(bytes); } catch(error) { if(protectedVscode)throw new AdminAdapterError('invalid_payload','invalid catalog response',lifetime.response.status); throw error; }
-    return { status: lifetime.response.status, headers: protectedVscode ? {} : Object.fromEntries(lifetime.response.headers.entries()), data };
+    try { data=parseJson(bytes); } catch(error) { if(protectedResponse)throw new AdminAdapterError('invalid_payload','invalid catalog response',lifetime.response.status); throw error; }
+    if(mutation){const source=invocation.descriptor.source!;try{data=projectCliMutation({operationId:invocation.descriptor.operationId,...source},data);}catch{throw new AdminAdapterError('invalid_payload','invalid CLI mutation response',lifetime.response.status);}}
+    return { status: lifetime.response.status, headers: protectedResponse ? {} : Object.fromEntries(lifetime.response.headers.entries()), data };
   } finally {
     lifetime.dispose();
   }

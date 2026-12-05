@@ -1,0 +1,130 @@
+{
+  "classification": "research-only-not-qualification",
+  "boundary": "synthetic isolated home, in-memory SQLite, pinned source helpers, synthetic credential lookup and management guard",
+  "dependencySha256": "4909da857f775ea729461e552fdc85966e7825c1020605066b3a9ad29642dbdc",
+  "partialEffect": true,
+  "inputSha256": {
+    "test/fixtures/cli-settings-mutations/harness.ts": "2386c79bd91d53d3d8650758102e2ddf71b43c2369885a66bcf56aa649442e15",
+    "test/fixtures/cli-settings-mutations/source.test.ts": "7999fb86195924d68ebea7f35848fe71510374cab4d3438219721b4549eecf38",
+    "provenance/route-sources.json": "287b346b447f446224ac8cbbd23c360375c5c8de849a214f40517a4a60f38d29"
+  },
+  "cases": {
+    "cline": {
+      "deniedPost": 401,
+      "deniedDelete": 401,
+      "postStatus": 200,
+      "deleteStatus": 200,
+      "postDbRow": true,
+      "deleteDbRowRemoved": true,
+      "credentialLookup": true,
+      "backupPreserved": true,
+      "faultStatus": 500,
+      "deleteFaultStatus": 500,
+      "unknownOnFailure": true
+    },
+    "codewhale": {
+      "deniedPost": 401,
+      "deniedDelete": 401,
+      "postStatus": 200,
+      "deleteStatus": 200,
+      "postDbRow": true,
+      "deleteDbRowRemoved": true,
+      "credentialLookup": true,
+      "backupPreserved": true,
+      "faultStatus": 500,
+      "deleteFaultStatus": 500,
+      "unknownOnFailure": true
+    },
+    "crush": {
+      "deniedPost": 401,
+      "deniedDelete": 401,
+      "postStatus": 200,
+      "deleteStatus": 200,
+      "postDbRow": true,
+      "deleteDbRowRemoved": true,
+      "credentialLookup": true,
+      "backupPreserved": true,
+      "faultStatus": 500,
+      "deleteFaultStatus": 500,
+      "unknownOnFailure": true
+    },
+    "deepseek-tui": {
+      "deniedPost": 401,
+      "deniedDelete": 401,
+      "postStatus": 200,
+      "deleteStatus": 200,
+      "postDbRow": true,
+      "deleteDbRowRemoved": true,
+      "credentialLookup": true,
+      "backupPreserved": true,
+      "faultStatus": 500,
+      "deleteFaultStatus": 500,
+      "unknownOnFailure": true
+    },
+    "forge": {
+      "deniedPost": 401,
+      "deniedDelete": 401,
+      "postStatus": 200,
+      "deleteStatus": 200,
+      "postDbRow": true,
+      "deleteDbRowRemoved": true,
+      "credentialLookup": true,
+      "backupPreserved": true,
+      "faultStatus": 500,
+      "deleteFaultStatus": 500,
+      "unknownOnFailure": true
+    },
+    "jcode": {
+      "deniedPost": 401,
+      "deniedDelete": 401,
+      "postStatus": 200,
+      "deleteStatus": 200,
+      "postDbRow": true,
+      "deleteDbRowRemoved": true,
+      "credentialLookup": true,
+      "backupPreserved": true,
+      "faultStatus": 500,
+      "deleteFaultStatus": 500,
+      "unknownOnFailure": true
+    },
+    "kilo": {
+      "deniedPost": 401,
+      "deniedDelete": 401,
+      "postStatus": 200,
+      "deleteStatus": 200,
+      "postDbRow": true,
+      "deleteDbRowRemoved": true,
+      "credentialLookup": true,
+      "backupPreserved": true,
+      "faultStatus": 500,
+      "deleteFaultStatus": 500,
+      "unknownOnFailure": true
+    },
+    "openclaw": {
+      "deniedPost": 401,
+      "deniedDelete": 401,
+      "postStatus": 200,
+      "deleteStatus": 200,
+      "postDbRow": true,
+      "deleteDbRowRemoved": true,
+      "credentialLookup": true,
+      "backupPreserved": true,
+      "faultStatus": 500,
+      "deleteFaultStatus": 500,
+      "unknownOnFailure": true
+    },
+    "smelt": {
+      "deniedPost": 401,
+      "deniedDelete": 401,
+      "postStatus": 200,
+      "deleteStatus": 200,
+      "postDbRow": true,
+      "deleteDbRowRemoved": true,
+      "credentialLookup": true,
+      "backupPreserved": true,
+      "faultStatus": 500,
+      "deleteFaultStatus": 500,
+      "unknownOnFailure": true
+    }
+  }
+}

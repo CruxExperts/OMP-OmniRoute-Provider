@@ -1,0 +1,45 @@
+/** Pinned route and helper execution against confined synthetic files and SQLite. */
+import {createHash} from 'node:crypto';
+import {Database} from 'bun:sqlite';
+import {mkdtempSync,readFileSync,realpathSync,mkdirSync,rmSync} from 'node:fs';
+import * as fs from 'node:fs/promises';
+import * as path from 'node:path';
+import ts from 'typescript';
+import {readRouteSources} from '../../../scripts/route-source-store.ts';
+import {z} from 'zod';
+import {createRequire} from 'node:module';
+import {execFileSync} from 'node:child_process';
+const root=path.resolve(import.meta.dir,'../../..');
+const manifest=readRouteSources(path.join(root,'provenance/route-sources.json')) as any;
+const sha=(b:Uint8Array)=>createHash('sha256').update(b).digest('hex');
+type Obj=Record<string,any>;
+export function createMutationHarness(name:string,sourceRoot:string){
+ const sourceDir=realpathSync(sourceRoot),allowed=realpathSync(path.join(root,'.agents/state'));const rel=path.relative(allowed,sourceDir);if(!rel||rel.startsWith('..')||path.isAbsolute(rel))throw Error('source outside task state');
+ const parent=path.join(allowed,'cli-mutation-fixtures');mkdirSync(parent,{recursive:true,mode:0o700});const home=mkdtempSync(path.join(parent,name+'-'));
+ const confined=(x:unknown)=>{if(typeof x!=='string'||!path.isAbsolute(x))throw Error('unconfined path');const p=path.resolve(x),r=path.relative(home,p);if(!r||r.startsWith('..')||path.isAbsolute(r))throw Error('unconfined path');return p;};
+ let fault=false,faultSuffix:string|undefined;const guarded:any={};for(const op of ['readFile','access','writeFile','mkdir','rm','unlink','readdir','stat','copyFile']) guarded[op]=async(...args:any[])=>{args[0]=confined(args[0]);if(op==='copyFile')args[1]=confined(args[1]);if((fault||(faultSuffix!==undefined&&args[0].endsWith(faultSuffix)))&&['writeFile','copyFile','rm','unlink'].includes(op))throw Object.assign(Error('fixture-private-fault'),{code:'EACCES'});return (fs as any)[op](...args);};
+ const db=new Database(':memory:');db.run('CREATE TABLE key_value(namespace TEXT,key TEXT,value TEXT,PRIMARY KEY(namespace,key))');let keyLookups=0;
+ const read=(p:string)=>{const item=manifest.sourceCorpus.files.find((v:any)=>v.path===p);if(!item)throw Error('missing pinned source '+p);const bytes=readFileSync(path.join(sourceDir,p));if(bytes.length!==item.bytes||sha(bytes)!==item.sha256||createHash('sha1').update(Buffer.concat([Buffer.from(`blob ${bytes.length}\0`),bytes])).digest('hex')!==item.gitBlobSha)throw Error('source drift');return bytes.toString();};
+ const fakeProcess={env:{HOME:home,LOCALAPPDATA:path.join(home,'appdata')}};
+ const compile=(text:string,dep:(s:string)=>unknown):Obj=>{const js=ts.transpileModule(text,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText;const m={exports:{} as Obj};new Function('require','module','exports','process','console',js)(dep,m,m.exports,fakeProcess,{log(){},error(){},warn(){}});return m.exports;};
+ const reject=(s:string):never=>{throw Error('unexpected import '+s);},load=(p:string,dep:(s:string)=>unknown)=>compile(read(p),dep);
+ const next={NextResponse:{json:(v:unknown,init?:ResponseInit)=>Response.json(v,init)}};
+ const management={requireManagementAuth:async(request:Request)=>request.headers.get('authorization')===['Bearer','fixture-manage'].join(' ')?null:Response.json({error:'denied'},{status:401})};
+ const guard=load('src/lib/api/requireCliToolsAuth.ts',s=>s==='@/lib/api/requireManagementAuth'?management:reject(s));
+ const backup=load('src/shared/services/backupService.ts',s=>s==='fs/promises'?guarded:s==='path'?path:s==='@/lib/dataPaths'?{resolveDataDir:()=>path.join(home,'data')}:reject(s));
+ const state=load('src/lib/db/cliToolState.ts',s=>s==='./core'?{getDbInstance:()=>db,isBuildPhase:false,isCloud:false}:reject(s));
+ const resolver=load('src/shared/services/apiKeyResolver.ts',s=>s==='@/lib/db/apiKeys'?{getApiKeyById:async(id:string)=>{keyLookups++;return id==='fixture-key-id'?{key:['synthetic','fixture','key'].join('-')}:null;},createApiKey:()=>reject(s)}:s==='@/shared/utils/machineId'?{getConsistentMachineId:()=>reject(s)}:reject(s));
+ const reader=load('src/app/api/cli-tools/_lib/readExistingConfig.ts',s=>s==='fs/promises'?guarded:s==='path'?path:s==='os'?{homedir:()=>home}:s==='next/server'?next:s==='js-yaml'?{load:JSON.parse}:s==='@omniroute/open-sse/utils/error'?{sanitizeErrorMessage:()=> 'sanitized'}:reject(s));
+ const jsonc=load('src/app/api/cli-tools/_lib/jsoncConfig.ts',s=>s==='node:fs'?{promises:guarded}:reject(s));
+ const label=load('src/app/api/cli-tools/_lib/modelLabel.ts',s=>s==='@/shared/constants/models'?{PROVIDER_MODELS:{},PROVIDER_ID_TO_ALIAS:{}}:s==='@/shared/utils/modelDisplayName'?{resolveModelDisplayName:(v:string)=>v}:reject(s));
+ const validation=load('src/shared/validation/helpers.ts',s=>s==='zod'?{z}:s==='next/server'?next:reject(s));
+ const schemaSource=read('src/shared/validation/schemas/cli.ts'),ast=ts.createSourceFile('cli.ts',schemaSource,ts.ScriptTarget.Latest,true);const declaration=ast.statements.find(s=>ts.isVariableStatement(s)&&s.declarationList.declarations.some(d=>d.name.getText(ast)==='cliModelConfigSchema'));if(!declaration)throw Error('missing source schema');const schema=compile('import {z} from \"zod\";\n'+declaration.getText(ast),s=>s==='zod'?{z}:reject(s));
+ const dep=process.env.PINNED_INGRESS_DEPENDENCIES;if(!dep)throw Error('PINNED_INGRESS_DEPENDENCIES is required for the source fixture');
+ const archive=path.resolve(dep,'0b273d1a103ff4dcc6dcc880d2c2a163169136e8b19f332916259e001c0ff4fd.tgz');if(sha(readFileSync(archive))!=='4909da857f775ea729461e552fdc85966e7825c1020605066b3a9ad29642dbdc')throw Error('pinned TOML dependency drift');
+ const dependencyDir=path.join(home,'dependency');mkdirSync(dependencyDir);execFileSync('tar',['-xzf',archive,'-C',dependencyDir],{stdio:'ignore'});const toml=createRequire(import.meta.url)(path.join(dependencyDir,'package'));
+ const config=path.join(home,'config','config.json');
+ const deps:Record<string,unknown>={'next/server':next,'fs/promises':guarded,'path':path,'os':{homedir:()=>home,platform:()=> 'linux'},'@/lib/api/requireCliToolsAuth':guard,'@/shared/services/cliRuntime':{ensureCliConfigWriteAllowed:()=>null,getCliPrimaryConfigPath:()=>config,getCliRuntimeStatus:async()=>({installed:true,runnable:true})},'@/shared/services/backupService':backup,'@/lib/db/cliToolState':state,'@/shared/validation/schemas':schema,'@/shared/validation/helpers':validation,'@/shared/services/apiKeyResolver':resolver,'../_lib/readExistingConfig':reader,'../_lib/jsoncConfig':jsonc,'../_lib/modelLabel':label,'smol-toml':toml,'@omniroute/open-sse/utils/error.ts':{sanitizeErrorMessage:()=> 'sanitized'},'@omniroute/open-sse/utils/error':{sanitizeErrorMessage:()=> 'sanitized'}};
+ const route=load(`src/app/api/cli-tools/${name}-settings/route.ts`,s=>Object.hasOwn(deps,s)?deps[s]:reject(s));
+ const request=async(method:'POST'|'DELETE',authorized=true)=>{const r=await route[method](new Request('http://fixture.invalid',{method,headers:{...(authorized?{authorization:['Bearer','fixture-manage'].join(' ')}:{}),'content-type':'application/json'},...(method==='POST'?{body:JSON.stringify({baseUrl:'http://127.0.0.1:20128',model:'fixture-model',keyId:'fixture-key-id'})}:{})}));return {status:r.status,body:await r.json()};};
+ return {home,config,db,request,setFault:(v:boolean)=>{fault=v;},setFaultSuffix:(v:string|undefined)=>{faultSuffix=v;},getKeyLookups:()=>keyLookups,close:()=>{db.close();rmSync(home,{recursive:true,force:true});}};
+}
