@@ -13,7 +13,7 @@ function object(v:unknown):Record<string,any>{need(v&&typeof v==='object'&&!Arra
 export function validateFreshCompressionCombos(controllerValue:unknown,resultBytes:Uint8Array,reference:unknown,driverSha:string):void{
  const c=object(controllerValue),r=object(JSON.parse(Buffer.from(resultBytes).toString())),prior=object(reference);
  need(c.schemaVersion===1&&c.backend==='rootless-podman'&&c.profile==='sqlite-read'&&c.group==='compression-combos'&&c.manifest==='sha256:2be638c210c7a559643e8f68bdcac2167e4eacfef370fdd9eabb825eebe56d32'&&c.config==='sha256:cf67388f4ca15d982600551f0ebbbe748719097f416588db1ead81720d304680'&&c.platform==='linux/amd64');
- need(c.producerSha256==='3aa2a4fb88e31a2f5bdb310862cbba5e8bd705a7d6374bf093f01931ddc48c64'&&c.groupSha256==='4c1403673ac6892075dc4ce81e954188fb59f1b372597edf4955f90ce5f4b8a4'&&c.driverSha256===driverSha&&c.nativeCapsuleSha256===COMPRESSION_COMBOS_NATIVE&&c.resultSha256===sha(resultBytes));
+ need(c.producerSha256==='3aa2a4fb88e31a2f5bdb310862cbba5e8bd705a7d6374bf093f01931ddc48c64'&&c.groupSha256==='b397ca76ab9e5fb1ea534f6a77d473c5d323cc661f493e4bfbe21e083f39f342'&&c.driverSha256===driverSha&&c.nativeCapsuleSha256===COMPRESSION_COMBOS_NATIVE&&c.resultSha256===sha(resultBytes));
  need(c.readonlyBind===true&&c.readonlyRoot===true&&c.uid===1000&&c.network==='none'&&c.memoryBytes===4294967296&&c.cpuQuota===200000&&c.isolatedNamespaceChecksPassed===true&&c.freshData===true&&c.removed===true&&c.completed===true);
  need(r.classification==='research-only-not-qualification'&&r.stage==='complete'&&r.image===c.manifest&&r.rowsUnchanged===false&&same(r.seedCounts,{synthetic_home:0})&&same(r.cases,prior.cases));
 }

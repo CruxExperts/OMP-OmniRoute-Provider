@@ -5,10 +5,10 @@ import { resolve } from 'node:path';
 import { canonicalizeJson } from '../src/admin/registry.ts';
 import { COMPRESSION_COMBO_IDENTITIES, compressionComboIdentity } from '../src/admin/source-compression-combos.ts';
 import { V1_CATALOG_NATIVE, validateV1CatalogResearch } from './v1-catalog-evidence.ts';
-export const COMPRESSION_COMBOS_NATIVE='2204131e65e9ea95e77227a21b493fee96e58115cfd79f0b0cbea2e0b08c4a34';
+export const COMPRESSION_COMBOS_NATIVE='58cdac7eb78695d090336310f72162d0045ac34f31166666418404c097c29b6a';
 export const COMPRESSION_COMBOS_HTTP='196e34781a780a610bcc599a254cb731aaff17ea7dd9853bfab9dc27cb0394be';
-export const COMPRESSION_COMBOS_CONTROLLER='8d8d99f7307039849cadab089203ab455c181b5db06a810545063b21eeb9210f';
-export const COMPRESSION_COMBOS_INGRESS='ed378d0577c708a181879ccee40983c1571fa2dc329e5184c74bb6d013e7fdcf';
+export const COMPRESSION_COMBOS_CONTROLLER='5854f0ac00361a2578e0949102d8af9f32352b4b64d3a64e28762c9a0a589a6e';
+export const COMPRESSION_COMBOS_INGRESS='9747f2f1b0091f6bbb6ca465c7ee866b0865a52bfd029368cb11580d54bda3a1';
 const sha=(v:Uint8Array|string)=>createHash('sha256').update(v).digest('hex'),same=(a:unknown,b:unknown)=>canonicalizeJson(a)===canonicalizeJson(b);
 function need(v:unknown):asserts v{if(!v)throw Error('Invalid compression combos evidence');}
 function object(v:unknown):Record<string,any>{need(v&&typeof v==='object'&&!Array.isArray(v));return v as Record<string,any>;}
@@ -31,7 +31,7 @@ export function validateCompressionCombosResearch(root:string):void {
  for(const [index,value] of native.observations.entries()){const row=object(value),cases=object(row.cases);need(row.phase===(index?'warm':'cold')&&row.beforeImport===Boolean(index)&&row.driver==='node:sqlite'&&row.countsUnchanged===false&&same(Object.keys(cases).sort(),names.slice().sort()));need(same(cases,nativeExpected));}
  const result=receipt(root,'compression-combos-result',COMPRESSION_COMBOS_HTTP),controller=receipt(root,'compression-combos-controller',COMPRESSION_COMBOS_CONTROLLER),driver=file(root,'test/fixtures/compression-combos/http-driver.mjs');
  need(controller.schemaVersion===1&&controller.backend==='rootless-podman'&&controller.profile==='sqlite-read'&&controller.group==='compression-combos'&&controller.manifest==='sha256:2be638c210c7a559643e8f68bdcac2167e4eacfef370fdd9eabb825eebe56d32'&&controller.config==='sha256:cf67388f4ca15d982600551f0ebbbe748719097f416588db1ead81720d304680'&&controller.platform==='linux/amd64');
- need(controller.producerSha256==='3aa2a4fb88e31a2f5bdb310862cbba5e8bd705a7d6374bf093f01931ddc48c64'&&controller.groupSha256==='4c1403673ac6892075dc4ce81e954188fb59f1b372597edf4955f90ce5f4b8a4'&&controller.driverSha256===sha(driver)&&controller.nativeCapsuleSha256===COMPRESSION_COMBOS_NATIVE&&controller.resultSha256===COMPRESSION_COMBOS_HTTP&&controller.readonlyBind===true&&controller.readonlyRoot===true&&controller.uid===1000&&controller.network==='none'&&controller.memoryBytes===4294967296&&controller.cpuQuota===200000&&controller.isolatedNamespaceChecksPassed===true&&controller.removed===true&&controller.freshData===true&&controller.completed===true);
+ need(controller.producerSha256==='3aa2a4fb88e31a2f5bdb310862cbba5e8bd705a7d6374bf093f01931ddc48c64'&&controller.groupSha256==='b397ca76ab9e5fb1ea534f6a77d473c5d323cc661f493e4bfbe21e083f39f342'&&controller.driverSha256===sha(driver)&&controller.nativeCapsuleSha256===COMPRESSION_COMBOS_NATIVE&&controller.resultSha256===COMPRESSION_COMBOS_HTTP&&controller.readonlyBind===true&&controller.readonlyRoot===true&&controller.uid===1000&&controller.network==='none'&&controller.memoryBytes===4294967296&&controller.cpuQuota===200000&&controller.isolatedNamespaceChecksPassed===true&&controller.removed===true&&controller.freshData===true&&controller.completed===true);
  need(result.classification==='research-only-not-qualification'&&result.stage==='complete'&&result.image===controller.manifest&&same(result.seedCounts,{synthetic_home:0})&&result.rowsUnchanged===false&&same(Object.keys(object(result.cases)).sort(),ids.map(label).sort()));
  need(same(result.cases,httpExpected));
 }

@@ -341,6 +341,12 @@ Run related lookups in one process. The source reader hashes the manifest bytes
 on every lookup. While those bytes remain identical, the generator reuses the
 route index and validated ingress context. A changed manifest gets a new index.
 
+The three context-combo reads share one isolated database and one stock gateway
+run. The fixture checks listing, detail lookup and assignments, including
+denied requests, storage faults and recovery. Their latest native observations
+and stock responses matched the previous run. The workflow input changed, so
+the candidate uses the fresh receipts and the current core lifecycle capture.
+
 Keep each group as a held candidate against the same signed inventory. Run its
 focused direct cases and the backend fixtures that exercise its changed behavior.
 A held candidate does not enable an operation or require a separate Windows run.

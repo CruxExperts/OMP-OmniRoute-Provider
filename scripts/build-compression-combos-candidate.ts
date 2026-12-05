@@ -57,11 +57,15 @@ export function buildCompressionCombosCandidate(outputDirectory: string): { stat
   const baseline = object(JSON.parse(baselineBytes.toString("utf8")));
   requireCandidate(Array.isArray(baseline.operations), "baseline operations missing");
   const existing = new Set(baseline.operations.map(value => object(value).operationId));
-  const lifecycle = baseline.operations.map(value => object(value).lifecycleEvidence).find(value => value !== undefined);
-  const life = object(lifecycle);
-  requireCandidate(typeof life.artifact === "string" && /^provenance\/qualification\/core-lifecycle-[a-f0-9]{64}\.json$/.test(life.artifact)
-    && typeof life.sha256 === "string" && life.artifact.endsWith(`${life.sha256}.json`)
-    && hash(readFileSync(resolve(root, life.artifact))) === life.sha256, "baseline lifecycle evidence mismatch");
+  const lifecycleSha256 = "f6a59b181d29993517c9370db9eed08f0afb12109c89abdecb7efa971b0104c4";
+  const life = { artifact: `provenance/qualification/core-lifecycle-${lifecycleSha256}.json`, sha256: lifecycleSha256 };
+  const lifecycleBytes = readFileSync(resolve(root, life.artifact));
+  requireCandidate(hash(lifecycleBytes) === life.sha256, "lifecycle receipt digest mismatch");
+  const inputs = object(object(JSON.parse(lifecycleBytes.toString("utf8"))).inputSha256);
+  for (const [name, expected] of Object.entries(inputs)) {
+    requireCandidate(typeof expected === "string" && hash(readFileSync(resolve(root, name))) === expected,
+      `lifecycle input changed: ${name}`);
+  }
   const effect = { artifact: `provenance/qualification/compression-combos-native-${COMPRESSION_COMBOS_NATIVE}.json`, sha256: COMPRESSION_COMBOS_NATIVE };
   const ingress = { artifact: `provenance/qualification/ingress-${COMPRESSION_COMBOS_INGRESS}.json`, sha256: COMPRESSION_COMBOS_INGRESS };
   const testId = "test/compression-combos.test.ts";
