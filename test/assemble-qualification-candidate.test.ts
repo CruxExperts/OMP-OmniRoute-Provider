@@ -52,7 +52,6 @@ test('rejects incomplete, substituted, failed and skipped direct evidence', () =
 
 const digest = (b: Buffer) => createHash('sha256').update(b).digest('hex');
 function familyReplacementFixture() {
- const baseline = JSON.parse(readFileSync('contracts/release-eligibility.json','utf8')).operations;
  const specs = [
   {ids:[HEALTH_HEAD_ID],name:'health-head',native:HEALTH_HEAD_NATIVE,ingress:HEALTH_HEAD_INGRESS},
   {ids:Object.keys(SERVICE_STATUS_IDENTITIES),name:'service-status',native:SERVICE_STATUS_NATIVE,ingress:SERVICE_STATUS_INGRESS},
@@ -64,7 +63,20 @@ function familyReplacementFixture() {
   {ids:Object.keys(SQLITE_READ_IDENTITIES),name:'sqlite-read',native:SQLITE_NATIVE_SHA256,ingress:SQLITE_INGRESS_SHA256},
   {ids:Object.keys(GAMIFICATION_READ_IDENTITIES),name:'gamification-read',native:GAMIFICATION_NATIVE_SHA256,ingress:GAMIFICATION_INGRESS_SHA256},
  ];
- const operations=specs.flatMap(spec=>spec.ids.map(id=>{const row=baseline.find((entry:any)=>entry.operationId===id);if(!row)throw Error('missing fixture baseline');return {operationId:id,oldEffect:row.effectEvidence,oldIngress:row.ingressEvidence,newEffect:{artifact:`provenance/qualification/${spec.name}-native-${spec.native}.json`,sha256:spec.native},newIngress:{artifact:`provenance/qualification/ingress-${spec.ingress}.json`,sha256:spec.ingress},oldTest:row.test,newTest:row.test};}));
+ const historical:Record<string,readonly [string,string]>={
+  'health-head':['0f5ea6b31758772b6ab3d151ee783ce2c245cc8c36a1d4c667ca554434933d51','fd0a1f9870f2c7d45f9688e3722c53b0df99e6d9c4d25398806d7019296f052d'],
+  'service-status':['307ca9691029cab01acc9b77b48ca5b85b00852603739353e6502bf1ea207b21','a2ad424b10494ddcdb8a97023ccd2a86b7f6691576854da264d7221240e561e6'],
+  'service-toggles':['8e4dd9e49ba4b12c071bfe8cce2b0beed725b6036a9e794b99f32bd2a7a4e981','fc77ecb616113f5665ae546076992c39573239b1ba6a58d6f2cd7a7384ef5f10'],
+  'specialty-five':['947872ba109a22b2173aac28f99a516e1187eb84143c27390266136afc1d7dd7','bcd9ec5091c272b005112e166fd913e4c5c7992b4e963f812810c7cad133c636'],
+  'v1-catalog':['f97505c43cefb21ba1985c0ac5bd20bbbb7d158bc18a52adde9a09016b157b44','598576e64cea5c380c47ab6dc2dad25754c53626e2d574fac71fdf6a1ede02a0'],
+  'combo-export':['a1aaa5615093fa38925f0ccc8df67526e34556b06845df4801a9aceb44d06e96','d00ff5e3826f47e38b791b40af539863099caf31398e0fec96fcd04ee1085f1c'],
+  'key-template':['7c09ab07d1b8d2dec3954236b01b05e834a9b907e7e9526596c12577cf2d75d4','d3e091b88c697bed3161d7e76eaa00f9215622f2fcad1404c34846c2fbeb5214'],
+  'sqlite-read':['a2a12f8b1c45a98759b615b95fd29afccb26b06c4926e4ecd641a9ac4c8a76f0','705a9c90642d5e7937c38ee6cdeea439dc0214309dce40a920746b2d87afae2e'],
+  'gamification-read':['9ab8a1f2f36e954ea99a64981e0eec775011de71e067eac6442afd371be2353d','cb97dcf93522871a904fafafba50ec2e66c90245a9980256f7056e5245ffd038'],
+ };
+ const oldTest={id:'test/fixture.test.ts',caseSha256:'c'.repeat(64),outcomeSha256:'d'.repeat(64),observedOutcome:`provenance/qualification/${'e'.repeat(64)}.json`};
+ const baseline=specs.flatMap(spec=>spec.ids.map(operationId=>{const [native,ingress]=historical[spec.name]!;return {operationId,effectEvidence:{artifact:`provenance/qualification/${spec.name}-native-${native}.json`,sha256:native},ingressEvidence:{artifact:`provenance/qualification/ingress-${ingress}.json`,sha256:ingress},test:{...oldTest}};}));
+ const operations=specs.flatMap(spec=>spec.ids.map(id=>{const row=baseline.find(entry=>entry.operationId===id)!;return {operationId:id,oldEffect:row.effectEvidence,oldIngress:row.ingressEvidence,newEffect:{artifact:`provenance/qualification/${spec.name}-native-${spec.native}.json`,sha256:spec.native},newIngress:{artifact:`provenance/qualification/ingress-${spec.ingress}.json`,sha256:spec.ingress},oldTest:row.test,newTest:row.test};}));
  const overrides=new Map<string,Buffer>();
  const read=(ref:{artifact:string;sha256:string})=>overrides.get(ref.artifact)??readFileSync(ref.artifact);
  return {baseline,operations,overrides,read,value:{sourceRevision:'b'.repeat(40),operations}};
