@@ -24,7 +24,9 @@ pushes check documentation and marketplace metadata. Every pull request verifies
 the package and runs the two required OMP host smoke tests in parallel. Trusted
 full validation checks the packed files before staging the backend or running
 the full suite. It retains that package report and uses the complete host list
-from the package manifest.
+from the package manifest. The dependency-graph test reads the manifest and
+locked dependencies directly. The package and archive checks exercise the
+packed files.
 
 Before starting release qualification, run `bun scripts/qualify-update.ts` from
 the candidate checkout. To select its workflow branch and revision explicitly, pass `--ref BRANCH` and
