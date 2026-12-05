@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "files": [
+    "test/fixtures/usage-cache-health/route-harness.ts",
+    "test/fixtures/usage-cache-health/native.mjs",
+    "test/fixtures/ingress-cohorts/sqlite-read-usage-cache-health/http-driver.mjs",
+    "src/admin/source-usage-cache-health.ts",
+    "scripts/route-source-store.ts",
+    "scripts/usage-cache-health-evidence.ts",
+    "scripts/usage-cache-health-native-stage.ts",
+    "scripts/usage-cache-health-http-stage.py",
+    "provenance/route-sources.json",
+    "provenance/upstreams.json",
+    "provenance/qualification/usage-cache-health-native-d3a7262964bbcbf1594897e7938439afdd117791a423b5f5f9a237b9652b979b.json",
+    "provenance/qualification/usage-cache-health-http-8dccf1da4cec762784442110bef02554cc4a9b85500b766e159897dea8135472.json",
+    "provenance/qualification/usage-cache-health-controller-38e17d909d8772063735a8f3c72734d7cc27a9df12c902cec0ba4bdc77f1a255.json",
+    "provenance/qualification/ingress-d113379a71211247c16b2d8a100d26873858732834415bf4ed1ffaef1948b975.json",
+    "test/usage-cache-health.test.ts",
+    "test/usage-cache-health-executor.test.ts"
+  ]
+}
