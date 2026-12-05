@@ -1,3 +1,4 @@
+import { usageModelsIdentity, projectUsageModels } from "./source-usage-models.ts";
 import { compressionConfigIdentity, projectCompressionConfig } from "./source-compression-config.ts";
 import { managementConfigIdentity, projectManagementConfig } from "./source-management-config.ts";
 import { PAYLOAD_RULES_ID, payloadRuleCounts } from "./source-payload-rules.ts";
@@ -1045,6 +1046,7 @@ export function isSecretOutputField(
     return normalized.includes(".") ? normalized === fieldPath : normalized === lowerKey;
   })) return true;
   if (typeof value === "boolean" && isLoginDiscoveryBooleanField(identity, key, parentPath)) return false;
+  if (identity?.operationId === "GET /api/usage/local-summary" && identity.sha256 === "44b29bfab0d8b36f1e6ed639cdb41b5b7b80d6691ddda3abf84bf14b9d45717c" && identity.gitBlobSha === "9452e1c42491ecd1c24900dad2782f6a6041712b" && key === "tokens" && parentPath.length === 0 && typeof value === "number" && Number.isSafeInteger(value) && value >= 0) return false;
   if (isCacheUsageField(identity, key, value, parentPath) || isCompressionNumericMetric(identity, key, value, parentPath) || isCompressionConfigNumeric(identity, key, value, parentPath)) return false;
 
   const benignValue = Object.hasOwn(BENIGN_TOKEN_METADATA, lowerKey) ? BENIGN_TOKEN_METADATA[lowerKey] : undefined;
@@ -1253,6 +1255,12 @@ function projectJsonResponse(descriptor: OperationDescriptor, response: unknown,
   }
   assertJsonValue(response, "response");
   if (Buffer.byteLength(JSON.stringify(response), "utf8") > 8 * 1024 * 1024) throw new RegistryError("invalid-inventory", "response size limit exceeded", descriptor.operationId);
+  if (usageModelsIdentity(descriptor.operationId)) {
+    let summary: ReturnType<typeof projectUsageModels>;
+    try { summary = projectUsageModels({ operationId: descriptor.operationId, sha256: descriptor.source.sha256, gitBlobSha: descriptor.source.gitBlobSha }, response); }
+    catch { throw new RegistryError("invalid-input", "invalid usage or inbox response", descriptor.operationId); }
+    return projectNode(summary, descriptor.response.schema, descriptor, undefined, 0, privateTarget, []);
+  }
   if (compressionConfigIdentity(descriptor.operationId)) {
     let summary: ReturnType<typeof projectCompressionConfig>;
     try { summary = projectCompressionConfig({ operationId: descriptor.operationId, sha256: descriptor.source.sha256, gitBlobSha: descriptor.source.gitBlobSha }, response); }

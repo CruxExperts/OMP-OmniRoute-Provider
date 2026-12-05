@@ -1,3 +1,6 @@
+import { validateUsageImageComposite, validateUsageImageResearch, validateUsagePortableController } from "./usage-models-image-evidence.ts";
+import type { OperationSourceContract } from "../src/admin/eligibility.ts";
+import { usageModelsIdentity } from "../src/admin/source-usage-models.ts";
 import { compressionConfigIdentity } from "../src/admin/source-compression-config.ts";
 import { storedUsageIdentity } from "../src/admin/source-stored-usage.ts";
 import { createHash } from "node:crypto";
@@ -6,7 +9,7 @@ import { copyFileSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpath
 import { tmpdir } from "node:os";
 import { isAbsolute, relative, resolve, sep } from "node:path";
 import { operationEvidenceBinding } from "./generate-contracts.ts";
-import { validateSettingsReadNativeEvidence, validateStoredUsageDirectNativeEvidence, validateCompressionConfigNativeEvidence, validateCompressionConfigHttpEvidence } from "./settings-read-native-evidence.ts";
+import { validateSettingsReadNativeEvidence, validateStoredUsageDirectNativeEvidence, validateCompressionConfigNativeEvidence, validateCompressionConfigHttpEvidence, validateUsageModelsNativeEvidence, validateUsageModelsFailureEvidence } from "./settings-read-native-evidence.ts";
 import { settingsReadIdentity } from "../src/admin/source-settings-read.ts";
 import { canonicalizeJson } from "../src/admin/registry.ts";
 
@@ -177,4 +180,67 @@ export function verifyFreshCompressionConfig(entries: readonly unknown[], root: 
     }
     return 2;
   } finally { rmSync(parent, { recursive: true, force: true }); }
+}
+
+/** Independently replay native lifecycle, counted failure and official-image ingress. */
+export function verifyFreshUsageModels(entries: readonly unknown[], root: string): number {
+  const selected = entries.map(record).filter(item => typeof item.operationId === "string" && usageModelsIdentity(item.operationId));
+  if (!selected.length) return 0;
+  if (selected.length !== 3 || new Set(selected.map(item => item.operationId)).size !== 3) throw new Error("Incomplete usage-models qualification");
+  let native: unknown, envelope: RecordValue | undefined, nativePath = "", nativeSha = "", ingressSha = "";
+  for (const entry of selected) {
+    if (entry.status !== "verified") throw new Error("Invalid usage models operation");
+    const effect=record(entry.effectEvidence), ingress=record(entry.ingressEvidence), test=record(entry.test);
+    if (typeof effect.sha256!=="string" || !/^[a-f0-9]{64}$/.test(effect.sha256) || effect.artifact!==`provenance/qualification/usage-models-direct-native-${effect.sha256}.json` || typeof ingress.sha256!=="string" || !/^[a-f0-9]{64}$/.test(ingress.sha256) || ingress.artifact!==`provenance/qualification/ingress-${ingress.sha256}.json`) throw new Error("Invalid usage models evidence references");
+    if ((nativeSha && nativeSha!==effect.sha256)||(ingressSha && ingressSha!==ingress.sha256)) throw new Error("Conflicting usage models evidence");
+    nativeSha=effect.sha256;ingressSha=ingress.sha256;nativePath=safeFile(root,effect.artifact as string);
+    const nativeBytes=readFileSync(nativePath),ingressBytes=readFileSync(safeFile(root,ingress.artifact as string));
+    if (nativeBytes.length>2*1024*1024 || ingressBytes.length>2*1024*1024 || digest(nativeBytes)!==nativeSha || digest(ingressBytes)!==ingressSha) throw new Error("Usage models evidence digest mismatch");
+    native=JSON.parse(nativeBytes.toString("utf8"));envelope=record(JSON.parse(ingressBytes.toString("utf8")));
+    const binding=operationEvidenceBinding(entry.operationId as string,entry.contract);
+    validateUsageModelsNativeEvidence(native,binding,entry.operationId as string,root);
+    validateUsageImageComposite(envelope,binding,entry.operationId as string,root,entry.contract as OperationSourceContract,String(test.observedOutcome),effect);
+  }
+  const faultRef=record(envelope!.failure),resultRef=record(envelope!.result);
+  const retainedFailure=JSON.parse(readFileSync(safeFile(root,String(faultRef.artifact)),"utf8"));
+  const retainedResult=JSON.parse(readFileSync(safeFile(root,String(resultRef.artifact)),"utf8"));
+  const env = ["PINNED_INGRESS_NODE", "PINNED_INGRESS_ARCHIVE", "PINNED_INGRESS_DEPENDENCIES", "PINNED_INGRESS_BWRAP", "PINNED_INGRESS_PODMAN"].map(name => {
+    const value=process.env[name];if (!value || !isAbsolute(value)) throw new Error(`Fresh usage models replay requires absolute ${name}`);return value;
+  });
+  const parent=mkdtempSync(resolve(tmpdir(),"usage-models-replay-"));
+  let completed=false;
+  try {
+    const declaration=record(JSON.parse(readFileSync(safeFile(root,"test/pinned-ingress.test.ts.inputs.json"),"utf8")));
+    if (declaration.schemaVersion!==1 || !Array.isArray(declaration.files) || !declaration.files.every(item=>typeof item==="string")) throw new Error("Invalid usage models declaration");
+    const names=["test/pinned-ingress.test.ts","test/pinned-ingress.test.ts.inputs.json",...declaration.files as string[]];
+    if (new Set(names).size!==names.length) throw new Error("Duplicate usage models input");
+    for (const lane of ["native","failure"] as const) {
+      const stage=resolve(parent,lane),output=resolve(parent,`${lane}-runs`);mkdirSync(stage,{mode:0o700});mkdirSync(output,{mode:0o700});
+      for(const name of names){const target=resolve(stage,name);mkdirSync(resolve(target,".."),{recursive:true,mode:0o700});copyFileSync(safeFile(root,name),target);}
+      copyFileSync(safeFile(root,"test/fixtures/usage-models-native/lifecycle.mjs"),resolve(stage,"test/fixtures/pinned-ingress/usage-models-direct-lifecycle.mjs"));
+      execFileSync("patch",["--batch","--forward","-p1","-i",safeFile(root,"test/fixtures/usage-models-native/owner.patch")],{cwd:stage,stdio:"ignore",timeout:120000});
+      if(lane==="failure") {
+        copyFileSync(safeFile(root,"test/fixtures/usage-models-failure/failure.mjs"),resolve(stage,"test/fixtures/pinned-ingress/usage-models-failure.mjs"));
+        execFileSync("patch",["--batch","--forward","-p1","-i",safeFile(root,"test/fixtures/usage-models-failure/owner.patch")],{cwd:stage,stdio:"ignore",timeout:120000});
+      }
+      if(digest(readFileSync(resolve(stage,"scripts/pinned-ingress.py"))) !== (lane==="native"?"ea5cba42a0a6f832dc3bd1dbcf5b78914a663a5a09515a895927d5dd7c3a8091":"5eb0c4704b191e803d2e3f456289d50c4a681a4105a86ba7906ab55aa96cb99a")) throw new Error("Usage models staged owner mismatch");
+      const text=execFileSync("python3",[resolve(stage,"scripts/pinned-ingress.py"),"--real-core","--node",env[0]!,"--source-archive",env[1]!,"--dependency-dir",env[2]!,"--bwrap",env[3]!,"--output-dir",output],{cwd:stage,encoding:"utf8",timeout:900000,maxBuffer:1024*1024});
+      const run=record(JSON.parse(text)).output;
+      if(typeof run!=="string" || !/^ingress-run-[a-f0-9]{12}$/.test(relative(output,run)) || realpathSync(run)!==run) throw new Error("Invalid usage models replay output");
+      const fresh=JSON.parse(readFileSync(resolve(run,lane==="native"?"export/usage-models-direct-native.json":"export/usage-models-native-failure.json"),"utf8"));
+      for(const entry of selected){const binding=operationEvidenceBinding(entry.operationId as string,entry.contract);(lane==="native"?validateUsageModelsNativeEvidence:validateUsageModelsFailureEvidence)(fresh,binding,entry.operationId as string,root);}
+      if(canonicalizeJson(fresh)!==canonicalizeJson(lane==="native"?native:retainedFailure)) throw new Error("Fresh usage models native observation changed");
+    }
+    const output=resolve(parent,"official-image");
+    execFileSync("python3",[safeFile(root,"scripts/official-image-ingress.py"),"--profile","usage-models","--native-capsule",nativePath,"--output-dir",output],{cwd:root,encoding:"utf8",timeout:900000,maxBuffer:1024*1024});
+    const resultBytes=readFileSync(safeFile(output,"result.json")),controller=JSON.parse(readFileSync(safeFile(output,"controller.json"),"utf8"));
+    validateUsagePortableController({controller,resultBytes,nativeBytes:readFileSync(nativePath),driver:readFileSync(safeFile(root,"test/fixtures/official-image/usage-models.mjs")),producer:readFileSync(safeFile(root,"scripts/official-image-ingress.py"))});
+    const freshResult=JSON.parse(resultBytes.toString("utf8"));
+    for(const entry of selected){const binding=operationEvidenceBinding(entry.operationId as string,entry.contract),test=record(entry.test);validateUsageImageResearch({result:freshResult,native,driver:readFileSync(safeFile(root,"test/fixtures/official-image/usage-models.mjs")),binding,contract:entry.contract as OperationSourceContract,operationId:entry.operationId as string,root,directOutcomePath:String(test.observedOutcome)});}
+    if(canonicalizeJson(freshResult)!==canonicalizeJson(retainedResult)) throw new Error("Fresh usage models image observation changed");
+    completed=true;
+    return 3;
+  } catch (error) {
+    throw new Error(`Usage models replay did not complete; preserved private run at ${parent}`, { cause: error });
+  } finally {if(completed) rmSync(parent,{recursive:true,force:true});}
 }

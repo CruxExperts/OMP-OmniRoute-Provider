@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { cp, mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
+import { chmod, cp, mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { resolveQualificationSource } from "../scripts/route-source-store.ts";
@@ -143,7 +143,7 @@ test("settings native fixture is opaque only with its exact reviewed relocation 
   } finally { await rm(root, { recursive: true, force: true }); }
 });
 
-for (const [label, directory] of [["management", "management-config-native"], ["stored usage", "stored-usage-direct-native"]] as const) test(`${label} native relocation is bound to its exact fixture and owner`, async () => {
+for (const [label, directory] of [["management", "management-config-native"], ["stored usage", "stored-usage-direct-native"], ["usage models", "usage-models-native"]] as const) test(`${label} native relocation is bound to its exact fixture and owner`, async () => {
   const root = await mkdtemp(join(tmpdir(), "crux-package-native-capsule-"));
   const source = join(import.meta.dir, "..", "provenance"), fixture = `test/fixtures/${directory}/lifecycle.mjs`, patch = `test/fixtures/${directory}/owner.patch`;
   try {
@@ -572,4 +572,44 @@ test("preflight regex exemption requires the exact reviewed Python source", asyn
     await scanText(root, [file], issues);
     expect(issues.some(issue => issue.kind === "secret" && issue.path === file)).toBe(true);
   } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+
+test("only the exact official image provenance bytes are trusted as public metadata", async () => {
+  const root=await mkdtemp(join(tmpdir(),"crux-image-provenance-"));
+  const name="test/fixtures/official-image/registry/provenance.json";
+  try {
+    await mkdir(dirname(join(root,name)),{recursive:true});
+    await cp(join(import.meta.dir,"..",name),join(root,name));
+    const issues: Parameters<typeof scanText>[2]=[];
+    await scanText(root,[name],issues);
+    expect(issues).toEqual([]);
+    await writeFile(join(root,name),'{"token":"fixture-but-mutated"}');
+    await expect(scanText(root,[name],[])).rejects.toThrow("Invalid exact public fixture");
+  } finally {await rm(root,{recursive:true,force:true});}
+});
+
+test("usage models fault fixture requires both exact producer layers", async () => {
+ const root=await mkdtemp(join(tmpdir(),"crux-usage-fault-capsule-"));
+ const source=join(import.meta.dir,"..","provenance");
+ const members=["test/fixtures/usage-models-native/lifecycle.mjs","test/fixtures/usage-models-native/owner.patch","test/fixtures/usage-models-failure/failure.mjs","test/fixtures/usage-models-failure/owner.patch"];
+ try {
+  await cp(source,join(root,"provenance"),{recursive:true,filter:path=>path===source||path===join(source,"upstreams.json")||path.startsWith(join(source,"derivations"))});
+  for(const name of members){await mkdir(dirname(join(root,name)),{recursive:true});await cp(join(import.meta.dir,"..",name),join(root,name));}
+  const capsule=dirname(resolveQualificationSource(root).derivation!.record);
+  const files=["provenance/upstreams.json",`${capsule}/manifest.json`,`${capsule}/manifest.json.asc`,`${capsule}/files/src/lib/db/core.ts`,`${capsule}/files/tests/unit/db-async-fresh-startup.test.ts`,`${capsule}/files/changelog.d/fixes/async-fresh-database-startup.md`,...members];
+  expect((await capsulePayloads(root,files)).has(members[2]!)).toBe(true);
+  await writeFile(join(root,members[2]!),"altered");
+  await expect(capsulePayloads(root,files)).rejects.toThrow("Invalid usage models failure fixture");
+  await cp(join(import.meta.dir,"..",members[2]!),join(root,members[2]!));
+  await expect(capsulePayloads(root,files.filter(name=>name!==members[3]))).rejects.toThrow("Incomplete usage models failure fixture");
+ } finally {await rm(root,{recursive:true,force:true});}
+});
+
+
+test("exact image driver and fault patch exceptions reject changed bytes", async () => {
+ const root=await mkdtemp(join(tmpdir(),"crux-image-exact-"));
+ const files=["test/fixtures/official-image/usage-models.mjs","test/fixtures/usage-models-failure/owner.patch"];
+ try {for(const name of files){await mkdir(dirname(join(root,name)),{recursive:true});await cp(join(import.meta.dir,"..",name),join(root,name));await chmod(join(root,name),0o600);const issues: Parameters<typeof scanText>[2]=[];await scanText(root,[name],issues);expect(issues).toEqual([]);await writeFile(join(root,name),"changed");await expect(scanText(root,[name],[])).rejects.toThrow("Invalid exact public fixture");}}
+ finally {await rm(root,{recursive:true,force:true});}
 });

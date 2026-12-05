@@ -1,3 +1,4 @@
+import { usageModelsIdentity } from "../src/admin/source-usage-models.ts";
 import { compressionConfigIdentity } from "../src/admin/source-compression-config.ts";
 import { createHash } from "node:crypto";
 import { lstatSync, readFileSync, realpathSync } from "node:fs";
@@ -170,4 +171,59 @@ export function validateCompressionConfigHttpEvidence(value: unknown, binding: O
   const native = receipt.native as Record<string, unknown>;
   requireEvidence(same(native, { driver: "node:sqlite", migrationCount: 240, migrationSha256: "57d3e75d83e97ed2a49b8dff78f1692507284df692df904dd42c230fcc18888c", empty: true }), "compression HTTP native initialization");
   requireEvidence(same(receipt.limitations, ["Fixture storage boundary and synthetic backend failure; SLM prewarm is an observable non-executing boundary; unrelated routes and instrumentation are excluded. Not production lifecycle or operation qualification."]), "compression HTTP limitations");
+}
+
+// Research inputs only: these validators do not grant operation eligibility.
+function usageModelsInputs(receipt: Record<string, unknown>, root: string): void {
+  const sidecar = JSON.parse(file(root, "test/pinned-ingress.test.ts.inputs.json").toString()) as { files: unknown };
+  requireEvidence(Array.isArray(sidecar.files) && sidecar.files.every(item => typeof item === "string"), "usage models input declaration");
+  const fixture = "test/fixtures/pinned-ingress/usage-models-direct-lifecycle.mjs", fixtureHash = "df8bcd247c986b394c48eb2571a2f0b312eabe911bdb5ba4811911c0c3c49b1f";
+  const names = ["test/pinned-ingress.test.ts", "test/pinned-ingress.test.ts.inputs.json", ...sidecar.files as string[], fixture], inputs = receipt.inputSha256 as Record<string, unknown>;
+  requireEvidence(inputs && typeof inputs === "object" && !Array.isArray(inputs) && new Set(names).size === names.length && same(Object.keys(inputs).sort(), [...names].sort()), "usage models input closure");
+  requireEvidence(hash(file(root, "test/fixtures/usage-models-native/owner.patch")) === "8f386a3f6a27e644d8f8621dee41a8f5d4346cb571114f174445e72e1cd37bdf" && hash(file(root, "test/fixtures/usage-models-native/lifecycle.mjs")) === fixtureHash && hash(file(root, "scripts/pinned-ingress.py")) === "903a27bceb8cc358cae5ccc764b1888f96c6aa17f7e1facfce80c7a883a24c63", "usage models owner identity");
+  const sidecarHash = "a569d0112aac8efef10c1a6751ff97d9c2310bee683ae72fb12fc09bf162074b";
+  requireEvidence(hash(`${JSON.stringify({ schemaVersion: 1, files: [...sidecar.files as string[], fixture] }, null, 2)}\n`) === sidecarHash, "usage models staged declaration");
+  for (const name of names) {
+    const expected = name === "scripts/pinned-ingress.py" ? "ea5cba42a0a6f832dc3bd1dbcf5b78914a663a5a09515a895927d5dd7c3a8091" : name === "test/pinned-ingress.test.ts.inputs.json" ? sidecarHash : name === fixture ? fixtureHash : hash(file(root, name));
+    requireEvidence(inputs[name] === expected, `usage models input mismatch: ${name}`);
+  }
+}
+function usageModelsBinding(binding: OperationEvidenceBinding, id: string): readonly [string, string] {
+  const identity = usageModelsIdentity(id);
+  requireEvidence(identity && binding.sideEffect === "lifecycle" && binding.databaseInitializationRequired === true && same(identity, [binding.handlerSha256, binding.handlerGitBlobSha]), "unreviewed usage models operation");
+  return identity;
+}
+const usageProjection = { usage: { requests: 1, tokens: 12, activeDays: 1 }, history: { entryStatus: "unknown", counts24h: { success: 0, failed: 0, dryRun: 0 } }, inbox: { totalUnseen: 1, returnedModels: 1 } };
+export function validateUsageModelsNativeEvidence(value: unknown, binding: OperationEvidenceBinding, id: string, root: string): void {
+  const identity = usageModelsBinding(binding, id);
+  requireEvidence(value && typeof value === "object" && !Array.isArray(value), "invalid usage models native receipt");
+  const receipt = value as Record<string, unknown>;
+  requireEvidence(same(Object.keys(receipt).sort(), ["boundary", "inputSha256", "observations", "qualification", "sourceIdentity", "status"]) && receipt.status === "research-observed" && receipt.qualification === false && receipt.boundary === "Original handlers, forwarded synthetic trusted identity and real native core; not an HTTP or authentication test.", "usage models native identity");
+  usageModelsInputs(receipt, root);
+  requireEvidence(hash(canonicalizeJson(receipt.sourceIdentity)) === "8d033e56fb9ab4ad04aeec2fc24d422918b41f6fd09e41900676d9ae1bf2e5bf", "usage models native source identity");
+  const source = receipt.sourceIdentity as Record<string, unknown>, files = source.sourceFilesSha256 as Record<string, unknown>;
+  requireEvidence(same(source.sourceDerivation, binding.sourceDerivation) && source.effectiveTreeSha256 === binding.effectiveTreeSha256 && files[`src/app${id.slice(4)}/route.ts`] === identity[0], "usage models native source binding");
+  const observations = ["cold", "warm"].map((phase, index) => ({ phase, beforeImport: Boolean(index), afterImport: true, driver: "node:sqlite", countsUnchanged: true, projection: usageProjection, projectedPrivateTextExcluded: true }));
+  requireEvidence(same(receipt.observations, observations), "usage models native observations");
+}
+/** Original native handlers with one counted, synthetic getDbInstance failure seam. */
+export function validateUsageModelsFailureEvidence(value: unknown, binding: OperationEvidenceBinding, operationId: string, root: string): void {
+  usageModelsBinding(binding, operationId);
+  requireEvidence(binding.effectiveTreeSha256 === "1cbc191d385292ab32db2ff56cfce3cfcefc4843096fd0c531649dcbb429e8e4" && same(binding.sourceDerivation, { record: "provenance/derivations/omniroute-3.8.54-startup/manifest.json", sha256: "f2b898a24644ee6f08fb08d06a1246bba31aeaa85577af233aa4097fe1d39f07" }), "usage failure derivation");
+  requireEvidence(value && typeof value === "object" && !Array.isArray(value), "invalid usage failure receipt");
+  const receipt = value as Record<string, unknown>;
+  requireEvidence(same(Object.keys(receipt).sort(), ["boundary", "countsUnchanged", "driver", "failures", "inputSha256", "qualification", "recovered", "sourceIdentity", "status"]) && receipt.status === "research-observed" && receipt.qualification === false && receipt.boundary === "Original handlers and compliance module with one synthetic getDbInstance failure seam; no HTTP or auth claim." && receipt.driver === "node:sqlite" && receipt.countsUnchanged === true && same(receipt.recovered, [200,200,200]) && same(receipt.failures, [{status:500,faultCalls:2,emptyHistory:false},{status:200,faultCalls:3,emptyHistory:true},{status:500,faultCalls:2,emptyHistory:false}]), "usage failure observations");
+  requireEvidence(same(receipt.sourceIdentity, { coreOriginalSha256:"f4954e5cd92c411f376f0a120aedea6c4b34b327cda321ef83bd4f2677387c6e", coreExecutedSha256:"dd24423d03694a75175785d00b45effba26c5feb3f35eb5c479c84ee0a9331fb", complianceSha256:"6657baf5c2afa303ba8fe187cff2587ced934ba5e4c17a4826f746a5fec3696b" }), "usage failure source identity");
+  const nativeFixture = "test/fixtures/pinned-ingress/usage-models-direct-lifecycle.mjs", faultFixture = "test/fixtures/pinned-ingress/usage-models-failure.mjs";
+  const sidecar = JSON.parse(file(root, "test/pinned-ingress.test.ts.inputs.json").toString()) as { files: unknown };
+  requireEvidence(Array.isArray(sidecar.files) && sidecar.files.every(item => typeof item === "string"), "usage failure declaration");
+  const names = ["test/pinned-ingress.test.ts", "test/pinned-ingress.test.ts.inputs.json", ...sidecar.files as string[], nativeFixture, faultFixture], inputs=receipt.inputSha256 as Record<string,unknown>;
+  requireEvidence(inputs && typeof inputs === "object" && !Array.isArray(inputs) && new Set(names).size === names.length && same(Object.keys(inputs).sort(), [...names].sort()), "usage failure input closure");
+  requireEvidence(hash(file(root,"scripts/pinned-ingress.py")) === "903a27bceb8cc358cae5ccc764b1888f96c6aa17f7e1facfce80c7a883a24c63" && hash(file(root,"test/fixtures/usage-models-native/owner.patch")) === "8f386a3f6a27e644d8f8621dee41a8f5d4346cb571114f174445e72e1cd37bdf" && hash(file(root,"test/fixtures/usage-models-native/lifecycle.mjs")) === "df8bcd247c986b394c48eb2571a2f0b312eabe911bdb5ba4811911c0c3c49b1f" && hash(file(root,"test/fixtures/usage-models-failure/owner.patch")) === "84b094a7b0129ddd7761259ca80aff8ae384d57a8c780a2234c3b6e480c2a618" && hash(file(root,"test/fixtures/usage-models-failure/failure.mjs")) === "550b264306d8ed4c7198b4ca064fcc39ca426e18f3b35be769d009c94474d276", "usage failure fixture identity");
+  const declarationHash="454ce2c2892b18cda760557d3babaa31d642e74d290dfed0c9fdab2bb2884e78";
+  requireEvidence(hash(`${JSON.stringify({schemaVersion:1,files:[...sidecar.files as string[],nativeFixture,faultFixture]},null,2)}\n`)===declarationHash, "usage failure staged declaration");
+  for (const name of names) {
+    const expected=name==="scripts/pinned-ingress.py"?"5eb0c4704b191e803d2e3f456289d50c4a681a4105a86ba7906ab55aa96cb99a":name==="test/pinned-ingress.test.ts.inputs.json"?declarationHash:name===nativeFixture?"df8bcd247c986b394c48eb2571a2f0b312eabe911bdb5ba4811911c0c3c49b1f":name===faultFixture?"550b264306d8ed4c7198b4ca064fcc39ca426e18f3b35be769d009c94474d276":hash(file(root,name));
+    requireEvidence(inputs[name]===expected,`usage failure input mismatch: ${name}`);
+  }
 }

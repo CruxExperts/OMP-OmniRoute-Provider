@@ -1,0 +1,47 @@
+--- a/scripts/pinned-ingress.py
++++ b/scripts/pinned-ingress.py
+@@ -1691,6 +1691,23 @@
+         log = Path('/work/usage-models-direct-' + phase + '.private')
+         run_bounded(isolate + ['/runtime/node', '--import', 'tsx/esm', str(usage_entry), phase], log, deadline, {**env, 'DATA_DIR': str(usage_dir)})
+         validate_lifecycle_log(log)
++    # Scoped fault seam: the real handler and compliance module remain unchanged.
++    failure_entry = app / 'src/lib/db/pinnedUsageModelsFailure.mjs'
++    require(not failure_entry.exists(), 'usage failure fixture collision')
++    shutil.copyfile('/work/fixture/usage-models-failure.mjs', failure_entry)
++    core_file = app / 'src/lib/db/core.ts'
++    core_original = core_file.read_bytes()
++    require(sha(core_original) == material['configSupportSha256']['src/lib/db/core.ts'], 'usage failure original core mismatch')
++    core_executed = replace_once(core_original.decode(), 'export function getDbInstance(): SqliteDatabase {', 'export function getDbInstance(): SqliteDatabase {\n  if ((globalThis as any).__usageFixtureFailOpen === true) { (globalThis as any).__usageFixtureFailCount++; throw new Error("fixture database unavailable"); }').encode()
++    save(Path('/work/usage-models-failure-source.json'), {'coreOriginalSha256': sha(core_original), 'coreExecutedSha256': sha(core_executed), 'complianceSha256': material['configSupportSha256']['src/lib/compliance/index.ts']})
++    core_file.write_bytes(core_executed)
++    try:
++        worker_stage('warmLifecycle')
++        log = Path('/work/usage-models-failure.private')
++        run_bounded(isolate + ['/runtime/node', '--import', 'tsx/esm', str(failure_entry)], log, deadline, {**env, 'DATA_DIR': str(usage_dir)})
++        validate_lifecycle_log(log)
++    finally:
++        core_file.write_bytes(core_original)
+     auth_dir = Path('/work/auth-data')
+     auth_dir.mkdir(mode=0o700)
+     auth_env = {**env, 'DATA_DIR': str(auth_dir), 'JWT_SECRET': 'research-only-jwt-secret-32-byte-minimum', 'INITIAL_PASSWORD': 'fixture-only-initial-password'}
+@@ -2753,6 +2770,9 @@
+         if args.real_core:
+             export_core_lifecycle(output, hashes)
+             export_usage_models_direct(output, hashes)
++            failure = bounded_json(output / 'usage-models-failure.json')
++            require(failure.get('status') == 'research-observed' and failure.get('qualification') is False and [item.get('status') for item in failure.get('failures', [])] == [500, 200, 500] and failure['failures'][1].get('emptyHistory') is True and all(item.get('faultCalls', 0) > 0 for item in failure['failures']) and failure.get('recovered') == [200, 200, 200] and failure.get('countsUnchanged') is True, 'usage failure observation invalid')
++            save(output / 'export/usage-models-native-failure.json', {**failure, 'inputSha256': hashes, 'sourceIdentity': bounded_json(output / 'usage-models-failure-source.json')})
+         else:
+             export_observations(output, hashes)
+         print(json.dumps({'output': str(output), 'exitCode': code, 'researchOnly': True, 'scenario': 'actual-core-cold-warm' if args.real_core else 'pinned-ingress'}))
+--- a/test/pinned-ingress.test.ts.inputs.json
++++ b/test/pinned-ingress.test.ts.inputs.json
+@@ -33,6 +33,7 @@
+     "test/fixtures/pinned-ingress/routes/management.ts",
+     "test/fixtures/pinned-ingress/runtime.json",
+     "test/fixtures/pinned-ingress/source-manifest.json",
+-    "test/fixtures/pinned-ingress/usage-models-direct-lifecycle.mjs"
++    "test/fixtures/pinned-ingress/usage-models-direct-lifecycle.mjs",
++    "test/fixtures/pinned-ingress/usage-models-failure.mjs"
+   ]
+ }
