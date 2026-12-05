@@ -1,9 +1,18 @@
 /** Original pinned handlers and helpers with an explicitly synthetic catalog/auth backend. */
 import {createHash} from 'node:crypto';
-import {readFileSync,realpathSync} from 'node:fs';
+import {existsSync,readFileSync,realpathSync} from 'node:fs';
 import {isAbsolute,relative,resolve} from 'node:path';
 import ts from 'typescript';
 import * as zod from 'zod';
+import {resolveQualificationSource} from '../../../scripts/route-source-store.ts';
+
+export function catalogFixtureSourceRoot(): string | undefined {
+  const override = process.env.V1_CATALOG_SOURCE_ROOT;
+  if (override !== undefined) return override;
+  const prepared = resolveQualificationSource(process.cwd()).root;
+  return existsSync(prepared) ? prepared : undefined;
+}
+
 const sources:Record<string,string>={
  'models/route.ts':'11e62a01a72590e18354e8629024961e707a9ec2a83ea096804f7b0a74b5bf30',
  'models/query/route.ts':'d0801096e8529715341d5c497f7338e8fe153bcacbdcfa6763479d824c37d82b',

@@ -7,9 +7,9 @@ import {v1CatalogContract} from '../src/admin/source-v1-catalog-contracts.ts';
 import {V1_HEAD_IDS,V1_HEAD_INGRESS,validateV1CatalogHeadResearch,validateV1HeadReferences} from '../scripts/v1-catalog-head-evidence.ts';
 import {V1_CATALOG_NATIVE} from '../scripts/v1-catalog-evidence.ts';
 import type {OperationSourceContract} from '../src/admin/eligibility.ts';
-import {catalogHarness} from './fixtures/v1-catalog/route-harness.ts';
+import {catalogFixtureSourceRoot,catalogHarness} from './fixtures/v1-catalog/route-harness.ts';
 import {fixtureRegistry} from './fixtures/admin-qualification.fixture.ts';
-const root=process.env.V1_CATALOG_SOURCE_ROOT;
+const root = catalogFixtureSourceRoot();
 const observations=new Map<string,unknown>();
 const contract=(id:string)=>v1CatalogContract(id,operationContractTemplate(id) as unknown as OperationSourceContract);
 afterAll(()=>{

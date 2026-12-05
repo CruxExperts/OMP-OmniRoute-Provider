@@ -1,6 +1,6 @@
 import {expect,test} from 'bun:test';
-import {catalogHarness} from './fixtures/v1-catalog/route-harness.ts';
-const root=process.env.V1_CATALOG_SOURCE_ROOT;
+import {catalogFixtureSourceRoot,catalogHarness} from './fixtures/v1-catalog/route-harness.ts';
+const root = catalogFixtureSourceRoot();
 const fixture=()=>catalogHarness(root!);
 const request=(path:string,options:RequestInit={})=>new Request('http://fixture.invalid'+path,{...options,headers:{authorization:'Bearer fixture-key',...options.headers}});
 const body=async(response:Response)=>await response.json() as any;
