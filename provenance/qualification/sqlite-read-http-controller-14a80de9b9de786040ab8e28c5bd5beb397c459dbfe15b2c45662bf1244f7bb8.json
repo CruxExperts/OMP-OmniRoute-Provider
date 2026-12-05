@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "backend": "rootless-podman",
+  "manifest": "sha256:2be638c210c7a559643e8f68bdcac2167e4eacfef370fdd9eabb825eebe56d32",
+  "config": "sha256:cf67388f4ca15d982600551f0ebbbe748719097f416588db1ead81720d304680",
+  "platform": "linux/amd64",
+  "profile": "http-driver.mjs",
+  "readonlyBind": true,
+  "readonlyRoot": true,
+  "uid": 1000,
+  "network": "none",
+  "memoryBytes": 4294967296,
+  "cpuQuota": 200000,
+  "launcherSha256": "b064aea168ea52222a2058cca2ed5afd07901fb1d080cbfcb3487b79ad7e4ca0",
+  "observerSha256": "77cdcc6536bc60fd94e5ea307ec67fe0ba07dc0f7adfc81c1d472737baac30be",
+  "driverSha256": "a2f54e75bc6ba41d5774a59a96c62189227026c57c54b9c753eae92838d363eb",
+  "nativeCapsuleSha256": "a2a12f8b1c45a98759b615b95fd29afccb26b06c4926e4ecd641a9ac4c8a76f0",
+  "isolatedNamespaceChecksPassed": true,
+  "resultSha256": "67cdb9bbfcc33ae75858ef47a457c7d0efeecbd6c67de263d1dc3e025a6ae43d",
+  "removed": true
+}

@@ -1,5 +1,9 @@
+import { projectSqliteRead } from "./source-sqlite-settings-usage-reads.ts";
+import { sqliteReadIdentity } from "./source-sqlite-settings-usage-contracts.ts";
 import { usageModelsIdentity, projectUsageModels } from "./source-usage-models.ts";
 import { compressionConfigIdentity, projectCompressionConfig } from "./source-compression-config.ts";
+import { keyTemplateIdentity } from "./source-key-templates.ts";
+import { gamificationReadIdentity, projectGamificationRead } from "./source-gamification-reads.ts";
 import { managementConfigIdentity, projectManagementConfig } from "./source-management-config.ts";
 import { PAYLOAD_RULES_ID, payloadRuleCounts } from "./source-payload-rules.ts";
 import { isQualifiedCohortPreflight, matchesPreflightOperation, preflightOperation } from "./preflight-operations.ts";
@@ -1046,7 +1050,18 @@ export function isSecretOutputField(
     return normalized.includes(".") ? normalized === fieldPath : normalized === lowerKey;
   })) return true;
   if (typeof value === "boolean" && isLoginDiscoveryBooleanField(identity, key, parentPath)) return false;
+  // Count only: never exempt key identifiers, values, or unreviewed source revisions.
+  if (identity?.operationId === "GET /api/usage/call-logs/filters" && identity.sha256 === "3d0411e816377825291591a392168d57bdf4163e2f131394a78b5432014ab13d" && identity.gitBlobSha === "0471ab06303066d1b73e2fd9d7cad2861143ce77" && key === "apiKeyCount" && parentPath.length === 0 && typeof value === "number" && Number.isSafeInteger(value) && value >= 0) return false;
   if (identity?.operationId === "GET /api/usage/local-summary" && identity.sha256 === "44b29bfab0d8b36f1e6ed639cdb41b5b7b80d6691ddda3abf84bf14b9d45717c" && identity.gitBlobSha === "9452e1c42491ecd1c24900dad2782f6a6041712b" && key === "tokens" && parentPath.length === 0 && typeof value === "number" && Number.isSafeInteger(value) && value >= 0) return false;
+  if (identity && identity.operationId.startsWith("GET ")) {
+    const pinned = keyTemplateIdentity(identity.operationId);
+    const path = parentPath[0] === "template" || parentPath[0] === "templates" ? parentPath.slice(1) : parentPath;
+    if (pinned && identity.sha256 === pinned[0] && identity.gitBlobSha === pinned[1]) {
+      if (key === "tokenLimits" && path.join(".") === "policy.related" && Array.isArray(value) && value.length <= 200) return false;
+      if (key === "tokenLimit" && path.join(".") === "policy.related.tokenLimits" && typeof value === "number" && Number.isSafeInteger(value) && value >= 0) return false;
+      if (key === "budgetTokens" && path.join(".") === "policy.related.reasoningRules" && (value === null || typeof value === "number" && Number.isSafeInteger(value) && value >= 0)) return false;
+    }
+  }
   if (isCacheUsageField(identity, key, value, parentPath) || isCompressionNumericMetric(identity, key, value, parentPath) || isCompressionConfigNumeric(identity, key, value, parentPath)) return false;
 
   const benignValue = Object.hasOwn(BENIGN_TOKEN_METADATA, lowerKey) ? BENIGN_TOKEN_METADATA[lowerKey] : undefined;
@@ -1255,6 +1270,12 @@ function projectJsonResponse(descriptor: OperationDescriptor, response: unknown,
   }
   assertJsonValue(response, "response");
   if (Buffer.byteLength(JSON.stringify(response), "utf8") > 8 * 1024 * 1024) throw new RegistryError("invalid-inventory", "response size limit exceeded", descriptor.operationId);
+  if (sqliteReadIdentity(descriptor.operationId)) {
+    let summary: ReturnType<typeof projectSqliteRead>;
+    try { summary = projectSqliteRead({ operationId: descriptor.operationId, sha256: descriptor.source.sha256, gitBlobSha: descriptor.source.gitBlobSha }, response); }
+    catch { throw new RegistryError("invalid-input", "invalid SQLite read response", descriptor.operationId); }
+    return projectNode(summary, descriptor.response.schema, descriptor, undefined, 0, privateTarget, []);
+  }
   if (usageModelsIdentity(descriptor.operationId)) {
     let summary: ReturnType<typeof projectUsageModels>;
     try { summary = projectUsageModels({ operationId: descriptor.operationId, sha256: descriptor.source.sha256, gitBlobSha: descriptor.source.gitBlobSha }, response); }
@@ -1265,6 +1286,12 @@ function projectJsonResponse(descriptor: OperationDescriptor, response: unknown,
     let summary: ReturnType<typeof projectCompressionConfig>;
     try { summary = projectCompressionConfig({ operationId: descriptor.operationId, sha256: descriptor.source.sha256, gitBlobSha: descriptor.source.gitBlobSha }, response); }
     catch { throw new RegistryError("invalid-input", "invalid compression response", descriptor.operationId); }
+    return projectNode(summary, descriptor.response.schema, descriptor, undefined, 0, privateTarget, []);
+  }
+  if (gamificationReadIdentity(descriptor.operationId)) {
+    let summary: ReturnType<typeof projectGamificationRead>;
+    try { summary = projectGamificationRead({ operationId: descriptor.operationId, sha256: descriptor.source.sha256, gitBlobSha: descriptor.source.gitBlobSha }, response); }
+    catch { throw new RegistryError("invalid-input", "invalid gamification response", descriptor.operationId); }
     return projectNode(summary, descriptor.response.schema, descriptor, undefined, 0, privateTarget, []);
   }
   if (managementConfigIdentity(descriptor.operationId)) {

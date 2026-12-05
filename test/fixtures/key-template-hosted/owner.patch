@@ -1,0 +1,90 @@
+--- a/scripts/pinned-ingress.py
++++ b/scripts/pinned-ingress.py
+@@ -2020,0 +2021,71 @@
++def key_template_hosted(material, deadline):
++    """Original target routes and proxy, native DB; local transport for the explicit provider boundary."""
++    app = Path('/work/app')
++    selected = {
++        'src/app/api/key-templates/route.ts', 'src/app/api/key-templates/[id]/route.ts',
++        'src/app/api/keys/[id]/template-policy/route.ts',
++    }
++    routes = {p.relative_to(app).as_posix(): file_sha(p) for p in (app / 'src/app').rglob('route.ts')}
++    require(selected <= set(routes), 'specialty source routes missing')
++    for path in (app / 'src/app').rglob('*'):
++        if path.is_file() and (path.name in ('route.ts', 'route.js') or path.name.startswith(('page.', 'layout.', 'loading.', 'error.', 'not-found.', 'default.'))) and path.relative_to(app).as_posix() not in selected:
++            path.unlink()
++    shutil.copyfile('/work/fixture/next.config.mjs', app / 'next.config.mjs')
++    # Bring back source-verified static configuration omitted by real-core's code-only staging.
++    effective = Path('/work/effective-source')
++    for path, expected in {
++        'config/quality/model-lifecycle.json': '710e20fb63ddce6485213ba676e77d1683fcd102e95f0fb990dc6b854932b284',
++        'config/i18n.json': 'bdfec125936499af81ecfaa9cf80d5eefa9a8c91216cf011454627581dcd8003',
++    }.items():
++        data = (effective / path).read_bytes()
++        require(sha(data) == expected, 'specialty static source drift')
++        put(app, path, data)
++    # The page-only error renderer is outside this API fixture; Next's default handles it.
++    page = app / 'src/app/global-error.tsx'
++    require(file_sha(page) == '977993e7579b2e34e902cd74269806b1444b8985ca3907d172bf6ecdef809a33', 'unexpected global error page')
++    page.unlink()
++    # Excluded background jobs fail closed if reached, including exceptions caught upstream.
++    excluded = Path('/work/fixture/key-template-hosted-excluded.ts')
++    put(app, 'src/lib/key-template-fixture-excluded.ts', excluded.read_bytes())
++    boundaries = {
++        'src/lib/jobRegistry/registry.ts': ('3802c069e889af73ef5ce18f296fdbc17f0aa12bd4f4dce93e53b14cd955f49b', [('"cron-parser"', '"@/lib/key-template-fixture-excluded"')]),
++        'src/lib/jobs/backupScheduleJob.ts': ('8a29a2cbf68f93c25139db592e0565f9d9845a4775809fdf9bbc57d9da7031c9', [('../../../bin/cli/commands/backup.mjs', '@/lib/key-template-fixture-excluded'), ('../../../bin/cli/data-dir.mjs', '@/lib/key-template-fixture-excluded')]),
++        'src/lib/credentialHealth/scheduler.ts': ('75fb0e6c1b959928338e13a46d331008b5c2905fc18ad6d49e43bd1b39c4b594', [('@/app/api/providers/[id]/test/route', '@/lib/key-template-fixture-excluded')]),
++        'src/lib/credentialHealth/autoDisabledRevalidation.ts': ('c32f384cfc732fdd7c3293f2d0784c48fc4235b248fc431f11267a37933087e4', [('@/app/api/providers/[id]/test/route', '@/lib/key-template-fixture-excluded')]),
++    }
++    boundary_identity = {}
++    for path, (expected, changes) in boundaries.items():
++        target = app / path
++        original_bytes = target.read_bytes()
++        require(sha(original_bytes) == expected, 'specialty excluded source drift: ' + path)
++        updated = original_bytes.decode()
++        for old, new in changes:
++            updated = replace_once(updated, old, new)
++        target.write_text(updated)
++        boundary_identity[path] = {'originalSha256': expected, 'executedSha256': sha(updated.encode())}
++    entry = app / 'src/lib/db/pinnedKeyTemplateHosted.mjs'
++    require(not entry.exists(), 'specialty hosted fixture collides with source')
++    shutil.copyfile('/work/fixture/key-template-hosted-pilot.mjs', entry)
++    env = {'PATH': '/runtime', 'HOME': '/work/home', 'TMPDIR': '/work/tmp', 'LANG': 'C.UTF-8', 'LC_ALL': 'C.UTF-8', 'NODE_ENV': 'production', 'NEXT_TELEMETRY_DISABLED': '1', 'OMNIROUTE_BUILDING': '1', 'DATA_DIR': '/work/key-template-hosted', 'INGRESS_APPROVED_SANDBOX': '1', 'OMNIROUTE_DISABLE_BACKGROUND_SERVICES': 'true', 'REQUIRE_API_KEY': 'true', 'API_KEY_SECRET': ''.join(('fixture', '-', 'native', '-', 'secret', '-', 'not-production'))}
++    Path(env['DATA_DIR']).mkdir(mode=0o700)
++    common = ['--bundle', '--platform=node', '--packages=external', '--format=esm']
++    worker_stage('build')
++    run_bounded(['/work/app/node_modules/@esbuild/linux-x64/bin/esbuild', 'src/lib/db/healthCheckWorker.ts', *common, '--outfile=src/lib/db/healthCheckWorker.js'], Path('/work/key-template-worker-build.private'), deadline, env)
++    isolate = ['/runtime/bwrap', '--cap-drop', 'ALL', '--die-with-parent', '--bind', '/', '/', '--dev-bind', '/dev', '/dev', '--ro-bind', '/work/app', '/work/app', '--bind', '/work/app/.build', '/work/app/.build', '--bind', '/work/app/.source', '/work/app/.source', '--bind', '/work/app/next-env.d.ts', '/work/app/next-env.d.ts', '--ro-bind', '/work/fixture', '/work/fixture', '--chdir', '/work/app', '--']
++    run_bounded(isolate + ['/runtime/node', '/work/app/node_modules/next/dist/bin/next', 'build'], Path('/work/key-template-build.private'), deadline, env)
++    del env['OMNIROUTE_BUILDING']
++    worker_stage('pinnedHTTP')
++    run_bounded(isolate + ['/runtime/node', '--import', 'tsx/esm', str(entry)], Path('/work/key-template-http.private'), deadline, env)
++    require(not Path('/work/key-template-excluded-called').exists(), 'specialty excluded service was invoked')
++    save(Path('/work/key-template-hosted-identity.json'), {'sourceCommit':COMMIT,'archiveSha256':ARCHIVE_SHA,'nodeSha256':NODE_SHA,'sourceDerivation':material.get('sourceDerivation'),'effectiveTreeSha256':material.get('effectiveTreeSha256'),'routeSha256':{p:routes[p] for p in sorted(selected)},'proxySha256':file_sha(app / 'src/proxy.ts'),'excludedServiceSha256':file_sha(excluded),'excludedBoundaries':boundary_identity,'backgroundServicesDisabled':True,'workerSourceSha256':material['configSupportSha256']['src/lib/db/healthCheckWorker.ts'],'workerOutputSha256':file_sha(app / 'src/lib/db/healthCheckWorker.js')})
++    save(Path('/work/result.json'), {'status': 'research-observed', 'qualification': False, 'scenario': 'key-template-hosted'})
++
++
++def export_key_template_hosted(output, hashes):
++    row = bounded_json(output / 'key-template-hosted.json')
++    expected = {'anonymous':401,'list':200,'preview':200,'warningCodes':['KEY_DISABLED','KEY_REVOKED'],'ackRequired':409,'created':201,'item':200,'updated':200,'revision':2,'conflict':409,'deleted':200,'remaining':1,'noStore':True,'secretExcluded':True,'backupCompletion':'unknown','unreplayed':True}
++    require(row == expected, 'key template hosted observation mismatch')
++    (output / 'export').mkdir(mode=0o700)
++    save(output / 'export/key-template-hosted.json', {'status':'research-observed','qualification':False,'boundary':'Original proxy, target routes and native SQLite; unrelated background jobs disabled. Backup completion is not established.','inputSha256':hashes,'sourceIdentity':bounded_json(output / 'key-template-hosted-identity.json'),'observation':row})
++
++
+@@ -2040 +2111 @@
+-        return core_lifecycle(material, deadline)
++        return key_template_hosted(material, deadline)
+@@ -2734 +2805 @@
+-            export_core_lifecycle(output, hashes)
++            export_key_template_hosted(output, hashes)
+@@ -2737 +2808 @@
+-        print(json.dumps({'output': str(output), 'exitCode': code, 'researchOnly': True, 'scenario': 'actual-core-cold-warm' if args.real_core else 'pinned-ingress'}))
++        print(json.dumps({'output': str(output), 'exitCode': code, 'researchOnly': True, 'scenario': 'key-template-hosted' if args.real_core else 'pinned-ingress'}))
+--- a/test/pinned-ingress.test.ts.inputs.json
++++ b/test/pinned-ingress.test.ts.inputs.json
+@@ -35 +35,3 @@
+-    "test/fixtures/pinned-ingress/source-manifest.json"
++    "test/fixtures/pinned-ingress/source-manifest.json",
++    "test/fixtures/pinned-ingress/key-template-hosted-pilot.mjs",
++    "test/fixtures/pinned-ingress/key-template-hosted-excluded.ts"

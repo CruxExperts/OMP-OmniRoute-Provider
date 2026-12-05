@@ -7,7 +7,7 @@ import { KEY_POLICY_FIELDS } from "../../src/admin/source-keys.ts";
 import { projectKeyGrant, projectKeyGrantPage, projectCompleteKeyGrants } from "./keys.fixture.ts";
 
 /** Disposable SQLite only: route and apiKeys SQL are the receipt-verified source. */
-export function createPinnedKeyHandlers(sharedDb?: Database, options: { uuid?: () => string; date?: DateConstructor } = {}) {
+export function createPinnedKeyHandlers(sharedDb?: Database, options: { uuid?: () => string; date?: DateConstructor; onBackup?: () => void; onAudit?: (entry: unknown) => void; onExec?: (sql: string) => void } = {}) {
   const db = sharedDb ?? new Database(":memory:");
   try {
   const schema = /const SCHEMA_SQL = `([\s\S]*?)`;/m.exec(readPinnedSource("src/lib/db/core.ts"))?.[1];
@@ -20,6 +20,7 @@ export function createPinnedKeyHandlers(sharedDb?: Database, options: { uuid?: (
   // Upstream's node:sqlite permits bare names in binding objects; Bun requires prefixes.
   const sourceDb = new Proxy(db, {
     get(target, property) {
+      if (property === "exec") return (sql: string) => { options.onExec?.(sql); return target.exec(sql); };
       if (property === "prepare") return (sql: string) => {
         const statement = target.prepare(sql);
         const bindings = (args: unknown[]) => args.map(value => {
@@ -49,9 +50,9 @@ export function createPinnedKeyHandlers(sharedDb?: Database, options: { uuid?: (
     "src/lib/db/settings.ts": { isCloudEnabled: async () => false },
     "src/shared/utils/machineId.ts": { getConsistentMachineId: async () => "fixture-machine" },
     "src/lib/cloudSync.ts": { syncToCloud: deny },
-    "src/sse/utils/logger.ts": { error: noOp },
+    "src/sse/utils/logger.ts": { error: noOp, warn: noOp },
     "src/lib/db/core.ts": { getDbInstance: () => sourceDb, rowToCamel: caseMapping.rowToCamel },
-    "src/lib/db/backup.ts": { backupDbFile: noOp },
+    "src/lib/db/backup.ts": { backupDbFile: () => options.onBackup?.() },
     "src/lib/db/stateReset.ts": { registerDbStateResetter: noOp },
     "src/lib/db/reasoningRoutingRules.ts": { invalidateReasoningRoutingRuleCache: noOp },
     "src/lib/compliance/noLog.ts": { setNoLog: noOp },
@@ -59,7 +60,7 @@ export function createPinnedKeyHandlers(sharedDb?: Database, options: { uuid?: (
     "src/lib/db/apiKeys/publishedModelLookup.ts": unrelated,
     "src/lib/db/apiKeys/selfLoopKey.ts": unrelated,
     "src/lib/db/apiKeys/modelPermissions.ts": unrelated,
-    "src/lib/compliance.ts": { logAuditEvent: noOp },
+    "src/lib/compliance.ts": { logAuditEvent: (entry: unknown) => options.onAudit?.(entry) },
     "src/shared/utils/rateLimiter.ts": { isRedisConfigured: () => false, getRedisClient: deny },
     "open-sse/services/modelDeprecation.ts": unrelated,
     "open-sse/utils/noThinkingAlias.ts": unrelated,
@@ -150,6 +151,20 @@ export function createPinnedKeyHandlers(sharedDb?: Database, options: { uuid?: (
   const collection = loadRoute("src/app/api/keys/route.ts");
   const item = loadRoute("src/app/api/keys/[id]/route.ts");
   return {
+    async templateRequest(method: "GET" | "POST" | "PATCH" | "DELETE", path: string, options: { body?: unknown; token?: string; rawBody?: string; authRequired?: boolean } = {}) {
+      const url = new URL(path, "http://fixture.invalid");
+      const itemMatch = /^\/api\/key-templates\/([^/]+)$/.exec(url.pathname);
+      const previewMatch = /^\/api\/keys\/([^/]+)\/template-policy$/.exec(url.pathname);
+      const source = url.pathname === "/api/key-templates" ? "src/app/api/key-templates/route.ts" : itemMatch ? "src/app/api/key-templates/[id]/route.ts" : previewMatch ? "src/app/api/keys/[id]/template-policy/route.ts" : null;
+      if (!source) throw new Error("Unsupported template route");
+      const handler = loadRoute(source)[method]; if (typeof handler !== "function") throw new Error("Unsupported template method");
+      const body = options.rawBody ?? (options.body === undefined ? undefined : JSON.stringify(options.body));
+      const request = new Request(url, { method, headers: { ...(options.token ? { authorization: `Bearer ${options.token}` } : {}), ...(body === undefined ? {} : { "content-type": "application/json" }) }, ...(body === undefined ? {} : { body }) });
+      const id = decodeURIComponent((itemMatch ?? previewMatch)?.[1] ?? "");
+      const response = await auth.dispatch(request, { centralAuthRequired: options.authRequired ?? true, handlerAuthRequired: options.authRequired ?? true }, forwarded => handler(forwarded, { params: Promise.resolve({ id }) }) as Promise<Response>);
+      return { status: response.status, headers: response.headers, data: await response.json() as unknown };
+    },
+    loadTemplateSource(path: string): PinnedExports { return load(path); },
     async request(method: "GET" | "POST" | "PATCH" | "DELETE", path: string, options: { body?: unknown; token?: string; rawBody?: string; authRequired?: boolean; privatePolicy?: boolean } = {}) {
       const url = new URL(path, "http://127.0.0.1:3190");
       const segment = /^\/api\/keys\/([^/]+)$/.exec(url.pathname)?.[1];

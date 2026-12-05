@@ -393,6 +393,7 @@ export async function capsulePayloads(root: string, files: string[]): Promise<Se
     { label: "stored usage", directory: "stored-usage-direct-native", fixtureSha: "4298d71de61bd10f3c0e801e2e8b55250d1f147bd9cdcbda02016603093dd0b6", patchSha: "f340435d7897d3407936c3462c7a61d0202cb2e4579c48782d2bc52584b37f23" },
     { label: "usage models", directory: "usage-models-native", fixtureSha: "df8bcd247c986b394c48eb2571a2f0b312eabe911bdb5ba4811911c0c3c49b1f", patchSha: "8f386a3f6a27e644d8f8621dee41a8f5d4346cb571114f174445e72e1cd37bdf" },
     { label: "compression", directory: "compression-config-native", fixtureSha: "62996930c24da9838c2d664c8e2462f86a94dc7fd8d098dfa6d1560e8226c162", patchSha: "6f7cc128f5e075e68da1358c1088ca0cf6a6edb2f4ed447ac2052744682d915c" },
+    { label: "key template", directory: "key-template-native", fixtureSha: "32d0d7dae45040ab12435a119c1894309385f78881fe53e9d52bdf781d6ff673", patchSha: "e04571023acec7aab5656bf52b3cf47872249f7aa64a8d1ddf3b14f6e147edbd" },
   ] as const;
   for (const item of nativeFixtures) {
     const fixture = `test/fixtures/${item.directory}/lifecycle.mjs`, patch = `test/fixtures/${item.directory}/owner.patch`;
@@ -403,6 +404,20 @@ export async function capsulePayloads(root: string, files: string[]): Promise<Se
       if (!info.isFile() || info.isSymbolicLink() || (info.mode & 0o111) !== 0 || createHash("sha256").update(await readFile(join(root, path!))).digest("hex") !== expected) throw new Error(`Invalid ${item.label} native source fixture: ${path}`);
     }
     payloads.add(fixture);
+  }
+  const templateHosted = new Map([
+    ["test/fixtures/key-template-hosted/pilot.mjs", "537dcc1bb783cc1aca83da2c322c07088ad1110e17497d344881f13ebf1e210e"],
+    ["test/fixtures/key-template-hosted/owner.patch", "8e95b44c035e2bdfeb93d7ef757f6ed28e658e63d407194418be69ae0ed810fe"],
+    ["test/fixtures/key-template-hosted/excluded-services.ts.txt", "6256275803ad2a10e135bbfacd773dd999b6bff80c69ca26504520ef313dbd41"],
+  ]);
+  if ([...templateHosted.keys()].some(path => files.includes(path))) {
+    if (!payloads.has(`${directory}files/src/lib/db/core.ts`)) throw new Error("Incomplete key template hosted fixture");
+    for (const [path, expected] of templateHosted) {
+      if (!files.includes(path)) throw new Error("Incomplete key template hosted fixture");
+      const info = await lstat(join(root,path));
+      if (!info.isFile() || info.isSymbolicLink() || (info.mode & 0o111) !== 0 || createHash("sha256").update(await readFile(join(root,path))).digest("hex") !== expected) throw new Error(`Invalid key template hosted fixture: ${path}`);
+    }
+    payloads.add("test/fixtures/key-template-hosted/pilot.mjs");
   }
   const httpFixture = "test/fixtures/compression-config-http/native-init.mjs";
   const httpMembers = [httpFixture, "test/fixtures/compression-config-http/owner.patch", "test/fixtures/compression-config-http/pilot.mjs", "test/fixtures/compression-config-http/ultra-boundary.ts"];
@@ -842,7 +857,7 @@ export async function scanText(root: string, files: string[], issues: ScanIssue[
     // fixture-only credential syntax; changed bytes never inherit this exception.
     const exactPublicFixtureDigests: Readonly<Record<string, string>> = {
       "test/fixtures/official-image/registry/provenance.json": "6f5c9b642cab9a5cb34759aca264738a4adb7d6f9a6339c4426f09b0e3f58ea8",
-      "test/fixtures/official-image/usage-models.mjs": "7b5542517c1ff7a16e33cd006776cc790536d140dba8e938705140b3f7fac446",
+      "test/fixtures/official-image/usage-models.mjs": "4414d08c6db7f708a4dbff210ae3e13c1667b68bb3beef69db7886797ed24c06",
       "test/fixtures/usage-models-failure/owner.patch": "84b094a7b0129ddd7761259ca80aff8ae384d57a8c780a2234c3b6e480c2a618",
     };
     if (Object.hasOwn(exactPublicFixtureDigests, relativePath)) {

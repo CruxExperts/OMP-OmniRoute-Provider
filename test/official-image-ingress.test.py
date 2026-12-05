@@ -25,7 +25,7 @@ class OfficialImageTest(unittest.TestCase):
             self.assertEqual(target.stat().st_mode & 0o777, 0o700)
             with self.assertRaises(FileExistsError): m.private_output(target)
 
-    def exercise(self, failure=None):
+    def exercise(self, failure=None, profile='usage-models'):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             wrapper = root / 'wrapper'
@@ -35,6 +35,9 @@ class OfficialImageTest(unittest.TestCase):
             cid = 'a' * 64
             calls = []
             result = {'stage': 'complete', 'qualification': False, 'imageClaim': m.MANIFEST, 'setup': [{'stage': 'fresh', 'counts': {k: 0 for k in ('provider_connections', 'usage_history', 'seen_models', 'bankedRows', 'api_keys', 'cli_access_tokens')}}]}
+            if profile == 'key-templates':
+                result = {'stage': 'complete', 'qualification': False, 'imageClaim': m.MANIFEST, 'snapshots': [{'stage': 'fresh', 'counts': {k: 0 for k in ('api_keys', 'key_templates', 'cli_access_tokens')}}]}
+            mount = 'usage' if profile == 'usage-models' else 'templates'
             def fake_text(_wrapper, *args):
                 calls.append(args)
                 if args[0] == 'info': return 'true'
@@ -49,7 +52,7 @@ class OfficialImageTest(unittest.TestCase):
                 if args[0] == 'inspect':
                     fmt = args[2]
                     if fmt == '{{.Image}}': return m.CONFIG
-                    if fmt == '{{json .Mounts}}': return json.dumps([{'Destination': '/qualification/usage', 'Type': 'bind', 'RW': False, 'Source': str(out / 'input')}])
+                    if fmt == '{{json .Mounts}}': return json.dumps([{'Destination': '/qualification/' + mount, 'Type': 'bind', 'RW': False, 'Source': str(out / 'input')}])
                     if 'CpuQuota' in fmt: return 'running none 1000:1000 200000 4294967296 true'
                     if 'NetworkMode' in fmt: return 'created none 1000:1000 true'
                     return 'running' if failure == 'stop' else 'exited'
@@ -62,13 +65,13 @@ class OfficialImageTest(unittest.TestCase):
                 return types.SimpleNamespace(returncode=0, stdout=b'')
             with patch.dict(os.environ, {'PINNED_INGRESS_PODMAN': str(wrapper)}), patch.object(m.os, 'getuid', return_value=1000), patch.object(m, 'verified_inputs', return_value=(b'driver', b'native')), patch.object(m, 'text', side_effect=fake_text), patch.object(m, 'command', side_effect=fake_command):
                 if failure:
-                    with self.assertRaises(subprocess.TimeoutExpired): m.run('usage-models', out, root / 'native')
+                    with self.assertRaises(subprocess.TimeoutExpired): m.run(profile, out, root / 'native')
                 else:
-                    m.run('usage-models', out, root / 'native')
+                    m.run(profile, out, root / 'native')
             if failure:
                 state = json.loads((out / 'state.json').read_text())
                 self.assertEqual(state['phase'], {'create': 'create-pending', 'stop': 'stop-pending', 'rm': 'remove-pending'}[failure])
-                self.assertRegex(state['name'], r'^omniroute-usage-[a-f0-9]{16}$')
+                self.assertRegex(state['name'], r'^omniroute-(usage|templates)-[a-f0-9]{16}$')
                 self.assertEqual(state.get('containerId'), None if failure == 'create' else cid)
                 self.assertFalse((out / 'synthetic.env').exists())
                 self.assertFalse((out / 'controller.json').exists())
@@ -93,6 +96,10 @@ class OfficialImageTest(unittest.TestCase):
 
     def test_controller_record_requires_success_and_removal(self):
         self.exercise()
+
+    def test_key_template_profile_isolated_and_pinned(self):
+        self.assertEqual(m.sha((m.FIXTURE / 'key-templates.mjs').read_bytes()), m.PROFILES['key-templates'][1])
+        self.exercise(profile='key-templates')
 
     def test_uncertain_operations_keep_identity_without_replay(self):
         for failure in ('create', 'stop', 'rm'):

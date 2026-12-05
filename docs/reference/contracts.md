@@ -179,6 +179,37 @@ summary for an empty store and a storage failure, so its projected availability 
 unknown. These operations require both evidence inputs and a fresh replay matching the
 qualification workflow.
 
+The local gamification read candidates cover anomalies, badge definitions,
+earned badges, aggregate level, and leaderboard counts. Their projections omit
+key identifiers and display names. Cold database initialization is a lifecycle
+operation; the first badge read also seeds built-in definitions. Confirmation
+is required, automatic retry is disabled, and an interrupted response remains
+unknown. Native storage faults propagate from the source handlers; no HTTP
+error-body or deployment guarantee follows from that observation. These
+candidates remain held until source-bound native and stock-image receipts and
+the final combined qualification replay are accepted.
+
+Key-template reads remain candidates until independent native and hosted
+evidence is available. A policy preview takes a deferred database snapshot and
+can report source warnings, unreadable settings, and unresolved references.
+The projection retains reviewed policy configuration, warning codes, reference
+issue codes and revisions while omitting free-form descriptions and messages.
+Policy strings are bounded and recognizable credential forms and unsafe
+path-like values are rejected.
+
+Template creation, revision-checked update and deletion remain held. Their
+source commits the change before requesting a backup; the backup helper may
+skip or fail and performs its copy asynchronously. A successful response does
+not prove that a backup completed. Audit is best effort. A lost response is not
+a reason to repeat a write, and a stale revision must be re-read and reviewed.
+The candidate permits direct policy creation and revision-checked updates only;
+creation from a key and deletion remain unavailable without a safe target preflight.
+A missing acknowledgement remains unknown and is never retried automatically.
+The candidate observation compares acknowledged creates, revision updates, conflicts
+and deletes with a separate item read; it returns only an observation status and
+does not settle a lost response or prove audit or backup completion. The isolated
+official-image profile remains research evidence until a final-source replay.
+
 The test fingerprint includes the complete `package.json` and available Bun
 lockfiles, as well as the local import closure. Version and tested-host metadata
 changes therefore require fresh receipts even when runtime behavior is unchanged.

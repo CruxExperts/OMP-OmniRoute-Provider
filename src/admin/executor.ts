@@ -1,3 +1,4 @@
+import { projectKeyTemplateReadError } from "./source-key-templates.ts";
 import { isQualifiedCohortPreflight } from "./preflight-operations.ts";
 import { createHash, randomBytes } from "node:crypto";
 import type {
@@ -801,6 +802,9 @@ export class AdminExecutorImpl implements AdminExecutor {
           && "status" in result && typeof result.status === "number" && Number.isInteger(result.status)
           && result.status >= 200 && result.status <= 299 && "body" in result) {
           try { output = plan.operation.project(result.body); } catch { /* Invalid response bodies remain private. */ }
+        } else if (result && typeof result === "object" && "kind" in result && result.kind === "response" && "status" in result && typeof result.status === "number" && "body" in result) {
+          const descriptor = plan.operation.descriptor;
+          output = projectKeyTemplateReadError({ operationId: descriptor.operationId, sha256: descriptor.source.sha256, gitBlobSha: descriptor.source.gitBlobSha }, result.status, result.body);
         }
         return { status: "unknown", plan: this.#handle(plan), ...(output === undefined ? {} : { output }), error: errorResult(this.#error("uncertain-outcome", "mutation outcome is uncertain", operationId)) };
       });

@@ -143,7 +143,7 @@ test("settings native fixture is opaque only with its exact reviewed relocation 
   } finally { await rm(root, { recursive: true, force: true }); }
 });
 
-for (const [label, directory] of [["management", "management-config-native"], ["stored usage", "stored-usage-direct-native"], ["usage models", "usage-models-native"]] as const) test(`${label} native relocation is bound to its exact fixture and owner`, async () => {
+for (const [label, directory] of [["management", "management-config-native"], ["stored usage", "stored-usage-direct-native"], ["usage models", "usage-models-native"], ["key template", "key-template-native"]] as const) test(`${label} native relocation is bound to its exact fixture and owner`, async () => {
   const root = await mkdtemp(join(tmpdir(), "crux-package-native-capsule-"));
   const source = join(import.meta.dir, "..", "provenance"), fixture = `test/fixtures/${directory}/lifecycle.mjs`, patch = `test/fixtures/${directory}/owner.patch`;
   try {
@@ -574,7 +574,6 @@ test("preflight regex exemption requires the exact reviewed Python source", asyn
   } finally { await rm(root, { recursive: true, force: true }); }
 });
 
-
 test("only the exact official image provenance bytes are trusted as public metadata", async () => {
   const root=await mkdtemp(join(tmpdir(),"crux-image-provenance-"));
   const name="test/fixtures/official-image/registry/provenance.json";
@@ -612,4 +611,13 @@ test("exact image driver and fault patch exceptions reject changed bytes", async
  const files=["test/fixtures/official-image/usage-models.mjs","test/fixtures/usage-models-failure/owner.patch"];
  try {for(const name of files){await mkdir(dirname(join(root,name)),{recursive:true});await cp(join(import.meta.dir,"..",name),join(root,name));await chmod(join(root,name),0o600);const issues: Parameters<typeof scanText>[2]=[];await scanText(root,[name],issues);expect(issues).toEqual([]);await writeFile(join(root,name),"changed");await expect(scanText(root,[name],[])).rejects.toThrow("Invalid exact public fixture");}}
  finally {await rm(root,{recursive:true,force:true});}
+});
+
+test('key template hosted relocation requires the exact complete fixture',async()=>{
+ const root=await mkdtemp(join(tmpdir(),'key-template-relocation-')),source=join(import.meta.dir,'..','provenance');
+ try {await cp(source,join(root,'provenance'),{recursive:true,filter:p=>p===source||p===join(source,'upstreams.json')||p.startsWith(join(source,'derivations'))});
+  const prefix='test/fixtures/key-template-hosted',paths=['pilot.mjs','owner.patch','excluded-services.ts.txt'].map(x=>`${prefix}/${x}`);await mkdir(join(root,prefix),{recursive:true});for(const p of paths)await cp(join(import.meta.dir,'..',p),join(root,p));
+  const capsule=dirname(resolveQualificationSource(root).derivation!.record),files=['provenance/upstreams.json',`${capsule}/manifest.json`,`${capsule}/manifest.json.asc`,`${capsule}/files/src/lib/db/core.ts`,`${capsule}/files/tests/unit/db-async-fresh-startup.test.ts`,`${capsule}/files/changelog.d/fixes/async-fresh-database-startup.md`,...paths];
+  expect((await capsulePayloads(root,files)).has(paths[0]!)).toBe(true);await writeFile(join(root,paths[1]!),'altered');await expect(capsulePayloads(root,files)).rejects.toThrow('Invalid key template hosted fixture');await expect(capsulePayloads(root,files.filter(x=>x!==paths[1]))).rejects.toThrow('Incomplete key template hosted fixture');
+ }finally{await rm(root,{recursive:true,force:true});}
 });

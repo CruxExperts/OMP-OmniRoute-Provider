@@ -465,6 +465,14 @@ an existing signed tag alone cannot publish a release.
 
 ## Qualification receipt
 
+For a full manual qualification of OmniRoute 3.8.54, set the workflow input
+`approved_official_image_sha256` to
+`2be638c210c7a559643e8f68bdcac2167e4eacfef370fdd9eabb825eebe56d32`
+when the hosted image pull is approved. The Linux package job pulls that
+manifest once into a private rootless Podman store. The backend tests use
+that store with disabled network access and disposable data. The preflight
+and ingress-only modes leave the image unstaged.
+
 Finalize version and host-matrix edits before refreshing operation qualification.
 The test-source fingerprint includes the package manifest and lockfiles, so even
 a version-only manifest change makes the previous operation receipts stale.

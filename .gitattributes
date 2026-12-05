@@ -32,3 +32,9 @@ test/fixtures/stored-usage-direct-native/owner.patch text eol=lf whitespace=-bla
 test/fixtures/compression-config-native/owner.patch text eol=lf whitespace=-blank-at-eol
 test/fixtures/compression-config-http/owner.patch text eol=lf whitespace=-blank-at-eol
 test/fixtures/usage-models-native/owner.patch text eol=lf whitespace=-blank-at-eol
+test/fixtures/key-template-native/owner.patch text eol=lf whitespace=-blank-at-eol
+test/fixtures/key-template-hosted/owner.patch text eol=lf whitespace=-blank-at-eol
+test/fixtures/sqlite-read-native/*.patch text eol=lf whitespace=-blank-at-eol
+test/fixtures/gamification-native/*.patch text eol=lf whitespace=-blank-at-eol
+# Preserve the exact source bytes bound by the gamification research receipts.
+src/admin/source-gamification-reads.ts whitespace=-blank-at-eof

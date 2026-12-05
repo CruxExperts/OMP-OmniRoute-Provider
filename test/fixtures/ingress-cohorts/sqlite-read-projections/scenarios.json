@@ -1,0 +1,220 @@
+{
+  "classification": "source-derived-expectations-not-observed",
+  "sourceCommit": "1c880c5c95b3f0240d5e4c6c8f0947ec46b5d25e",
+  "scenarios": [
+    {
+      "operationId": "GET /api/settings/database",
+      "auth": "handler isAuthenticated; central management policy also applies",
+      "success": "six database settings sections; cache secrets redacted by source",
+      "failureStatus": 500,
+      "failure": "Failed to load database settings",
+      "cases": [
+        {
+          "credential": "anonymous",
+          "expectStatus": 401,
+          "condition": "central management authentication enabled"
+        },
+        {
+          "credential": "invalid",
+          "expectStatus": [
+            401,
+            403
+          ],
+          "condition": "central management authentication enabled"
+        },
+        {
+          "credential": "management",
+          "expectStatus": 200,
+          "condition": "healthy fixture store"
+        },
+        {
+          "credential": "management",
+          "expectStatus": 500,
+          "condition": "inject source store failure"
+        }
+      ]
+    },
+    {
+      "operationId": "GET /api/settings/codex-wakeups",
+      "auth": "requireManagementAuth",
+      "success": "tasks and at most 20 recent runs",
+      "failureStatus": 500,
+      "failure": "Failed to load wakeup tasks",
+      "cases": [
+        {
+          "credential": "anonymous",
+          "expectStatus": 401,
+          "condition": "central management authentication enabled"
+        },
+        {
+          "credential": "invalid",
+          "expectStatus": [
+            401,
+            403
+          ],
+          "condition": "central management authentication enabled"
+        },
+        {
+          "credential": "management",
+          "expectStatus": 200,
+          "condition": "healthy fixture store"
+        },
+        {
+          "credential": "management",
+          "expectStatus": 500,
+          "condition": "inject source store failure"
+        }
+      ]
+    },
+    {
+      "operationId": "GET /api/settings/pii",
+      "auth": "requireManagementAuth",
+      "success": "masking flags, available and enabled types, patterns and stats",
+      "failureStatus": 500,
+      "failure": "Failed to read PII settings",
+      "cases": [
+        {
+          "credential": "anonymous",
+          "expectStatus": 401,
+          "condition": "central management authentication enabled"
+        },
+        {
+          "credential": "invalid",
+          "expectStatus": [
+            401,
+            403
+          ],
+          "condition": "central management authentication enabled"
+        },
+        {
+          "credential": "management",
+          "expectStatus": 200,
+          "condition": "healthy fixture store"
+        },
+        {
+          "credential": "management",
+          "expectStatus": 500,
+          "condition": "inject source store failure"
+        }
+      ]
+    },
+    {
+      "operationId": "GET /api/usage/call-logs/filters",
+      "auth": "requireManagementAuth",
+      "success": "filter collections plus configured key IDs and names",
+      "failureStatus": 500,
+      "failure": "Failed to fetch call log filter options",
+      "cases": [
+        {
+          "credential": "anonymous",
+          "expectStatus": 401,
+          "condition": "central management authentication enabled"
+        },
+        {
+          "credential": "invalid",
+          "expectStatus": [
+            401,
+            403
+          ],
+          "condition": "central management authentication enabled"
+        },
+        {
+          "credential": "management",
+          "expectStatus": 200,
+          "condition": "healthy fixture store"
+        },
+        {
+          "credential": "management",
+          "expectStatus": 500,
+          "condition": "inject source store failure"
+        }
+      ]
+    },
+    {
+      "operationId": "GET /api/usage/requests-by-provider-date",
+      "auth": "requireManagementAuth",
+      "success": "rows, range and optional date; date takes precedence over other window parameters",
+      "failureStatus": 500,
+      "failure": "source buildErrorBody; no fixed body assumed",
+      "cases": [
+        {
+          "credential": "anonymous",
+          "expectStatus": 401,
+          "condition": "central management authentication enabled"
+        },
+        {
+          "credential": "invalid",
+          "expectStatus": [
+            401,
+            403
+          ],
+          "condition": "central management authentication enabled"
+        },
+        {
+          "credential": "management",
+          "expectStatus": 200,
+          "condition": "healthy fixture store",
+          "query": {
+            "date": "2025-01-02",
+            "range": "all"
+          }
+        },
+        {
+          "credential": "management",
+          "expectStatus": 500,
+          "condition": "inject source store failure"
+        }
+      ]
+    },
+    {
+      "operationId": "GET /api/usage/utilization",
+      "auth": "central management policy; no handler guard",
+      "success": "range, bucket, provider and aggregate data",
+      "invalidQuery": {
+        "range": "invalid",
+        "status": 400
+      },
+      "failureStatus": 500,
+      "failure": "Failed to fetch utilization data",
+      "cases": [
+        {
+          "credential": "anonymous",
+          "expectStatus": 401,
+          "condition": "central management authentication enabled"
+        },
+        {
+          "credential": "invalid",
+          "expectStatus": [
+            401,
+            403
+          ],
+          "condition": "central management authentication enabled"
+        },
+        {
+          "credential": "management",
+          "expectStatus": 200,
+          "condition": "healthy fixture store",
+          "query": {
+            "range": "1h"
+          }
+        },
+        {
+          "credential": "management",
+          "expectStatus": 500,
+          "condition": "inject source store failure",
+          "query": {
+            "range": "1h"
+          }
+        },
+        {
+          "credential": "management",
+          "query": {
+            "range": "invalid"
+          },
+          "expectStatus": 400,
+          "condition": "invalid range is rejected before querying store"
+        }
+      ]
+    }
+  ]
+}
