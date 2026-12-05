@@ -552,14 +552,35 @@ export async function v1CatalogRelocatedImports(root: string, files: string[], c
 /** Exact catalog fixtures execute only inside the reviewed staged SQLite owner. */
 export async function sharedCatalogRelocatedImports(root:string,files:string[],capsule:ReadonlySet<string>):Promise<ReadonlyMap<string,ReadonlySet<string>>>{
  const native='test/fixtures/shared-catalog/native-lifecycle.mjs',fault='test/fixtures/shared-catalog/storage-fault.mjs';
- if(!files.includes(native)&&!files.includes(fault))return new Map();
+ const models = 'test/fixtures/catalog-four-native/lifecycle.mjs', modelsFault = 'test/fixtures/catalog-four-native/storage-fault.mjs';
+ const shared = files.includes(native) || files.includes(fault);
+ const catalog = files.includes(models) || files.includes(modelsFault);
+ if (!shared && !catalog) return new Map();
  if(!capsule.has('provenance/derivations/omniroute-3.8.54-startup/files/src/lib/db/core.ts'))throw Error('Shared catalog fixture requires signed core payload');
- const reviewed:Record<string,string>={[native]:'78e2a6499a917971474cc9f889d2e576d0771cd30186a433df4b156461364a12',[fault]:'5a4f842fa04716ec57b296b931eb85871686fa07a3933ad52027178daf63c3b8','scripts/shared-catalog-fault-stage.ts':'8b7689dc338b5e6deb5725677f21203728dde2b93140e8022b3be16e01d238d4','scripts/sqlite-read-native-replay.ts':'bedc5656fa72d4c8089f34d6e206424b0284e51d36fd280c274138d488dd0495','test/fixtures/sqlite-read-native/owner.patch':'288c0583d4f0f01b5724a850c51eea84e50c520c2e8d3078da5cc8c44a1b3db1','test/fixtures/sqlite-read-native/failure.patch':'4e6942f9cc13024cb266bf159957ea8fa57fb09a7e5e61c7713d3665a2d78820','provenance/route-sources.json':'287b346b447f446224ac8cbbd23c360375c5c8de849a214f40517a4a60f38d29'};
+ const reviewed:Record<string,string>={'scripts/sqlite-read-native-replay.ts':'bedc5656fa72d4c8089f34d6e206424b0284e51d36fd280c274138d488dd0495','test/fixtures/sqlite-read-native/owner.patch':'288c0583d4f0f01b5724a850c51eea84e50c520c2e8d3078da5cc8c44a1b3db1','test/fixtures/sqlite-read-native/failure.patch':'4e6942f9cc13024cb266bf159957ea8fa57fb09a7e5e61c7713d3665a2d78820','provenance/route-sources.json':'287b346b447f446224ac8cbbd23c360375c5c8de849a214f40517a4a60f38d29'};
+ if (shared) Object.assign(reviewed, {[native]:'78e2a6499a917971474cc9f889d2e576d0771cd30186a433df4b156461364a12',[fault]:'5a4f842fa04716ec57b296b931eb85871686fa07a3933ad52027178daf63c3b8','scripts/shared-catalog-fault-stage.ts':'8b7689dc338b5e6deb5725677f21203728dde2b93140e8022b3be16e01d238d4',});
+ if (catalog) Object.assign(reviewed, {
+   [models]: 'e7a9eac5f3ece0b522167fb8f78c4a3b2d39f12368df97282e5b50dc8fe14665',
+   [modelsFault]: '8b6c6515a09d8aecd93c09ec068bab754d6daa57a6ee287111ead41663a595f5',
+   'scripts/catalog-four-native-stage.ts': '7691618ab9915d2edb4b7b2ac68dbed70c47dbf88b9e95d11222cacdfd38cda3',
+   'scripts/catalog-four-fault-stage.ts': 'c9e43589e11e37c53f49d4da3fabb7bb63ea2e03b0208ae4f0ee93be226124f9',
+ });
  for(const [name,digest] of Object.entries(reviewed)){if(!files.includes(name))throw Error(`Incomplete shared catalog fixture: ${name}`);const info=await lstat(join(root,name));if(!info.isFile()||info.isSymbolicLink()||(info.mode&0o111)!==0||createHash('sha256').update(await readFile(join(root,name))).digest('hex')!==digest)throw Error(`Invalid shared catalog fixture input: ${name}`);}
  const common=['./core.ts','./providers.ts','../../../open-sse/services/aihordeImageCatalog.ts'];
  const nativeImports=[...common,'./settings.ts','./models.ts','./apiKeys.ts','../../../open-sse/config/embeddingRegistry.ts','../../app/api/combos/route.ts','../../app/api/v1/models/route.ts','../../app/api/v1/models/query/route.ts','../../app/api/v1/models/[...model]/route.ts','../../app/api/v1/embeddings/route.ts','../../app/api/v1/multimodal-embeddings/route.ts','../../app/api/v1/images/generations/route.ts','../../app/api/v1/music/generations/route.ts','../../app/api/v1/videos/generations/route.ts','../../app/api/v1/vscode/[token]/v1/models/route.ts'];
  const faultImports=[...common,'../../app/api/v1/models/route.ts','../../app/api/models/catalog/route.ts','../../app/api/v1/vscode/[token]/models/route.ts','../../app/api/v1/vscode/raw/[token]/models/route.ts','../../app/api/v1/combos/route.ts','../../app/api/v1/providers/[provider]/models/route.ts','../../app/api/v1/vscode/[token]/v1/models/route.ts','../../app/api/v1/vscode/raw/[token]/v1/models/route.ts'];
- return new Map([[native,new Set(nativeImports)],[fault,new Set(faultImports)]]);
+ const result = new Map<string, Set<string>>();
+ if (shared) {
+   result.set(native, new Set(nativeImports));
+   result.set(fault, new Set(faultImports));
+ }
+ if (catalog) {
+   const base = ['./core.ts', '../../../open-sse/services/aihordeImageCatalog.ts', '../../app/api/v1/models/route.ts',
+     '../../app/api/v1/models/query/route.ts', '../../app/api/v1/models/[...model]/route.ts'];
+   result.set(modelsFault, new Set(base));
+   result.set(models, new Set([...base, './providers.ts', './settings.ts', './apiKeys.ts', './models.ts', '../../app/api/v1/models/catalog.ts']));
+ }
+ return result;
 }
 
 /** Three fixtures run only after their exact reviewed owners relocate them beside the pinned core. */

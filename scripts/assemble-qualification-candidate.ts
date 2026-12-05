@@ -165,11 +165,18 @@ export function validateFamilyEvidenceReplacements(value: unknown, baseline: rea
       need(same(oldRest,newRest) && same(spec.name === 'specialty-five' || spec.name === 'v1-catalog' ? normalizeTelemetry(oldObs) : oldObs, spec.name === 'specialty-five' || spec.name === 'v1-catalog' ? normalizeTelemetry(newObs) : newObs), 'family observations changed');
       const oldIngress = read(item.oldIngress, true), newIngress = read(item.newIngress, false);
       need(oldIngress.nativeSha256 === item.oldEffect.sha256 && newIngress.nativeSha256 === item.newEffect.sha256, 'family ingress native mismatch');
-      const controllerField = spec.name === 'health-head' ? 'stockControllerSha256' : spec.name === 'service-status' || spec.name === 'service-toggles' ? 'controllerSha256' : undefined;
-      if (controllerField) need(typeof oldIngress[controllerField] === 'string' && /^[a-f0-9]{64}$/.test(oldIngress[controllerField])
-        && typeof newIngress[controllerField] === 'string' && /^[a-f0-9]{64}$/.test(newIngress[controllerField]), 'missing family controller binding');
-      const a = structuredClone(oldIngress), b = structuredClone(newIngress); delete a.nativeSha256; delete b.nativeSha256;
-      for (const key of ['controllerSha256','stockControllerSha256']) { delete a[key]; delete b[key]; }
+      for (const ingress of [oldIngress, newIngress]) {
+        if (['health-head', 'service-status', 'service-toggles'].includes(spec.name)) {
+          const digest = spec.name === 'health-head' ? ingress.stockControllerSha256 : ingress.controllerSha256;
+          need(typeof digest === 'string' && /^[a-f0-9]{64}$/.test(digest), 'missing family controller binding');
+        }
+      }
+      const a = structuredClone(oldIngress), b = structuredClone(newIngress);
+      for (const receipt of [a, b]) {
+        delete receipt.nativeSha256;
+        delete receipt.controllerSha256;
+        delete receipt.stockControllerSha256;
+      }
       if (spec.name === 'combo-export') {
         need(typeof oldIngress.failureSha256 === 'string' && /^[a-f0-9]{64}$/.test(oldIngress.failureSha256) && newIngress.failureSha256 === COMBO_EXPORT_FAILURE, 'combo failure binding mismatch');
         const oldFailure = read({artifact:`provenance/qualification/combo-export-failure-${oldIngress.failureSha256}.json`,sha256:oldIngress.failureSha256}, true);
