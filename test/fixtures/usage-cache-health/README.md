@@ -15,3 +15,10 @@ Database initialization remains a lifecycle effect: confirmation is required,
 retry is disabled, and an uncertain response stays unknown. These records are
 held candidate evidence, not a claim of live deployment or authentication in
 other server configurations.
+
+`test/usage-cache-health-ranges.test.ts` executes the hash-checked route and
+SQLite-backed source helpers across 1h, 24h, 7d and 30d windows. It covers
+boundary-separated rows, unsuccessful and unmeasured rows, alias filtering,
+invalid inputs, storage failures and recovery. This is source-level evidence;
+matching stock-image observations for the added range variants remain necessary
+before treating the candidate as complete.
