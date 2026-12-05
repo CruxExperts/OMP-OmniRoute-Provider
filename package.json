@@ -61,6 +61,12 @@
         "default": true,
         "description": "Show provider connection state transitions"
       },
+      "vscodeInferenceAlias": {
+        "type": "enum",
+        "default": "canonical",
+        "values": ["canonical", "normal-chat", "normal-v1-chat", "normal-responses", "raw-chat", "raw-v1-chat", "raw-responses"],
+        "description": "Select a VS Code inference route for a model with the matching protocol"
+      },
       "liveInference": {
         "type": "boolean",
         "default": false,

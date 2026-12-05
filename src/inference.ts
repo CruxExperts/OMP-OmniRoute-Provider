@@ -16,6 +16,20 @@ export const VSCODE_INFERENCE_ALIASES = Object.freeze({
 for (const route of Object.values(VSCODE_INFERENCE_ALIASES)) Object.freeze(route);
 export type VscodeInferenceAlias = keyof typeof VSCODE_INFERENCE_ALIASES;
 
+const VSCODE_ALIAS_SETTINGS: Readonly<Record<string, VscodeInferenceAlias>> = Object.freeze({
+  'normal-chat': 'POST /api/v1/vscode/{token}/chat/completions',
+  'normal-v1-chat': 'POST /api/v1/vscode/{token}/v1/chat/completions',
+  'normal-responses': 'POST /api/v1/vscode/{token}/responses',
+  'raw-chat': 'POST /api/v1/vscode/raw/{token}/chat/completions',
+  'raw-v1-chat': 'POST /api/v1/vscode/raw/{token}/v1/chat/completions',
+  'raw-responses': 'POST /api/v1/vscode/raw/{token}/responses',
+});
+export function parseVscodeInferenceAliasSetting(settings: Record<string, unknown>): VscodeInferenceAlias | "invalid" | undefined {
+  const value = settings.vscodeInferenceAlias;
+  if (value === undefined || value === "canonical") return undefined;
+  return typeof value === "string" && Object.hasOwn(VSCODE_ALIAS_SETTINGS, value) ? VSCODE_ALIAS_SETTINGS[value] : "invalid";
+}
+
 export interface InferenceBinding {
   readonly endpoint: string;
   readonly credential: string;
@@ -25,7 +39,7 @@ export interface InferenceBinding {
 export interface BoundInferenceOptions {
   expectedApi?: Api;
   /** Optional held VS Code endpoint; never a caller-supplied URL. */
-  vscodeAlias?: VscodeInferenceAlias;
+  vscodeAlias?(): VscodeInferenceAlias | "invalid" | undefined;
   /** Keep the default buffered recovery unless the operator selects live delivery. */
   liveDelivery?(): boolean;
   expectedEndpoint: string;
@@ -302,14 +316,16 @@ export function createBoundInferenceStream(options: BoundInferenceOptions) {
     ) throw inferenceError("OmniRoute inference binding is no longer active", "inference-binding-invalid");
     if (streamOptions?.signal?.aborted) throw inferenceError("inference aborted", "aborted");
 
+    const selectedAlias = options.vscodeAlias?.();
+    if (selectedAlias === "invalid") throw inferenceError("inference alias is unavailable", "inference-target-mismatch");
     const nativeApi = options.currentModelApi(model.id);
     if (!nativeApi) throw inferenceError("model is not in the validated live catalog", "inference-model-invalid");
     const isCurrent = () => {
       const current = options.currentBinding();
-      return !options.stopped() && !generationSignal.aborted && options.currentSignal() === generationSignal && current !== undefined && current.endpoint === binding.endpoint && current.generation === binding.generation && current.credential === binding.credential && options.currentModelApi(model.id) === nativeApi;
+      return !options.stopped() && !generationSignal.aborted && options.currentSignal() === generationSignal && options.vscodeAlias?.() === selectedAlias && current !== undefined && current.endpoint === binding.endpoint && current.generation === binding.generation && current.credential === binding.credential && options.currentModelApi(model.id) === nativeApi;
     };
     const settings = options.reconnectSettings?.() ?? { maxAttempts: 5, delayMs: 30000 };
-    const liveDelivery = options.vscodeAlias !== undefined || options.liveDelivery?.() === true;
+    const liveDelivery = selectedAlias !== undefined || options.liveDelivery?.() === true;
     // EventStream has no backpressure signal. Limit retained snapshots in live mode.
     let liveEvents = 0, liveBytes = 0;
     const outer = createAssistantMessageEventStream();
@@ -360,7 +376,7 @@ export function createBoundInferenceStream(options: BoundInferenceOptions) {
                 realStarted = true;
                 return replacement;
               },
-              fetch: createSingleDispatchFetch(binding.endpoint, nativeApi, observedFetch, isCurrent, binding.credential, { realStarted: () => realStarted, modelId: nativeModel.requestModelId ?? nativeModel.id, budget: probeBudget }, options.vscodeAlias),
+              fetch: createSingleDispatchFetch(binding.endpoint, nativeApi, observedFetch, isCurrent, binding.credential, { realStarted: () => realStarted, modelId: nativeModel.requestModelId ?? nativeModel.id, budget: probeBudget }, selectedAlias),
               statefulResponses: false, preferWebsockets: false, maxHttpAttempts: 1, acceptEmptyResponse: true,
             });
             for await (const event of inner) {

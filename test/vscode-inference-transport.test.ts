@@ -27,7 +27,7 @@ test('closed aliases dispatch the guarded client through a loopback provider', a
     const model=buildModel({id:'live',name:'live',api:OMNIROUTE_GUARDED_API,provider:'omniroute',baseUrl:`${endpoint}/v1`,reasoning:false,input:['text'],contextWindow:4096,maxTokens:512,cost:{input:0,output:0,cacheRead:0,cacheWrite:0}});
     const context={messages:[{role:'user' as const,content:[{type:'text' as const,text:'hello'}],timestamp:1}],tools:[{name:'fixture',description:'Fixture tool',parameters:{type:'object',properties:{value:{type:'string'}}}}] as never};
     for (const [id,[api,path]] of Object.entries(VSCODE_INFERENCE_ALIASES)) {
-      const stream=createBoundInferenceStream({expectedEndpoint:endpoint,expectedGeneration:1,vscodeAlias:id as VscodeInferenceAlias,currentBinding:()=>binding,currentModelApi:()=>api,currentSignal:()=>generation.signal,stopped:()=>false,reconnectSettings:()=>({maxAttempts:1,delayMs:1})});
+      const stream=createBoundInferenceStream({expectedEndpoint:endpoint,expectedGeneration:1,vscodeAlias:()=>id as VscodeInferenceAlias,currentBinding:()=>binding,currentModelApi:()=>api,currentSignal:()=>generation.signal,stopped:()=>false,reconnectSettings:()=>({maxAttempts:1,delayMs:1})});
       const output=stream(model,context),events=[];for await(const event of output) events.push(event);const result=await output.result();
       expect(JSON.stringify(events)).not.toContain('fixture-private-marker');
       expect(JSON.stringify(events)).not.toContain(binding.credential);
@@ -74,7 +74,7 @@ test('cancelling a guarded alias stream aborts without a second dispatch', async
   try {
     const endpoint=server.url.origin,binding={endpoint,credential:'fixture-inference-key',generation:1},generation=new AbortController(),caller=new AbortController();
     const model=buildModel({id:'live',name:'live',api:OMNIROUTE_GUARDED_API,provider:'omniroute',baseUrl:`${endpoint}/v1`,reasoning:false,input:['text'],contextWindow:4096,maxTokens:512,cost:{input:0,output:0,cacheRead:0,cacheWrite:0}});
-    const stream=createBoundInferenceStream({expectedEndpoint:endpoint,expectedGeneration:1,vscodeAlias:'POST /api/v1/vscode/{token}/chat/completions',currentBinding:()=>binding,currentModelApi:()=> 'openai-completions',currentSignal:()=>generation.signal,stopped:()=>false,reconnectSettings:()=>({maxAttempts:1,delayMs:1})});
+    const stream=createBoundInferenceStream({expectedEndpoint:endpoint,expectedGeneration:1,vscodeAlias:()=> 'POST /api/v1/vscode/{token}/chat/completions' as const,currentBinding:()=>binding,currentModelApi:()=> 'openai-completions',currentSignal:()=>generation.signal,stopped:()=>false,reconnectSettings:()=>({maxAttempts:1,delayMs:1})});
     const result=stream(model,{messages:[{role:'user',content:'hello',timestamp:1}],tools:[]},{signal:caller.signal});
     const iterator=result[Symbol.asyncIterator]();
     await started.promise;
@@ -101,7 +101,7 @@ test.each(['alias','canonical'] as const)('%s tool-call deltas arrive before pro
   try{
     const endpoint=server.url.origin,binding={endpoint,credential:'fixture-inference-key',generation:1},generation=new AbortController();
     const model=buildModel({id:'live',name:'live',api:OMNIROUTE_GUARDED_API,provider:'omniroute',baseUrl:`${endpoint}/v1`,reasoning:false,input:['text'],contextWindow:4096,maxTokens:512,cost:{input:0,output:0,cacheRead:0,cacheWrite:0}});
-    const stream=createBoundInferenceStream({expectedEndpoint:endpoint,expectedGeneration:1,...(kind==='alias'?{vscodeAlias:'POST /api/v1/vscode/{token}/chat/completions' as const}:{liveDelivery:()=>true}),currentBinding:()=>binding,currentModelApi:()=> 'openai-completions',currentSignal:()=>generation.signal,stopped:()=>false,reconnectSettings:()=>({maxAttempts:2,delayMs:1})});
+    const stream=createBoundInferenceStream({expectedEndpoint:endpoint,expectedGeneration:1,...(kind==='alias'?{vscodeAlias:()=> 'POST /api/v1/vscode/{token}/chat/completions' as const}:{liveDelivery:()=>true}),currentBinding:()=>binding,currentModelApi:()=> 'openai-completions',currentSignal:()=>generation.signal,stopped:()=>false,reconnectSettings:()=>({maxAttempts:2,delayMs:1})});
     const result=stream(model,{messages:[{role:'user',content:'hello',timestamp:1}],tools:[]});
     const iterator=result[Symbol.asyncIterator]();let firstDelta=false;
     for(let i=0;i<8;i++){const next=await iterator.next();if(next.done)break;if(next.value.type==='toolcall_delta'){firstDelta=true;break;}}
@@ -119,7 +119,7 @@ test.each(['alias','canonical'] as const)('partial %s output is never retried af
   try{
     const endpoint=server.url.origin,binding={endpoint,credential:'fixture-inference-key',generation:1},generation=new AbortController();
     const model=buildModel({id:'live',name:'live',api:OMNIROUTE_GUARDED_API,provider:'omniroute',baseUrl:`${endpoint}/v1`,reasoning:false,input:['text'],contextWindow:4096,maxTokens:512,cost:{input:0,output:0,cacheRead:0,cacheWrite:0}});
-    const stream=createBoundInferenceStream({expectedEndpoint:endpoint,expectedGeneration:1,...(kind==='alias'?{vscodeAlias:'POST /api/v1/vscode/{token}/chat/completions' as const}:{liveDelivery:()=>true}),currentBinding:()=>binding,currentModelApi:()=> 'openai-completions',currentSignal:()=>generation.signal,stopped:()=>false,reconnectSettings:()=>({maxAttempts:2,delayMs:1})});
+    const stream=createBoundInferenceStream({expectedEndpoint:endpoint,expectedGeneration:1,...(kind==='alias'?{vscodeAlias:()=> 'POST /api/v1/vscode/{token}/chat/completions' as const}:{liveDelivery:()=>true}),currentBinding:()=>binding,currentModelApi:()=> 'openai-completions',currentSignal:()=>generation.signal,stopped:()=>false,reconnectSettings:()=>({maxAttempts:2,delayMs:1})});
     const result=stream(model,{messages:[{role:'user',content:'hello',timestamp:1}],tools:[]});const iterator=result[Symbol.asyncIterator]();let delta=false;
     for(let i=0;i<8;i++){const next=await iterator.next();if(next.done)break;if(next.value.type==='text_delta'){delta=true;break;}}
     expect(delta).toBe(true);release.resolve();expect((await result.result()).stopReason).toBe('error');expect(calls).toBe(1);

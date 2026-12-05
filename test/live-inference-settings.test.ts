@@ -3,7 +3,7 @@ import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { getPluginSettings } from '@oh-my-pi/pi-coding-agent/extensibility/plugins/loader';
-import { parseLiveInferenceSetting } from '../src/inference.ts';
+import { parseLiveInferenceSetting, parseVscodeInferenceAliasSetting } from '../src/inference.ts';
 import { PACKAGE_NAME } from '../src/identity.ts';
 
 test('OMP project plugin settings select live inference only for boolean true', async () => {
@@ -16,5 +16,9 @@ test('OMP project plugin settings select live inference only for boolean true', 
       expect(parseLiveInferenceSetting(settings)).toBe(expected);
     }
     expect(parseLiveInferenceSetting({})).toBe(false);
+    expect(parseVscodeInferenceAliasSetting({})).toBeUndefined();
+    expect(parseVscodeInferenceAliasSetting({vscodeInferenceAlias:'canonical'})).toBeUndefined();
+    expect(parseVscodeInferenceAliasSetting({vscodeInferenceAlias:'normal-responses'})).toBe('POST /api/v1/vscode/{token}/responses');
+    expect(parseVscodeInferenceAliasSetting({vscodeInferenceAlias:'__proto__'})).toBe('invalid');
   }finally{await rm(root,{recursive:true,force:true});}
 });

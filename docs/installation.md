@@ -153,6 +153,23 @@ stall of the entire JavaScript event loop still delays parsing while the
 network stack buffers incoming bytes. It does not increase the model server's
 token generation rate.
 
+### VS Code inference routes
+
+The `vscodeInferenceAlias` setting defaults to `canonical`. To use a VS Code
+route, select `normal-chat`, `normal-v1-chat`, `normal-responses`, `raw-chat`,
+`raw-v1-chat`, or `raw-responses`. For example:
+
+```text
+omp plugin config set @cruxexperts/cruxomni-omp-client vscodeInferenceAlias normal-responses
+```
+
+The selected route must match the discovered model's Chat Completions or Responses
+protocol. An incompatible model or invalid setting fails before dispatch. The
+connector uses a fixed nonsecret path placeholder and sends the active inference
+credential in headers. These routes deliver updates live and do not retry after an
+update has been published. Set the value back to `canonical` to restore normal
+route selection and the `liveInference` preference.
+
 See [Troubleshooting and Recovery](troubleshooting.md#inference-connection-interrupted)
 for retry boundaries.
 
