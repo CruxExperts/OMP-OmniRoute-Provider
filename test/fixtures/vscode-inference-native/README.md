@@ -6,7 +6,7 @@ SQLite database, a synthetic inference key, and one OpenAI-compatible provider
 on isolated loopback. The native fixture invokes the original handlers directly;
 the image fixture goes through the published image's HTTP ingress. Both capture
 only status, media type, dispatch and marker booleans. The image additionally
-checks anonymous and invalid bearer requests and cancellation for every route.
+checks anonymous and invalid authorization requests and cancellation for every route.
 
 The native and stock stages reuse the pinned offline owners. Run
 `scripts/vscode-inference-native-stage.ts` to prepare the native stage, then pass

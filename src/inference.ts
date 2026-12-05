@@ -109,7 +109,7 @@ function hasUrlUserInfo(value: string): boolean {
   return authority.includes("@");
 }
 
-function composeAbortSignals(...signals: Array<AbortSignal | undefined>): { signal: AbortSignal; cleanup(): void } {
+function composeAbortSignals(...signals: Array<AbortSignal | undefined>): { signal: AbortSignal; abort(): void; cleanup(): void } {
   const controller = new AbortController();
   const active = signals.filter((signal): signal is AbortSignal => signal !== undefined);
   let cleaned = false;
@@ -132,7 +132,7 @@ function composeAbortSignals(...signals: Array<AbortSignal | undefined>): { sign
   }
 
 
-  return { signal: controller.signal, cleanup };
+  return { signal: controller.signal, abort: () => controller.abort(), cleanup };
 }
 
 interface NativeModelCacheEntry {
@@ -326,18 +326,41 @@ export function createBoundInferenceStream(options: BoundInferenceOptions) {
     };
     const settings = options.reconnectSettings?.() ?? { maxAttempts: 5, delayMs: 30000 };
     const liveDelivery = selectedAlias !== undefined || options.liveDelivery?.() === true;
-    // EventStream has no backpressure signal. Limit retained snapshots in live mode.
-    let liveEvents = 0, liveBytes = 0;
     const outer = createAssistantMessageEventStream();
+    const consumerAbort = new AbortController();
+    const composed = composeAbortSignals(streamOptions?.signal, generationSignal, consumerAbort.signal);
+    // Bound only outstanding snapshots. A promptly draining consumer does not
+    // accumulate a lifetime limit as its response grows.
+    let pendingEvents = 0, pendingBytes = 0;
+    const sizes = new WeakMap<object, number>();
+    if (liveDelivery) {
+      const original = outer[Symbol.asyncIterator].bind(outer);
+      outer[Symbol.asyncIterator] = () => {
+        const iterator = original();
+        return {
+          async next() {
+            const result = await iterator.next();
+            if (!result.done) {
+              const size = sizes.get(result.value);
+              if (size !== undefined) { sizes.delete(result.value); pendingEvents--; pendingBytes -= size; }
+            }
+            return result;
+          },
+          async return() {
+            consumerAbort.abort();
+            return iterator.return ? iterator.return() : { done: true as const, value: undefined };
+          },
+        };
+      };
+    }
     const publishLive = (event: AssistantMessageEvent): void => {
       const snapshot = structuredClone(event);
-      liveEvents++;
-      liveBytes += new TextEncoder().encode(JSON.stringify(snapshot)).byteLength;
-      if (liveEvents > 8192 || liveBytes > 64 * 1024 * 1024) throw inferenceError("live inference event limit exceeded", "inference-stream-limit");
+      const size = new TextEncoder().encode(JSON.stringify(snapshot)).byteLength;
+      if (pendingEvents >= 1024 || pendingBytes + size > 64 * 1024 * 1024) throw inferenceError("live inference consumer is too slow", "inference-stream-limit");
+      sizes.set(snapshot, size); pendingEvents++; pendingBytes += size;
       outer.push(snapshot);
     };
     const probeBudget = { count: 0 };
-    const composed = composeAbortSignals(streamOptions?.signal, generationSignal);
     void (async () => {
       try {
         for (let attempt = 1; attempt <= settings.maxAttempts; attempt++) {
@@ -366,7 +389,7 @@ export function createBoundInferenceStream(options: BoundInferenceOptions) {
           }, { preconnect: baseFetch.preconnect });
           const nativeModel = materializeNativeModel(model, nativeApi, endpointApiRoot(binding.endpoint).toString().replace(/\/$/, ""), binding.generation);
           let terminal: Extract<AssistantMessageEvent, { type: "done" | "error" }> | undefined;
-          let livePublished = false;
+          let livePublished = false, liveBatch = 0;
           let pendingStart: AssistantMessageEvent | undefined;
           try {
             const inner = streamSimple(nativeModel, context, {
@@ -390,6 +413,8 @@ export function createBoundInferenceStream(options: BoundInferenceOptions) {
                 // The native parser mutates its accumulator after yielding. A snapshot
                 // prevents later data or a rotated binding from changing published events.
                 publishLive(event); livePublished = true;
+                // Give an active consumer a turn before applying the backlog limit.
+                if (++liveBatch % 64 === 0) await new Promise(resolve => setTimeout(resolve, 0));
               }
             }
             if (!terminal) throw inferenceError("inference stream ended without a result", "inference-stream-ended");
@@ -404,7 +429,7 @@ export function createBoundInferenceStream(options: BoundInferenceOptions) {
               throw inferenceError(`OmniRoute inference reconnect attempts exhausted (${settings.maxAttempts})`, "inference-attempts-exhausted");
             }
             throw error;
-          } finally { attemptSignal.cleanup(); }
+          } finally { if (!terminal) attemptSignal.abort(); attemptSignal.cleanup(); }
           if (terminal.type === "done") {
             if (!isCurrent() || composed.signal.aborted) throw inferenceError("OmniRoute inference binding is no longer active", "inference-binding-invalid");
             if (liveDelivery && livePublished) { publishLive(terminal); return; }

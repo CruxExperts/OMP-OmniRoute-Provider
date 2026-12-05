@@ -140,8 +140,8 @@ recoverable interrupted stream starts a fresh generation; partial output from th
 failed attempt is discarded, and its tool calls are never started. Set the
 boolean `liveInference` to `true` to receive text and tool updates as they arrive.
 In live mode, retries stop after the first published event, so an interrupted
-response can remain partial. Live delivery ends with an error if it exceeds
-8,192 events or 64 MiB of event snapshots. The default is `false`.
+response can remain partial. Live delivery ends with an error if a slow consumer leaves more than 1,024
+events or 64 MiB of event snapshots pending. The default is `false`.
 
 In the default buffered mode, the connector drains incoming events independently of OMP's response consumer
 and keeps the native response accumulator, rather than copying every growing
