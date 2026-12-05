@@ -32,6 +32,7 @@ import { validateVscodeReferences } from './vscode-catalog-evidence.ts';
 import { specialtyFiveIdentity } from '../src/admin/source-specialty-five.ts';
 import { validateSpecialtyFiveReferences } from './specialty-five-evidence.ts';
 import { V1_HEAD_IDS, validateV1HeadReferences } from './v1-catalog-head-evidence.ts';
+import { catalogFourContract, catalogFourIdentity } from '../src/admin/source-catalog-four.ts';
 import { v1CatalogContract, v1CatalogIdentity } from '../src/admin/source-v1-catalog-contracts.ts';
 import { cliSettingsIdentity } from '../src/admin/source-cli-settings-reads.ts';
 import { ompSettingsIdentity } from '../src/admin/source-omp-settings.ts';
@@ -3620,7 +3621,8 @@ function validateOperationContract(value: unknown, base: RecordValue, operationI
   }
   if (v1Identity) {
     const source = requireRecord(base.source, `${operationId}.source`);
-    const expected = v1CatalogContract(operationId, contractFromOperation(base) as unknown as Parameters<typeof v1CatalogContract>[1]);
+    const contractFor = catalogFourIdentity(operationId) ? catalogFourContract : v1CatalogContract;
+    const expected = contractFor(operationId, contractFromOperation(base) as unknown as OperationSourceContract);
     if (source.sha256 !== v1Identity[0] || source.gitBlobSha !== v1Identity[1] || canonicalJson(toJson(contract, "v1 catalog contract")) !== canonicalJson(toJson(expected, "reviewed v1 catalog contract"))) throw new Error(`${operationId} requires the exact source-bound v1 catalog contract`);
   }
   const sqliteIdentity = sqliteReadIdentity(operationId);
