@@ -917,6 +917,11 @@ must agree. The current VS Code stock capture covers its four routes; unrelated
 shared-catalog cases are outside that probe. Its native comparison permits only
 bounded traffic attribution in four named non-target cold cases.
 
+The combo-export projection proof binds the complete rebuilt client bundle
+graph, its descriptor, and the independently captured native and offline stock
+observations. Changes to a bundled source require a fresh projection capture;
+prior receipts remain available for comparison.
+
 The held service-status candidate covers the bifrost, cliproxy, dario,
 llmlingua, mux, openwa and singbox status routes. It exposes only bounded
 state, health, adoption and automatic-start flags and the update-available
