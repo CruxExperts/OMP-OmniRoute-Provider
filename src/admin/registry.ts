@@ -1350,6 +1350,12 @@ function projectJsonResponse(descriptor: OperationDescriptor, response: unknown,
     catch { throw new RegistryError('invalid-input', 'invalid CLI settings response', descriptor.operationId); }
     return projectNode(summary, descriptor.response.schema, descriptor, undefined, 0, privateTarget, []);
   }
+  if (keyGroupReadIdentity(descriptor.operationId)) {
+    let summary: ReturnType<typeof projectKeyGroupRead>;
+    try { summary = projectKeyGroupRead({ operationId: descriptor.operationId, sha256: descriptor.source.sha256, gitBlobSha: descriptor.source.gitBlobSha }, response); }
+    catch { throw new RegistryError('invalid-input', 'invalid key-group response', descriptor.operationId); }
+    return projectNode(summary, descriptor.response.schema, descriptor, undefined, 0, privateTarget, []);
+  }
   if (settingsStoreIdentity(descriptor.operationId)) {
     let summary: ReturnType<typeof projectSettingsStore>;
     try { summary = projectSettingsStore({ operationId: descriptor.operationId, sha256: descriptor.source.sha256, gitBlobSha: descriptor.source.gitBlobSha }, response); }
@@ -1629,3 +1635,6 @@ export const validateOperationPayload = (operationId: string, input: unknown): V
 export const projectResponseForOperation = (operationId: string, response: unknown): unknown => getOperationRegistry().project(operationId, response);
 import { projectSettingsStore } from './source-settings-store-reads.ts';
 import { settingsStoreIdentity } from './source-settings-store-contracts.ts';
+
+import { projectKeyGroupRead } from './source-key-groups-reads.ts';
+import { keyGroupReadIdentity } from './source-key-groups-contracts.ts';
