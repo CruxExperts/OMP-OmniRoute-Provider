@@ -390,5 +390,12 @@ the eight-platform run against one immutable package.
 
 1. Finalize metadata, host pins, lockfiles, documentation and release notes before refreshing the final evidence. Run the repository's bounded full test suite, walkthrough, package and marketplace checks. Reconcile final changes with independent review and sign the accepted source.
 2. Use the trusted full qualification workflow with the GitHub-only destination. Build one immutable archive. Run the unmodified OMP 19.4.4 and 19.4.3 hosts against the same bytes on Linux glibc x64 and ARM64, Linux musl x64 and ARM64, macOS x64 and ARM64, and Windows x64 and ARM64. Cover installation, activation, native input, credential storage, cancellation, both inference protocols, tool continuation and removal.
+   On Linux x64, also run both official hosts with that archive against the
+   pinned offline OmniRoute image. For each host, exercise the two canonical
+   routes and six VS Code aliases. Require the expected client path, exactly
+   one provider dispatch per request, the expected reply and successful
+   cleanup. Bind each result to the host binary, image and exported archive
+   digests. Store these results with the qualification artifacts so the
+   package checksum can be verified independently after the build.
 3. Verify the aggregate receipt names all eight successful jobs and binds the exact source revision, workflow run, observations and archive digest. Requalify affected inputs after repairs. Diagnostic runs alone cannot qualify the archive.
 4. Verify the signed annotated tag, release notes and approval receipt against the selected revision. Use the protected GitHub release workflow and its required reviewer. Verify the public tag, notes, attachments and checksums against the approved bytes. Reconcile any partial publication before retrying.
