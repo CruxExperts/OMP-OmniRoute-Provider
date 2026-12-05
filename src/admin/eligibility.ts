@@ -1,3 +1,4 @@
+import { specialtyFiveIdentity } from './source-specialty-five.ts';
 import { v1CatalogIdentity } from './source-v1-catalog-contracts.ts';
 import { cliSettingsIdentity } from './source-cli-settings-reads.ts';
 import { ompSettingsIdentity } from './source-omp-settings.ts';

@@ -545,6 +545,17 @@ export async function v1CatalogRelocatedImports(root: string, files: string[], c
 }
 
 /** Discovery handlers are relocated only by these exact reviewed staging owners. */
+/** Additional exact fixture staged beside the pinned v1 catalog core. */
+export async function specialtyFiveRelocatedImports(root:string,files:string[],capsule:ReadonlySet<string>):Promise<ReadonlyMap<string,ReadonlySet<string>>> {
+  const fixture='test/fixtures/specialty-five-native/lifecycle.mjs';if(!files.includes(fixture))return new Map();
+  const prior=await v1CatalogRelocatedImports(root,files,capsule);if(!prior.has('test/fixtures/v1-catalog-native/lifecycle.mjs'))throw new Error('Specialty fixture requires the pinned v1 catalog staging owner');
+  const expected:Record<string,string>={[fixture]:'a8fdebae3afc340713a2734f4cba0556d69ae74826d7c7f5ae5e981f3816b6cb','scripts/specialty-five-native-stage.ts':'76f48677bdf03c12919646e50a7422224c71f105eb5a2c0c2c132f35de268e03'};
+  for(const [name,digest] of Object.entries(expected)){if(!files.includes(name))throw new Error(`Incomplete specialty fixture: ${name}`);const info=await lstat(join(root,name));if(!info.isFile()||info.isSymbolicLink()||(info.mode&0o111)!==0||createHash('sha256').update(await readFile(join(root,name))).digest('hex')!==digest)throw new Error(`Invalid specialty fixture input: ${name}`);}
+  const source=decodeRouteSources(JSON.parse(await readFile(join(root,'provenance/route-sources.json'),'utf8')));if(!recordValue(source)||!recordValue(source.sourceCorpus)||!Array.isArray(source.sourceCorpus.files))throw new Error('Missing specialty source corpus');
+  const matches=source.sourceCorpus.files.filter(value=>recordValue(value)&&value.path==='src/app/api/v1/models/catalog.ts');if(matches.length!==1||!recordValue(matches[0])||matches[0].sha256!=='f706d64537dc83b03bbe21cdbfeaac8d447f90318b68de8debf539c34a8bc156')throw new Error('Specialty catalog source mismatch');
+  return new Map([[fixture,new Set(['../../app/api/v1/embeddings/route.ts','../../app/api/v1/multimodal-embeddings/route.ts','../../app/api/v1/images/generations/route.ts','../../app/api/v1/music/generations/route.ts','../../app/api/v1/videos/generations/route.ts','./core.ts','./settings.ts','./apiKeys.ts','./providers.ts','./models.ts','../../../open-sse/services/aihordeImageCatalog.ts','../../app/api/v1/models/catalog.ts'])]]);
+}
+
 export async function discoveryRelocatedImports(root: string, files: string[], capsule: ReadonlySet<string>, sourceRoot = root): Promise<ReadonlyMap<string, ReadonlySet<string>>> {
   const fixtures: Readonly<Record<string, string>> = {
     'test/fixtures/discovery-native/lifecycle.mjs': '1dd70e2d442e0c05904fb6ad4848d5242670e299bef729519990be906d2fc57d',
@@ -1372,7 +1383,8 @@ export async function verifyPackage(options: { root?: string; keepTemporary?: bo
     const relocated = await relocatedNativeImports(extractedRoot, files, capsule, packageRoot);
     const catalogRelocated = await v1CatalogRelocatedImports(extractedRoot, files, capsule);
     const discoveryRelocated = await discoveryRelocatedImports(extractedRoot, files, capsule, packageRoot);
-    await scanImports(extractedRoot, files, issues, capsule, new Map([...relocated, ...catalogRelocated, ...discoveryRelocated]));
+    const specialtyRelocated = await specialtyFiveRelocatedImports(extractedRoot, files, capsule);
+    await scanImports(extractedRoot, files, issues, capsule, new Map([...relocated, ...catalogRelocated, ...discoveryRelocated, ...specialtyRelocated]));
     const fileSha256 = await scanText(extractedRoot, files, issues);
     await verifyDocumentation(extractedRoot, files, issues);
     if (issues.length > 0) throw new Error(`package verification failed:\n${issues.map(issue => `${issue.kind}: ${issue.path}: ${issue.detail}`).join("\n")}`);

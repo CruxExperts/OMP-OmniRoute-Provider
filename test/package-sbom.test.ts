@@ -3,7 +3,7 @@ import { chmod, cp, mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promi
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { resolveQualificationSource } from "../scripts/route-source-store.ts";
-import { buildSbom, capsulePayloads, discoveryRelocatedImports, relocatedNativeImports, v1CatalogRelocatedImports, scanImports, scanText, verifyPackage } from "../scripts/verify-package.ts";
+import { buildSbom, capsulePayloads, discoveryRelocatedImports, relocatedNativeImports, v1CatalogRelocatedImports, specialtyFiveRelocatedImports, scanImports, scanText, verifyPackage } from "../scripts/verify-package.ts";
 
 function dependencyMap(sbom: { dependencies: Array<{ ref: string; dependsOn: string[] }> }) {
   return new Map(sbom.dependencies.map(edge => [edge.ref, edge.dependsOn]));
@@ -769,4 +769,15 @@ test('HEAD research group name is exempt only in its exact controller receipt', 
   try { await mkdir(dirname(join(root,name)),{recursive:true});await cp(join(import.meta.dir,'..',name),join(root,name));const clean:Parameters<typeof scanText>[2]=[];await scanText(root,[name],clean);expect(clean).toEqual([]);
     await writeFile(join(root,name),'\n', {flag:'a'});const changed:Parameters<typeof scanText>[2]=[];await scanText(root,[name],changed);expect(changed.some(issue=>issue.kind==='secret')).toBe(true);
   } finally {await rm(root,{recursive:true,force:true});}
+});
+
+
+test('specialty native fixture accepts only the pinned relocated inputs', async () => {
+ const root=await mkdtemp(join(tmpdir(),'specialty-package-imports-'));
+ const names=['test/fixtures/v1-catalog-native/lifecycle.mjs','scripts/v1-catalog-native-stage.ts','scripts/sqlite-read-native-replay.ts','test/fixtures/sqlite-read-native/owner.patch','src/admin/source-v1-catalog-reads.ts','provenance/route-sources.json','test/fixtures/specialty-five-native/lifecycle.mjs','scripts/specialty-five-native-stage.ts'];
+ const core=new Set(['provenance/derivations/omniroute-3.8.54-startup/files/src/lib/db/core.ts']);
+ try{for(const name of names){await mkdir(dirname(join(root,name)),{recursive:true});await cp(join(import.meta.dir,'..',name),join(root,name));}
+  const allowed=await specialtyFiveRelocatedImports(root,names,core),issues:Parameters<typeof scanImports>[2]=[];await scanImports(root,[names[6]!],issues,new Set(),allowed);expect(issues).toEqual([]);
+  await writeFile(join(root,names[7]!), 'altered');await expect(specialtyFiveRelocatedImports(root,names,core)).rejects.toThrow('Invalid specialty fixture input');
+ }finally{await rm(root,{recursive:true,force:true});}
 });

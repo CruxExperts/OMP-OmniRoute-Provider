@@ -1,3 +1,4 @@
+import { verifyFreshSpecialtyFive } from './specialty-five-fresh.ts';
 import { verifyFreshV1CatalogHeads } from './v1-catalog-head-fresh.ts';
 import { verifyFreshKeyTemplates } from './key-template-fresh.ts';
 import { verifyFreshSettingsStore } from "./settings-store-fresh.ts";
@@ -86,7 +87,7 @@ export function verifyFreshQualification(operationIds?: readonly string[]): Qual
     binding: operationEvidenceBinding,
     outcome: testOutcomeHash,
     outcomePath: outcomeArtifactPath,
-    freshVerifiers: [verifyFreshV1CatalogHeads, verifyFreshIngressCohorts, verifyFreshSettingsReadNative,
+    freshVerifiers: [verifyFreshSpecialtyFive, verifyFreshV1CatalogHeads, verifyFreshIngressCohorts, verifyFreshSettingsReadNative,
       verifyFreshStoredUsageDirect, verifyFreshCompressionConfig, verifyFreshUsageModels, verifyFreshSqliteReads,
       verifyFreshDiscovery, verifyFreshCliOmp, verifyFreshGamificationReads, verifyFreshKeyTemplates,
       verifyFreshSettingsStore, verifyFreshManagementReadNative],

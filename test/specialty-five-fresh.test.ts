@@ -1,0 +1,14 @@
+import {expect,test} from 'bun:test';
+import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import {SPECIALTY_FIVE_IDS} from '../src/admin/source-specialty-five.ts';
+import {SPECIALTY_FIVE_NATIVE,SPECIALTY_FIVE_HTTP,SPECIALTY_FIVE_CONTROLLER,validateSpecialtyFiveNative} from '../scripts/specialty-five-evidence.ts';
+import {validateFreshSpecialtyStock,verifyFreshSpecialtyFive} from '../scripts/specialty-five-fresh.ts';
+const read=(kind:string,digest:string)=>readFileSync(`provenance/qualification/specialty-five-${kind}-${digest}.json`);
+const native=JSON.parse(read('native',SPECIALTY_FIVE_NATIVE).toString()),bytes=read('http',SPECIALTY_FIVE_HTTP),result=JSON.parse(bytes.toString()),controller=JSON.parse(read('controller',SPECIALTY_FIVE_CONTROLLER).toString()),driver=readFileSync('test/fixtures/ingress-cohorts/sqlite-read-specialty-five/http-driver.mjs'),driverSha=createHash('sha256').update(driver).digest('hex'),group='1ccd8bfc81bea1eebd2e859679ab56862e3f7dcb6ea2c3a144a59e86dbc6e171';
+const encode=(v:unknown)=>Buffer.from(JSON.stringify(v));
+test('fresh specialty verifier rejects partial, duplicate or held groups',()=>{expect(verifyFreshSpecialtyFive([],process.cwd())).toBe(0);expect(()=>verifyFreshSpecialtyFive([{operationId:SPECIALTY_FIVE_IDS[0],status:'verified'}],process.cwd())).toThrow();expect(()=>verifyFreshSpecialtyFive([0,0,1,2,3].map(i=>({operationId:SPECIALTY_FIVE_IDS[i],status:'verified'})),process.cwd())).toThrow();expect(()=>verifyFreshSpecialtyFive(SPECIALTY_FIVE_IDS.map(id=>({operationId:id,status:'unavailable'})),process.cwd())).toThrow();});
+test('native refresh fault and recovery must be actually observed for each route',()=>{expect(()=>validateSpecialtyFiveNative(native,process.cwd())).not.toThrow();for(const name of ['embedding','multimodal','image','music','video']){const altered=structuredClone(native);altered.observations[0].cases[name].failureAttempts=0;expect(()=>validateSpecialtyFiveNative(altered,process.cwd())).toThrow();}});
+test('stock evidence rejects substituted bindings and unmatched route results',()=>{expect(()=>validateFreshSpecialtyStock(controller,bytes,SPECIALTY_FIVE_NATIVE,driverSha,group)).not.toThrow();expect(()=>validateFreshSpecialtyStock({...controller,network:'host'},bytes,SPECIALTY_FIVE_NATIVE,driverSha,group)).toThrow();expect(()=>validateFreshSpecialtyStock({...controller,driverSha256:'0'.repeat(64)},bytes,SPECIALTY_FIVE_NATIVE,driverSha,group)).toThrow();
+ for(const name of ['embedding','multimodal','image','music','video']){const changed=structuredClone(result);changed.cases[name].nativeMatched=false;const b=encode(changed),c={...controller,resultSha256:createHash('sha256').update(b).digest('hex')};expect(()=>validateFreshSpecialtyStock(c,b,SPECIALTY_FIVE_NATIVE,driverSha,group)).toThrow();}
+});

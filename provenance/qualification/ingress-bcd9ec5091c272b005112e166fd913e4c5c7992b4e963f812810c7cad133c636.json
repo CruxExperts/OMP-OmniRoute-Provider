@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "classification": "specialty-five-candidate",
+  "operations": [
+    "GET /api/v1/embeddings",
+    "GET /api/v1/multimodal-embeddings",
+    "GET /api/v1/images/generations",
+    "GET /api/v1/music/generations",
+    "GET /api/v1/videos/generations"
+  ],
+  "nativeSha256": "947872ba109a22b2173aac28f99a516e1187eb84143c27390266136afc1d7dd7",
+  "httpSha256": "4323f9da1659042bc7f1e609f95ea86e885a05cd4df1e8692fdc6ad6a7fd2fef",
+  "denialHttpSha256": "41704408f17e5fdb5b587b62a1acb41d03f3122058eddf527cabcbc306169daa"
+}
