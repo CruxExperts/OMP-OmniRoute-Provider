@@ -389,7 +389,7 @@ export function verifyReleaseEnvironmentMetadata(value: unknown, expectedName = 
   return { name: expectedName, reviewerCount, requiredReviewerRules: reviewerRules.length };
 }
 
-function validateSmokeEvidence(evidence: Record<string, unknown>, targetId: string, packageArtifact: Artifact): void {
+export function validateSmokeEvidence(evidence: Record<string, unknown>, targetId: string, packageArtifact: Artifact): void {
   const expectedHost = expectedHosts[targetId as keyof typeof expectedHosts];
   const host = objectValue(evidence.host, `qualification evidence host for ${targetId}`);
   if (!expectedHost || host.os !== expectedHost.os || host.architecture !== expectedHost.architecture || host.libc !== expectedHost.libc) {
