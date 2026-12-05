@@ -62,6 +62,13 @@ fixture for the new test source in [run 47486177094](https://github.com/CruxExpe
 The inventory also includes 142 source-bound proxy preflights and the
 default pricing table.
 
+After the hosted image setup changed, one fresh proxy run reproduced the
+results for all 142 preflight operations. The seven other HTTP groups also
+matched their reviewed observations. In the shared backend HTTP capture,
+only the workflow digest and two measured health timestamps changed. The
+health and ping validators accepted the new timestamps. These captures are
+inputs to the next combined qualification run.
+
 The [preflight observations](../../provenance/qualification/ingress-ad19bcf8fb7d0cfff7a6e4c96a65bddedd9bc9a22c4c4930b798133eb09ca63a.json)
 cover each concrete path with six requests, including allowed and blocked
 origins, invalid credentials and shutdown. The proxy answered before the

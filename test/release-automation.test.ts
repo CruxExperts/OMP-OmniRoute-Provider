@@ -1858,10 +1858,13 @@ it("release scan admits only exact reviewed native receipts", async () => {
     ["usage-models-direct-native", "31e8b219ac9a44850f1e2d4f04550a6619f99cc724e51e32a880dff846867fba"],
     ["key-template-native", "7c09ab07d1b8d2dec3954236b01b05e834a9b907e7e9526596c12577cf2d75d4"],
     ["settings-read-native", "ebe4795a104c6567070a46d4584329db93701ca44ad228a47f9a18e7c4b91b11"],
+    ["settings-read-native", "d2a95bf28b5bdbef1b18d59e5be5af693edba4890c1f20c21c13f05c9eeb82b1"],
     ["management-read-native", "b5b4a1390285ca6ce9c2eb6b5c49d3eccd036d608d196835dd347ef61b11c169"],
     ["management-read-native", "643b61733ce7fd2ff7fe2deed3290ecbf1b2abfa241c2e4be895baea5255e368"],
+    ["management-read-native", "ed9c2f633927f244445068bafbbbabf57fb709619cf05394081d4fa840b7e710"],
     ["stored-usage-direct-native", "57cad4731cc77a4ba15d45f82eb7e1375b4ac16948ff97eb3c8e8c6d29cc1475"],
     ["stored-usage-direct-native", "aa428696df29db6d911bd51836f9418f1d230fd34cca4c83e9e7f9a36b586456"],
+    ["stored-usage-direct-native", "8f684e37a58b209aafa5bb311503a3d7969edba9c6ce127a9d5012735da104db"],
   ] as const) {
     const path = `provenance/qualification/${kind}-${digest}.json`, bytes = await readFile(join(import.meta.dir, "..", path));
     expect(createHash("sha256").update(bytes).digest("hex")).toBe(digest);
