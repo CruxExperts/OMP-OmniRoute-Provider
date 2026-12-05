@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "classification": "research-only-not-qualification",
+  "profile": "cli-seven",
+  "operations": [
+    "GET /api/cli-tools/codewhale-settings",
+    "GET /api/cli-tools/codex-settings",
+    "GET /api/cli-tools/crush-settings",
+    "GET /api/cli-tools/deepseek-tui-settings",
+    "GET /api/cli-tools/forge-settings",
+    "GET /api/cli-tools/jcode-settings",
+    "GET /api/cli-tools/smelt-settings"
+  ],
+  "sourceSha256": "48b914b67ed404ee46480d9de97f9c59c750038f81e1f35f6175dae71099a874",
+  "httpSha256": "9a942c6e7f9c86d5870d1cfebf8e95c32a5023450ff5e284b0370de0550bff72",
+  "controllerSha256": "3de0ff04b1a895de2d38f0990105377477ab1d8fa7d2e6dfea4b7fe4296c121d"
+}
