@@ -72,28 +72,6 @@ jobs:
             test "$APPROVE_CI_APPARMOR" != true
             python3 scripts/pinned-ingress.py --preflight-only
           fi
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
-        if: ${{ inputs.mode == 'full' }}
-        with: { bun-version: "1.4.2" }
-      - name: Install exact locked dependencies
-        if: ${{ inputs.mode == 'full' }}
-        run: bun install --frozen-lockfile --ignore-scripts
-      - name: Verify pinned upstreams
-        if: ${{ inputs.mode == 'full' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: bun run check:upstreams
-      - name: Prepare pinned source for qualification
-        if: ${{ inputs.mode != 'preflight-only' }}
-        run: python3 scripts/prepare-upstream.py
-      - name: Check source and package before backend fixtures
-        if: ${{ inputs.mode == 'full' }}
-        run: |
-          set -euo pipefail
-          bun run typecheck
-          bun run docs:check
-          bun run verify:marketplace
-          bun run verify:package | jq -c '{status, archiveSha256, entries: (.entries | length)}'
       - name: Stage and run the pinned ingress research prerequisite
         if: ${{ inputs.mode != 'preflight-only' }}
         env:
@@ -101,6 +79,7 @@ jobs:
         run: |
           set -euo pipefail
           command -v gpg && command -v python3 && command -v git
+          python3 scripts/prepare-upstream.py
           python3 scripts/pinned-ingress.py --bwrap "$RUNNER_TEMP/pinned-bwrap/bwrap" --stage-dir "$RUNNER_TEMP/pinned-ingress" --approve-node-archive-sha256 "$APPROVED_NODE_ARCHIVE_SHA256" > "$RUNNER_TEMP/pinned-ingress-paths.json"
           python3 scripts/pinned-ingress.py --bwrap "$RUNNER_TEMP/pinned-bwrap/bwrap" --node "$RUNNER_TEMP/pinned-ingress/node" --source-archive "$RUNNER_TEMP/pinned-ingress/source.tar.gz" --dependency-dir "$RUNNER_TEMP/pinned-ingress/dependencies" --output-dir "$RUNNER_TEMP/pinned-ingress"
       - name: Retain the sanitized ingress observation
@@ -149,6 +128,17 @@ jobs:
           path: ${{ runner.temp }}/pinned-lifecycle/failure.json
           if-no-files-found: ignore
           retention-days: 14
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        if: ${{ inputs.mode == 'full' }}
+        with: { bun-version: "1.4.2" }
+      - name: Install exact locked dependencies
+        if: ${{ inputs.mode == 'full' }}
+        run: bun install --frozen-lockfile --ignore-scripts
+      - name: Verify pinned upstreams
+        if: ${{ inputs.mode == 'full' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bun run check:upstreams
       - name: Stage the explicitly approved official image
         id: official-image
         if: ${{ inputs.mode == 'full' }}
@@ -172,6 +162,8 @@ jobs:
           RELEASE_DESTINATION: ${{ inputs.destination }}
         run: |
           set -euo pipefail
+          bun run prepare:upstream
+          bun run typecheck
           test_workers="$(( $(nproc) / 3 ))"
           if [ "$test_workers" -lt 1 ]; then test_workers=1; fi
           bun test --max-concurrency="$test_workers" --parallel="$test_workers" --timeout=15000
@@ -179,6 +171,9 @@ jobs:
           bun run verify:qualification
           bun run scripts/acquire-route-corpus.ts --check
           bun run verify:contracts
+          bun run docs:check
+          bun run verify:marketplace
+          bun run verify:package
           bun run export:release --publication-target "$RELEASE_DESTINATION"
           (cd release && sha256sum -c SHA256SUMS.txt)
       - name: Upload the immutable package and manifest once
