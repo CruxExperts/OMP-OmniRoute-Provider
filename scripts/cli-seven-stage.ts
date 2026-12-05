@@ -7,7 +7,19 @@ import {getOperation} from '../src/admin/registry.ts';
 import {CLI_SEVEN_IDS} from '../src/admin/source-cli-seven.ts';
 import {cliSettingsContract} from '../src/admin/source-cli-settings-contracts.ts';
 const hash=(v:Uint8Array|string)=>createHash('sha256').update(v).digest('hex');
-export function cliDescriptors(ids:readonly string[]){return Object.fromEntries(ids.map(id=>{const base=getOperation(id);if(!base)throw Error('missing CLI source operation');const {qualification:_ignored,...stable}=base;return [id,{...stable,...cliSettingsContract(id,base),coverage:{status:'invokable',adapterId:'typed.fixture.cli-seven',reason:null}}];}));}
+export function cliDescriptors(ids: readonly string[]) {
+  return Object.fromEntries(ids.map(id => {
+    const operation = getOperation(id);
+    if (!operation) throw Error('missing CLI source operation');
+    // A receipt describes a prior test run and is never part of its input.
+    const { qualification: _receipt, ...source } = operation;
+    return [id, {
+      ...source,
+      ...cliSettingsContract(id, source),
+      coverage: { status: 'invokable', adapterId: 'typed.fixture.cli-seven', reason: null },
+    }];
+  }));
+}
 export function cliSevenDescriptors(){return cliDescriptors(CLI_SEVEN_IDS);}
 export function stageCliSeven(root:string,parent:string,sourcePath:string){return stageCliGroup(root,parent,sourcePath,'cli-seven',CLI_SEVEN_IDS);}
 export function stageCliGroup(root:string,parent:string,sourcePath:string,groupName:string,ids:readonly string[]){
