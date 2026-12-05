@@ -27,9 +27,10 @@ The candidate source pin is OmniRoute v3.8.54 at commit
 the immutable base. The configured startup derivation is separate provenance,
 not a replacement release commit. A refreshed source inventory does not itself
 qualify operations or make earlier receipts current. The 3.8.54 source inventory
-contains 1,326 operations across 819 route files. Sixteen have source-justified
-non-invokable behavior. The other 1,310 require current execution evidence.
-The collector matched 1,070 operations to the upstream OpenAPI document.
+contains 1,326 operations across 819 route files. The collector matched 1,070
+operations to the upstream OpenAPI document. For current qualification counts
+and source-justified exclusions by route family, see the
+[generated operation inventory](generated.md#operation-inventory).
 
 Literal `Response` constructors can contribute status and media evidence through
 returned local helpers with unambiguous literal arguments. Mutable bindings,
