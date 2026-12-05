@@ -7,7 +7,7 @@ import { CLI_MASKED_IDS } from '../src/admin/source-cli-masked.ts';
 import { CLI_SEVEN_IDS } from '../src/admin/source-cli-seven.ts';
 import { validateCliMaskedReferences } from './cli-masked-evidence.ts';
 import { validateCliSevenReferences } from './cli-seven-evidence.ts';
-import { canonicalJson, createTestCaseSourceHasher, operationEvidenceBinding, outcomeArtifactPath, testOutcomeHash, validateAcpNativeEvidence } from './generate-contracts.ts';
+import { canonicalJson, createTestCaseSourceHasher, operationEvidenceBinding, outcomeArtifactPath, testOutcomeHash, validateAcpNativeEvidence, validateHealthIngressEvidence } from './generate-contracts.ts';
 
 const root = realpathSync(resolve(import.meta.dir, '..'));
 const state = resolve(root, '.agents/state');
@@ -163,6 +163,83 @@ export function validateCoreCaptures(value: unknown, baseline: readonly Record<s
   return result;
 }
 
+const INGRESS_PROFILES = ['api-preflight', 'local-pricing-defaults', 'management-config-reads', 'public-lifecycle', 'public-readiness', 'settings-local-reads', 'settings-thinking-budget', 'stored-usage', 'default'] as const;
+
+/** Compare exact retained/captured ingress coverage; the owning validator checks every new binding. */
+export function validateIngressCaptures(value: unknown, baseline: readonly Record<string, any>[], readOld: (ref: EvidenceRef) => Buffer, readNew: (path: string) => Buffer, readInput: (name: string, old: boolean) => Buffer, validate: (row: Record<string, any>, ref: EvidenceRef, bytes: Buffer) => void) {
+  const manifest = object(value); exactKeys(manifest, ['previousRevision', 'captures']);
+  need(typeof manifest.previousRevision === 'string' && /^[a-f0-9]{40}$/.test(manifest.previousRevision) && Array.isArray(manifest.captures) && manifest.captures.length === INGRESS_PROFILES.length, 'invalid ingress capture manifest');
+  const result = new Map<string, {ref: EvidenceRef; bytes: Buffer; path: string}>(), seen = new Set<string>();
+  const oldCache = new Map<string, Buffer>(), activeProfiles = new Map<string, string>(), oldDigests = new Map<string, string>();
+  for (const row of baseline) {
+    if (!row.ingressEvidence) continue;
+    const ref = object(row.ingressEvidence);
+    need(typeof ref.artifact === 'string' && typeof ref.sha256 === 'string', 'invalid ingress baseline reference');
+    if (oldCache.has(ref.artifact)) need(oldDigests.get(ref.artifact) === ref.sha256, 'conflicting ingress baseline references');
+    else {
+      const bytes = readOld(ref as EvidenceRef);
+      need(hash(bytes) === ref.sha256, 'ingress baseline digest mismatch');
+      oldCache.set(ref.artifact, bytes); oldDigests.set(ref.artifact, ref.sha256);
+      const receipt = object(JSON.parse(bytes.toString()));
+      const profile = receipt.producer === 'ingress-cohort' ? receipt.profile : receipt.inputs && typeof receipt.inputs === 'object' && !Array.isArray(receipt.inputs) && receipt.inputs.sha256 ? 'default' : undefined;
+      if (typeof profile === 'string' && INGRESS_PROFILES.includes(profile as typeof INGRESS_PROFILES[number])) {
+        need(!activeProfiles.has(profile), 'ambiguous ingress baseline producer');
+        activeProfiles.set(profile, ref.artifact);
+      }
+    }
+  }
+  need(activeProfiles.size === INGRESS_PROFILES.length, 'incomplete ingress baseline producer set');
+  for (const raw of manifest.captures) {
+    const entry = object(raw) as CoreCapture; exactKeys(entry, ['old', 'newPath', 'newSha256', 'bindings']);
+    const old = object(entry.old); exactKeys(old, ['artifact', 'sha256']);
+    need(typeof old.sha256 === 'string' && /^[a-f0-9]{64}$/.test(old.sha256) && old.artifact === `provenance/qualification/ingress-${old.sha256}.json` && typeof entry.newPath === 'string' && isAbsolute(entry.newPath) && /^[a-f0-9]{64}$/.test(entry.newSha256) && Array.isArray(entry.bindings), 'invalid ingress capture');
+    need(!result.has(old.artifact), 'duplicate ingress capture');
+    const previousBytes = oldCache.get(old.artifact);
+    need(previousBytes, 'ingress old artifact is not active');
+    const bytes = readNew(entry.newPath);
+    need(hash(previousBytes) === old.sha256 && hash(bytes) === entry.newSha256 && old.sha256 !== entry.newSha256, 'ingress capture digest mismatch');
+    const previous = object(JSON.parse(previousBytes.toString())), fresh = object(JSON.parse(bytes.toString()));
+    const profile = previous.producer === 'ingress-cohort' ? previous.profile : 'default';
+    need(typeof profile === 'string' && INGRESS_PROFILES.includes(profile as typeof INGRESS_PROFILES[number]) && !seen.has(profile) && (profile === 'default' ? fresh.producer === undefined : fresh.producer === 'ingress-cohort' && fresh.profile === profile), 'unexpected ingress producer');
+    need(activeProfiles.get(profile) === old.artifact, 'ingress producer baseline mismatch');
+    seen.add(profile);
+    const matching = baseline.filter(row => row.ingressEvidence && same(row.ingressEvidence, old));
+    const expected = matching.map(row => ({operationId: row.operationId, field: 'ingressEvidence'}));
+    const key = (item: {operationId:string;field:string}) => `${item.operationId}\0${item.field}`;
+    need(expected.length > 0 && entry.bindings.every(item => item && typeof item.operationId === 'string' && item.field === 'ingressEvidence' && Object.keys(item).sort().join(',') === 'field,operationId') && same(entry.bindings.map(key).sort(), expected.map(key).sort()), 'ingress capture bindings mismatch');
+    const oldOriginal = object(profile === 'default' ? object(previous.inputs).sha256 : previous.inputs);
+    const newOriginal = object(profile === 'default' ? object(fresh.inputs).sha256 : fresh.inputs);
+    need(same(Object.keys(oldOriginal).sort(), Object.keys(newOriginal).sort()) && Object.hasOwn(oldOriginal, WORKFLOW_INPUT), 'ingress input closure changed');
+    for (const name of Object.keys(oldOriginal)) {
+      need(!isAbsolute(name) && !name.includes('\\') && name.split('/').every(part => part && part !== '.' && part !== '..') && typeof oldOriginal[name] === 'string' && /^[a-f0-9]{64}$/.test(oldOriginal[name]) && typeof newOriginal[name] === 'string' && /^[a-f0-9]{64}$/.test(newOriginal[name]), 'unsafe ingress input');
+      need(hash(readInput(name, true)) === oldOriginal[name] && hash(readInput(name, false)) === newOriginal[name], `ingress input mismatch: ${name}`);
+      need(name === WORKFLOW_INPUT || oldOriginal[name] === newOriginal[name], `ingress unrelated input changed: ${name}`);
+    }
+    need(oldOriginal[WORKFLOW_INPUT] !== newOriginal[WORKFLOW_INPUT], 'ingress workflow input did not change');
+    const oldCopy = structuredClone(previous), newCopy = structuredClone(fresh);
+    const oldMap = object(profile === 'default' ? object(oldCopy.inputs).sha256 : oldCopy.inputs), newMap = object(profile === 'default' ? object(newCopy.inputs).sha256 : newCopy.inputs);
+    delete oldMap[WORKFLOW_INPUT]; delete newMap[WORKFLOW_INPUT];
+    if (profile !== 'default') {
+      const oldStage = object(object(oldCopy.export).inputs), newStage = object(object(newCopy.export).inputs);
+      need(oldStage[WORKFLOW_INPUT] === oldOriginal[WORKFLOW_INPUT] && newStage[WORKFLOW_INPUT] === newOriginal[WORKFLOW_INPUT], 'ingress staged workflow mismatch');
+      delete oldStage[WORKFLOW_INPUT]; delete newStage[WORKFLOW_INPUT];
+    } else {
+      need(Array.isArray(oldCopy.health) && Array.isArray(newCopy.health) && oldCopy.health.length === 2 && newCopy.health.length === 2, 'invalid ingress health timestamps');
+      for (let i = 0; i < 2; i++) {
+        const before = object(oldCopy.health[i]), after = object(newCopy.health[i]);
+        need(typeof before.timestamp === 'string' && typeof after.timestamp === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(before.timestamp) && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(after.timestamp), 'invalid ingress timestamp');
+        delete before.timestamp; delete after.timestamp;
+      }
+    }
+    need(same(oldCopy, newCopy), 'ingress observations or staged inputs changed');
+    const ref = {artifact: `provenance/qualification/ingress-${entry.newSha256}.json`, sha256: entry.newSha256};
+    for (const row of matching) validate(row, ref, bytes);
+    result.set(old.artifact, {ref, bytes, path: entry.newPath});
+  }
+  need(seen.size === INGRESS_PROFILES.length, 'incomplete ingress capture set');
+  return result;
+}
+
 /** Check a family before its rows lose their enclosing evidence scope. */
 export function validateFamilyCandidate(value: unknown, revision: string, inventoryHash: string) {
   const candidate = object(value);
@@ -242,6 +319,29 @@ export function assemble(manifestPath: string, output: string): void {
         return bytes;
       });
   }
+  let ingressCaptures = new Map<string, {ref: EvidenceRef; bytes: Buffer; path: string}>();
+  if (m.ingressCaptures !== undefined) {
+    const captureManifest = object(m.ingressCaptures), previousRevision = captureManifest.previousRevision;
+    need(typeof previousRevision === 'string' && /^[a-f0-9]{40}$/.test(previousRevision), 'invalid ingress previous revision');
+    signed(previousRevision); git('merge-base', '--is-ancestor', previousRevision, m.evidenceRevision);
+    const inputs = new Map<string, Buffer>();
+    ingressCaptures = validateIngressCaptures(captureManifest, baseline,
+      ref => { const bytes = file(resolve(root, ref.artifact)); need(Buffer.from(git('show', `${m.baselineRevision}:${ref.artifact}`)).equals(bytes), 'ingress old receipt not in baseline'); return bytes; },
+      path => {
+        const inRoot = relative(state, path), siblingRoot = resolve(root, '..'), inSibling = relative(siblingRoot, path);
+        const contained = (rel: string) => Boolean(rel) && rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
+        need(isAbsolute(path) && (contained(inRoot) || (siblingRoot.includes(`${sep}.agents${sep}state${sep}`) && contained(inSibling))), 'ingress capture must be in private state');
+        return file(path, 2 * 1024 * 1024);
+      },
+      (name, old) => {
+        const revision = old ? previousRevision : m.evidenceRevision, key = `${revision}:${name}`;
+        if (inputs.has(key)) return inputs.get(key)!;
+        const bytes = execFileSync('git', ['show', key], {cwd: root, timeout: 120_000, maxBuffer: 64 * 1024 * 1024});
+        if (!old) need(file(resolve(root, name), 64_000_000).equals(bytes), `ingress current input differs: ${name}`);
+        inputs.set(key, bytes); return bytes;
+      },
+      (row, ref, bytes) => validateHealthIngressEvidence(ref, operationEvidenceBinding(row.operationId, row.contract), row.operationId, [], undefined, bytes));
+  }
   const inventoryHash = hash(baselineBytes);
   const builders = m.builders.map((path: string) => ({
     path,
@@ -299,7 +399,8 @@ export function assemble(manifestPath: string, output: string): void {
     const updated = structuredClone(row); updated.test = { id: test.id, caseSha256: currentCase, outcomeSha256: test.outcomeSha256, observedOutcome: `provenance/qualification/${digest}.json` };
     for (const [field, value] of Object.entries(row)) {
       if (!field.endsWith('Evidence') || !value || typeof value !== 'object' || Array.isArray(value)) continue;
-      const capture = coreCaptures.get(String((value as Record<string, unknown>).artifact));
+      const artifact = String((value as Record<string, unknown>).artifact);
+      const capture = coreCaptures.get(artifact) ?? (old && field === 'ingressEvidence' ? ingressCaptures.get(artifact) : undefined);
       if (capture) updated[field] = capture.ref;
     }
     const replacement = old ? replacements.get(id) : undefined;
@@ -319,15 +420,16 @@ export function assemble(manifestPath: string, output: string): void {
   checkLifecycleInputs();
   need(acpBindings === 1 && cases.size === rows.length, 'ACP or case count mismatch');
   for (const capture of coreCaptures.values()) need(file(capture.path).equals(capture.bytes), 'core capture changed during assembly');
+  for (const capture of ingressCaptures.values()) need(file(capture.path, 2 * 1024 * 1024).equals(capture.bytes), 'ingress capture changed during assembly');
   need(file(m.log).equals(logBytes) && file(m.files).equals(filesBytes) && file(manifestPath).equals(manifestBytes) && git('rev-parse', 'HEAD').trim() === m.evidenceRevision, 'inputs changed during assembly');
   mkdirSync(output, { mode: 0o700 }); mkdirSync(resolve(output, 'cases'), { mode: 0o700 });
   for (const [digest, bytes] of cases) writeFileSync(resolve(output, 'cases', `${digest}.json`), bytes, { mode: 0o600, flag: 'wx' });
-  if (coreCaptures.size) {
+  if (coreCaptures.size || ingressCaptures.size) {
     mkdirSync(resolve(output, 'evidence'), {mode: 0o700});
-    for (const capture of coreCaptures.values()) writeFileSync(resolve(output, 'evidence', basename(capture.ref.artifact)), capture.bytes, {mode: 0o600, flag: 'wx'});
+    for (const capture of [...coreCaptures.values(), ...ingressCaptures.values()]) writeFileSync(resolve(output, 'evidence', basename(capture.ref.artifact)), capture.bytes, {mode: 0o600, flag: 'wx'});
   }
   writeFileSync(resolve(output, 'candidate.json'), `${JSON.stringify({ ...inventory, operations: rows }, null, 2)}\n`, { mode: 0o600, flag: 'wx' });
-  writeFileSync(resolve(output, 'audit.json'), `${JSON.stringify({ status: 'held-not-production-qualification', baselineRevision: m.baselineRevision, testedRevision: m.testedRevision, evidenceRevision: m.evidenceRevision, acpSha256: m.acpSha256, baselineOperations: baseline.length, newOperations: additions.length, testFiles: tests.size, manifestSha256: hash(manifestBytes), ...(m.evidenceReplacements === undefined ? {} : { replacementSourceRevision: m.evidenceReplacements.sourceRevision, replacementOperations: replacements.size }), pending: ['existing generator verification', 'fresh source and platform qualification'] }, null, 2)}\n`, { mode: 0o600, flag: 'wx' });
+  writeFileSync(resolve(output, 'audit.json'), `${JSON.stringify({ status: 'held-not-production-qualification', baselineRevision: m.baselineRevision, testedRevision: m.testedRevision, evidenceRevision: m.evidenceRevision, acpSha256: m.acpSha256, baselineOperations: baseline.length, newOperations: additions.length, testFiles: tests.size, manifestSha256: hash(manifestBytes), ...(m.evidenceReplacements === undefined ? {} : { replacementSourceRevision: m.evidenceReplacements.sourceRevision, replacementOperations: replacements.size }), ...(m.ingressCaptures === undefined ? {} : { ingressPreviousRevision: m.ingressCaptures.previousRevision, ingressCaptureCount: ingressCaptures.size }), pending: ['existing generator verification', 'fresh source and platform qualification'] }, null, 2)}\n`, { mode: 0o600, flag: 'wx' });
   console.log(JSON.stringify({ status: 'held', baselineOperations: baseline.length, newOperations: additions.length, caseFiles: cases.size }));
 }
 if (import.meta.main) {

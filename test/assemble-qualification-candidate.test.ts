@@ -1,8 +1,9 @@
 import { expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
+import { validateHealthIngressEvidence } from '../scripts/generate-contracts.ts';
 import { CLI_MASKED_IDS } from '../src/admin/source-cli-masked.ts';
 import { CLI_SEVEN_IDS } from '../src/admin/source-cli-seven.ts';
-import { checkCandidateLifecycles, validateCoreCaptures, validateCliReplacements, validateFamilyCandidate, validateRun } from '../scripts/assemble-qualification-candidate.ts';
+import { checkCandidateLifecycles, validateCoreCaptures, validateIngressCaptures, validateCliReplacements, validateFamilyCandidate, validateRun } from '../scripts/assemble-qualification-candidate.ts';
 
 const revision = 'a'.repeat(40);
 const files = ['test/a.test.ts', 'test/b.test.ts'];
@@ -116,4 +117,34 @@ test('core captures require every shared receipt, complete bindings, and unchang
  expect(()=>validateCoreCaptures(changedManifest,rows,old,fresh,input)).toThrow('observations');
  paths.set(target.newPath,original);
  expect(()=>validateCoreCaptures(manifest,rows,old,fresh,(name,previous)=>name==='fixture.ts'&&!previous?Buffer.from('changed'):input(name,previous))).toThrow('input mismatch');
+});
+
+
+test('ingress captures require exact coverage, original and staged inputs, and stable observations', () => {
+ const profiles=['api-preflight','local-pricing-defaults','management-config-reads','public-lifecycle','public-readiness','settings-local-reads','settings-thinking-budget','stored-usage','default'];
+ const wf='.github/workflows/qualification.yml', oldW=Buffer.from('old'), newW=Buffer.from('new'), fixture=Buffer.from('fixture');
+ const blobs=new Map<string,Buffer>(),paths=new Map<string,Buffer>(),rows:any[]=[];
+ const captures=profiles.map((profile,i)=>{
+  const original=(w:Buffer)=>({[wf]:digest(w),'fixture.ts':digest(fixture)});
+  const make=(w:Buffer,timestamp:string)=>profile==='default'?{classification:'research-only-not-qualification',inputs:{sha256:original(w)},health:[{timestamp},{timestamp}],observation:'ok'}:{producer:'ingress-cohort',profile,inputs:original(w),export:{inputs:{...original(w),'staged.ts':'a'.repeat(64)},observation:'ok'}};
+  const before=Buffer.from(JSON.stringify(make(oldW,'2026-01-01T00:00:00.000Z'))), after=Buffer.from(JSON.stringify(make(newW,'2026-02-01T00:00:00.000Z')));
+  const sha256=digest(before),old={artifact:`provenance/qualification/ingress-${sha256}.json`,sha256},newPath=`/private/${profile}.json`,operationId=`GET /${i}`;
+  blobs.set(old.artifact,before);paths.set(newPath,after);rows.push({operationId,ingressEvidence:old});
+  return {old,newPath,newSha256:digest(after),bindings:[{operationId,field:'ingressEvidence'}]};
+ });
+ const manifest={previousRevision:'a'.repeat(40),captures},readOld=(ref:{artifact:string})=>blobs.get(ref.artifact)!,readNew=(path:string)=>paths.get(path)!,readInput=(name:string,old:boolean)=>name===wf?(old?oldW:newW):fixture;
+ let checks=0;expect(validateIngressCaptures(manifest,rows,readOld,readNew,readInput,()=>{checks++;}).size).toBe(9);expect(checks).toBe(9);
+ for(const mutate of [(x:any)=>x.captures.pop(),(x:any)=>{x.captures[0].bindings=[];},(x:any)=>{x.captures[0].newSha256='0'.repeat(64);},(x:any)=>{x.captures[1].old=x.captures[0].old;}]){const x=structuredClone(manifest);mutate(x);expect(()=>validateIngressCaptures(x,rows,readOld,readNew,readInput,()=>{})).toThrow();}
+ const altered=structuredClone(manifest),target=altered.captures[0]!,data=JSON.parse(readNew(target.newPath).toString());data.export.inputs['staged.ts']='b'.repeat(64);const bytes=Buffer.from(JSON.stringify(data));paths.set(target.newPath,bytes);target.newSha256=digest(bytes);
+ expect(()=>validateIngressCaptures(altered,rows,readOld,readNew,readInput,()=>{})).toThrow('staged inputs');
+ const duplicate=JSON.parse(blobs.get(captures[0]!.old.artifact)!.toString());duplicate.extra=true;
+ const duplicateBytes=Buffer.from(JSON.stringify(duplicate)), duplicateSha=digest(duplicateBytes), duplicateRef={artifact:`provenance/qualification/ingress-${duplicateSha}.json`,sha256:duplicateSha};blobs.set(duplicateRef.artifact,duplicateBytes);
+ expect(()=>validateIngressCaptures(manifest,[...rows,{operationId:'GET /extra',ingressEvidence:duplicateRef}],readOld,readNew,readInput,()=>{})).toThrow('ambiguous ingress');
+});
+
+
+test('explicit ingress bytes still require a matching content-addressed reference', () => {
+ const bytes=Buffer.from('{}'), sha256=digest(bytes), ref={artifact:`provenance/qualification/ingress-${sha256}.json`,sha256};
+ expect(()=>validateHealthIngressEvidence(ref,{} as never,'GET /api/health',[],undefined,Buffer.from('{ }'))).toThrow('digest mismatch');
+ expect(()=>validateHealthIngressEvidence({...ref,artifact:'.agents/state/omp-provider-release/qualification-observations/health-ingress.json'},{} as never,'GET /api/health',[],undefined,bytes)).toThrow('artifact is invalid');
 });

@@ -552,7 +552,7 @@ const REASONING_SHA256 = "8607798ef6ffb9deed566cea0f25e7c9438be8eb090d1196240fab
 const REASONING_GIT_BLOB = "fd13070fad4b50034e2019cd1d75058d871f93cf";
 
 /** Validate the retained research export separately from the handler receipt. */
-export function validateHealthIngressEvidence(value: unknown, binding: OperationEvidenceBinding, operationId: string = "GET /api/health", specializedStatuses: readonly string[] = [], usageContext?: { contract: OperationSourceContract; directOutcomePath: string; nativeReference: unknown }): void {
+export function validateHealthIngressEvidence(value: unknown, binding: OperationEvidenceBinding, operationId: string = "GET /api/health", specializedStatuses: readonly string[] = [], usageContext?: { contract: OperationSourceContract; directOutcomePath: string; nativeReference: unknown }, suppliedBytes?: Uint8Array): void {
   const label = `${operationId} ingress evidence`;
   const evidence = requireRecord(value, label);
   assertKeys(evidence, label, ["artifact", "sha256"]);
@@ -561,11 +561,17 @@ export function validateHealthIngressEvidence(value: unknown, binding: Operation
     && path !== ".agents/state/omp-provider-release/qualification-observations/health-ingress.json") {
     throw new Error(`${label} artifact path is invalid`);
   }
-  const file = resolve(packageRoot, path);
-  const info = lstatSync(file);
-  if (!info.isFile() || info.isSymbolicLink() || info.size > 2 * 1024 * 1024
-    || !realpathSync(file).startsWith(`${realpathSync(packageRoot)}${sep}`)) throw new Error(`${label} artifact is invalid`);
-  const bytes = readFileSync(file);
+  let bytes: Buffer;
+  if (suppliedBytes !== undefined) {
+    if (!(suppliedBytes instanceof Uint8Array) || suppliedBytes.byteLength > 2 * 1024 * 1024 || !path.startsWith("provenance/")) throw new Error(`${label} artifact is invalid`);
+    bytes = Buffer.from(suppliedBytes);
+  } else {
+    const file = resolve(packageRoot, path);
+    const info = lstatSync(file);
+    if (!info.isFile() || info.isSymbolicLink() || info.size > 2 * 1024 * 1024
+      || !realpathSync(file).startsWith(`${realpathSync(packageRoot)}${sep}`)) throw new Error(`${label} artifact is invalid`);
+    bytes = readFileSync(file);
+  }
   const digest = createHash("sha256").update(bytes).digest("hex");
   if (evidence.sha256 !== digest || (path.startsWith("provenance/") && path !== `provenance/qualification/ingress-${digest}.json`)) {
     throw new Error(`${label} artifact digest mismatch`);
