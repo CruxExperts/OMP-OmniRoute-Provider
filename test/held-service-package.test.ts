@@ -1,0 +1,20 @@
+import {expect,test} from 'bun:test';
+import {copyFileSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {dirname,resolve} from 'node:path';
+import {heldServiceRelocatedImports,scanImports,scanText} from '../scripts/verify-package.ts';
+const catalog=['test/fixtures/v1-catalog-native/lifecycle.mjs','scripts/v1-catalog-native-stage.ts','scripts/sqlite-read-native-replay.ts','test/fixtures/sqlite-read-native/owner.patch','src/admin/source-v1-catalog-reads.ts','provenance/route-sources.json'];
+const groups=['health-head','service-status','service-toggles'];
+const fixtures=groups.map(g=>`test/fixtures/${g}/native-lifecycle.mjs`),stages=groups.map(g=>`test/fixtures/${g}/native-stage.ts`),identities=['src/admin/source-health-head.ts','src/admin/source-service-status.ts','src/admin/source-service-toggles.ts'],files=[...catalog,...fixtures,...stages,...identities],capsule=new Set(['provenance/derivations/omniroute-3.8.54-startup/files/src/lib/db/core.ts']);
+const literals=['test/fixtures/held-bodyless/stock/fresh.ts','test/fixtures/held-bodyless/stock/http-driver.mjs','test/fixtures/service-status/http-driver.mjs','test/fixtures/service-toggles/http-driver.mjs'];
+function copy(root:string,path:string){const target=resolve(root,path);mkdirSync(dirname(target),{recursive:true});copyFileSync(path,target)}
+test('held native imports require exact staged fixtures, owners and source corpus',async()=>{const root=mkdtempSync(resolve(tmpdir(),'held-service-pack-'));try{
+ for(const f of files)copy(root,f);const allowed=await heldServiceRelocatedImports(root,files,capsule),issues:Parameters<typeof scanImports>[2]=[];expect(allowed.size).toBe(3);await scanImports(root,fixtures,issues,new Set(),allowed);expect(issues).toEqual([]);
+ for(const path of [...fixtures,...stages,...identities,'scripts/v1-catalog-native-stage.ts','provenance/route-sources.json']){const target=resolve(root,path),original=readFileSync(target);writeFileSync(target,Buffer.concat([original,Buffer.from('\n')]));await expect(heldServiceRelocatedImports(root,files,capsule)).rejects.toThrow();writeFileSync(target,original)}
+ await expect(heldServiceRelocatedImports(root,files.filter(x=>x!==stages[0]),capsule)).rejects.toThrow();await expect(heldServiceRelocatedImports(root,files.filter(x=>x!==fixtures[0]),capsule)).rejects.toThrow();await expect(heldServiceRelocatedImports(root,files,new Set())).rejects.toThrow();
+ const changed=resolve(root,fixtures[0]!);writeFileSync(changed,"import '../../unreviewed/route.ts';\n");const unreviewed:Parameters<typeof scanImports>[2]=[];await scanImports(root,[fixtures[0]!],unreviewed,new Set(),new Map());expect(unreviewed.some(x=>x.kind==='import')).toBe(true);
+ }finally{rmSync(root,{recursive:true,force:true})}},30000);
+test('exact synthetic literals remain scanned when changed or moved',async()=>{const root=mkdtempSync(resolve(tmpdir(),'held-literal-pack-'));try{
+ for(const path of literals){copy(root,path);const issues:Parameters<typeof scanText>[2]=[];await scanText(root,[path],issues);expect(issues).toEqual([]);const target=resolve(root,path),original=readFileSync(target);writeFileSync(target,Buffer.concat([original,Buffer.from('\n')]));const changed:Parameters<typeof scanText>[2]=[];await scanText(root,[path],changed);expect(changed.some(x=>x.kind==='secret')).toBe(true);writeFileSync(target,original);const moved=`copy/${path.split('/').at(-1)}`;mkdirSync(dirname(resolve(root,moved)),{recursive:true});writeFileSync(resolve(root,moved),original);const relocated:Parameters<typeof scanText>[2]=[];await scanText(root,[moved],relocated);expect(relocated.some(x=>x.kind==='secret')).toBe(true)}
+ const path=literals[0]!,target=resolve(root,path);writeFileSync(target,Buffer.concat([readFileSync(target),Buffer.from('\nconst path=' + JSON.stringify(['', 'home', 'fixture', 'private'].join('/')) + ';\n')]));const issues:Parameters<typeof scanText>[2]=[];await scanText(root,[path],issues);expect(issues.some(x=>x.kind==='private-path')).toBe(true);
+ }finally{rmSync(root,{recursive:true,force:true})}});
