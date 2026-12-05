@@ -91,7 +91,7 @@ export function buildSettingsClusterCandidate(outputDirectory: string, family: "
     return {
       operationId: id,
       status: "verified",
-      reason: family === "aliases" ? "Alias subset with native and offline HTTP observations; shared current V1 evidence and final combined review are required." : "Partial-input candidate with independently captured native and offline HTTP research; unsupported upstream settings variants remain unqualified and final combined review is required.",
+      reason: family === "aliases" ? "Alias subset with current native and offline HTTP observations; final combined review is required." : "Partial-input candidate with independently captured native and offline HTTP research; unsupported upstream settings variants remain unqualified and final combined review is required.",
       source: { file: original.source.file, sha256: original.source.sha256, gitBlobSha: original.source.gitBlobSha },
       contract,
       binding,
@@ -113,7 +113,7 @@ export function buildSettingsClusterCandidate(outputDirectory: string, family: "
   for (const outcome of outcomes) {
     writeFileSync(resolve(cases, outcome.name), outcome.bytes, { flag: "wx", mode: 0o600 });
   }
-  const candidate = { status: "held-not-production-qualification", coverageScope: family === "aliases" ? "pending-current-v1-catalog" : "partial-input-variants", baselineRevision: revision, baselineEligibilitySha256: hash(baselineBytes), operations };
+  const candidate = { status: "held-not-production-qualification", ...(family === "all" ? { coverageScope: "partial-input-variants" } : {}), baselineRevision: revision, baselineEligibilitySha256: hash(baselineBytes), operations };
   writeFileSync(resolve(output, "candidate.json"), `${JSON.stringify(candidate, null, 2)}\n`, { flag: "wx", mode: 0o600 });
   return { status: "held", operations: operations.length, baselineRevision: revision };
 }

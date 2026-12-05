@@ -4,11 +4,11 @@ import {lstatSync,readFileSync,realpathSync} from 'node:fs';
 import {isAbsolute,relative,resolve,sep} from 'node:path';
 import {canonicalizeJson} from '../src/admin/registry.ts';
 import {V1_CATALOG_IDENTITIES} from '../src/admin/source-v1-catalog-reads.ts';
-export const V1_CATALOG_NATIVE='f97505c43cefb21ba1985c0ac5bd20bbbb7d158bc18a52adde9a09016b157b44';
+export const V1_CATALOG_NATIVE='cbf21fb794d1184956a64d6e41827f9193cd279bff1cdc173e93032fb5c32f2d';
 export const V1_CATALOG_HTTP='62fc5dfcbbef51d1a6e84d5c581568ffef6bd746bd581b6910d09363d7f3f5e7';
-export const V1_CATALOG_CONTROLLER='a3918f5b495f23471ad01fa6f4d805e300838b9113eb5254fcdf2644d1069cc9';
+export const V1_CATALOG_CONTROLLER='aefe5386bb9e86363d8f8184c54bb919c8920b21b0b2dc073c8e694324b8ff6c';
 export const V1_CATALOG_AUTH_RESULT='41704408f17e5fdb5b587b62a1acb41d03f3122058eddf527cabcbc306169daa';
-export const V1_CATALOG_AUTH_CONTROLLER='851af9f9e85f3b347412d7ab1a35ce645a68f4f729c2e8e76117acd87b9d57fc';
+export const V1_CATALOG_AUTH_CONTROLLER='3e7f026b3e906e58e8c6154d56dde9f1056c561baf3e51b370679b248b9b849a';
 const hash=(v:Uint8Array|string)=>createHash('sha256').update(v).digest('hex');
 const need=(v:unknown)=>{if(!v)throw Error('Invalid v1 catalog research evidence');};
 const object=(v:unknown):Record<string,any>=>{need(v&&typeof v==='object'&&!Array.isArray(v));return v as Record<string,any>;};
@@ -31,7 +31,7 @@ export function validateV1CatalogResearch(root:string):void{
  for(const [index,value] of native.observations.entries()){const row=object(value),observed=object(row.cases);need(row.phase===(index?'warm':'cold')&&row.driver==='node:sqlite'&&same(Object.keys(observed).sort(),[...cases].sort()));for(const name of cases){const item=object(observed[name]);need(Number.isInteger(item.status)&&Number.isSafeInteger(item.changes)&&item.changes>=0&&Array.isArray(item.changedTables)&&item.changedTables.every((v:unknown)=>typeof v==='string'&&/^[a-zA-Z0-9_]+$/.test(v)));}for(const name of ['models_head','query_head','model_head'])need(observed[name].status===200&&observed[name].empty===true);need(observed.models_get.status===200&&observed.models_get.modelCount===1&&observed.query_get.status===404&&observed.query_post.status===200&&observed.query_post.modelCount===1&&observed.model_get.status===200);for(const name of ['embedding','multimodal','image','music','video'])need(observed[name].status===200&&observed[name].modelCount===((name==='embedding'||name==='multimodal')?1:0));}
  const driver=file(root,'test/fixtures/ingress-cohorts/sqlite-read-v1-catalog/http-driver.mjs');
  need(controller.schemaVersion===1&&controller.backend==='rootless-podman'&&controller.profile==='sqlite-read'&&controller.group==='v1-catalog'&&controller.manifest==='sha256:2be638c210c7a559643e8f68bdcac2167e4eacfef370fdd9eabb825eebe56d32'&&controller.platform==='linux/amd64');
- need(controller.producerSha256==='cb036e4e1fb2afab7483b9c783bac014399487c4f2c0fc6400d8e1cb6b5dd7a8'&&controller.driverSha256===hash(driver)&&controller.nativeCapsuleSha256===V1_CATALOG_NATIVE&&controller.resultSha256===V1_CATALOG_HTTP&&controller.groupSha256==='52f1a1656ad169edddbdcbde0fc7b1119b678500d37874e9a41a6962c6d60e74');
+ need(controller.producerSha256==='cb036e4e1fb2afab7483b9c783bac014399487c4f2c0fc6400d8e1cb6b5dd7a8'&&controller.driverSha256===hash(driver)&&controller.nativeCapsuleSha256===V1_CATALOG_NATIVE&&controller.resultSha256===V1_CATALOG_HTTP&&controller.groupSha256==='99ad2b20dfd254e688fb4f950e7f84ca909808e20d6b4fcdb2a6d31ac5654ed2');
  need(controller.readonlyBind===true&&controller.readonlyRoot===true&&controller.uid===1000&&controller.network==='none'&&controller.memoryBytes===4294967296&&controller.cpuQuota===200000&&controller.isolatedNamespaceChecksPassed===true&&controller.removed===true&&controller.completed===true);
  need(http.classification==='research-only-not-qualification'&&http.stage==='complete'&&http.image===controller.manifest&&same(Object.keys(object(http.cases)).sort(),[...cases].sort())&&http.denialStatus===401&&http.invalidFilterStatus===400&&http.rowsUnchanged===false);
  for(const name of cases){const row=object(http.cases[name]);need(Number.isInteger(row.status)&&Array.isArray(row.changedTables)&&row.changedTables.every((v:unknown)=>v==='key_value'||v==='proxy_payload_traffic'));}
@@ -41,7 +41,7 @@ export function validateV1CatalogResearch(root:string):void{
  const auth=receipt('auth-result',V1_CATALOG_AUTH_RESULT),authController=receipt('auth-controller',V1_CATALOG_AUTH_CONTROLLER);
  const authDriver=file(root,'test/fixtures/ingress-cohorts/sqlite-read-v1-catalog-auth/http-driver.mjs');
  need(authController.schemaVersion===1&&authController.backend==='rootless-podman'&&authController.profile==='sqlite-read'&&authController.group==='v1-catalog-auth'&&authController.manifest===controller.manifest&&authController.platform==='linux/amd64');
- need(authController.producerSha256===controller.producerSha256&&authController.driverSha256===hash(authDriver)&&authController.nativeCapsuleSha256===V1_CATALOG_NATIVE&&authController.resultSha256===V1_CATALOG_AUTH_RESULT&&authController.groupSha256==='32eb305db3a616ad87b94c0bb30db4e698bdb53a40edc331e626d14f6aa58a57');
+ need(authController.producerSha256===controller.producerSha256&&authController.driverSha256===hash(authDriver)&&authController.nativeCapsuleSha256===V1_CATALOG_NATIVE&&authController.resultSha256===V1_CATALOG_AUTH_RESULT&&authController.groupSha256==='47e6317eb7f596bd970536e03544ffdb96fb32ac82ef040e59b8db8b54066cd4');
  need(authController.readonlyBind===true&&authController.readonlyRoot===true&&authController.uid===1000&&authController.network==='none'&&authController.memoryBytes===4294967296&&authController.cpuQuota===200000&&authController.isolatedNamespaceChecksPassed===true&&authController.removed===true&&authController.completed===true);
  need(auth.classification==='research-only-not-qualification'&&auth.stage==='complete'&&auth.image===controller.manifest&&auth.rowsUnchanged===false&&same(Object.keys(object(auth.cases)).sort(),[...cases].sort()));
  for(const name of cases){const row=object(auth.cases[name]);need(row.anonymousStatus===401&&row.invalidStatus===401&&row.empty===name.endsWith('_head'));for(const field of ['anonymousChangedTables','invalidChangedTables'])need(Array.isArray(row[field])&&row[field].every((v:unknown)=>v==='key_value'||v==='proxy_payload_traffic'));}

@@ -20,8 +20,8 @@ mutation fault cases observed in-memory changes before persistence failed;
 confirmation and disabled automatic retry therefore remain required.
 
 The content-addressed native, stock and controller receipts are bound by the
-alias ingress receipt. The alias candidate remains marked
-`pending-current-v1-catalog`: the shared V1 native receipt's recorded
-qualification workflow does not match the current workflow. Recapture and
-rebind that shared evidence before assembling this subset. The remaining ten
-settings operations remain `partial-input-variants`.
+alias ingress receipt. The shared V1 native receipt and four stock-image controller receipts were
+recaptured for the current qualification workflow. Their V1 outcomes match
+the prior stock observations; asynchronous native traffic writes may fall in
+different cases. The alias candidate can now be assembled for combined review,
+while the remaining ten settings operations stay `partial-input-variants`.

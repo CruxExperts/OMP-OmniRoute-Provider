@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "classification": "head-research-candidate",
+  "operations": [
+    "HEAD /api/v1/models",
+    "HEAD /api/v1/models/query",
+    "HEAD /api/v1/models/{model}"
+  ],
+  "nativeSha256": "cbf21fb794d1184956a64d6e41827f9193cd279bff1cdc173e93032fb5c32f2d",
+  "sessionHttpSha256": "62fc5dfcbbef51d1a6e84d5c581568ffef6bd746bd581b6910d09363d7f3f5e7",
+  "denialHttpSha256": "41704408f17e5fdb5b587b62a1acb41d03f3122058eddf527cabcbc306169daa",
+  "openHttpSha256": "e4aed40829356ae46bc4246e83e723f0f706b69c2ebbdc9f7d4e8ee816186fd3",
+  "keyHttpSha256": "4d02a52dbd27449a83a555b9176f8e448c9ee0b5d851049ba062bffad1ba2981"
+}

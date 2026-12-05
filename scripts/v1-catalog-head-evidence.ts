@@ -7,9 +7,9 @@ const hash=(v:Uint8Array)=>createHash('sha256').update(v).digest('hex');
 const need=(v:unknown)=>{if(!v)throw Error('Invalid v1 catalog HEAD evidence');};
 const file=(root:string,p:string)=>readFileSync(resolve(root,p));
 export const V1_HEAD_OPEN='e4aed40829356ae46bc4246e83e723f0f706b69c2ebbdc9f7d4e8ee816186fd3';
-export const V1_HEAD_OPEN_CONTROLLER='6fc0018f54154ea9f861efbf90d1926dd4f25d86eef2002d7af62be8fa707100';
+export const V1_HEAD_OPEN_CONTROLLER='779d3cb9f9894cc3378e58adfbb5044de63c3c68f4e7c5e0499e5a7aba45907b';
 export const V1_HEAD_KEY='4d02a52dbd27449a83a555b9176f8e448c9ee0b5d851049ba062bffad1ba2981';
-export const V1_HEAD_KEY_CONTROLLER='e1684a1291cb5a6168c50448571a07cb34adf1e5983149e16ed1ba2eff35a35d';
+export const V1_HEAD_KEY_CONTROLLER='4894537c3e5af8f88d77d628a4efc1c12a812e5309e7098460d4e8188c7fbf93';
 export const V1_HEAD_IDS=['HEAD /api/v1/models','HEAD /api/v1/models/query','HEAD /api/v1/models/{model}'] as const;
 const names=['models_head','query_head','model_head'];
 export function validateV1CatalogHeadResearch(root:string):void{
@@ -18,8 +18,8 @@ export function validateV1CatalogHeadResearch(root:string):void{
  const native=load('native',V1_CATALOG_NATIVE),session=load('http',V1_CATALOG_HTTP),denied=load('auth-result',V1_CATALOG_AUTH_RESULT);
  const open=load('head-open-result',V1_HEAD_OPEN),openController=load('head-open-controller',V1_HEAD_OPEN_CONTROLLER),key=load('head-key-result',V1_HEAD_KEY),keyController=load('head-key-controller',V1_HEAD_KEY_CONTROLLER);
  for(const [lane,result,controller,digest,producer,groupSha] of [
-  ['head-open',open,openController,V1_HEAD_OPEN,'74ea9d14f5acee257794ed14f38ef97539c3f57ae75a25bf12e2fcf2f9947bdd','285ad8ca88f74c20fc0c586f3498ca7ae0e6bde22ed94b9cba152f1953a96b7d'],
-  ['head-key',key,keyController,V1_HEAD_KEY,'cb036e4e1fb2afab7483b9c783bac014399487c4f2c0fc6400d8e1cb6b5dd7a8','4e0673ea63a97a23bdc681f9717f5b53eb8dfa9a1b201d925b306e9795a1eca3'],
+  ['head-open',open,openController,V1_HEAD_OPEN,'74ea9d14f5acee257794ed14f38ef97539c3f57ae75a25bf12e2fcf2f9947bdd','38c9221efecff8ef73a8044999d8eef646bcb1f3019a7f2e6eab8a867d13feb3'],
+  ['head-key',key,keyController,V1_HEAD_KEY,'cb036e4e1fb2afab7483b9c783bac014399487c4f2c0fc6400d8e1cb6b5dd7a8','e66395d013cda583a21f226983530336267ce2db8dd442bc51dd7951db043e64'],
  ] as const){
   const driver=file(root,`test/fixtures/ingress-cohorts/sqlite-read-v1-catalog-${lane}/http-driver.mjs`);
   need(controller.schemaVersion===1&&controller.backend==='rootless-podman'&&controller.profile==='sqlite-read'&&controller.group===`v1-catalog-${lane}`&&controller.producerSha256===producer&&controller.groupSha256===groupSha&&controller.driverSha256===hash(driver)&&controller.nativeCapsuleSha256===V1_CATALOG_NATIVE&&controller.resultSha256===digest);
@@ -33,7 +33,7 @@ export function validateV1CatalogHeadResearch(root:string):void{
   for(const changes of [open.cases[name].anonymousChangedTables,open.cases[name].invalidChangedTables,key.cases[name].changedTables])need(Array.isArray(changes)&&changes.every((x:unknown)=>x==='key_value'||x==='proxy_payload_traffic'));
  }
 }
-export const V1_HEAD_INGRESS='598576e64cea5c380c47ab6dc2dad25754c53626e2d574fac71fdf6a1ede02a0';
+export const V1_HEAD_INGRESS='13a7c58d5b9084f6945c63ae4bb6d0b3f1887c27b71fd5a24384b1599fed98e7';
 /** Admission is source-specific; these references alone do not publish eligibility. */
 export function validateV1HeadReferences(effect:unknown,ingress:unknown,id:string,binding:{handlerSha256:string;handlerGitBlobSha:string;databaseInitializationRequired?:true},outcomePath:string,root:string):void{
  const identity=V1_HEAD_IDS.includes(id as typeof V1_HEAD_IDS[number]);need(identity&&binding.databaseInitializationRequired===true);

@@ -5,7 +5,7 @@ import { SETTINGS_CLUSTER_ALIAS_CONTROLLER, SETTINGS_CLUSTER_ALIAS_HTTP, setting
 import { validateFreshSettingsClusterAliases } from '../scripts/settings-cluster-fresh.ts';
 import { validateFamilyCandidate } from '../scripts/assemble-qualification-candidate.ts';
 
-test('the alias candidate stays held until current shared evidence is available', () => {
+test('the assembler rejects alias candidates explicitly marked as research', () => {
   const revision = 'a'.repeat(40), inventory = 'b'.repeat(64);
   const family = { status: 'held-not-production-qualification', coverageScope: 'pending-current-v1-catalog', baselineRevision: revision, baselineEligibilitySha256: inventory, operations: [] };
   expect(() => validateFamilyCandidate(family, revision, inventory)).toThrow('scoped research');
