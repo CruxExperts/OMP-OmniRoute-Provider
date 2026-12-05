@@ -27,3 +27,8 @@ client projector to the actual native and stock handler bodies in both filter
 states. Only counts and boolean facts leave the isolated fixtures. The fresh
 release verifier repeats that comparison; the retained older receipts remain
 historical.
+
+The CLI settings additions changed the projection build's input graph. A
+rebuild with the captured Bun 1.4.4 compiler reproduced the bundle, operation
+descriptor, native fixture and stock HTTP driver byte for byte. The updated
+input manifest records all 36 compiler inputs for that graph.
