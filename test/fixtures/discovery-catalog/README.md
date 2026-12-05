@@ -18,5 +18,32 @@ catalogue owner are mocked, so their actual behavior is not established here.
 The two unguarded direct handlers do not establish whether framework-level
 authentication applies. Alias-specific lookup, hidden-inclusive catalogue,
 live provider refresh and actual native database failure remain outside this
-fixture. Independent native and ordinary HTTP observations are still required
-before any operation is promoted.
+fixture. Independent native, ordinary HTTP, and relevant fault observations are
+required before any operation is promoted.
+
+The later isolated native and stock-image observations are retained as
+content-addressed receipts. The native fixture uses the pinned source and
+SQLite core in cold and warm processes. The image fixture uses a fresh rootless
+container, stock entrypoint, no network, original CPU and memory limits, and a
+synthetic dashboard session. The staged producer is source-bound; its changes
+allow an observed state change to be reported and retain a bounded failure
+record. The observations do not update release eligibility.
+
+Pricing and provider-models produced matching projections in both native
+phases and ordinary HTTP. Their prospective contracts require confirmation,
+disable automatic retries, and allow only the observed dashboard session.
+Pricing can return a partial catalogue after a suppressed storage failure. Its
+anonymous HTTP request coincided with a change in the traffic table, while the
+provider-models denial did not in this run; this does not establish which
+asynchronous activity caused a particular change. Both authenticated reads
+left the sampled HTTP tables unchanged. Native denials left all sampled tables
+unchanged. Full HTTP storage-fault coverage, registry projection integration,
+and release-gate bindings remain outstanding.
+
+Alias is held because its stock HTTP projection differed from both native
+phases. Catalog is held because its native handler made SQLite changes in
+`proxy_payload_traffic` and its authenticated HTTP observation changed that
+table. The isolated catalog also attempted external discovery; network access
+was unavailable. No successful live refresh is claimed. Before-and-after
+snapshots compare complete rows but only the named tables in the HTTP fixture;
+native checks cover all tables present during its isolated run.
