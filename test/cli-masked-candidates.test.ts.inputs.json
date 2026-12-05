@@ -26,6 +26,10 @@
     "provenance/qualification/cli-settings-http-2aa7c2b2a232854a4464933b46a9a149c92878b9e6c103ecf28301c09c41e844.json",
     "scripts/cli-projection-rebind.ts",
     "provenance/qualification/cli-masked-projection-rebind-cb3d5fefbe8f421d6ab7f528a90c35fe4d2a4569d42bed560da41f26a0e0bf12.json",
-    "provenance/qualification/cli-masked-projection-refresh-cfb101ee5c17a4bde8a951b9e674a2ccc052adeed7a906017948e34be43287aa.json"
+    "provenance/qualification/cli-masked-projection-refresh-cfb101ee5c17a4bde8a951b9e674a2ccc052adeed7a906017948e34be43287aa.json",
+    "provenance/qualification/cli-masked-source-80881b761acab38204f898c0be3f6022d521866fee88a3f6bcff9e7de965f53c.json",
+    "provenance/qualification/cli-masked-controller-ccdeec32b55e976f2e12c3dcb2779781fbe42ed0f8e55cd9c75422104dac611c.json",
+    "provenance/qualification/ingress-82c72653683a0c1d5209720334955faded68e7bfbd40d13f059e8abf55fa10dc.json",
+    "provenance/qualification/cli-masked-projection-refresh-72193efe3e1aa6bed53669e1d37f94d27b235f10686d71faf6d78b114dfcd219.json"
   ]
 }

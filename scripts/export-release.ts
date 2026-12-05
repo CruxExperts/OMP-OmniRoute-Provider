@@ -63,7 +63,7 @@ const reviewedNativeReceipts: Readonly<Record<string, readonly string[]>> = {
   "service-toggles-native": ["8e4dd9e49ba4b12c071bfe8cce2b0beed725b6036a9e794b99f32bd2a7a4e981"],
   "health-head-native": ["0f5ea6b31758772b6ab3d151ee783ce2c245cc8c36a1d4c667ca554434933d51"],
   "combo-export-native": ["a1aaa5615093fa38925f0ccc8df67526e34556b06845df4801a9aceb44d06e96"],
-  "combo-projection-native": ["185234d70aa8ff1eab426c9a84fd84be9e4c7cd3ad754852dd0009041e3856ab", "c33d56180fea59abfc461e671f9b9d74f11b239fb2c5ebe04208d8ed18fb1e31"],
+  "combo-projection-native": ["185234d70aa8ff1eab426c9a84fd84be9e4c7cd3ad754852dd0009041e3856ab", "c33d56180fea59abfc461e671f9b9d74f11b239fb2c5ebe04208d8ed18fb1e31", "ef8ff713bc15a472e27e84dc9b4e9ee2eda5887103f0b7a893777c05e453a9cc"],
   "vscode-catalog-native": ["2bf626c3ba25161f39ce6ffd2389a4cecafb519d5a8f580e00f95e4055a3aac8"],
   "specialty-five-native": ["947872ba109a22b2173aac28f99a516e1187eb84143c27390266136afc1d7dd7"],
   "discovery-native": ["f2e6f8ed658f5d346cce48c10f17dae69699df8bf83243ff35f076f5ad82b8bb"],

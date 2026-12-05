@@ -27,6 +27,10 @@
     "scripts/cli-projection-rebind.ts",
     "test/fixtures/cli-seven/source-inputs-capture.json",
     "provenance/qualification/cli-seven-projection-rebind-0de48c9c9849e1162b71e40fc38fd83c0ce3371ac706e61ab2da421e59f0b5ff.json",
-    "provenance/qualification/cli-seven-projection-refresh-d0c51d11115fd2383c456a1533501fb90d1af2ac3d92ef51778eaf7c2256fb67.json"
+    "provenance/qualification/cli-seven-projection-refresh-d0c51d11115fd2383c456a1533501fb90d1af2ac3d92ef51778eaf7c2256fb67.json",
+    "provenance/qualification/cli-seven-source-dd32c8f934a71e20ea2f16b1e39f71ff0c61c42b1fa08da11c747ac224f613ce.json",
+    "provenance/qualification/cli-seven-controller-63c6bce2ccbd3d17873215e489515451fa9d0ef5d5a63884177edf041354c926.json",
+    "provenance/qualification/ingress-888da7aabc3a14637760b9cfeb21bf573ba9d4cfe1929fb2bb181a998ce20a27.json",
+    "provenance/qualification/cli-seven-projection-refresh-af860e84e1d239f58842c5b2df9d584dc7c152aca706212047d872a22ead73c8.json"
   ]
 }

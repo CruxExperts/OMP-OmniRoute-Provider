@@ -64,6 +64,9 @@
     "test/fixtures/combo-projection/source-inputs.json",
     "provenance/qualification/combo-projection-native-c33d56180fea59abfc461e671f9b9d74f11b239fb2c5ebe04208d8ed18fb1e31.json",
     "provenance/qualification/combo-projection-controller-8f8c0c44951d44de2a5126effde392269a15700fa04b063f63fd53aba601c77b.json",
-    "provenance/qualification/combo-projection-refresh-ed1edad69d67c6198bf4c77d259516db5090b04a9716b030d4ea788dd47a7fc6.json"
+    "provenance/qualification/combo-projection-refresh-ed1edad69d67c6198bf4c77d259516db5090b04a9716b030d4ea788dd47a7fc6.json",
+    "provenance/qualification/combo-projection-native-ef8ff713bc15a472e27e84dc9b4e9ee2eda5887103f0b7a893777c05e453a9cc.json",
+    "provenance/qualification/combo-projection-controller-11e4758e4dd569704cade977060db89437dd7f44bec10cdeca7d6094454364e3.json",
+    "provenance/qualification/combo-projection-refresh-8fe59694db9005d19e3bc34a218936e848f06c9101409124e07bf2f7cf5f0e24.json"
   ]
 }
