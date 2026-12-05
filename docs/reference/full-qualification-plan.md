@@ -97,6 +97,19 @@ Responses inference passed. Stock discovery did not trigger the special
 Responses reasoning-probe path in these tests.
 [OMP 19.4.4 release notes](https://github.com/can1357/oh-my-pi/releases/tag/v19.4.4)
 
+On Linux x64, stock OMP 19.4.4 and 19.4.3 each installed the same package built from
+`dac9a2b48d8a5b6e18e7f8806f9ff058bd4f07b8`, discovered a model and
+received a streamed response through the published OmniRoute 3.8.54 image.
+The package SHA-256 was
+`abe86de6a322e39549470c9b7cfa63ab8f30c552eab6e1c62d7bfc2ccfec7375`.
+The Linux amd64 image manifest digest was
+`sha256:2be638c210c7a559643e8f68bdcac2167e4eacfef370fdd9eabb825eebe56d32`.
+Each host ran in a fresh rootless container with its own database and loopback network. Anonymous
+model discovery returned 401. After setup, discovery with the disposable
+runtime key returned 200. The local provider received the inference request
+and OMP displayed its expected reply.
+[OmniRoute 3.8.54 release](https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.54)
+
 On Windows x64 and ARM64, submitting `/login` with Enter opened the
 provider selector. Both runners displayed a selected provider row without
 the optional search hint. The setup test now recognizes that row and still
