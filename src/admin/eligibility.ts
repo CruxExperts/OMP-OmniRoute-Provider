@@ -1,4 +1,5 @@
 import { v1CatalogIdentity } from './source-v1-catalog-contracts.ts';
+import { cliSettingsIdentity } from './source-cli-settings-reads.ts';
 import { settingsStoreIdentity } from './source-settings-store-contracts.ts';
 import { sqliteReadIdentity } from "./source-sqlite-settings-usage-contracts.ts";
 import { gamificationReadIdentity } from "./source-gamification-reads.ts";
@@ -142,6 +143,7 @@ function freeze<T>(value: T): T {
 function parseRecord(value: unknown): OperationEligibilityRecord | undefined {
   if (!record(value) || typeof value.operationId !== "string" || !value.operationId || value.status !== "verified" || typeof value.reason !== "string" || !value.reason) return undefined;
   // Source candidates cannot become eligible before independent native and hosted owners exist.
+  if (cliSettingsIdentity(value.operationId)) return undefined;
   if (value.operationId === 'DELETE /api/key-templates/{id}') return undefined;
   const source = value.source;
   const contract = value.contract;

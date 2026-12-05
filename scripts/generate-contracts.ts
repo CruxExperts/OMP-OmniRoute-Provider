@@ -1,4 +1,5 @@
 import { v1CatalogContract, v1CatalogIdentity } from '../src/admin/source-v1-catalog-contracts.ts';
+import { cliSettingsIdentity } from '../src/admin/source-cli-settings-reads.ts';
 import { validateKeyTemplateReferences } from './key-template-evidence.ts';
 import { validateSettingsStoreReferences } from "./settings-store-evidence.ts";
 import { validateGamificationReadReferences } from "./gamification-read-evidence.ts";
@@ -2529,6 +2530,7 @@ function validateEligibility(
     if (!binding.databaseInitializationRequired || route.sourceFile !== "src/app/api/analytics/compression/route.ts" || route.sha256 !== "4159741eb6a3a6f0529bf290d0ec2287c56ff604af7ffb7a1689f36353c40fd5" || route.gitBlobSha !== "7006cac6eba75683d773afe1b1a1967607063e0f") throw new Error("compression requires exact lifecycle source");
   }
   if (!record) return false;
+  if (cliSettingsIdentity(operationId)) throw new Error(`${operationId} awaits independent CLI settings evidence owners`);
   if (operationId === 'DELETE /api/key-templates/{id}') throw new Error(`${operationId} requires a revision-bound delete precondition`);
   const comboMetrics = operationId === "GET /api/combos/metrics" || operationId === "DELETE /api/combos/metrics";
   if (comboMetrics) {

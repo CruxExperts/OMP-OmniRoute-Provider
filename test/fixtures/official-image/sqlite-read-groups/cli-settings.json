@@ -1,0 +1,24 @@
+{
+  "driverSha256": "031afc3e40f07f93fb0eeb55050accf48abe0b5f1b47d4039fee1f47a12a71c2",
+  "nativeSha256": "2cda743793b0562f968f29679a8a4f98307b39eb846fe130388bd96566a176e9",
+  "sourceArchiveSha256": "263fc515823b2e99e7694e4ae5294ce4c284da774ce8471061744cff7fffbca0",
+  "effectiveTreeSha256": "1cbc191d385292ab32db2ff56cfce3cfcefc4843096fd0c531649dcbb429e8e4",
+  "seedCounts": {
+    "synthetic_home": 0
+  },
+  "caseKeys": [
+    "claude",
+    "cline",
+    "droid",
+    "kilo",
+    "openclaw",
+    "codewhale",
+    "codex",
+    "crush",
+    "deepseek-tui",
+    "forge",
+    "jcode",
+    "smelt",
+    "omp"
+  ]
+}
