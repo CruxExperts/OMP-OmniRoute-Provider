@@ -186,6 +186,13 @@ and validated its result. The eight-target release requires a separate
 aggregate receipt for the final archive.
 [Passing Windows qualification](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47457283162)
 
+On the hosted Linux runner, the client and walkthrough suites passed, and
+the fresh gateway qualification completed. The job reached contract
+verification before its 60-minute limit stopped it. The package preparation
+job now has 120 minutes for the full sequence, including the additional
+database and HTTP replays. Native-target jobs start after package preparation.
+[Hosted package preparation timing](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47453316711)
+
 ## Qualify the operation inventory
 
 At commit `5e186e8`, the previous backend inventory contained 1,292 operations. Of these, 55 had passing evidence, 16 had source-justified exclusions, and 1,221 required qualification. Derive the new work queue from the regenerated 3.8.54 inventory. Previously accepted operations also need current source bindings.
