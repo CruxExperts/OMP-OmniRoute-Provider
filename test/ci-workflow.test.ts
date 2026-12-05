@@ -31,14 +31,14 @@ test("event routing preserves pull request checks and trusted full validation", 
     }
     expect(route("workflow_dispatch", main).full).toBe("true");
     const reordered = ["19.4.4", "18.12.5", "19.4.3", "18.12.2"];
-    expect(JSON.parse(route("pull_request", main, repo, consent, reordered).host_versions!)).toEqual(["18.12.2", "19.4.4"]);
-    expect(JSON.parse(route("pull_request", main, repo, consent, ["19.4.4"]).host_versions!)).toEqual(["19.4.4"]);
+    expect(JSON.parse(route("pull_request", main, repo, consent, reordered).host_versions!)).toEqual(["18.12.2", "18.12.5", "19.4.4"]);
+    expect(JSON.parse(route("pull_request", main, repo, consent, ["18.12.5", "18.12.2"]).host_versions!)).toEqual(["18.12.2", "18.12.5"]);
 
     for (const ref of ["refs/pull/1/merge", main]) {
       const pr = route("pull_request", ref);
       expect(pr.full).toBe("false");
       expect(pr.host_smoke).toBe("true");
-      expect(JSON.parse(pr.host_versions!)).toEqual(["18.12.2", "19.4.4"]);
+      expect(JSON.parse(pr.host_versions!)).toEqual(["18.12.2", "18.12.5", "19.4.4"]);
     }
     for (const result of [route("push", main, repo, ""), route("push", "refs/heads/feature"), route("push", main, "other/repo"), route("workflow_dispatch", "refs/heads/feature")]) {
       expect(result.full).toBe("false");
