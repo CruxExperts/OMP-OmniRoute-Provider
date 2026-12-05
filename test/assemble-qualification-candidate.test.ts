@@ -1,9 +1,22 @@
 import { expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { validateHealthIngressEvidence } from '../scripts/generate-contracts.ts';
 import { CLI_MASKED_IDS } from '../src/admin/source-cli-masked.ts';
 import { CLI_SEVEN_IDS } from '../src/admin/source-cli-seven.ts';
-import { checkCandidateLifecycles, validateCoreCaptures, validateIngressCaptures, validateCliReplacements, validateFamilyCandidate, validateRun } from '../scripts/assemble-qualification-candidate.ts';
+import { checkCandidateLifecycles, validateCoreCaptures, validateIngressCaptures, validateCliReplacements, validateFamilyEvidenceReplacements, validateFamilyFreshTest, requireCurrentFamilyEvidence, validateFamilyCandidate, validateRun } from '../scripts/assemble-qualification-candidate.ts';
+import { HEALTH_HEAD_ID } from '../src/admin/source-health-head.ts';
+import { SERVICE_STATUS_IDENTITIES } from '../src/admin/source-service-status.ts';
+import { SERVICE_TOGGLE_IDENTITIES } from '../src/admin/source-service-toggles.ts';
+import { SPECIALTY_FIVE_IDS } from '../src/admin/source-specialty-five.ts';
+import { COMBO_EXPORT_ID } from '../src/admin/source-combo-export.ts';
+import { HEALTH_HEAD_NATIVE, HEALTH_HEAD_INGRESS } from '../scripts/health-head-evidence.ts';
+import { SERVICE_STATUS_NATIVE, SERVICE_STATUS_INGRESS } from '../scripts/service-status-evidence.ts';
+import { SERVICE_TOGGLES_NATIVE, SERVICE_TOGGLES_INGRESS } from '../scripts/service-toggles-evidence.ts';
+import { SPECIALTY_FIVE_NATIVE, SPECIALTY_FIVE_INGRESS } from '../scripts/specialty-five-evidence.ts';
+import { V1_HEAD_IDS, V1_HEAD_INGRESS } from '../scripts/v1-catalog-head-evidence.ts';
+import { V1_CATALOG_NATIVE } from '../scripts/v1-catalog-evidence.ts';
+import { COMBO_EXPORT_NATIVE, COMBO_EXPORT_INGRESS } from '../scripts/combo-export-evidence.ts';
 
 const revision = 'a'.repeat(40);
 const files = ['test/a.test.ts', 'test/b.test.ts'];
@@ -32,6 +45,56 @@ test('rejects incomplete, substituted, failed and skipped direct evidence', () =
 
 
 const digest = (b: Buffer) => createHash('sha256').update(b).digest('hex');
+function familyReplacementFixture() {
+ const baseline = JSON.parse(readFileSync('contracts/release-eligibility.json','utf8')).operations;
+ const specs = [
+  {ids:[HEALTH_HEAD_ID],name:'health-head',native:HEALTH_HEAD_NATIVE,ingress:HEALTH_HEAD_INGRESS},
+  {ids:Object.keys(SERVICE_STATUS_IDENTITIES),name:'service-status',native:SERVICE_STATUS_NATIVE,ingress:SERVICE_STATUS_INGRESS},
+  {ids:Object.keys(SERVICE_TOGGLE_IDENTITIES),name:'service-toggles',native:SERVICE_TOGGLES_NATIVE,ingress:SERVICE_TOGGLES_INGRESS},
+  {ids:[...SPECIALTY_FIVE_IDS],name:'specialty-five',native:SPECIALTY_FIVE_NATIVE,ingress:SPECIALTY_FIVE_INGRESS},
+  {ids:[...V1_HEAD_IDS],name:'v1-catalog',native:V1_CATALOG_NATIVE,ingress:V1_HEAD_INGRESS},
+  {ids:[COMBO_EXPORT_ID],name:'combo-export',native:COMBO_EXPORT_NATIVE,ingress:COMBO_EXPORT_INGRESS},
+ ];
+ const operations=specs.flatMap(spec=>spec.ids.map(id=>{const row=baseline.find((entry:any)=>entry.operationId===id);if(!row)throw Error('missing fixture baseline');return {operationId:id,oldEffect:row.effectEvidence,oldIngress:row.ingressEvidence,newEffect:{artifact:`provenance/qualification/${spec.name}-native-${spec.native}.json`,sha256:spec.native},newIngress:{artifact:`provenance/qualification/ingress-${spec.ingress}.json`,sha256:spec.ingress},oldTest:row.test,newTest:row.test};}));
+ const overrides=new Map<string,Buffer>();
+ const read=(ref:{artifact:string;sha256:string})=>overrides.get(ref.artifact)??readFileSync(ref.artifact);
+ return {baseline,operations,overrides,read,value:{sourceRevision:'b'.repeat(40),operations}};
+}
+test('family replacements require all owned references and preserve signed observations',()=>{
+ const f=familyReplacementFixture();let validated=0;
+ expect(()=>requireCurrentFamilyEvidence(f.baseline,undefined)).toThrow('outdated family evidence');
+ expect(()=>requireCurrentFamilyEvidence(f.baseline,f.value)).not.toThrow();
+ expect(validateFamilyEvidenceReplacements(f.value,f.baseline,f.read,()=>{validated++;}).size).toBe(33);expect(validated).toBe(33);
+ expect(()=>validateFamilyFreshTest(f.operations[0]!,f.operations[0]!.newTest,HEALTH_HEAD_ID)).not.toThrow();
+ expect(()=>validateFamilyFreshTest(f.operations[0]!,{...f.operations[0]!.newTest,outcomeSha256:'0'.repeat(64)},HEALTH_HEAD_ID)).toThrow('family fresh test mismatch');
+ for(const mutate of [
+  (v:any)=>v.operations.pop(),
+  (v:any)=>{v.operations[1]=structuredClone(v.operations[0]);},
+  (v:any)=>{v.operations[0].operationId='GET /api/unknown';},
+  (v:any)=>{delete v.operations[0].newIngress;},
+  (v:any)=>{v.operations[0].newEffect=v.operations[0].oldEffect;},
+  (v:any)=>{v.operations[0].newTest.id='test/other.test.ts';},
+ ]){const changed=structuredClone(f.value);mutate(changed);expect(()=>validateFamilyEvidenceReplacements(changed,f.baseline,f.read,()=>{})).toThrow();}
+ expect(()=>validateFamilyEvidenceReplacements(f.value,f.baseline,f.read,()=>{throw Error('owner denied');})).toThrow('owner denied');
+ const changed=structuredClone(f.value),rows=structuredClone(f.baseline),entry=changed.operations.find((item:any)=>item.operationId===HEALTH_HEAD_ID)!;
+ const oldSource=JSON.parse(f.read(entry.oldEffect).toString());oldSource.observations[0].cases.health_head.status=500;
+ const sourceBytes=Buffer.from(JSON.stringify(oldSource)),sourceHash=digest(sourceBytes),oldIngress=JSON.parse(f.read(entry.oldIngress).toString());oldIngress.nativeSha256=sourceHash;
+ const ingressBytes=Buffer.from(JSON.stringify(oldIngress)),ingressHash=digest(ingressBytes);
+ entry.oldEffect={artifact:`provenance/qualification/health-head-native-${sourceHash}.json`,sha256:sourceHash};entry.oldIngress={artifact:`provenance/qualification/ingress-${ingressHash}.json`,sha256:ingressHash};
+ const row=rows.find((item:any)=>item.operationId===HEALTH_HEAD_ID)!;row.effectEvidence=entry.oldEffect;row.ingressEvidence=entry.oldIngress;
+ f.overrides.set(entry.oldEffect.artifact,sourceBytes);f.overrides.set(entry.oldIngress.artifact,ingressBytes);
+ expect(()=>validateFamilyEvidenceReplacements(changed,rows,f.read,()=>{})).toThrow('family observations changed');
+ const forged=familyReplacementFixture(), altered=structuredClone(forged.value), alteredRows=structuredClone(forged.baseline), health=altered.operations.find((item:any)=>item.operationId===HEALTH_HEAD_ID)!;
+ const alteredIngress=JSON.parse(forged.read(health.oldIngress).toString());alteredIngress.stockResultSha256='0'.repeat(64);
+ const alteredBytes=Buffer.from(JSON.stringify(alteredIngress)),alteredHash=digest(alteredBytes);health.oldIngress={artifact:`provenance/qualification/ingress-${alteredHash}.json`,sha256:alteredHash};
+ alteredRows.find((item:any)=>item.operationId===HEALTH_HEAD_ID)!.ingressEvidence=health.oldIngress;forged.overrides.set(health.oldIngress.artifact,alteredBytes);
+ expect(()=>validateFamilyEvidenceReplacements(altered,alteredRows,forged.read,()=>{})).toThrow('family ingress observations changed');
+ const missing=familyReplacementFixture(), missingValue=structuredClone(missing.value), missingRows=structuredClone(missing.baseline), missingHealth=missingValue.operations.find((item:any)=>item.operationId===HEALTH_HEAD_ID)!;
+ const noController=JSON.parse(missing.read(missingHealth.oldIngress).toString());delete noController.stockControllerSha256;
+ const noControllerBytes=Buffer.from(JSON.stringify(noController)),noControllerHash=digest(noControllerBytes);missingHealth.oldIngress={artifact:`provenance/qualification/ingress-${noControllerHash}.json`,sha256:noControllerHash};
+ missingRows.find((item:any)=>item.operationId===HEALTH_HEAD_ID)!.ingressEvidence=missingHealth.oldIngress;missing.overrides.set(missingHealth.oldIngress.artifact,noControllerBytes);
+ expect(()=>validateFamilyEvidenceReplacements(missingValue,missingRows,missing.read,()=>{})).toThrow('missing family controller binding');
+});
 function replacementFixture() {
  const blobs = new Map<string, Buffer>(), all = [...CLI_MASKED_IDS, ...CLI_SEVEN_IDS];
  const put = (prefix: string, value: unknown) => { const b = Buffer.from(JSON.stringify(value)), sha256 = digest(b), artifact = `provenance/qualification/${prefix}-${sha256}.json`; blobs.set(artifact, b); return {artifact, sha256}; };

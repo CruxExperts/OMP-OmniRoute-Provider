@@ -7,6 +7,19 @@ import { CLI_MASKED_IDS } from '../src/admin/source-cli-masked.ts';
 import { CLI_SEVEN_IDS } from '../src/admin/source-cli-seven.ts';
 import { validateCliMaskedReferences } from './cli-masked-evidence.ts';
 import { validateCliSevenReferences } from './cli-seven-evidence.ts';
+import { HEALTH_HEAD_ID } from '../src/admin/source-health-head.ts';
+import { SERVICE_STATUS_IDENTITIES } from '../src/admin/source-service-status.ts';
+import { SERVICE_TOGGLE_IDENTITIES } from '../src/admin/source-service-toggles.ts';
+import { SPECIALTY_FIVE_IDS } from '../src/admin/source-specialty-five.ts';
+import { COMBO_EXPORT_ID } from '../src/admin/source-combo-export.ts';
+import { HEALTH_HEAD_NATIVE, HEALTH_HEAD_INGRESS, validateHealthHeadReferences } from './health-head-evidence.ts';
+import { SERVICE_STATUS_NATIVE, SERVICE_STATUS_INGRESS, validateServiceStatusReferences } from './service-status-evidence.ts';
+import { SERVICE_TOGGLES_NATIVE, SERVICE_TOGGLES_INGRESS, validateServiceTogglesReferences } from './service-toggles-evidence.ts';
+import { SPECIALTY_FIVE_NATIVE, SPECIALTY_FIVE_INGRESS, validateSpecialtyFiveReferences } from './specialty-five-evidence.ts';
+import { V1_CATALOG_NATIVE } from './v1-catalog-evidence.ts';
+import { V1_HEAD_IDS, V1_HEAD_INGRESS, validateV1HeadReferences } from './v1-catalog-head-evidence.ts';
+import { COMBO_EXPORT_NATIVE, COMBO_EXPORT_INGRESS, COMBO_EXPORT_FAILURE, validateComboExportReferences } from './combo-export-evidence.ts';
+import { validateComboProjectionResearch } from './combo-projection-evidence.ts';
 import { canonicalJson, createTestCaseSourceHasher, operationEvidenceBinding, outcomeArtifactPath, testOutcomeHash, validateAcpNativeEvidence, validateHealthIngressEvidence } from './generate-contracts.ts';
 
 const root = realpathSync(resolve(import.meta.dir, '..'));
@@ -58,6 +71,7 @@ export function validateRun(log: string, filesText: string, tested: string, expe
 
 type EvidenceRef = { artifact: string; sha256: string };
 type Replacement = { operationId: string; oldEffect: EvidenceRef; oldIngress: EvidenceRef; newEffect: EvidenceRef; newIngress: EvidenceRef };
+type FamilyReplacement = Replacement & { oldTest: Record<string, any>; newTest: Record<string, any> };
 const replacementIds: readonly string[] = [...CLI_MASKED_IDS, ...CLI_SEVEN_IDS];
 function exactKeys(value: Record<string, any>, keys: readonly string[]): void {
   need(same(Object.keys(value).sort(), [...keys].sort()), 'unexpected replacement fields');
@@ -93,6 +107,95 @@ export function validateCliReplacements(value: unknown, baseline: readonly Recor
     validateOwner(row, item as Replacement); result.set(id, item as Replacement);
   }
   return result;
+}
+
+const familySpecs = [
+  { name: 'health-head', ids: [HEALTH_HEAD_ID], native: HEALTH_HEAD_NATIVE, ingress: HEALTH_HEAD_INGRESS },
+  { name: 'service-status', ids: Object.keys(SERVICE_STATUS_IDENTITIES), native: SERVICE_STATUS_NATIVE, ingress: SERVICE_STATUS_INGRESS },
+  { name: 'service-toggles', ids: Object.keys(SERVICE_TOGGLE_IDENTITIES), native: SERVICE_TOGGLES_NATIVE, ingress: SERVICE_TOGGLES_INGRESS },
+  { name: 'specialty-five', ids: [...SPECIALTY_FIVE_IDS], native: SPECIALTY_FIVE_NATIVE, ingress: SPECIALTY_FIVE_INGRESS },
+  { name: 'v1-catalog', ids: [...V1_HEAD_IDS], native: V1_CATALOG_NATIVE, ingress: V1_HEAD_INGRESS },
+  { name: 'combo-export', ids: [COMBO_EXPORT_ID], native: COMBO_EXPORT_NATIVE, ingress: COMBO_EXPORT_INGRESS },
+] as const;
+
+/** Ignore only bounded asynchronous telemetry attribution; retain all other observations. */
+function normalizeTelemetry(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(normalizeTelemetry);
+  if (!value || typeof value !== 'object') return value;
+  const source = value as Record<string, unknown>, copy: Record<string, unknown> = {};
+  if ('changes' in source || 'changedTables' in source) {
+    need(Number.isSafeInteger(source.changes) && Number(source.changes) >= 0 && Array.isArray(source.changedTables)
+      && source.changedTables.every(table => table === 'proxy_payload_traffic'), 'invalid telemetry attribution');
+  }
+  for (const [key, item] of Object.entries(source)) if (key !== 'changes' && key !== 'changedTables') copy[key] = normalizeTelemetry(item);
+  return copy;
+}
+
+/** Bind all admitted dependent families to their owning modules and signed observations. */
+export function validateFamilyEvidenceReplacements(value: unknown, baseline: readonly Record<string, any>[], readEvidence: (ref: EvidenceRef, old: boolean) => Buffer, validateOwner: (row: Record<string, any>, replacement: FamilyReplacement) => void): Map<string, FamilyReplacement> {
+  const input = object(value); exactKeys(input, ['sourceRevision', 'operations']);
+  need(typeof input.sourceRevision === 'string' && /^[a-f0-9]{40}$/.test(input.sourceRevision) && Array.isArray(input.operations), 'invalid family replacement manifest');
+  const ids = familySpecs.flatMap(spec => [...spec.ids]), mappings = input.operations.map((item: unknown) => object(item));
+  need(mappings.length === ids.length && new Set(mappings.map((item: Record<string, any>) => item.operationId)).size === ids.length && ids.every(id => mappings.some((item: Record<string, any>) => item.operationId === id)), 'incomplete family replacement set');
+  const result = new Map<string, FamilyReplacement>(), checked = new Set<string>(), groupRefs = new Map<string, unknown>();
+  const read = (ref: EvidenceRef, old: boolean) => { const bytes = readEvidence(ref, old); need(hash(bytes) === ref.sha256, 'family evidence digest mismatch'); return object(JSON.parse(bytes.toString())); };
+  for (const item of mappings) {
+    exactKeys(item, ['operationId', 'oldEffect', 'oldIngress', 'newEffect', 'newIngress', 'oldTest', 'newTest']);
+    const id = item.operationId as string, spec = familySpecs.find(family => (family.ids as readonly string[]).includes(id));
+    need(spec, 'unexpected family operation');
+    const rows = baseline.filter(row => row.operationId === id); need(rows.length === 1, `family baseline missing: ${id}`); const row = rows[0]!;
+    for (const key of ['oldEffect', 'oldIngress', 'newEffect', 'newIngress'] as const) {
+      const ref = object(item[key]); exactKeys(ref, ['artifact', 'sha256']);
+      need(typeof ref.sha256 === 'string' && /^[a-f0-9]{64}$/.test(ref.sha256) && typeof ref.artifact === 'string' && /^provenance\/qualification\/[A-Za-z0-9-]+\.json$/.test(ref.artifact), 'invalid family reference');
+    }
+    need(same(item.oldEffect, row.effectEvidence) && same(item.oldIngress, row.ingressEvidence) && same(item.oldTest, row.test), `family baseline mismatch: ${id}`);
+    need(same(item.newEffect, {artifact:`provenance/qualification/${spec.name}-native-${spec.native}.json`,sha256:spec.native})
+      && same(item.newIngress, {artifact:`provenance/qualification/ingress-${spec.ingress}.json`,sha256:spec.ingress})
+      && !same(item.oldEffect,item.newEffect) && !same(item.oldIngress,item.newIngress), `unowned family replacement: ${id}`);
+    const refs = [item.oldEffect,item.oldIngress,item.newEffect,item.newIngress];
+    if (groupRefs.has(spec.name)) need(same(groupRefs.get(spec.name),refs), 'inconsistent family references'); else groupRefs.set(spec.name,refs);
+    const freshTest = object(item.newTest); exactKeys(freshTest, ['id','caseSha256','outcomeSha256','observedOutcome']);
+    need(freshTest.id === row.test.id && /^[a-f0-9]{64}$/.test(freshTest.caseSha256) && /^[a-f0-9]{64}$/.test(freshTest.outcomeSha256)
+      && /^provenance\/qualification\/[a-f0-9]{64}\.json$/.test(freshTest.observedOutcome), `invalid family test binding: ${id}`);
+    if (!checked.has(spec.name)) {
+      const previous = read(item.oldEffect, true), fresh = read(item.newEffect, false), oldInputs = object(previous.inputSha256), newInputs = object(fresh.inputSha256);
+      need(same(Object.keys(oldInputs).sort(), Object.keys(newInputs).sort()) && Object.hasOwn(oldInputs, WORKFLOW_INPUT) && oldInputs[WORKFLOW_INPUT] !== newInputs[WORKFLOW_INPUT], 'family input closure mismatch');
+      for (const key of Object.keys(oldInputs)) need(typeof oldInputs[key] === 'string' && /^[a-f0-9]{64}$/.test(oldInputs[key]) && typeof newInputs[key] === 'string' && /^[a-f0-9]{64}$/.test(newInputs[key]) && (key === WORKFLOW_INPUT || oldInputs[key] === newInputs[key]), `family input changed: ${key}`);
+      const {inputSha256:_old, observations:oldObs, ...oldRest} = previous, {inputSha256:_new, observations:newObs, ...newRest} = fresh;
+      need(same(oldRest,newRest) && same(spec.name === 'specialty-five' || spec.name === 'v1-catalog' ? normalizeTelemetry(oldObs) : oldObs, spec.name === 'specialty-five' || spec.name === 'v1-catalog' ? normalizeTelemetry(newObs) : newObs), 'family observations changed');
+      const oldIngress = read(item.oldIngress, true), newIngress = read(item.newIngress, false);
+      need(oldIngress.nativeSha256 === item.oldEffect.sha256 && newIngress.nativeSha256 === item.newEffect.sha256, 'family ingress native mismatch');
+      const controllerField = spec.name === 'health-head' ? 'stockControllerSha256' : spec.name === 'service-status' || spec.name === 'service-toggles' ? 'controllerSha256' : undefined;
+      if (controllerField) need(typeof oldIngress[controllerField] === 'string' && /^[a-f0-9]{64}$/.test(oldIngress[controllerField])
+        && typeof newIngress[controllerField] === 'string' && /^[a-f0-9]{64}$/.test(newIngress[controllerField]), 'missing family controller binding');
+      const a = structuredClone(oldIngress), b = structuredClone(newIngress); delete a.nativeSha256; delete b.nativeSha256;
+      for (const key of ['controllerSha256','stockControllerSha256']) { delete a[key]; delete b[key]; }
+      if (spec.name === 'combo-export') {
+        need(typeof oldIngress.failureSha256 === 'string' && /^[a-f0-9]{64}$/.test(oldIngress.failureSha256) && newIngress.failureSha256 === COMBO_EXPORT_FAILURE, 'combo failure binding mismatch');
+        const oldFailure = read({artifact:`provenance/qualification/combo-export-failure-${oldIngress.failureSha256}.json`,sha256:oldIngress.failureSha256}, true);
+        const newFailure = read({artifact:`provenance/qualification/combo-export-failure-${COMBO_EXPORT_FAILURE}.json`,sha256:COMBO_EXPORT_FAILURE}, false);
+        const {inputSha256:oldFailureInputs, ...oldFailureRest} = oldFailure, {inputSha256:newFailureInputs, ...newFailureRest} = newFailure;
+        const oi = object(oldFailureInputs), ni = object(newFailureInputs);
+        need(same(oldFailureRest,newFailureRest) && same(Object.keys(oi).sort(),Object.keys(ni).sort()) && Object.hasOwn(oi,WORKFLOW_INPUT) && oi[WORKFLOW_INPUT] !== ni[WORKFLOW_INPUT] && Object.keys(oi).every(key => key === WORKFLOW_INPUT || oi[key] === ni[key]), 'combo failure observations or inputs changed');
+        delete a.failureSha256; delete b.failureSha256;
+      }
+      need(same(a,b), 'family ingress observations changed'); checked.add(spec.name);
+    }
+    validateOwner(row, item as FamilyReplacement); result.set(id, item as FamilyReplacement);
+  }
+  return result;
+}
+
+/** A mapping cannot substitute the direct outcome computed by the current run. */
+export function validateFamilyFreshTest(replacement: {newTest: unknown}, computed: unknown, id: string): void {
+  need(same(replacement.newTest, computed), `family fresh test mismatch: ${id}`);
+}
+
+export function requireCurrentFamilyEvidence(baseline: readonly Record<string, any>[], replacement: unknown): void {
+  const outdated = familySpecs.some(spec => baseline.some(row => (spec.ids as readonly string[]).includes(row.operationId)
+    && (!same(row.effectEvidence,{artifact:`provenance/qualification/${spec.name}-native-${spec.native}.json`,sha256:spec.native})
+      || !same(row.ingressEvidence,{artifact:`provenance/qualification/ingress-${spec.ingress}.json`,sha256:spec.ingress}))));
+  need(!outdated || replacement !== undefined, 'outdated family evidence requires complete replacements');
 }
 
 /** Verify shared producer inputs once per distinct signed receipt in this pass. */
@@ -280,6 +383,7 @@ export function assemble(manifestPath: string, output: string): void {
   need(Array.isArray(inventory.operations) && inventory.operations.length > 0, 'empty baseline');
   const baseline = inventory.operations.map(object), baselineIds = baseline.map(x => x.operationId);
   need(new Set(baselineIds).size === baseline.length && wanted.every((x: any) => !baselineIds.includes(x.operationId)), 'operation collision');
+  requireCurrentFamilyEvidence(baseline,m.familyEvidenceReplacements);
   let replacements = new Map<string, Replacement>();
   if (m.evidenceReplacements !== undefined) {
     const replacement = object(m.evidenceReplacements); const sourceRevision = replacement.sourceRevision;
@@ -294,6 +398,28 @@ export function assemble(manifestPath: string, output: string): void {
       const binding = operationEvidenceBinding(row.operationId, row.contract);
       if (CLI_MASKED_IDS.includes(row.operationId as typeof CLI_MASKED_IDS[number])) validateCliMaskedReferences(item.newEffect, item.newIngress, row.operationId, binding, root);
       else validateCliSevenReferences(item.newEffect, item.newIngress, row.operationId, binding, root);
+    });
+  }
+  let familyReplacements = new Map<string, FamilyReplacement>();
+  if (m.familyEvidenceReplacements !== undefined) {
+    const replacement = object(m.familyEvidenceReplacements), sourceRevision = replacement.sourceRevision;
+    need(typeof sourceRevision === 'string' && /^[a-f0-9]{40}$/.test(sourceRevision), 'invalid family source revision');
+    signed(sourceRevision); git('merge-base', '--is-ancestor', m.baselineRevision, sourceRevision); git('merge-base', '--is-ancestor', sourceRevision, m.testedRevision);
+    const readEvidence = (ref: EvidenceRef, old: boolean): Buffer => {
+      const bytes = file(resolve(root, ref.artifact));
+      need(hash(bytes) === ref.sha256 && Buffer.from(git('show', `${old ? m.baselineRevision : sourceRevision}:${ref.artifact}`)).equals(bytes), `family evidence mismatch: ${ref.artifact}`);
+      return bytes;
+    };
+    familyReplacements = validateFamilyEvidenceReplacements(replacement, baseline, readEvidence, (row, item) => {
+      need(!replacements.has(row.operationId), 'overlapping family replacement');
+      const id = row.operationId, binding = operationEvidenceBinding(id, row.contract), path = outcomeArtifactPath(id);
+      if (id === HEALTH_HEAD_ID) validateHealthHeadReferences(item.newEffect, item.newIngress, id, binding, path, root);
+      else if (Object.hasOwn(SERVICE_STATUS_IDENTITIES, id)) validateServiceStatusReferences(item.newEffect, item.newIngress, id, binding, path, root);
+      else if (Object.hasOwn(SERVICE_TOGGLE_IDENTITIES, id)) validateServiceTogglesReferences(item.newEffect, item.newIngress, id, binding, path, root);
+      else if ((SPECIALTY_FIVE_IDS as readonly string[]).includes(id)) validateSpecialtyFiveReferences(item.newEffect, item.newIngress, id, binding, path, root);
+      else if ((V1_HEAD_IDS as readonly string[]).includes(id)) validateV1HeadReferences(item.newEffect, item.newIngress, id, binding, path, root);
+      else if (id === COMBO_EXPORT_ID) { validateComboExportReferences(item.newEffect, item.newIngress, id, binding, path, root); validateComboProjectionResearch(root); }
+      else throw new Error(`candidate assembly: unowned family operation: ${id}`);
     });
   }
   let coreCaptures = new Map<string, {ref: EvidenceRef; bytes: Buffer; path: string}>();
@@ -394,9 +520,12 @@ export function assemble(manifestPath: string, output: string): void {
       need(hash(canonicalJson(JSON.parse(built.toString()))) === name.slice(0, -5) && same(JSON.parse(built.toString()), freshRecord)
         && test.caseSha256 === currentCase, `builder case mismatch: ${id}`);
     }
-    need(testOutcomeHash(id, test.id, currentCase, binding, row.contract, freshPath) === test.outcomeSha256, `fresh outcome mismatch: ${id}`);
+    const currentOutcome = testOutcomeHash(id, test.id, currentCase, binding, row.contract, freshPath);
+    const familyReplacement = old ? familyReplacements.get(id) : undefined;
+    if (!familyReplacement) need(currentOutcome === test.outcomeSha256, `fresh outcome mismatch: ${id}`);
     const digest = hash(canonicalJson(freshRecord as never)); cases.set(digest, fresh);
-    const updated = structuredClone(row); updated.test = { id: test.id, caseSha256: currentCase, outcomeSha256: test.outcomeSha256, observedOutcome: `provenance/qualification/${digest}.json` };
+    const updated = structuredClone(row); updated.test = { id: test.id, caseSha256: currentCase, outcomeSha256: currentOutcome, observedOutcome: `provenance/qualification/${digest}.json` };
+    if (familyReplacement) validateFamilyFreshTest(familyReplacement, updated.test, id);
     for (const [field, value] of Object.entries(row)) {
       if (!field.endsWith('Evidence') || !value || typeof value !== 'object' || Array.isArray(value)) continue;
       const artifact = String((value as Record<string, unknown>).artifact);
@@ -405,6 +534,7 @@ export function assemble(manifestPath: string, output: string): void {
     }
     const replacement = old ? replacements.get(id) : undefined;
     if (replacement) { updated.effectEvidence = replacement.newEffect; updated.ingressEvidence = replacement.newIngress; }
+    if (familyReplacement) { updated.effectEvidence = familyReplacement.newEffect; updated.ingressEvidence = familyReplacement.newIngress; }
     for (const [field, value] of Object.entries(row)) {
       if (field === 'lifecycleEvidence' || !field.endsWith('Evidence') || !value || typeof value !== 'object' || Array.isArray(value) || !('artifact' in value)) continue;
       checkedReference(value, old);
@@ -429,7 +559,7 @@ export function assemble(manifestPath: string, output: string): void {
     for (const capture of [...coreCaptures.values(), ...ingressCaptures.values()]) writeFileSync(resolve(output, 'evidence', basename(capture.ref.artifact)), capture.bytes, {mode: 0o600, flag: 'wx'});
   }
   writeFileSync(resolve(output, 'candidate.json'), `${JSON.stringify({ ...inventory, operations: rows }, null, 2)}\n`, { mode: 0o600, flag: 'wx' });
-  writeFileSync(resolve(output, 'audit.json'), `${JSON.stringify({ status: 'held-not-production-qualification', baselineRevision: m.baselineRevision, testedRevision: m.testedRevision, evidenceRevision: m.evidenceRevision, acpSha256: m.acpSha256, baselineOperations: baseline.length, newOperations: additions.length, testFiles: tests.size, manifestSha256: hash(manifestBytes), ...(m.evidenceReplacements === undefined ? {} : { replacementSourceRevision: m.evidenceReplacements.sourceRevision, replacementOperations: replacements.size }), ...(m.ingressCaptures === undefined ? {} : { ingressPreviousRevision: m.ingressCaptures.previousRevision, ingressCaptureCount: ingressCaptures.size }), pending: ['existing generator verification', 'fresh source and platform qualification'] }, null, 2)}\n`, { mode: 0o600, flag: 'wx' });
+  writeFileSync(resolve(output, 'audit.json'), `${JSON.stringify({ status: 'held-not-production-qualification', baselineRevision: m.baselineRevision, testedRevision: m.testedRevision, evidenceRevision: m.evidenceRevision, acpSha256: m.acpSha256, baselineOperations: baseline.length, newOperations: additions.length, testFiles: tests.size, manifestSha256: hash(manifestBytes), ...(m.evidenceReplacements === undefined ? {} : { replacementSourceRevision: m.evidenceReplacements.sourceRevision, replacementOperations: replacements.size }), ...(m.familyEvidenceReplacements === undefined ? {} : { familyReplacementSourceRevision: m.familyEvidenceReplacements.sourceRevision, familyReplacementOperations: familyReplacements.size }), ...(m.ingressCaptures === undefined ? {} : { ingressPreviousRevision: m.ingressCaptures.previousRevision, ingressCaptureCount: ingressCaptures.size }), pending: ['existing generator verification', 'fresh source and platform qualification'] }, null, 2)}\n`, { mode: 0o600, flag: 'wx' });
   console.log(JSON.stringify({ status: 'held', baselineOperations: baseline.length, newOperations: additions.length, caseFiles: cases.size }));
 }
 if (import.meta.main) {
