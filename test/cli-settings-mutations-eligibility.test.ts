@@ -11,7 +11,7 @@ test('CLI settings receipts enable only their recorded methods', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'cli-mutation-eligibility-'));
   try {
     await mkdir(join(dir, 'src'));
-    await cp('src/admin', join(dir, 'src/admin'), {recursive: true});
+    await cp('src', join(dir, 'src'), {recursive: true});
     await mkdir(join(dir, 'contracts'));
     await mkdir(join(dir, 'provenance'));
     const operations = CLI_MUTATION_IDS.map(operationId => {

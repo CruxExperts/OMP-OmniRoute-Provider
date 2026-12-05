@@ -18,7 +18,7 @@ test('eligibility parser requires the evidence domain for each specialty and HEA
       const dir = await mkdtemp(join(tmpdir(), 'specialty-eligibility-'));
       try {
         await mkdir(join(dir, 'src'), { recursive: true });
-        await cp('src/admin', join(dir, 'src/admin'), { recursive: true });
+        await cp('src', join(dir, 'src'), { recursive: true });
         await mkdir(join(dir, 'contracts')); await mkdir(join(dir, 'provenance'));
         const row = structuredClone(template); row.operationId = id;
         row.effectEvidence.artifact = `provenance/qualification/${prefix}-${row.effectEvidence.sha256}.json`;
