@@ -1,3 +1,4 @@
+import {teamsReadIdentity,projectTeamsRead} from './source-teams-read.ts';
 import {evalReadIdentity} from './source-eval-contracts.ts';
 import {projectEvalRead} from './source-eval-reads.ts';
 import {dbInventoryIdentity} from './source-db-inventory-contracts.ts';
@@ -1300,6 +1301,11 @@ function projectJsonResponse(descriptor: OperationDescriptor, response: unknown,
   if(dbInventoryIdentity(descriptor.operationId)){
     let summary:ReturnType<typeof projectDbInventory>;
     try{summary=projectDbInventory({operationId:descriptor.operationId,sha256:descriptor.source.sha256,gitBlobSha:descriptor.source.gitBlobSha},response);}catch{throw new RegistryError('invalid-input','invalid inventory response',descriptor.operationId);}
+    return projectNode(summary,descriptor.response.schema,descriptor,undefined,0,privateTarget,[]);
+  }
+  if(teamsReadIdentity(descriptor.operationId)){
+    let summary:ReturnType<typeof projectTeamsRead>;
+    try{summary=projectTeamsRead({operationId:descriptor.operationId,sha256:descriptor.source.sha256,gitBlobSha:descriptor.source.gitBlobSha},response);}catch{throw new RegistryError('invalid-input','invalid team response',descriptor.operationId);}
     return projectNode(summary,descriptor.response.schema,descriptor,undefined,0,privateTarget,[]);
   }
   if(usageReportingIdentity(descriptor.operationId)){

@@ -1,3 +1,5 @@
+import {validateTeamsReadReferences} from './teams-read-evidence.ts';
+import {teamsReadContract,teamsReadIdentity} from '../src/admin/source-teams-read.ts';
 import {evalReadContract,evalReadIdentity} from '../src/admin/source-eval-contracts.ts';
 import {validateEvalReadReferences} from './eval-read-evidence.ts';
 import {dbInventoryContract,dbInventoryIdentity} from '../src/admin/source-db-inventory-contracts.ts';
@@ -657,6 +659,10 @@ export function validateHealthIngressEvidence(value: unknown, binding: Operation
     if (!usageContext || specializedStatuses.length) throw new Error(`${operationId} requires exact health HEAD evidence`);
     validateHealthHeadReferences(usageContext.nativeReference, evidence, operationId, binding, usageContext.directOutcomePath, packageRoot);
     return;
+  }
+  if (teamsReadIdentity(operationId)) {
+    if (!usageContext || specializedStatuses.some(status=>!['200','400','404','500'].includes(status))) throw new Error(`${operationId} requires bounded team read evidence`);
+    validateTeamsReadReferences(usageContext.nativeReference,evidence,operationId,binding,usageContext.directOutcomePath,packageRoot);return;
   }
   if (usageReportingIdentity(operationId)) {
     if (!usageContext || specializedStatuses.some(status => !['200','500'].includes(status))) throw new Error(`${operationId} requires bounded usage reporting evidence`);
@@ -2820,7 +2826,7 @@ function validateEligibility(
     if (typeof ingress.artifact !== "string" || !/^provenance\/qualification\/ingress-[a-f0-9]{64}\.json$/.test(ingress.artifact)) {
       throw new Error(`eligibility ingress artifact must be retained in provenance: ${operationId}`);
     }
-    validateHealthIngressEvidence(ingress, expectedBinding, operationId, specializedStatuses, (evalReadIdentity(operationId) || dbInventoryIdentity(operationId) || keyGroupReadIdentity(operationId) || usageCacheHealthIdentity(operationId) || usageReportingIdentity(operationId) || settingsClusterIdentity(operationId) || compressionComboIdentity(operationId) || serviceStatusIdentity(operationId) || serviceToggleIdentity(operationId) || operationId === HEALTH_HEAD_ID || vscodeCatalogIdentity(operationId) || ompMutationIdentity(operationId) || cliExtraIdentity(operationId) || cliMutationIdentity(operationId) || cliMaskedIdentity(operationId) || cliSevenIdentity(operationId) || operationId === COMBO_EXPORT_ID || ompSettingsIdentity(operationId) || discoveryCatalogIdentity(operationId) || settingsStoreIdentity(operationId) || supportedKeyTemplateIdentity(operationId) || gamificationReadIdentity(operationId) || usageModelsIdentity(operationId) || sqliteReadIdentity(operationId) || catalogFourIdentity(operationId) || V1_HEAD_IDS.includes(operationId as typeof V1_HEAD_IDS[number]) || specialtyFiveIdentity(operationId)) ? { contract: record.contract as unknown as OperationSourceContract, directOutcomePath: requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), nativeReference: record.effectEvidence } : undefined);
+    validateHealthIngressEvidence(ingress, expectedBinding, operationId, specializedStatuses, (teamsReadIdentity(operationId) || evalReadIdentity(operationId) || dbInventoryIdentity(operationId) || keyGroupReadIdentity(operationId) || usageCacheHealthIdentity(operationId) || usageReportingIdentity(operationId) || settingsClusterIdentity(operationId) || compressionComboIdentity(operationId) || serviceStatusIdentity(operationId) || serviceToggleIdentity(operationId) || operationId === HEALTH_HEAD_ID || vscodeCatalogIdentity(operationId) || ompMutationIdentity(operationId) || cliExtraIdentity(operationId) || cliMutationIdentity(operationId) || cliMaskedIdentity(operationId) || cliSevenIdentity(operationId) || operationId === COMBO_EXPORT_ID || ompSettingsIdentity(operationId) || discoveryCatalogIdentity(operationId) || settingsStoreIdentity(operationId) || supportedKeyTemplateIdentity(operationId) || gamificationReadIdentity(operationId) || usageModelsIdentity(operationId) || sqliteReadIdentity(operationId) || catalogFourIdentity(operationId) || V1_HEAD_IDS.includes(operationId as typeof V1_HEAD_IDS[number]) || specialtyFiveIdentity(operationId)) ? { contract: record.contract as unknown as OperationSourceContract, directOutcomePath: requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), nativeReference: record.effectEvidence } : undefined);
   }
   else if (record.ingressEvidence !== undefined) throw new Error(`ingress evidence is unsupported for ${operationId}`);
   if (ompMutationIdentity(operationId)) {
@@ -2868,6 +2874,9 @@ function validateEligibility(
   } else if (operationId === HEALTH_HEAD_ID) {
     if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error('health HEAD native evidence required');
     validateHealthHeadReferences(record.effectEvidence, record.ingressEvidence, operationId, expectedBinding, requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), packageRoot);
+  } else if (teamsReadIdentity(operationId)) {
+    if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error(`${operationId} requires independent team read storage evidence`);
+    validateTeamsReadReferences(record.effectEvidence,record.ingressEvidence,operationId,expectedBinding,requireString(test.observedOutcome,`${operationId}.test.observedOutcome`),packageRoot);
   } else if (usageReportingIdentity(operationId)) {
     if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error(`${operationId} requires independent usage reporting storage evidence`);
     validateUsageReportingReferences(record.effectEvidence,record.ingressEvidence,operationId,expectedBinding,requireString(test.observedOutcome,`${operationId}.test.observedOutcome`),packageRoot);
@@ -3728,6 +3737,8 @@ function validateOperationContract(value: unknown, base: RecordValue, operationI
     const expected = gamificationReadContract(operationId, contractFromOperation(base) as unknown as Parameters<typeof gamificationReadContract>[1]);
     if (source.sha256 !== gameIdentity[0] || source.gitBlobSha !== gameIdentity[1] || canonicalJson(toJson(contract, "gamification contract")) !== canonicalJson(toJson(expected, "reviewed gamification contract"))) throw new Error(`${operationId} requires the exact source-bound gamification contract`);
   }
+  const teamsIdentity=teamsReadIdentity(operationId);
+  if(teamsIdentity){const source=requireRecord(base.source,`${operationId}.source`),expected=teamsReadContract(operationId,contractFromOperation(base) as unknown as OperationSourceContract);if(source.sha256!==teamsIdentity[0]||source.gitBlobSha!==teamsIdentity[1]||canonicalJson(toJson(contract,'team read contract'))!==canonicalJson(toJson(expected,'reviewed team read contract')))throw new Error(`${operationId} requires exact source-bound team read contract`);}
   const reportingIdentity = usageReportingIdentity(operationId);
   if (reportingIdentity) {
     const source = requireRecord(base.source, `${operationId}.source`),expected = usageReportingContract(operationId, contractFromOperation(base) as unknown as OperationSourceContract);

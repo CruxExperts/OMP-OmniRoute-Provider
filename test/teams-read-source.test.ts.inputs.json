@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "files": [
+    "test/fixtures/teams-read/route-harness.ts",
+    "test/fixtures/teams-read/native.mjs",
+    "test/fixtures/ingress-cohorts/sqlite-read-teams-read/http-driver.mjs",
+    "src/admin/source-teams-read.ts",
+    "scripts/route-source-store.ts",
+    "scripts/teams-read-evidence.ts",
+    "scripts/teams-read-native-stage.ts",
+    "scripts/teams-read-http-stage.py",
+    "provenance/route-sources.json",
+    "provenance/upstreams.json",
+    "provenance/qualification/teams-read-native-49a71d0dee5555c80154e8abc00a8037d4ee748fd1b5545a062d411da9526ace.json",
+    "provenance/qualification/teams-read-http-be8245d55f30b16c488d929990580b1a668d7c9516189eba4479ce627668c09e.json",
+    "provenance/qualification/teams-read-controller-2b1ec46b05c241e82414a32c14ee56a4bf09f15e353b5feb3002633979ae4bbc.json",
+    "provenance/qualification/ingress-ca0e667818cdfc3b628ed4caac8c23a506215ce90dddecb25baed7bc7f5136af.json",
+    "test/teams-read.test.ts",
+    "test/teams-read-executor.test.ts"
+  ]
+}

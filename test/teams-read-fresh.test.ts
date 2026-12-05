@@ -1,0 +1,14 @@
+import {expect,test} from 'bun:test';
+import {createHash} from 'node:crypto';
+import {mkdtempSync,readFileSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {resolve} from 'node:path';
+import {TEAMS_READ_IDS} from '../src/admin/source-teams-read.ts';
+import {TEAMS_READ_NATIVE,TEAMS_READ_HTTP,TEAMS_READ_CONTROLLER} from '../scripts/teams-read-evidence.ts';
+import {stageTeamsRead} from '../scripts/teams-read-native-stage.ts';
+import {validateFreshUsageReportingNative} from '../scripts/usage-reporting-fresh.ts';
+import {validateFreshTeamsStock,verifyFreshTeamsRead} from '../scripts/teams-read-fresh.ts';
+const load=(lane:string,digest:string)=>readFileSync(`provenance/qualification/teams-read-${lane}-${digest}.json`);
+test('fresh team gate rejects duplicate or unverified entries',()=>{expect(verifyFreshTeamsRead([],process.cwd())).toBe(0);expect(()=>verifyFreshTeamsRead([{operationId:TEAMS_READ_IDS[0],status:'unavailable'}],process.cwd())).toThrow();expect(()=>verifyFreshTeamsRead([0,1].map(()=>({operationId:TEAMS_READ_IDS[0],status:'verified'})),process.cwd())).toThrow();});
+test('native replay rejects changed budget effects and source inputs',()=>{const parent=mkdtempSync(resolve(tmpdir(),'teams-read-test-'));try{const {stage}=stageTeamsRead(process.cwd(),parent),prior=JSON.parse(load('native',TEAMS_READ_NATIVE).toString());expect(()=>validateFreshUsageReportingNative(prior,prior,stage)).not.toThrow();const changed=structuredClone(prior);changed.inputSha256['scripts/pinned-ingress.py']='0'.repeat(64);expect(()=>validateFreshUsageReportingNative(changed,prior,stage)).toThrow();const bad=structuredClone(prior);bad.observations[1].cases.budgetAdvanced=false;expect(()=>validateFreshUsageReportingNative(bad,prior,stage)).toThrow();}finally{rmSync(parent,{recursive:true,force:true});}});
+test('stock replay rejects changed auth, fault, budget and isolation',()=>{const c=JSON.parse(load('controller',TEAMS_READ_CONTROLLER).toString()),bytes=load('http',TEAMS_READ_HTTP),prior=JSON.parse(bytes.toString()),check=(controller:any,result:Uint8Array)=>validateFreshTeamsStock(controller,result,c,prior,c.nativeCapsuleSha256,c.driverSha256,c.groupSha256);expect(()=>check(c,bytes)).not.toThrow();expect(()=>check({...c,network:'host'},bytes)).toThrow();for(const mutate of [(x:any)=>x.cases.fault_detail.status=200,(x:any)=>x.auth.list.anonymous=200,(x:any)=>x.budgetAdvanced=false]){const result=structuredClone(prior);mutate(result);const b=Buffer.from(JSON.stringify(result)),controller={...c,resultSha256:createHash('sha256').update(b).digest('hex')};expect(()=>check(controller,b)).toThrow();}});

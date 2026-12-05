@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "classification": "teams-read-candidate",
+  "operations": [
+    "GET /api/teams",
+    "GET /api/teams/{id}",
+    "GET /api/teams/{id}/members",
+    "GET /api/teams/{id}/usage"
+  ],
+  "nativeSha256": "49a71d0dee5555c80154e8abc00a8037d4ee748fd1b5545a062d411da9526ace",
+  "httpSha256": "be8245d55f30b16c488d929990580b1a668d7c9516189eba4479ce627668c09e"
+}
