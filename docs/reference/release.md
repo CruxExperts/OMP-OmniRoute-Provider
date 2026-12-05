@@ -100,6 +100,11 @@ Package verification measures decoded TypeScript and JavaScript string literals
 when checking entropy, so an escaped NUL delimiter is not mistaken for random
 credential material. Escaped high-entropy values remain rejected. The key-import schema's exact public
 regular expression is recognized in the generated operation and source documents.
+Relocated native test imports are accepted only for exact reviewed fixtures and
+producer inputs, with their signed core and source hashes checked. Two staging
+inputs omitted from the package are checked against the source checkout. Exact
+public syntax and synthetic fixture values are recognized by file digest and
+literal; all other content remains subject to credential scanning.
 The package includes the active signed gateway repair capsule. Earlier repair
 capsules remain available in Git for their corresponding source releases.
 Isolated ingress failures export only bounded categories for missing modules,

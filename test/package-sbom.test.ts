@@ -3,7 +3,7 @@ import { chmod, cp, mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promi
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { resolveQualificationSource } from "../scripts/route-source-store.ts";
-import { buildSbom, capsulePayloads, scanImports, scanText, verifyPackage } from "../scripts/verify-package.ts";
+import { buildSbom, capsulePayloads, relocatedNativeImports, scanImports, scanText, verifyPackage } from "../scripts/verify-package.ts";
 
 function dependencyMap(sbom: { dependencies: Array<{ ref: string; dependsOn: string[] }> }) {
   return new Map(sbom.dependencies.map(edge => [edge.ref, edge.dependsOn]));
@@ -620,4 +620,70 @@ test('key template hosted relocation requires the exact complete fixture',async(
   const capsule=dirname(resolveQualificationSource(root).derivation!.record),files=['provenance/upstreams.json',`${capsule}/manifest.json`,`${capsule}/manifest.json.asc`,`${capsule}/files/src/lib/db/core.ts`,`${capsule}/files/tests/unit/db-async-fresh-startup.test.ts`,`${capsule}/files/changelog.d/fixes/async-fresh-database-startup.md`,...paths];
   expect((await capsulePayloads(root,files)).has(paths[0]!)).toBe(true);await writeFile(join(root,paths[1]!),'altered');await expect(capsulePayloads(root,files)).rejects.toThrow('Invalid key template hosted fixture');await expect(capsulePayloads(root,files.filter(x=>x!==paths[1]))).rejects.toThrow('Incomplete key template hosted fixture');
  }finally{await rm(root,{recursive:true,force:true});}
+});
+
+
+test("relocated native imports require the exact reviewed fixtures and staging owners", async () => {
+  const root = await mkdtemp(join(tmpdir(), "crux-relocated-imports-"));
+  const source = join(import.meta.dir, "..");
+  const fixtures = [
+    "test/fixtures/gamification-native/read-lifecycle.mjs", "test/fixtures/gamification-native/read-failure.mjs",
+    "test/fixtures/sqlite-read-native/lifecycle.mjs", "test/fixtures/sqlite-read-native/failure.mjs",
+    "test/fixtures/settings-store-native/lifecycle.mjs", "test/fixtures/settings-store-native/failure.mjs",
+  ];
+  const owners = [
+    "scripts/pinned-ingress.py", "test/fixtures/pinned-ingress/source-manifest.json", "provenance/route-sources.json",
+    "provenance/derivations/omniroute-3.8.54-startup/manifest.json", "provenance/derivations/omniroute-3.8.54-startup/manifest.json.asc",
+    "scripts/gamification-read-replay.ts", "scripts/sqlite-read-native-replay.ts", "scripts/settings-store-replay.ts", "scripts/settings-store-fault-replay.ts",
+    "test/fixtures/gamification-native/read-owner.patch", "test/fixtures/gamification-native/read-failure-owner.patch",
+    "test/fixtures/sqlite-read-native/owner.patch", "test/fixtures/sqlite-read-native/failure.patch",
+    "src/admin/source-gamification-reads.ts", "src/admin/source-sqlite-settings-usage-reads.ts", "src/admin/source-settings-store-reads.ts",
+  ];
+  const files = [...fixtures, ...owners];
+  const capsule = new Set(["provenance/derivations/omniroute-3.8.54-startup/files/src/lib/db/core.ts"]);
+  try {
+    for (const file of files) {
+      await mkdir(dirname(join(root, file)), { recursive: true });
+      await cp(join(source, file), join(root, file));
+    }
+    const packedFiles = files.filter(file => !owners.slice(0, 2).includes(file));
+    const approved = await relocatedNativeImports(root, packedFiles, capsule, root);
+    const issues: Parameters<typeof scanImports>[2] = [];
+    await scanImports(root, fixtures, issues, new Set(), approved);
+    expect(issues).toEqual([]);
+    const missing: Parameters<typeof scanImports>[2] = [];
+    await scanImports(root, fixtures, missing);
+    expect(missing).toHaveLength(24);
+    await expect(relocatedNativeImports(root, files, new Set())).rejects.toThrow("signed core payload");
+    await expect(relocatedNativeImports(root, files.filter(file => file !== fixtures[0]), capsule)).rejects.toThrow("Incomplete relocated native fixture");
+    await writeFile(join(root, fixtures[0]!), "import './unexpected';");
+    await expect(relocatedNativeImports(root, files, capsule)).rejects.toThrow("Invalid relocated native fixture input");
+    await cp(join(source, fixtures[0]!), join(root, fixtures[0]!));
+    await writeFile(join(root, owners[0]!), "altered staging owner");
+    await expect(relocatedNativeImports(root, files, capsule)).rejects.toThrow("Invalid relocated native fixture input");
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+test("reviewed public and synthetic matches do not suppress scanning changed files", async () => {
+  const root = await mkdtemp(join(tmpdir(), "crux-reviewed-literals-"));
+  const files = [
+    "scripts/gamification-read-evidence.ts", "scripts/official-image-ingress.py", "scripts/stage-official-image.py",
+    "test/fixtures/gamification-native/read-failure-owner.patch", "test/fixtures/gamification-native/read-owner.patch",
+    "test/fixtures/sqlite-read-native/failure.patch", "test/fixtures/ingress-cohorts/sqlite-read-gamification/http-driver.mjs",
+    "test/fixtures/ingress-cohorts/sqlite-read-projections/http-driver.mjs", "test/fixtures/ingress-cohorts/sqlite-read-settings-store/http-driver.mjs",
+    "test/fixtures/official-image/key-templates.mjs",
+  ];
+  try {
+    for (const file of files) {
+      await mkdir(dirname(join(root, file)), { recursive: true });
+      await cp(join(import.meta.dir, "..", file), join(root, file));
+      const clean: Parameters<typeof scanText>[2] = [];
+      await scanText(root, [file], clean);
+      expect(clean).toEqual([]);
+      await writeFile(join(root, file), '\nconst password = "Qm7vN2pR8tL4wX9cD6fH3kJ5sV1zA0";\n', { flag: "a" });
+      const changed: Parameters<typeof scanText>[2] = [];
+      await scanText(root, [file], changed);
+      expect(changed.some(issue => issue.kind === "secret")).toBe(true);
+    }
+  } finally { await rm(root, { recursive: true, force: true }); }
 });
