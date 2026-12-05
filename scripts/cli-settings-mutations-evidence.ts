@@ -2,7 +2,7 @@
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
-import {CLI_MUTATION_NAMES} from '../src/admin/source-cli-settings-mutations.ts';
+import {CLI_MUTATION_NAMES,CLI_MUTATION_IDS,cliMutationIdentity} from '../src/admin/source-cli-settings-mutations.ts';
 const sha=(v:Uint8Array)=>createHash('sha256').update(v).digest('hex');
 export const CLI_MUTATIONS_NATIVE='a15e2066b221b2fe756a9f764f431b529c848b3a9451ba5484f7162a8cef71e0';
 export const CLI_MUTATIONS_HTTP='4949ce85edb09a55889c7c551608f91ed4f1d47045cc773c090899dda1fac12d';
@@ -20,4 +20,10 @@ export function validateCliMutationResearch(root:string){
  need(JSON.stringify(stock.seedCounts)===JSON.stringify({synthetic_home:0})&&controller.groupSha256===groupSha);
  need(controller.backend==='rootless-podman'&&controller.profile==='sqlite-read'&&controller.group==='cli-settings-mutations'&&controller.manifest==='sha256:2be638c210c7a559643e8f68bdcac2167e4eacfef370fdd9eabb825eebe56d32'&&controller.config==='sha256:cf67388f4ca15d982600551f0ebbbe748719097f416588db1ead81720d304680'&&controller.nativeCapsuleSha256===CLI_MUTATIONS_NATIVE&&controller.resultSha256===CLI_MUTATIONS_HTTP&&controller.driverSha256===driver&&controller.producerSha256===producer&&controller.network==='none'&&controller.platform==='linux/amd64'&&controller.memoryBytes===4294967296&&controller.cpuQuota===200000&&controller.readonlyRoot===true&&controller.readonlyBind===true&&controller.uid===1000&&controller.freshData===true&&controller.removed===true&&controller.completed===true&&controller.isolatedNamespaceChecksPassed===true);
  return {operations:CLI_MUTATION_NAMES.length*2,status:'held' as const};
+}
+export const CLI_MUTATIONS_INGRESS='466b64c948f830760a8ac09e6b386d8097c27ddf54a8797891b97d844016f09f';
+export function validateCliMutationReferences(effect:unknown,ingress:unknown,id:string,bindingValue:unknown,root:string):void{
+ const identity=cliMutationIdentity(id),binding=bindingValue as Record<string,any>;need(identity&&binding&&binding.handlerSha256===identity[0]&&binding.handlerGitBlobSha===identity[1]&&binding.sideEffect===(id.startsWith('POST ')?'mutation':'destructive')&&binding.databaseInitializationRequired===true&&binding.sourceDerivation?.record==='provenance/derivations/omniroute-3.8.54-startup/manifest.json'&&binding.sourceDerivation?.sha256==='f2b898a24644ee6f08fb08d06a1246bba31aeaa85577af233aa4097fe1d39f07'&&binding.effectiveTreeSha256==='1cbc191d385292ab32db2ff56cfce3cfcefc4843096fd0c531649dcbb429e8e4');
+ need(JSON.stringify(effect)===JSON.stringify({artifact:`provenance/qualification/cli-settings-mutations-native-${CLI_MUTATIONS_NATIVE}.json`,sha256:CLI_MUTATIONS_NATIVE})&&JSON.stringify(ingress)===JSON.stringify({artifact:`provenance/qualification/ingress-${CLI_MUTATIONS_INGRESS}.json`,sha256:CLI_MUTATIONS_INGRESS}));
+ const bytes=readFileSync(resolve(root,`provenance/qualification/ingress-${CLI_MUTATIONS_INGRESS}.json`));need(sha(bytes)===CLI_MUTATIONS_INGRESS);const r=JSON.parse(bytes.toString());need(r.schemaVersion===1&&r.classification==='research-only-not-qualification'&&r.profile==='cli-settings-mutations'&&JSON.stringify(r.operations)===JSON.stringify(CLI_MUTATION_IDS)&&r.sourceSha256===CLI_MUTATIONS_NATIVE&&r.httpSha256===CLI_MUTATIONS_HTTP&&r.controllerSha256===CLI_MUTATIONS_CONTROLLER);validateCliMutationResearch(root);
 }

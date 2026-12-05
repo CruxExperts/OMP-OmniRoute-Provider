@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "classification": "research-only-not-qualification",
+  "profile": "cli-settings-mutations",
+  "operations": [
+    "POST /api/cli-tools/cline-settings",
+    "DELETE /api/cli-tools/cline-settings",
+    "POST /api/cli-tools/codewhale-settings",
+    "DELETE /api/cli-tools/codewhale-settings",
+    "POST /api/cli-tools/crush-settings",
+    "DELETE /api/cli-tools/crush-settings",
+    "POST /api/cli-tools/deepseek-tui-settings",
+    "DELETE /api/cli-tools/deepseek-tui-settings",
+    "POST /api/cli-tools/forge-settings",
+    "DELETE /api/cli-tools/forge-settings",
+    "POST /api/cli-tools/jcode-settings",
+    "DELETE /api/cli-tools/jcode-settings",
+    "POST /api/cli-tools/kilo-settings",
+    "DELETE /api/cli-tools/kilo-settings",
+    "POST /api/cli-tools/openclaw-settings",
+    "DELETE /api/cli-tools/openclaw-settings",
+    "POST /api/cli-tools/smelt-settings",
+    "DELETE /api/cli-tools/smelt-settings"
+  ],
+  "sourceSha256": "a15e2066b221b2fe756a9f764f431b529c848b3a9451ba5484f7162a8cef71e0",
+  "httpSha256": "4949ce85edb09a55889c7c551608f91ed4f1d47045cc773c090899dda1fac12d",
+  "controllerSha256": "35981f0d79380a4e6dad31d4e1a069053ccc7fc6c5ab33dcf7a36664026851ea"
+}

@@ -1,5 +1,6 @@
-import { assertCliMutationDestination, cliMutationIdentity, projectCliMutation } from './source-cli-settings-mutations.ts';
 import { serviceToggleIdentity } from './source-service-toggles.ts';
+import {validateEndpoint} from '../config.ts';
+import { cliMutationIdentity, projectCliMutation } from './source-cli-settings-mutations.ts';
 import { isPinnedVscodeCatalog, vscodeCatalogIdentity, VSCODE_PATH_PLACEHOLDER } from './source-vscode-catalog.ts';
 import type { OperationPathParameterDescriptor, OperationRequest } from "./registry.ts";
 import type { AdminQueryParameter } from "./types.ts";
@@ -107,6 +108,16 @@ export type ExternalConsentStatus = {
 
 export type AdapterResult<T = AdapterResponse> = T | ExternalConsentStatus;
 
+/** A selected stored key may only be paired with the current trusted gateway. */
+function assertCliMutationDestination(endpoint:string,body:unknown):void{
+ try{
+  if(!body||typeof body!=='object'||Array.isArray(body))throw Error();
+  const b=body as Record<string,unknown>;if(Object.keys(b).some(k=>!['baseUrl','model','keyId'].includes(k))||typeof b.baseUrl!=='string'||typeof b.model!=='string'||!b.model.trim()||typeof b.keyId!=='string'||!b.keyId.trim())throw Error();
+  const trusted=validateEndpoint(endpoint),selected=validateEndpoint(b.baseUrl);if(trusted!==selected)throw Error();
+  const active=new URL(endpoint),candidate=new URL(b.baseUrl),canonical=new URL(trusted);const prefix=canonical.pathname.replace(/\/$/,'');
+  if(active.pathname.replace(/\/$/,'')!==prefix||![prefix||'/',`${prefix}/v1`].includes(candidate.pathname.replace(/\/$/,'')||'/'))throw Error();
+ }catch{throw Error('CLI configuration destination is not the active trusted gateway');}
+}
 function safeString(value: unknown, field: string): string {
   if (typeof value !== "string" || value.length === 0 || /[\u0000-\u001f\u007f]/.test(value)) {
     throw new AdminAdapterError("invalid_payload", `${field} is invalid`);

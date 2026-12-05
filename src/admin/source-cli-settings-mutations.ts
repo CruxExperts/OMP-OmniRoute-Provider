@@ -1,20 +1,9 @@
 /** Held CLI file mutations. A success response does not settle best-effort effects. */
 import type {OperationSourceContract} from './eligibility.ts';
-import {validateEndpoint} from '../config.ts';
 import {cliSettingsIdentity} from './source-cli-settings-reads.ts';
 export const CLI_MUTATION_NAMES=['cline','codewhale','crush','deepseek-tui','forge','jcode','kilo','openclaw','smelt'] as const;
 export const CLI_MUTATION_IDS=CLI_MUTATION_NAMES.flatMap(name=>['POST','DELETE'].map(method=>`${method} /api/cli-tools/${name}-settings`));
 export function cliMutationIdentity(id:string){if(!CLI_MUTATION_IDS.includes(id))return undefined;return cliSettingsIdentity(`GET ${id.slice(id.indexOf(' ')+1)}`);}
-/** A selected stored key may only be paired with the current trusted gateway. */
-export function assertCliMutationDestination(endpoint:string,body:unknown):void{
- try{
-  if(!body||typeof body!=='object'||Array.isArray(body))throw Error();
-  const b=body as Record<string,unknown>;if(Object.keys(b).some(k=>!['baseUrl','model','keyId'].includes(k))||typeof b.baseUrl!=='string'||typeof b.model!=='string'||!b.model.trim()||typeof b.keyId!=='string'||!b.keyId.trim())throw Error();
-  const trusted=validateEndpoint(endpoint),selected=validateEndpoint(b.baseUrl);if(trusted!==selected)throw Error();
-  const active=new URL(endpoint),candidate=new URL(b.baseUrl),canonical=new URL(trusted);const prefix=canonical.pathname.replace(/\/$/,'');
-  if(active.pathname.replace(/\/$/,'')!==prefix||![prefix||'/',`${prefix}/v1`].includes(candidate.pathname.replace(/\/$/,'')||'/'))throw Error();
- }catch{throw Error('CLI configuration destination is not the active trusted gateway');}
-}
 /** Project no file paths, diagnostics, raw credentials or configuration contents. */
 export function projectCliMutation(identity:{operationId:string;sha256:string;gitBlobSha:string},value:unknown):{success:true}{
  const pin=cliMutationIdentity(identity.operationId);if(!pin||pin[0]!==identity.sha256||pin[1]!==identity.gitBlobSha)throw Error('unreviewed CLI mutation source');
