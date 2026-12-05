@@ -1,5 +1,8 @@
 import { v1CatalogContract, v1CatalogIdentity } from '../src/admin/source-v1-catalog-contracts.ts';
 import { cliSettingsIdentity } from '../src/admin/source-cli-settings-reads.ts';
+import { ompSettingsIdentity } from '../src/admin/source-omp-settings.ts';
+import { ompSettingsContract } from '../src/admin/source-omp-settings-contract.ts';
+import { validateCliOmpReferences } from './cli-settings-omp-evidence.ts';
 import { validateKeyTemplateReferences } from './key-template-evidence.ts';
 import { validateSettingsStoreReferences } from "./settings-store-evidence.ts";
 import { validateGamificationReadReferences } from "./gamification-read-evidence.ts";
@@ -316,6 +319,11 @@ export function testOutcomeHash(
   if (binding.sideEffect !== "read" && binding.sideEffect !== "unknown" && (before === null || after === null)) {
     throw new Error(`side-effect evidence requires observed before and after state: ${operationId}`);
   }
+  if (ompSettingsIdentity(operationId)) {
+    if (canonicalJson(before) !== canonicalJson({ whichFixturePresent: true })
+      || canonicalJson(after) !== canonicalJson({ whichFixtureUnchanged: true })
+      || result.status !== 200 || canonicalJson(body) !== canonicalJson({ detected: true, runnable: null, configured: null })) throw new Error(`${operationId} OMP detection outcome mismatch`);
+  }
   if (discoveryCatalogIdentity(operationId)) {
     const expectedBody = operationId === 'GET /api/pricing/models'
       ? { providers: [{ provider: 'fixture', models: [{ id: 'model-a' }] }] }
@@ -523,6 +531,11 @@ export function validateHealthIngressEvidence(value: unknown, binding: Operation
     throw new Error(`${label} artifact digest mismatch`);
   }
   const artifact = requireRecord(JSON.parse(bytes.toString("utf8")) as unknown, label);
+  if (ompSettingsIdentity(operationId)) {
+    if (!usageContext || specializedStatuses.some(status => !['200', '500'].includes(status))) throw new Error(`${operationId} requires bounded OMP settings evidence`);
+    validateCliOmpReferences(usageContext.nativeReference, evidence, operationId, binding, packageRoot);
+    return;
+  }
   if (discoveryCatalogIdentity(operationId)) {
     if (!usageContext || specializedStatuses.some(status => !['200', '500'].includes(status))) throw new Error(`${operationId} requires bounded discovery evidence`);
     validateDiscoveryReferences(usageContext.nativeReference, evidence, operationId, binding, packageRoot);
@@ -2545,7 +2558,7 @@ function validateEligibility(
     if (!binding.databaseInitializationRequired || route.sourceFile !== "src/app/api/analytics/compression/route.ts" || route.sha256 !== "4159741eb6a3a6f0529bf290d0ec2287c56ff604af7ffb7a1689f36353c40fd5" || route.gitBlobSha !== "7006cac6eba75683d773afe1b1a1967607063e0f") throw new Error("compression requires exact lifecycle source");
   }
   if (!record) return false;
-  if (cliSettingsIdentity(operationId)) throw new Error(`${operationId} awaits independent CLI settings evidence owners`);
+  if (cliSettingsIdentity(operationId) && !ompSettingsIdentity(operationId)) throw new Error(`${operationId} awaits independent CLI settings evidence owners`);
   if (operationId === 'DELETE /api/key-templates/{id}') throw new Error(`${operationId} requires a revision-bound delete precondition`);
   const comboMetrics = operationId === "GET /api/combos/metrics" || operationId === "DELETE /api/combos/metrics";
   if (comboMetrics) {
@@ -2648,10 +2661,13 @@ function validateEligibility(
     if (typeof ingress.artifact !== "string" || !/^provenance\/qualification\/ingress-[a-f0-9]{64}\.json$/.test(ingress.artifact)) {
       throw new Error(`eligibility ingress artifact must be retained in provenance: ${operationId}`);
     }
-    validateHealthIngressEvidence(ingress, expectedBinding, operationId, specializedStatuses, (discoveryCatalogIdentity(operationId) || settingsStoreIdentity(operationId) || supportedKeyTemplateIdentity(operationId) || gamificationReadIdentity(operationId) || usageModelsIdentity(operationId) || sqliteReadIdentity(operationId)) ? { contract: record.contract as unknown as OperationSourceContract, directOutcomePath: requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), nativeReference: record.effectEvidence } : undefined);
+    validateHealthIngressEvidence(ingress, expectedBinding, operationId, specializedStatuses, (ompSettingsIdentity(operationId) || discoveryCatalogIdentity(operationId) || settingsStoreIdentity(operationId) || supportedKeyTemplateIdentity(operationId) || gamificationReadIdentity(operationId) || usageModelsIdentity(operationId) || sqliteReadIdentity(operationId)) ? { contract: record.contract as unknown as OperationSourceContract, directOutcomePath: requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), nativeReference: record.effectEvidence } : undefined);
   }
   else if (record.ingressEvidence !== undefined) throw new Error(`ingress evidence is unsupported for ${operationId}`);
-  if (discoveryCatalogIdentity(operationId)) {
+  if (ompSettingsIdentity(operationId)) {
+    if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error(`independent OMP settings evidence required: ${operationId}`);
+    validateCliOmpReferences(record.effectEvidence, record.ingressEvidence, operationId, expectedBinding, packageRoot);
+  } else if (discoveryCatalogIdentity(operationId)) {
     if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error(`independent discovery evidence required: ${operationId}`);
     validateDiscoveryReferences(record.effectEvidence, record.ingressEvidence, operationId, expectedBinding, packageRoot);
   } else if (supportedKeyTemplateIdentity(operationId)) {
@@ -3375,6 +3391,12 @@ function validateOperationContract(value: unknown, base: RecordValue, operationI
   validateReconciliation(contract.reconciliation, operationId);
   validateMutationSafety(contract.mutationSafety, operationId, contract.sideEffect, contract.response);
   const v1Identity = v1CatalogIdentity(operationId);
+  const ompIdentity = ompSettingsIdentity(operationId);
+  if (ompIdentity) {
+    const source = requireRecord(base.source, `${operationId}.source`);
+    const expected = ompSettingsContract(operationId, contractFromOperation(base) as unknown as OperationSourceContract);
+    if (source.sha256 !== ompIdentity[0] || source.gitBlobSha !== ompIdentity[1] || canonicalJson(toJson(contract, 'OMP settings contract')) !== canonicalJson(toJson(expected, 'reviewed OMP settings contract'))) throw new Error(`${operationId} requires the exact source-bound OMP settings contract`);
+  }
   if (v1Identity) {
     const source = requireRecord(base.source, `${operationId}.source`);
     const expected = v1CatalogContract(operationId, contractFromOperation(base) as unknown as Parameters<typeof v1CatalogContract>[1]);

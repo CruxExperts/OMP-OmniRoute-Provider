@@ -1,16 +1,33 @@
-import {expect, test} from 'bun:test';
+import {afterAll, expect, test} from 'bun:test';
 import {exec} from 'node:child_process';
 import {createHash} from 'node:crypto';
-import {chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync} from 'node:fs';
+import {chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync} from 'node:fs';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import {promisify} from 'node:util';
 import ts from 'typescript';
 import {CLI_SETTINGS_IDENTITIES, projectCliSettings} from '../src/admin/source-cli-settings-reads.ts';
+import { projectOmpSettings } from '../src/admin/source-omp-settings.ts';
+import { ompSettingsContract } from '../src/admin/source-omp-settings-contract.ts';
+import { canonicalizeJson } from '../src/admin/registry.ts';
+import { operationContractTemplate, operationEvidenceBinding, outcomeArtifactPath, testCaseSourceHash, testOutcomeHash } from '../scripts/generate-contracts.ts';
+import type { OperationSourceContract } from '../src/admin/eligibility.ts';
+import { resolveQualificationSource } from '../scripts/route-source-store.ts';
 
 const sha = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
 const deny = (): never => { throw Error('unapproved fixture boundary'); };
-const sourceRoot = process.env.CLI_SETTINGS_SOURCE_ROOT;
+const defaultSource = resolveQualificationSource(process.cwd()).root;
+const sourceRoot = process.env.CLI_SETTINGS_SOURCE_ROOT ?? (existsSync(defaultSource) ? defaultSource : undefined);
+let observed: unknown;
+afterAll(async () => {
+  if (!observed) return;
+  const id = 'GET /api/cli-tools/omp-settings', testId = 'test/cli-settings-omp-detection.test.ts';
+  const contract = ompSettingsContract(id, operationContractTemplate(id) as unknown as OperationSourceContract);
+  const binding = operationEvidenceBinding(id, contract), caseSha256 = testCaseSourceHash(testId), output = outcomeArtifactPath(id);
+  await fs.mkdir(path.dirname(output), { recursive: true, mode: 0o700 });
+  await fs.writeFile(output, `${canonicalizeJson({ operationId: id, testId, caseSha256, binding, observation: observed })}\n`, { mode: 0o600 });
+  testOutcomeHash(id, testId, caseSha256, binding, contract, output);
+});
 function compile(text: string, load: (id: string) => unknown, fakeProcess: unknown): Record<string, any> {
   const code = ts.transpileModule(text, {compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true}}).outputText;
   const module = {exports: {} as Record<string, any>};
@@ -89,7 +106,12 @@ test.skipIf(!sourceRoot || process.platform !== 'linux')('OMP pinned GET uses re
     writeFileSync(fake, Buffer.alloc(64), {mode: 0o700});
     chmodSync(fake, 0o700);
     const inertHash = sha(readFileSync(fake));
-    expect(project((await request(true)).body)).toEqual({installed: true, runnable: null, configured: null});
+    const whichPresent = await request(true);
+    expect(project(whichPresent.body)).toEqual({installed: true, runnable: null, configured: null});
+    const projected = projectOmpSettings({operationId: 'GET /api/cli-tools/omp-settings', sha256: identity[0], gitBlobSha: identity[1]}, whichPresent.body);
+    expect(projected).toEqual({detected: true, runnable: null, configured: null});
+    const whichUnchanged = sha(readFileSync(fake)) === inertHash;
+    expect(whichUnchanged).toBe(true);
     const agent = path.join(home, '.omp', 'agent');
     mkdirSync(agent, {recursive: true, mode: 0o700});
     writeFileSync(path.join(agent, 'models.yml'), JSON.stringify({providers: {omniroute: {baseUrl: 'fixture-private', apiKey: 'fixture-private'}}}), {mode: 0o600});
@@ -113,5 +135,6 @@ test.skipIf(!sourceRoot || process.platform !== 'linux')('OMP pinned GET uses re
     writeFileSync(path.join(localBin, 'omp'), Buffer.alloc(64), {mode: 0o600});
     expect(project((await request(true)).body).installed).toBe(true);
     expect(calls).toBe(7);
+    observed = { before: { whichFixturePresent: true }, after: { whichFixtureUnchanged: whichUnchanged }, result: { status: whichPresent.status, body: projected } };
   } finally { rmSync(home, {recursive: true, force: true}); }
 });
