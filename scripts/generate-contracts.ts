@@ -3765,6 +3765,23 @@ export function embeddedServiceUiMethod(route: RecordValue, method: string): str
   return 'The pinned route rehosts an embedded service browser UI through a generic reverse proxy; its arbitrary paths and forwarded requests do not define an OmniRoute administration operation.';
 }
 
+/** Exact private transport and passive documentation methods from the pinned source. */
+export function internalTransportOrDocumentationMethod(route: RecordValue, method: string): string | undefined {
+  const reviewed: ReadonlyArray<readonly [string, string, string, string, string, string, string]> = [
+    ['POST', '/api/internal/codex-responses-ws', 'src/app/api/internal/codex-responses-ws/route.ts', '78004e9289747f63d58b9170a2b6628b3172afc62d86efe6dbce2433411f96c4', '91f4fde752605b921d8f30ea99cc9ba42538062d', '636c216d6572cb16eec3fc5195fa280e37f8e558c4e01e454de6d9ee9bd8d9e1', 'The pinned route is a secret-gated internal WebSocket bridge protocol for server coordination, rather than an administration operation.'],
+    ['POST', '/api/tools/traffic-inspector/internal/ingest', 'src/app/api/tools/traffic-inspector/internal/ingest/route.ts', 'b858c68a7c54d5831568adf058f4cef79ff218c28be73ba4ef23688752d44baa', '885b48ce5ac8f49c1d0c22c882d8a21b76cb22d1', '2fe17a672eef0989bf25790d0c97ab88045f18da8aace1da275129449479fc5a', 'The pinned route is a local secret-gated internal traffic-ingest protocol for the server traffic buffer, rather than an administration operation.'],
+    ['GET', '/api/docs', 'src/app/api/docs/route.ts', '5be1f31375d5d7cfd2d65c02c33877d239cba28693d473c4439ce68f90c4f5b6', '978449f1d168f565d5036e84f3f43f9922a7155b', '4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945', 'The pinned route serves a passive API reference HTML shell, rather than an administration operation.'],
+    ['GET', '/api/docs/codex-cli', 'src/app/api/docs/codex-cli/route.ts', 'f9e67e4c4f331d3c5ed2b3e6df59bdf45c6db5ffef997a4972ad6f138bf03a3c', 'f9ca26cf466fd870c83caf66a699a5686e8ffeb9', '4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945', 'The pinned route reads a bundled Markdown guide, rather than an administration operation.'],
+  ];
+  const match = reviewed.find(([m, path, file, digest, blob, closure]) => method === m && route.routeTemplate === path && route.sourceFile === file && route.sha256 === digest && route.gitBlobSha === blob && route.resolvedImportsSha256 === closure);
+  if (!match) return undefined;
+  const exports = route.exports;
+  if (!isRecord(exports) || !Array.isArray(exports.direct) || !exports.direct.includes(method)
+    || !Array.isArray(exports.resolved) || !exports.resolved.includes(method)
+    || !Array.isArray(exports.reExports) || exports.reExports.length !== 0) return undefined;
+  return match[6];
+}
+
 /** Project the reviewed effect receipt into the generated runtime qualification. */
 export function qualificationEffectEvidence(operationId: string, eligibilityRecord: RecordValue): { effectSha256?: unknown } {
   return operationRequiresEffectEvidence(operationId)
@@ -3895,7 +3912,7 @@ function makeOperation(
     }
   }
   const sourceClass = requireString(route.classification, `${String(route.sourceFile)}.classification`);
-  const retiredReason = sourceClass === "external" ? retiredContextComboMethod(route, method) ?? embeddedServiceUiMethod(route, method) : undefined;
+  const retiredReason = sourceClass === "external" ? retiredContextComboMethod(route, method) ?? embeddedServiceUiMethod(route, method) ?? internalTransportOrDocumentationMethod(route, method) : undefined;
   const routeClass = retiredReason ? "source-justified-non-invokable" : sourceClass;
   const reason = retiredReason ?? (routeClass === "source-justified-non-invokable"
     ? requireString(route.classificationReason, `${String(route.sourceFile)}.classificationReason`)
