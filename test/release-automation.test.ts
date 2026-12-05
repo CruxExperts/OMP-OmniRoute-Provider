@@ -1861,6 +1861,7 @@ it("release scan admits the synthetic invalid model ID only in its original test
 
 it("release scan admits only exact reviewed native receipts", async () => {
   for (const [kind, digest] of [
+    ["service-toggles-native", "8e4dd9e49ba4b12c071bfe8cce2b0beed725b6036a9e794b99f32bd2a7a4e981"],
     ["health-head-native", "0f5ea6b31758772b6ab3d151ee783ce2c245cc8c36a1d4c667ca554434933d51"],
     ["combo-export-native", "a1aaa5615093fa38925f0ccc8df67526e34556b06845df4801a9aceb44d06e96"],
     ["combo-projection-native", "185234d70aa8ff1eab426c9a84fd84be9e4c7cd3ad754852dd0009041e3856ab"],
@@ -1887,5 +1888,14 @@ it("release scan admits only exact reviewed native receipts", async () => {
     expect(releaseContentRejected(path, bytes)).toBe(false);
     expect(releaseContentRejected("other.json", bytes)).toBe(true);
     expect(releaseContentRejected(path, Buffer.concat([bytes, Buffer.from(" ")]))).toBe(true);
+    if (kind === "service-toggles-native") {
+      const receipt = JSON.parse(bytes.toString()), prior = JSON.parse((await readFile(join(import.meta.dir, "../provenance/qualification/v1-catalog-native-f97505c43cefb21ba1985c0ac5bd20bbbb7d158bc18a52adde9a09016b157b44.json"))).toString());
+      const sources = receipt.sourceIdentity.sourceFilesSha256 as Record<string, string>, baseline = prior.sourceIdentity.sourceFilesSha256 as Record<string, string>;
+      const dashboard = Object.keys(sources).filter(key => key.startsWith("src/app/(dashboard)/home/"));
+      expect(dashboard).toHaveLength(10);
+      for (const key of dashboard) expect(sources[key]).toBe(baseline[key]);
+      receipt.privatePath = ["", "home", "fixture-user", "secret"].join("/");
+      expect(releaseContentRejected(path, Buffer.from(JSON.stringify(receipt)))).toBe(true);
+    }
   }
 });
