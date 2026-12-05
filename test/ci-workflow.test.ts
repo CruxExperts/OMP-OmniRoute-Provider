@@ -122,3 +122,26 @@ test("change classification selects source checks for code and unknown bases", (
     expect(classify("", docs)).toBe("docs_only=false");
   } finally { rmSync(directory, { recursive: true, force: true }); }
 });
+
+test("full release qualification checks the package before backend fixtures and prepares source once", () => {
+  const path = join(import.meta.dir, "../.github/workflows/qualification.yml");
+  type Step = { run?: string; if?: string };
+  const parsed = Bun.YAML.parse(readFileSync(path, "utf8")) as { jobs: { package: { steps: Step[] } } };
+  const steps = parsed.jobs.package.steps;
+  const stepFor = (command: string) => steps.findIndex(step => step.run?.includes(command));
+  const prepare = stepFor("python3 scripts/prepare-upstream.py");
+  const check = stepFor("bun run verify:package");
+  const ingress = stepFor('--stage-dir "$RUNNER_TEMP/pinned-ingress"');
+  const image = stepFor("python3 scripts/stage-official-image.py");
+  expect(prepare).toBeGreaterThanOrEqual(0);
+  expect(steps[prepare]?.if).toContain("inputs.mode != 'preflight-only'");
+  expect(steps.filter(step => /scripts\/prepare-upstream\.py|bun run prepare:upstream/.test(step.run ?? ""))).toHaveLength(1);
+  expect(steps[check]?.if).toContain("inputs.mode == 'full'");
+  expect(steps[check]?.run).toContain("set -euo pipefail");
+  expect(prepare).toBeLessThan(check);
+  expect(check).toBeLessThan(ingress);
+  expect(check).toBeLessThan(image);
+  for (const command of ["bun run verify:qualification", "bun run verify:contracts", "bun run export:release"]) {
+    expect(stepFor(command)).toBeGreaterThan(image);
+  }
+});
