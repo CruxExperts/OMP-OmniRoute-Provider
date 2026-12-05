@@ -1887,6 +1887,7 @@ it("release scan admits only exact reviewed native receipts", async () => {
     ["health-head-native", "fbc5a83520842513519c3d6c58491f0165d291bd86b1d69d87b7b1c8375a7786"],
     ["combo-export-native", "0e232344943a20c7ee99d0c992ba66d47aaf92f03ed3477787afca8bf83c3e2e"],
     ["combo-export-native", "a1aaa5615093fa38925f0ccc8df67526e34556b06845df4801a9aceb44d06e96"],
+    ["combo-projection-native", "53f12f2b47c6f4e0e5c00c5567b4b1ead1563a56b5abc8703d9b56d79097027c"],
     ["combo-projection-native", "7f87a84623d1ea9f16a15c9c2e8fd31f120d4d9fe3056771f89a55293e813d5c"],
     ["combo-projection-native", "99ef2d634e8346e0ef227be578d02376ede4ddd7b9490c8f41c8d1ca289f435a"],
     ["combo-projection-native", "4103f0b33b2f5503eb0031c82f2b83644e727b321067709db566b109a6be3eb9"],
