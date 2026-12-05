@@ -119,6 +119,15 @@ export function checkCandidateLifecycles(
   }
 }
 
+/** Check a family before its rows lose their enclosing evidence scope. */
+export function validateFamilyCandidate(value: unknown, revision: string, inventoryHash: string) {
+  const candidate = object(value);
+  need(candidate.status === 'held-not-production-qualification' && candidate.baselineRevision === revision
+    && candidate.baselineEligibilitySha256 === inventoryHash && Array.isArray(candidate.operations), 'invalid builder result');
+  need(!Object.hasOwn(candidate, 'coverageScope'), 'scoped research cannot be assembled as complete operation coverage');
+  return candidate;
+}
+
 /** Produce only a private candidate; normal release gates still own acceptance. */
 export function assemble(manifestPath: string, output: string): void {
   privatePath(manifestPath); privatePath(output);
@@ -166,12 +175,11 @@ export function assemble(manifestPath: string, output: string): void {
       else validateCliSevenReferences(item.newEffect, item.newIngress, row.operationId, binding, root);
     });
   }
-  const builders = m.builders.map((path: string) => {
-    const candidate = object(JSON.parse(file(path).toString()));
-    need(candidate.status === 'held-not-production-qualification' && candidate.baselineRevision === m.evidenceRevision
-      && candidate.baselineEligibilitySha256 === hash(baselineBytes) && Array.isArray(candidate.operations), 'invalid builder result');
-    return { path, candidate };
-  });
+  const inventoryHash = hash(baselineBytes);
+  const builders = m.builders.map((path: string) => ({
+    path,
+    candidate: validateFamilyCandidate(JSON.parse(file(path).toString()), m.evidenceRevision, inventoryHash),
+  }));
   const additions = builders.flatMap((x: any) => x.candidate.operations.map((row: unknown) => ({ row: object(row), parent: resolve(x.path, '..') })));
   const newIds = additions.map((x: any) => x.row.operationId);
   need(newIds.length === wanted.length && new Set(newIds).size === newIds.length && wanted.every((x: any) => newIds.includes(x.operationId)), 'builder operation set mismatch');

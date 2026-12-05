@@ -335,6 +335,9 @@ route index and validated ingress context. A changed manifest gets a new index.
 Keep each group as a held candidate against the same signed inventory. Run its
 focused direct cases and the backend fixtures that exercise its changed behavior.
 A held candidate does not enable an operation or require a separate Windows run.
+Keep a family marked `partial-input-variants` in research until its missing
+variants have evidence. The batch assembler rejects these records before
+combining their operation rows, which would discard the scope marker.
 
 Two held mutation families illustrate when the client must report an unknown
 outcome even after an HTTP success. The 16 service auto-start and restart-policy

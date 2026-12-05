@@ -2,11 +2,19 @@ import { expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
 import { CLI_MASKED_IDS } from '../src/admin/source-cli-masked.ts';
 import { CLI_SEVEN_IDS } from '../src/admin/source-cli-seven.ts';
-import { checkCandidateLifecycles, validateCliReplacements, validateRun } from '../scripts/assemble-qualification-candidate.ts';
+import { checkCandidateLifecycles, validateCliReplacements, validateFamilyCandidate, validateRun } from '../scripts/assemble-qualification-candidate.ts';
 
 const revision = 'a'.repeat(40);
 const files = ['test/a.test.ts', 'test/b.test.ts'];
 const log = `Source ${revision} files 2\nbun test\ntest/a.test.ts:\n(pass) selected a [1ms]\ntest/b.test.ts:\n(pass) selected b [1ms]\n(skip) windows only\n 2 pass\n 1 skip\n 0 fail\nRan 3 tests across 2 files.\n`;
+
+test('keeps partial family evidence out of a complete operation batch', () => {
+  const inventoryHash = 'b'.repeat(64);
+  const family = { status: 'held-not-production-qualification', baselineRevision: revision, baselineEligibilitySha256: inventoryHash, operations: [] };
+  expect(validateFamilyCandidate(family, revision, inventoryHash)).toBe(family);
+  expect(() => validateFamilyCandidate({ ...family, coverageScope: 'partial-input-variants' }, revision, inventoryHash)).toThrow('scoped research');
+  expect(() => validateFamilyCandidate(family, revision, 'c'.repeat(64))).toThrow('invalid builder result');
+});
 
 test('accepts the complete exact run and explicit selected cases', () => {
   expect(() => validateRun(log, files.join('\n'), revision, files, [{name:'selected a',testId:files[0]!}, {name:'selected b',testId:files[1]!}], ['windows only'])).not.toThrow();
