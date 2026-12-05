@@ -45,14 +45,14 @@ Qualified means the inventory marks an operation invokable. It does not establis
 | api/cache | 0 | 8 | 0 |
 | api/chaos | 0 | 4 | 0 |
 | api/cli | 0 | 5 | 0 |
-| api/cli-tools | 37 | 42 | 0 |
+| api/cli-tools | 39 | 40 | 0 |
 | api/cloud | 0 | 5 | 0 |
 | api/codex | 0 | 2 | 0 |
 | api/combos | 7 | 8 | 0 |
 | api/compliance | 0 | 1 | 0 |
 | api/compression | 0 | 7 | 0 |
 | api/conductor | 0 | 5 | 0 |
-| api/context | 0 | 20 | 2 |
+| api/context | 3 | 17 | 2 |
 | api/conversations | 0 | 3 | 0 |
 | api/copilot | 0 | 1 | 0 |
 | api/cursor-cli | 0 | 2 | 0 |
@@ -116,7 +116,7 @@ Qualified means the inventory marks an operation invokable. It does not establis
 | api/services | 23 | 56 | 0 |
 | api/session-pools | 0 | 2 | 0 |
 | api/sessions | 0 | 1 | 0 |
-| api/settings | 28 | 125 | 0 |
+| api/settings | 31 | 122 | 0 |
 | api/shutdown | 0 | 1 | 0 |
 | api/skills | 0 | 13 | 0 |
 | api/storage | 0 | 1 | 0 |
@@ -134,7 +134,7 @@ Qualified means the inventory marks an operation invokable. It does not establis
 | api/upstream-proxy | 0 | 3 | 0 |
 | api/usage | 7 | 36 | 0 |
 | api/v0 | 0 | 3 | 0 |
-| api/v1 | 112 | 146 | 7 |
+| api/v1 | 124 | 134 | 7 |
 | api/v1beta | 2 | 2 | 0 |
 | api/version-manager | 0 | 6 | 0 |
 | api/vnc-session | 0 | 4 | 0 |
