@@ -21,3 +21,9 @@ combined-source eligibility and release verification accept it.
 The native and stock HTTP receipts retain sanitized observations of the export.
 The client projection test uses a synthetic response. Passing that test alone
 does not verify how the client projects the actual export body.
+
+A separate projection observation applies the bundled, source-bound production
+client projector to the actual native and stock handler bodies in both filter
+states. Only counts and boolean facts leave the isolated fixtures. The fresh
+release verifier repeats that comparison; the retained older receipts remain
+historical.

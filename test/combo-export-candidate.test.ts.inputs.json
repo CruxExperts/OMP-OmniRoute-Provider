@@ -53,6 +53,14 @@
     "provenance/qualification/combo-export-http-7cd540d4c9abff301adc0b3799bc2b648e3c5145eea521ecd38079d93d08d152.json",
     "provenance/qualification/combo-export-controller-eeaf232b0b3ebedc7cd556611e0ad084362d5654b470b46a55b2d0046f43d75c.json",
     "provenance/qualification/ingress-d00ff5e3826f47e38b791b40af539863099caf31398e0fec96fcd04ee1085f1c.json",
-    "scripts/combo-export-fresh.ts"
+    "scripts/combo-export-fresh.ts",
+    "scripts/combo-projection-stage.ts",
+    "scripts/combo-projection-evidence.ts",
+    "test/fixtures/combo-projection/project.ts",
+    "test/combo-projection.test.ts",
+    "provenance/qualification/combo-projection-native-185234d70aa8ff1eab426c9a84fd84be9e4c7cd3ad754852dd0009041e3856ab.json",
+    "provenance/qualification/combo-projection-http-81f5e4797396ce966c8fbfbdb54883b5bc461cec0bd9984d34ee586dc5e102e1.json",
+    "provenance/qualification/combo-projection-controller-a1f025b1926ced6887d458c3804fb319e663f941db851e7cc4f2208a0106caef.json",
+    "test/fixtures/combo-projection/source-inputs.json"
   ]
 }

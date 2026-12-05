@@ -1,3 +1,4 @@
+import { validateComboProjectionResearch } from './combo-projection-evidence.ts';
 import { COMBO_EXPORT_ID, COMBO_EXPORT_SHA256, COMBO_EXPORT_BLOB, comboExportResponse } from '../src/admin/source-combo-export.ts';
 import { validateComboExportReferences } from './combo-export-evidence.ts';
 import { specialtyFiveIdentity } from '../src/admin/source-specialty-five.ts';
@@ -549,6 +550,7 @@ export function validateHealthIngressEvidence(value: unknown, binding: Operation
   if (operationId === COMBO_EXPORT_ID) {
     if (!usageContext?.nativeReference || !usageContext.directOutcomePath || specializedStatuses.some(status => status !== '200')) throw new Error('combo export evidence context missing');
     validateComboExportReferences(usageContext.nativeReference, evidence, operationId, binding, usageContext.directOutcomePath, packageRoot);
+    validateComboProjectionResearch(packageRoot);
     return;
   }
   if (specialtyFiveIdentity(operationId)) {
