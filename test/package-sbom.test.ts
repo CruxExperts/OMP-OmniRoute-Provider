@@ -3,7 +3,7 @@ import { chmod, cp, mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promi
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { resolveQualificationSource } from "../scripts/route-source-store.ts";
-import { buildSbom, capsulePayloads, relocatedNativeImports, scanImports, scanText, verifyPackage } from "../scripts/verify-package.ts";
+import { buildSbom, capsulePayloads, relocatedNativeImports, v1CatalogRelocatedImports, scanImports, scanText, verifyPackage } from "../scripts/verify-package.ts";
 
 function dependencyMap(sbom: { dependencies: Array<{ ref: string; dependsOn: string[] }> }) {
   return new Map(sbom.dependencies.map(edge => [edge.ref, edge.dependsOn]));
@@ -686,4 +686,35 @@ test("reviewed public and synthetic matches do not suppress scanning changed fil
       expect(changed.some(issue => issue.kind === "secret")).toBe(true);
     }
   } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+test('public embedding model syntax is exempt only in the exact native fixture', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'v1-catalog-package-scan-'));
+  const name = 'test/fixtures/v1-catalog-native/lifecycle.mjs';
+  try {
+    await mkdir(dirname(join(root, name)), {recursive:true});
+    await cp(join(import.meta.dir, '..', name), join(root, name));
+    const clean: Parameters<typeof scanText>[2] = [];
+    await scanText(root, [name], clean);expect(clean).toEqual([]);
+    await writeFile(join(root, name), '\nconst password = "Qm7vN2pR8tL4wX9cD6fH3kJ5sV1zA0";\n', {flag:'a'});
+    const tampered: Parameters<typeof scanText>[2] = [];
+    await scanText(root, [name], tampered);expect(tampered.some(issue => issue.kind === 'secret')).toBe(true);
+  } finally {await rm(root,{recursive:true,force:true});}
+});
+
+
+test('v1 catalog fixture imports bind exact staging and pinned source', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'v1-catalog-package-imports-'));
+  const names = ['test/fixtures/v1-catalog-native/lifecycle.mjs','scripts/v1-catalog-native-stage.ts','src/admin/source-v1-catalog-reads.ts','provenance/route-sources.json','scripts/sqlite-read-native-replay.ts','test/fixtures/sqlite-read-native/owner.patch'];
+  const core = new Set(['provenance/derivations/omniroute-3.8.54-startup/files/src/lib/db/core.ts']);
+  try {
+    for (const name of names) { await mkdir(dirname(join(root,name)),{recursive:true}); await cp(join(import.meta.dir,'..',name),join(root,name)); }
+    const imports = await v1CatalogRelocatedImports(root,names,core), issues: Parameters<typeof scanImports>[2] = [];
+    await scanImports(root,[names[0]!],issues,new Set(),imports);expect(issues).toEqual([]);
+    await expect(v1CatalogRelocatedImports(root,names,new Set())).rejects.toThrow('signed core');
+    await writeFile(join(root,names[1]!), 'altered');
+    await expect(v1CatalogRelocatedImports(root,names,core)).rejects.toThrow('Invalid catalog fixture input');
+    await cp(join(import.meta.dir,'..',names[1]!),join(root,names[1]!));
+    await expect(v1CatalogRelocatedImports(root,names.filter(name=>name!==names[2]),core)).rejects.toThrow('Incomplete catalog fixture');
+  } finally { await rm(root,{recursive:true,force:true}); }
 });
