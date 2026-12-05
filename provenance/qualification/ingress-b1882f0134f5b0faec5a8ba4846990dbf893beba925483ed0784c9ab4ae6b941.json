@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "classification": "quota-schedules-candidate",
+  "operations": [
+    "GET /api/quota/pools/{id}/schedules"
+  ],
+  "nativeSha256": "60d8d43f43f70cce4c68e8f2c6e9e045e0ac6e5331803c94ebe8e3fe546c0f8a",
+  "httpSha256": "b4a63acd240bb1ab2965f18b3b7fcdc40ed34027324a7516a28520298eb68f11"
+}

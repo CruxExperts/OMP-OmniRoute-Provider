@@ -1,3 +1,5 @@
+import {validateQuotaSchedulesReferences} from './quota-schedules-evidence.ts';
+import {quotaSchedulesIdentity,quotaSchedulesContract} from '../src/admin/source-quota-schedules.ts';
 import {validateQuotaPoolDetailsReferences} from './quota-pool-details-evidence.ts';
 import {quotaPoolDetailIdentity,quotaPoolDetailContract} from '../src/admin/source-quota-pool-details.ts';
 import {validateQuotaKeyModelsReferences} from './quota-key-models-evidence.ts';
@@ -667,6 +669,10 @@ export function validateHealthIngressEvidence(value: unknown, binding: Operation
     if (!usageContext || specializedStatuses.length) throw new Error(`${operationId} requires exact health HEAD evidence`);
     validateHealthHeadReferences(usageContext.nativeReference, evidence, operationId, binding, usageContext.directOutcomePath, packageRoot);
     return;
+  }
+  if (quotaSchedulesIdentity(operationId)) {
+    if (!usageContext || specializedStatuses.some(status=>!['200','404','500'].includes(status))) throw new Error(`${operationId} requires quota schedule evidence`);
+    validateQuotaSchedulesReferences(usageContext.nativeReference,evidence,operationId,binding,usageContext.directOutcomePath,packageRoot);return;
   }
   if (quotaPoolDetailIdentity(operationId)) {
     if (!usageContext || specializedStatuses.some(status=>!['200','404','500'].includes(status))) throw new Error(`${operationId} requires quota pool evidence`);
@@ -2850,7 +2856,7 @@ function validateEligibility(
     if (typeof ingress.artifact !== "string" || !/^provenance\/qualification\/ingress-[a-f0-9]{64}\.json$/.test(ingress.artifact)) {
       throw new Error(`eligibility ingress artifact must be retained in provenance: ${operationId}`);
     }
-    validateHealthIngressEvidence(ingress, expectedBinding, operationId, specializedStatuses, (quotaPoolDetailIdentity(operationId) || quotaKeyModelsIdentity(operationId) || quotaPlanIdentity(operationId) || quotaGroupsIdentity(operationId) || teamsReadIdentity(operationId) || evalReadIdentity(operationId) || dbInventoryIdentity(operationId) || keyGroupReadIdentity(operationId) || usageCacheHealthIdentity(operationId) || usageReportingIdentity(operationId) || settingsClusterIdentity(operationId) || compressionComboIdentity(operationId) || serviceStatusIdentity(operationId) || serviceToggleIdentity(operationId) || operationId === HEALTH_HEAD_ID || vscodeCatalogIdentity(operationId) || ompMutationIdentity(operationId) || cliExtraIdentity(operationId) || cliMutationIdentity(operationId) || cliMaskedIdentity(operationId) || cliSevenIdentity(operationId) || operationId === COMBO_EXPORT_ID || ompSettingsIdentity(operationId) || discoveryCatalogIdentity(operationId) || settingsStoreIdentity(operationId) || supportedKeyTemplateIdentity(operationId) || gamificationReadIdentity(operationId) || usageModelsIdentity(operationId) || sqliteReadIdentity(operationId) || catalogFourIdentity(operationId) || V1_HEAD_IDS.includes(operationId as typeof V1_HEAD_IDS[number]) || specialtyFiveIdentity(operationId)) ? { contract: record.contract as unknown as OperationSourceContract, directOutcomePath: requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), nativeReference: record.effectEvidence } : undefined);
+    validateHealthIngressEvidence(ingress, expectedBinding, operationId, specializedStatuses, (quotaSchedulesIdentity(operationId) || quotaPoolDetailIdentity(operationId) || quotaKeyModelsIdentity(operationId) || quotaPlanIdentity(operationId) || quotaGroupsIdentity(operationId) || teamsReadIdentity(operationId) || evalReadIdentity(operationId) || dbInventoryIdentity(operationId) || keyGroupReadIdentity(operationId) || usageCacheHealthIdentity(operationId) || usageReportingIdentity(operationId) || settingsClusterIdentity(operationId) || compressionComboIdentity(operationId) || serviceStatusIdentity(operationId) || serviceToggleIdentity(operationId) || operationId === HEALTH_HEAD_ID || vscodeCatalogIdentity(operationId) || ompMutationIdentity(operationId) || cliExtraIdentity(operationId) || cliMutationIdentity(operationId) || cliMaskedIdentity(operationId) || cliSevenIdentity(operationId) || operationId === COMBO_EXPORT_ID || ompSettingsIdentity(operationId) || discoveryCatalogIdentity(operationId) || settingsStoreIdentity(operationId) || supportedKeyTemplateIdentity(operationId) || gamificationReadIdentity(operationId) || usageModelsIdentity(operationId) || sqliteReadIdentity(operationId) || catalogFourIdentity(operationId) || V1_HEAD_IDS.includes(operationId as typeof V1_HEAD_IDS[number]) || specialtyFiveIdentity(operationId)) ? { contract: record.contract as unknown as OperationSourceContract, directOutcomePath: requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), nativeReference: record.effectEvidence } : undefined);
   }
   else if (record.ingressEvidence !== undefined) throw new Error(`ingress evidence is unsupported for ${operationId}`);
   if (ompMutationIdentity(operationId)) {
@@ -2898,6 +2904,9 @@ function validateEligibility(
   } else if (operationId === HEALTH_HEAD_ID) {
     if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error('health HEAD native evidence required');
     validateHealthHeadReferences(record.effectEvidence, record.ingressEvidence, operationId, expectedBinding, requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), packageRoot);
+  } else if (quotaSchedulesIdentity(operationId)) {
+    if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error(`${operationId} requires quota schedule storage evidence`);
+    validateQuotaSchedulesReferences(record.effectEvidence,record.ingressEvidence,operationId,expectedBinding,requireString(test.observedOutcome,`${operationId}.test.observedOutcome`),packageRoot);
   } else if (quotaPoolDetailIdentity(operationId)) {
     if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error(`${operationId} requires quota pool storage evidence`);
     validateQuotaPoolDetailsReferences(record.effectEvidence,record.ingressEvidence,operationId,expectedBinding,requireString(test.observedOutcome,`${operationId}.test.observedOutcome`),packageRoot);
@@ -3773,6 +3782,8 @@ function validateOperationContract(value: unknown, base: RecordValue, operationI
     const expected = gamificationReadContract(operationId, contractFromOperation(base) as unknown as Parameters<typeof gamificationReadContract>[1]);
     if (source.sha256 !== gameIdentity[0] || source.gitBlobSha !== gameIdentity[1] || canonicalJson(toJson(contract, "gamification contract")) !== canonicalJson(toJson(expected, "reviewed gamification contract"))) throw new Error(`${operationId} requires the exact source-bound gamification contract`);
   }
+  const quotaSchedule=quotaSchedulesIdentity(operationId);
+  if(quotaSchedule){const source=requireRecord(base.source,`${operationId}.source`),expected=quotaSchedulesContract(operationId,contractFromOperation(base) as unknown as OperationSourceContract);if(source.sha256!==quotaSchedule[0]||source.gitBlobSha!==quotaSchedule[1]||canonicalJson(toJson(contract,'quota schedules contract'))!==canonicalJson(toJson(expected,'reviewed quota schedules contract')))throw new Error(`${operationId} requires exact source-bound quota schedules contract`);}
   const quotaPool=quotaPoolDetailIdentity(operationId);
   if(quotaPool){const source=requireRecord(base.source,`${operationId}.source`),expected=quotaPoolDetailContract(operationId,contractFromOperation(base) as unknown as OperationSourceContract);if(source.sha256!==quotaPool[0]||source.gitBlobSha!==quotaPool[1]||canonicalJson(toJson(contract,'quota pool contract'))!==canonicalJson(toJson(expected,'reviewed quota pool contract')))throw new Error(`${operationId} requires exact source-bound quota pool contract`);}
   const quotaModels=quotaKeyModelsIdentity(operationId);
