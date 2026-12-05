@@ -1,3 +1,4 @@
+import { verifyFreshKeyTemplates } from './key-template-fresh.ts';
 import { verifyFreshGamificationReads } from "./gamification-read-fresh.ts";
 import { verifyFreshSqliteReads } from "./sqlite-read-fresh.ts";
 import { verifyFreshManagementReadNative } from "./management-read-native-verify.ts";
@@ -38,6 +39,7 @@ export function verifyFreshQualification(): { verifiedOperations: number } {
   verifyFreshUsageModels(eligibility.operations, root);
   verifyFreshSqliteReads(eligibility.operations, root);
   verifyFreshGamificationReads(eligibility.operations, root);
+  verifyFreshKeyTemplates(eligibility.operations, root);
   verifyFreshManagementReadNative(eligibility.operations, root);
   return { verifiedOperations: eligibility.operations.length };
 }

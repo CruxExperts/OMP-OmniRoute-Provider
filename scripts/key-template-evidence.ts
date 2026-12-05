@@ -40,6 +40,11 @@ export function validateKeyTemplateImageResearch(input:{resultBytes:Uint8Array;c
  const image='sha256:2be638c210c7a559643e8f68bdcac2167e4eacfef370fdd9eabb825eebe56d32';
  requireEvidence(same(Object.keys(c).sort(),['backend','config','cpuQuota','driverSha256','isolatedNamespaceChecksPassed','launcherSha256','manifest','memoryBytes','nativeCapsuleSha256','network','observerSha256','platform','profile','readonlyBind','readonlyRoot','removed','resultSha256','schemaVersion','uid'])&&c.schemaVersion===1&&c.backend==='rootless-podman'&&c.manifest===image&&c.config==='sha256:cf67388f4ca15d982600551f0ebbbe748719097f416588db1ead81720d304680'&&c.platform==='linux/amd64'&&c.profile==='probe.mjs'&&c.readonlyBind===true&&c.readonlyRoot===true&&c.uid===1000&&c.network==='none'&&c.memoryBytes===4294967296&&c.cpuQuota===200000&&c.isolatedNamespaceChecksPassed===true&&c.removed===true,'image controller observation');
  requireEvidence(c.driverSha256===sha(driver)&&c.nativeCapsuleSha256===sha(nativeBytes)&&c.resultSha256===sha(resultBytes)&&c.launcherSha256==='b8f87bff86ed21d48b1498873cad1da415b07ab03bb712738bd2170d770cbaae'&&c.launcherSha256===sha(launcher)&&c.observerSha256==='333aebd5ba7c92689d2580f23db466b62b0d6926ed3b991b14933cdeae993880' && c.observerSha256===sha(observer),'image controller inputs');
+ validateKeyTemplateImageResult(r,image);
+ return {classification:'research-only',authentication:id==='GET /api/key-templates'?'list-tested':'session-only',backupCompletion:'unknown',controllerAuthenticated:false};
+}
+
+function validateKeyTemplateImageResult(r:Record<string,unknown>,image:string):void {
  requireEvidence(same(Object.keys(r).sort(),['checks','imageClaim','kind','limitations','qualification','snapshots','stage','statuses'])&&r.kind==='official-gateway-key-template-probe'&&r.qualification===false&&r.stage==='complete'&&r.imageClaim===image,'image result identity');
  const statuses={anonymous:401,login:200,activeKey:201,unscoped:403,manageKey:201,manageList:200,list:200,activePreview:200,revokedPreview:200,ackRequired:409,create:201,read:200,patch:200,stale:409,createDeleteTarget:201,delete:200,finalList:200};
  const checks={revokedCredentialPresented:false,warningCodes:['KEY_DISABLED','KEY_REVOKED'],activePolicyPreviewed:true,sourceKeyNeverSubmittedAfterRevocation:true,warningAcknowledgementEnforced:true,createReadPatchStaleDeleteReconciled:true,nativeSummaryMatched:true,fixtureSecretsAbsentFromCheckedResponses:true,unreplayed:true};
@@ -48,7 +53,6 @@ export function validateKeyTemplateImageResearch(input:{resultBytes:Uint8Array;c
  requireEvidence(Array.isArray(r.snapshots)&&r.snapshots.length===stages.length&&r.snapshots.every((v:unknown,i:number)=>object(v).stage===stages[i]),'image snapshots');
  const snapshots=r.snapshots as Record<string,unknown>[];const count=(i:number)=>object(snapshots[i]!.counts);
  requireEvidence(count(0).api_keys===0&&count(0).key_templates===0&&count(5).key_templates===0&&count(6).key_templates===1&&same(snapshots[6]!.revisions,[1])&&same(snapshots[7]!.revisions,[2])&&same(snapshots[8]!.revisions,[2])&&count(9).key_templates===2&&count(10).key_templates===1&&same(snapshots[11]!.revisions,[2]),'image revision observations');
- return {classification:'research-only',authentication:id==='GET /api/key-templates'?'list-tested':'session-only',backupCompletion:'unknown',controllerAuthenticated:false};
 }
 
 /** A portable controller record is research evidence; a fresh replay establishes execution. */
@@ -56,4 +60,31 @@ export function validateKeyTemplatePortableController(input:{controller:unknown;
  const c=object(input.controller);
  requireEvidence(same(Object.keys(c).sort(),['backend','completed','config','cpuQuota','driverSha256','freshData','isolatedNamespaceChecksPassed','manifest','memoryBytes','nativeCapsuleSha256','network','platform','producerSha256','profile','readonlyBind','readonlyRoot','removed','resultSha256','schemaVersion','uid'])&&c.schemaVersion===1&&c.backend==='rootless-podman'&&c.profile==='key-templates'&&c.completed===true&&c.freshData===true&&c.manifest==='sha256:2be638c210c7a559643e8f68bdcac2167e4eacfef370fdd9eabb825eebe56d32'&&c.config==='sha256:cf67388f4ca15d982600551f0ebbbe748719097f416588db1ead81720d304680'&&c.platform==='linux/amd64'&&c.readonlyBind===true&&c.readonlyRoot===true&&c.uid===1000&&c.network==='none'&&c.memoryBytes===4294967296&&c.cpuQuota===200000&&c.isolatedNamespaceChecksPassed===true&&c.removed===true,'portable controller isolation');
  requireEvidence(c.driverSha256==='db6ca740ccb93ab28c8913ef2799b8e01f60687ade0bf97c62c8f0b18bc02227'&&c.driverSha256===sha(input.driver)&&c.producerSha256===sha(input.producer)&&c.nativeCapsuleSha256===sha(input.nativeBytes)&&c.resultSha256===sha(input.resultBytes),'portable controller input binding');
+}
+
+export const KEY_TEMPLATE_NATIVE_SHA256='7c09ab07d1b8d2dec3954236b01b05e834a9b907e7e9526596c12577cf2d75d4';
+export const KEY_TEMPLATE_INGRESS_SHA256='d3e091b88c697bed3161d7e76eaa00f9215622f2fcad1404c34846c2fbeb5214';
+const controllerSha='2fa6f2cc87a80e46794f9b3eefc3af76f05e4241b987d2020b591c3de22c21e5';
+const resultSha='cb379a01d4927b5fca2d973fcca86493e0e0c26ee6c8472f98ba9eb82ac46069';
+const reference=(prefix:string,digest:string)=>({artifact:`provenance/qualification/${prefix}-${digest}.json`,sha256:digest});
+/** Bind the five observed variants to independent native, image and direct evidence. */
+export function validateKeyTemplateReferences(effect:unknown,ingress:unknown,id:string,binding:OperationEvidenceBinding,directPath:string,root:string):void {
+ requireEvidence(id!=='DELETE /api/key-templates/{id}'&&keyTemplateIdentity(id),'unsupported operation');
+ const nativeRef=reference('key-template-native',KEY_TEMPLATE_NATIVE_SHA256),ingressRef=reference('ingress',KEY_TEMPLATE_INGRESS_SHA256);
+ requireEvidence(same(effect,nativeRef)&&same(ingress,ingressRef),'receipt reference');
+ const read=(r:{artifact:string;sha256:string})=>{const bytes=file(root,r.artifact);requireEvidence(sha(bytes)===r.sha256,'receipt digest');return bytes;};
+ const envelope=object(JSON.parse(read(ingressRef).toString())),controllerRef=reference('key-template-image-controller',controllerSha),resultRef=reference('key-template-image-result',resultSha);
+ requireEvidence(same(envelope,{schemaVersion:1,classification:'research-only-not-qualification',profile:'key-templates',controller:controllerRef,result:resultRef}),'image envelope');
+ const nativeBytes=read(nativeRef),controller=JSON.parse(read(controllerRef).toString()),resultBytes=read(resultRef),driver=file(root,'test/fixtures/official-image/key-templates.mjs'),producer=file(root,'scripts/official-image-ingress.py');
+ validateKeyTemplateNativeEvidence(JSON.parse(nativeBytes.toString()),binding,id,root);validateKeyTemplatePortableController({controller,driver,producer,nativeBytes,resultBytes});
+ requireEvidence(sha(producer)==='ef60b41d82cdd36b16330351efeddb595b9c6fb1a2edf0f4ed14a9e564c4d118','producer identity');
+ validateKeyTemplateImageResult(object(JSON.parse(resultBytes.toString())),'sha256:2be638c210c7a559643e8f68bdcac2167e4eacfef370fdd9eabb825eebe56d32');
+ const direct=object(JSON.parse(file(root,directPath).toString())),obs=object(direct.observation),outcome=object(obs.result),before=object(obs.before),after=object(obs.after),body=object(outcome.body);
+ requireEvidence(direct.operationId===id,'direct operation');
+ if(id==='GET /api/key-templates')requireEvidence(outcome.status===200&&before.rows===1&&after.rows===1&&body.templates===1&&body.unreadable===0,'direct list');
+ else if(id==='GET /api/key-templates/{id}')requireEvidence(outcome.status===200&&before.rows===1&&after.rows===1&&body.revision===1&&body.referenceIssues===0&&body.modelAccessMode==='all','direct item');
+ else if(id==='GET /api/keys/{id}/template-policy')requireEvidence(outcome.status===200&&before.keys===1&&after.keys===1&&same(body.warningCodes,['KEY_DISABLED','KEY_REVOKED'])&&same(body.referenceIssueCodes,['CONNECTION_NOT_FOUND'])&&body.privateFieldsExcluded===true,'direct preview');
+ else if(id==='POST /api/key-templates')requireEvidence(outcome.status===201&&before.rows===0&&after.rows===1&&body.revision===1&&body.backupCompletion==='unknown','direct create');
+ else if(id==='PATCH /api/key-templates/{id}')requireEvidence(outcome.status===200&&before.revision===1&&after.revision===2&&body.revision===2&&body.backupCompletion==='unknown','direct patch');
+ else throw Error('key template evidence: unsupported operation');
 }

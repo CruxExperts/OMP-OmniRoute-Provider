@@ -191,8 +191,9 @@ the final combined qualification replay are accepted. The private candidate buil
 binds each direct result to those receipts; fresh qualification replays both native
 lanes and the isolated image observation for the complete five-operation group.
 
-Key-template reads remain candidates until independent native and hosted
-evidence is available. A policy preview takes a deferred database snapshot and
+Key-template reads remain candidates pending the final qualification replay.
+Retained cold and warm native observations and an isolated official-image run
+cover the list, item and policy preview. A policy preview takes a deferred database snapshot and
 can report source warnings, unreadable settings, and unresolved references.
 The projection retains reviewed policy configuration, warning codes, reference
 issue codes and revisions while omitting free-form descriptions and messages.
@@ -204,7 +205,7 @@ source commits the change before requesting a backup; the backup helper may
 skip or fail and performs its copy asynchronously. A successful response does
 not prove that a backup completed. Audit is best effort. A lost response is not
 a reason to repeat a write, and a stale revision must be re-read and reviewed.
-The candidate permits direct policy creation and revision-checked updates only;
+The candidate permits explicit-policy creation and revision-checked name updates only;
 creation from a key and deletion remain unavailable without a safe target preflight.
 A missing acknowledgement remains unknown and is never retried automatically.
 The candidate observation compares acknowledged creates, revision updates, conflicts
