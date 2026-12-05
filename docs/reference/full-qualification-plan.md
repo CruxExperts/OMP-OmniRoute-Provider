@@ -340,6 +340,20 @@ inference routes against archive SHA-256
 `cbe40115a0d8c3f01ff3ceb016f980bd866c2edb6fd8a0d18d43529ce16832b3`
 on Linux x64 glibc.
 
+The next combined run covers 20 additions in six families. Use one direct test
+run for key groups, usage reporting, cache health, discovery and credential
+inventories, evaluation suites, and teams. Check HTTP evidence registration
+before starting backend replay. These candidates await inventory acceptance.
+
+The native and stock evaluation fixtures distinguish two detail endpoints.
+`GET /api/evals/{suiteId}` accepts built-in and custom suites.
+`GET /api/evals/suites/{suiteId}` returns 404 for a built-in suite. A missing
+identifier can appear in the upstream error body. The client suppresses it.
+Team detail reads can advance an expired budget window. Team projections expose
+member and key-option counts, and client error handling discards storage
+diagnostics. The stock team probe covered dashboard-session success,
+anonymous requests, and invalid credentials.
+
 The candidate assembler reads each provider proof from its builder output and
 checks its digest, operation and test before it runs backend checks. A signed
 change confined to the assembler and its own tests can reuse the original
