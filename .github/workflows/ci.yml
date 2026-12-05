@@ -89,6 +89,13 @@ jobs:
         with: { bun-version: "1.4.2" }
       - name: Install exact locked dependencies
         run: bun install --frozen-lockfile --ignore-scripts
+      - name: Check retained qualification test inputs
+        if: ${{ steps.mode.outputs.full == 'true' || github.event_name == 'pull_request' || github.ref == 'refs/heads/fix/omp19-mainline' }}
+        run: |
+          set -euo pipefail
+          bun scripts/qualify-update.ts --changed-tests > "$RUNNER_TEMP/changed-tests.json"
+          jq '{qualifiedOperations, changedOperations, tests: [.tests[].testId]}' "$RUNNER_TEMP/changed-tests.json"
+          jq -e '.changedOperations == 0' "$RUNNER_TEMP/changed-tests.json" > /dev/null
       - name: Check documentation and marketplace metadata
         if: ${{ steps.mode.outputs.full != 'true' }}
         run: |
