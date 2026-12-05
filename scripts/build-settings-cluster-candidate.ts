@@ -5,7 +5,7 @@ import { lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, 
 import { isAbsolute, relative, resolve, sep } from "node:path";
 import { tmpdir } from "node:os";
 import { canonicalJson, operationContractTemplate, operationEvidenceBinding, outcomeArtifactPath, testCaseSourceHash, testOutcomeHash } from "./generate-contracts.ts";
-import { SETTINGS_CLUSTER_INGRESS, SETTINGS_CLUSTER_NATIVE, validateSettingsClusterReferences } from "./settings-cluster-evidence.ts";
+import { SETTINGS_CLUSTER_INGRESS, SETTINGS_CLUSTER_NATIVE, SETTINGS_CLUSTER_ALIAS_NATIVE, SETTINGS_CLUSTER_ALIAS_INGRESS, SETTINGS_CLUSTER_ALIAS_IDS, validateSettingsClusterReferences } from "./settings-cluster-evidence.ts";
 import { getOperation } from "../src/admin/registry.ts";
 import { SETTINGS_CLUSTER_IDENTITIES, settingsClusterContract } from "../src/admin/source-settings-cluster.ts";
 
@@ -23,7 +23,7 @@ function object(value: unknown): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 
-export function buildSettingsClusterCandidate(outputDirectory: string): { status: "held"; operations: number; baselineRevision: string } {
+export function buildSettingsClusterCandidate(outputDirectory: string, family: "all" | "aliases" = "all"): { status: "held"; operations: number; baselineRevision: string } {
   const output = resolve(outputDirectory);
   const allowed = resolve(root, ".agents/state/settings-cluster");
   const local = relative(allowed, output);
@@ -62,12 +62,15 @@ export function buildSettingsClusterCandidate(outputDirectory: string): { status
   requireCandidate(typeof life.artifact === "string" && /^provenance\/qualification\/core-lifecycle-[a-f0-9]{64}\.json$/.test(life.artifact)
     && typeof life.sha256 === "string" && life.artifact.endsWith(`${life.sha256}.json`)
     && hash(readFileSync(resolve(root, life.artifact))) === life.sha256, "baseline lifecycle evidence mismatch");
-  const effect = { artifact: `provenance/qualification/settings-cluster-native-${SETTINGS_CLUSTER_NATIVE}.json`, sha256: SETTINGS_CLUSTER_NATIVE };
-  const ingress = { artifact: `provenance/qualification/ingress-${SETTINGS_CLUSTER_INGRESS}.json`, sha256: SETTINGS_CLUSTER_INGRESS };
+  const native = family === "aliases" ? SETTINGS_CLUSTER_ALIAS_NATIVE : SETTINGS_CLUSTER_NATIVE;
+  const ingressSha = family === "aliases" ? SETTINGS_CLUSTER_ALIAS_INGRESS : SETTINGS_CLUSTER_INGRESS;
+  const effect = { artifact: `provenance/qualification/settings-cluster-native-${native}.json`, sha256: native };
+  const ingress = { artifact: `provenance/qualification/ingress-${ingressSha}.json`, sha256: ingressSha };
   const testId = "test/settings-cluster.test.ts";
   const caseSha256 = testCaseSourceHash(testId);
   const outcomes: Array<{ name: string; bytes: Buffer }> = [];
-  const operations = Object.keys(SETTINGS_CLUSTER_IDENTITIES).map(id => {
+  const ids = family === "aliases" ? [...SETTINGS_CLUSTER_ALIAS_IDS] : Object.keys(SETTINGS_CLUSTER_IDENTITIES);
+  const operations = ids.map(id => {
     requireCandidate(!existing.has(id), `baseline already has ${id}`);
     const original = getOperation(id);
     requireCandidate(original && original.coverage.status === "unqualified", `operation is not held: ${id}`);
@@ -88,7 +91,7 @@ export function buildSettingsClusterCandidate(outputDirectory: string): { status
     return {
       operationId: id,
       status: "verified",
-      reason: "Partial-input candidate with independently captured native and offline HTTP research; unsupported upstream settings variants remain unqualified and final combined review is required.",
+      reason: family === "aliases" ? "Alias subset with native and offline HTTP observations; shared current V1 evidence and final combined review are required." : "Partial-input candidate with independently captured native and offline HTTP research; unsupported upstream settings variants remain unqualified and final combined review is required.",
       source: { file: original.source.file, sha256: original.source.sha256, gitBlobSha: original.source.gitBlobSha },
       contract,
       binding,
@@ -110,14 +113,14 @@ export function buildSettingsClusterCandidate(outputDirectory: string): { status
   for (const outcome of outcomes) {
     writeFileSync(resolve(cases, outcome.name), outcome.bytes, { flag: "wx", mode: 0o600 });
   }
-  const candidate = { status: "held-not-production-qualification", coverageScope: "partial-input-variants", baselineRevision: revision, baselineEligibilitySha256: hash(baselineBytes), operations };
+  const candidate = { status: "held-not-production-qualification", coverageScope: family === "aliases" ? "pending-current-v1-catalog" : "partial-input-variants", baselineRevision: revision, baselineEligibilitySha256: hash(baselineBytes), operations };
   writeFileSync(resolve(output, "candidate.json"), `${JSON.stringify(candidate, null, 2)}\n`, { flag: "wx", mode: 0o600 });
   return { status: "held", operations: operations.length, baselineRevision: revision };
 }
 
 if (import.meta.main) {
-  if (process.argv.length !== 3 || !process.argv[2]) {
-    throw new Error("usage: bun scripts/build-settings-cluster-candidate.ts <absolute-private-output-directory>");
+  if ((process.argv.length !== 3 && process.argv.length !== 4) || !process.argv[2] || (process.argv[3] !== undefined && process.argv[3] !== "aliases")) {
+    throw new Error("usage: bun scripts/build-settings-cluster-candidate.ts <absolute-private-output-directory> [aliases]");
   }
-  console.log(JSON.stringify(buildSettingsClusterCandidate(process.argv[2])));
+  console.log(JSON.stringify(buildSettingsClusterCandidate(process.argv[2], process.argv[3] === "aliases" ? "aliases" : "all")));
 }
