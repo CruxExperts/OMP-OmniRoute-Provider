@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "files": [
+    "test/fixtures/quota-groups/route-harness.ts",
+    "test/fixtures/quota-read/native.mjs",
+    "test/fixtures/ingress-cohorts/sqlite-read-quota-read/http-driver.mjs",
+    "src/admin/source-quota-groups.ts",
+    "scripts/route-source-store.ts",
+    "scripts/quota-groups-evidence.ts",
+    "scripts/quota-read-observation.ts",
+    "scripts/quota-read-native-stage.ts",
+    "scripts/quota-read-http-stage.py",
+    "provenance/route-sources.json",
+    "provenance/upstreams.json",
+    "provenance/qualification/quota-read-native-60d8d43f43f70cce4c68e8f2c6e9e045e0ac6e5331803c94ebe8e3fe546c0f8a.json",
+    "provenance/qualification/quota-read-http-b4a63acd240bb1ab2965f18b3b7fcdc40ed34027324a7516a28520298eb68f11.json",
+    "provenance/qualification/quota-read-controller-4017f391c697c1f91a359237cd0aa26e04d91dd83c6c10b5bd47cd989a43ecb9.json",
+    "provenance/qualification/ingress-e8386a9f9710cdc891420a84141cebaac466b04291ff3d86943b97ec8526f02d.json",
+    "test/quota-groups.test.ts",
+    "test/quota-groups-executor.test.ts"
+  ]
+}

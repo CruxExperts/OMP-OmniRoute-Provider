@@ -1,0 +1,30 @@
+/** Fresh isolated replay for the held team-read family. */
+import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+import {mkdtempSync,readFileSync,realpathSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {isAbsolute,relative,resolve,sep} from 'node:path';
+import {canonicalizeJson} from '../src/admin/registry.ts';
+import {QUOTA_GROUPS_ID} from '../src/admin/source-quota-groups.ts';
+import {validateQuotaReadStock} from './quota-read-observation.ts';
+import {operationEvidenceBinding} from './generate-contracts.ts';
+import {stageQuotaRead} from './quota-read-native-stage.ts';
+import {QUOTA_NATIVE,QUOTA_HTTP,QUOTA_CONTROLLER,validateQuotaGroupsResearch,validateQuotaGroupsReferences} from './quota-groups-evidence.ts';
+import {validateFreshUsageReportingNative,validateFreshUsageReportingStock} from './usage-reporting-fresh.ts';
+const hash=(v:Uint8Array|string)=>createHash('sha256').update(v).digest('hex');
+function need(v:unknown):asserts v{if(!v)throw Error('Invalid fresh quota groups observation');}
+const object=(v:unknown):Record<string,any>=>{need(v&&typeof v==='object'&&!Array.isArray(v));return v as Record<string,any>;},same=(a:unknown,b:unknown)=>canonicalizeJson(a)===canonicalizeJson(b);
+export function validateFreshQuotaStock(controller:unknown,resultBytes:Uint8Array,priorController:unknown,priorValue:unknown,nativeSha:string,driverSha:string,groupSha:string):void{
+ validateFreshUsageReportingStock(controller,resultBytes,priorController,priorValue,nativeSha,driverSha,groupSha);const result=object(JSON.parse(Buffer.from(resultBytes).toString())),prior=object(priorValue);need(same(result.auth,prior.auth));
+}
+export function verifyFreshQuotaGroups(entries:readonly unknown[],root:string):number{
+ const selected=entries.map(object).filter(x=>x.operationId===QUOTA_GROUPS_ID);if(!selected.length)return 0;need(new Set(selected.map(x=>x.operationId)).size===selected.length&&selected.every(x=>x.status==='verified')&&isAbsolute(root)&&realpathSync(root)===root);validateQuotaGroupsResearch(root);for(const row of selected)validateQuotaGroupsReferences(row.effectEvidence,row.ingressEvidence,row.operationId,operationEvidenceBinding(row.operationId,row.contract),row.test.observedOutcome,root);
+ const names=['PINNED_INGRESS_NODE','PINNED_INGRESS_ARCHIVE','PINNED_INGRESS_DEPENDENCIES','PINNED_INGRESS_BWRAP','PINNED_INGRESS_PODMAN'] as const,env=names.map(name=>{const v=process.env[name];need(v&&isAbsolute(v)&&realpathSync(v)===v);return v;});const parent=mkdtempSync(resolve(realpathSync(tmpdir()),'quota-read-fresh-'));let imageStage:string|undefined;
+ try{const {stage,output}=stageQuotaRead(root,parent),done=object(JSON.parse(execFileSync('python3',[resolve(stage,'scripts/pinned-ingress.py'),'--real-core','--node',env[0]!,'--source-archive',env[1]!,'--dependency-dir',env[2]!,'--bwrap',env[3]!,'--output-dir',output],{cwd:stage,encoding:'utf8',stdio:['ignore','pipe','ignore'],timeout:900000,maxBuffer:1024*1024})));need(done.exitCode===0&&done.researchOnly===true&&typeof done.output==='string'&&/^ingress-run-[a-f0-9]{12}$/.test(relative(output,done.output))&&realpathSync(done.output)===done.output);
+  const native=resolve(done.output,'export/sqlite-read-native.json'),nativeBytes=readFileSync(native),prior=object(JSON.parse(readFileSync(resolve(root,`provenance/qualification/quota-read-native-${QUOTA_NATIVE}.json`),'utf8')));validateFreshUsageReportingNative(JSON.parse(nativeBytes.toString()),prior,stage);
+  const text=execFileSync('python3',[resolve(root,'scripts/quota-read-http-stage.py'),native],{cwd:root,encoding:'utf8',stdio:['ignore','pipe','ignore'],timeout:120000,maxBuffer:1024*1024}).trim(),state=realpathSync(resolve(root,'.agents/state/quota-read')),rel=relative(state,text);need(isAbsolute(text)&&realpathSync(text)===text&&/^http-stage-[A-Za-z0-9_]+$/.test(rel));imageStage=text;
+  const descriptor=object(JSON.parse(readFileSync(resolve(imageStage,'test/fixtures/official-image/sqlite-read-groups/quota-read.json'),'utf8'))),driverSha=hash(readFileSync(resolve(root,'test/fixtures/ingress-cohorts/sqlite-read-quota-read/http-driver.mjs'))),nativeSha=hash(nativeBytes);need(descriptor.driverSha256===driverSha&&descriptor.nativeSha256===nativeSha&&descriptor.sourceArchiveSha256==='263fc515823b2e99e7694e4ae5294ce4c284da774ce8471061744cff7fffbca0'&&descriptor.effectiveTreeSha256==='1cbc191d385292ab32db2ff56cfce3cfcefc4843096fd0c531649dcbb429e8e4'&&same(descriptor.seedCounts,{synthetic_pools:2,synthetic_keys:1,synthetic_allocations:1})&&same(descriptor.caseKeys,Object.keys(prior.observations[0].cases).filter(key=>!key.startsWith('denied_'))));
+  const imageOutput=resolve(parent,'image'),complete=object(JSON.parse(execFileSync('python3',[resolve(imageStage,'scripts/official-image-ingress.py'),'--profile','sqlite-read','--group','quota-read','--native-capsule',native,'--output-dir',imageOutput],{cwd:root,encoding:'utf8',stdio:['ignore','pipe','ignore'],timeout:900000,maxBuffer:1024*1024})));need(complete.profile==='sqlite-read'&&complete.completed===true);validateFreshQuotaStock(JSON.parse(readFileSync(resolve(imageOutput,'controller.json'),'utf8')),readFileSync(resolve(imageOutput,'result.json')),JSON.parse(readFileSync(resolve(root,`provenance/qualification/quota-read-controller-${QUOTA_CONTROLLER}.json`),'utf8')),JSON.parse(readFileSync(resolve(root,`provenance/qualification/quota-read-http-${QUOTA_HTTP}.json`),'utf8')),nativeSha,driverSha,hash(canonicalizeJson(descriptor)));validateQuotaReadStock(JSON.parse(nativeBytes.toString()),JSON.parse(readFileSync(resolve(imageOutput,'result.json'),'utf8')),JSON.parse(readFileSync(resolve(imageOutput,'controller.json'),'utf8')));
+  rmSync(imageStage,{recursive:true,force:true});rmSync(parent,{recursive:true,force:true});return selected.length;
+ }catch{const error=Error('Fresh quota groups replay failed; private workspace retained');Object.defineProperty(error,'workspace',{value:parent,enumerable:false});if(imageStage)Object.defineProperty(error,'stage',{value:imageStage,enumerable:false});throw error;}
+}
