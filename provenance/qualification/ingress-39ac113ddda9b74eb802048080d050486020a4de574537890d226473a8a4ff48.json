@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "classification": "research-only-not-qualification",
+  "profile": "eval-read",
+  "controller": {
+    "artifact": "provenance/qualification/eval-read-controller-330f862039ba16d4f59baa97eeac459642c3db9000ac46c0bd69ebd046fd2d0f.json",
+    "sha256": "330f862039ba16d4f59baa97eeac459642c3db9000ac46c0bd69ebd046fd2d0f"
+  },
+  "result": {
+    "artifact": "provenance/qualification/eval-read-http-00e2aa2cc53fe0a575535d1a4aa621f41109844a9ed697117266c2e13eee61ea.json",
+    "sha256": "00e2aa2cc53fe0a575535d1a4aa621f41109844a9ed697117266c2e13eee61ea"
+  },
+  "fault": {
+    "artifact": "provenance/qualification/eval-read-fault-6f5f0b59cfeea721b9dfc74da08776105ff5af3d42547297ce454fd85173d5f8.json",
+    "sha256": "6f5f0b59cfeea721b9dfc74da08776105ff5af3d42547297ce454fd85173d5f8"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "files": [
+    "test/eval-read-projection.test.ts",
+    "test/eval-read-transport.test.ts",
+    "src/admin/source-eval-reads.ts",
+    "src/admin/source-eval-contracts.ts",
+    "test/fixtures/eval-read-native/lifecycle.mjs",
+    "test/fixtures/eval-read-native/failure.mjs",
+    "test/fixtures/ingress-cohorts/sqlite-read-eval-read/http-driver.mjs",
+    "scripts/eval-read-evidence.ts",
+    "scripts/eval-read-native-stage.ts",
+    "scripts/eval-read-http-stage.py",
+    "provenance/qualification/eval-read-native-45448c91ccc83bba3b7cd18c73d31a06a42d4731e1e6e14f87d4a25619169551.json",
+    "provenance/qualification/eval-read-fault-6f5f0b59cfeea721b9dfc74da08776105ff5af3d42547297ce454fd85173d5f8.json",
+    "provenance/qualification/eval-read-http-00e2aa2cc53fe0a575535d1a4aa621f41109844a9ed697117266c2e13eee61ea.json",
+    "provenance/qualification/eval-read-controller-330f862039ba16d4f59baa97eeac459642c3db9000ac46c0bd69ebd046fd2d0f.json",
+    "provenance/qualification/ingress-39ac113ddda9b74eb802048080d050486020a4de574537890d226473a8a4ff48.json"
+  ]
+}

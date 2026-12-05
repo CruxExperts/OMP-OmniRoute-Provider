@@ -949,6 +949,12 @@ projection removes. Discovery storage errors can include upstream error text;
 the client suppresses it and does not retry. Their isolated proof covers both
 storage recovery and the documented list filters using synthetic rows.
 
+The held evaluation reads expose only counts. The general suite detail route
+accepts built-in and custom suites; the custom-suite detail route accepts only
+custom suites. Reads can initialize or update the evaluation tables. Upstream
+error text and suite inputs are excluded from client results; the isolated
+proof covers missing identifiers, built-in lookup and storage recovery.
+
 The held settings cluster binds 12 bounded writes and the model-alias read to
 individual pinned sources and a shared isolated store proof. It keeps raw
 errors, credentials, prompt text and configuration values outside the public

@@ -1,0 +1,20 @@
+// Observe pinned evaluation GETs over disposable SQLite, emitting counts only.
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {existsSync,readFileSync} from 'node:fs';
+import {writeFile} from 'node:fs/promises';
+import path from 'node:path';
+const phase=process.argv[2];assert.ok(['cold','warm'].includes(phase));assert.equal(process.cwd(),'/work/app');assert.equal(process.env.INGRESS_APPROVED_SANDBOX,'1');assert.equal(process.env.DATA_DIR,'/work/sqlite-read-native');const beforeImport=existsSync(path.join(process.env.DATA_DIR,'storage.sqlite'));assert.equal(beforeImport,phase==='warm');
+const {projectEvalRead,EVAL_READ_IDENTITIES}=await import('/work/fixture/sqlite-read-projection.ts');
+const specs=[['list','/api/evals','evals/route.ts'],['detail','/api/evals/{suiteId}','evals/[suiteId]/route.ts'],['custom','/api/evals/suites/{suiteId}','evals/suites/[suiteId]/route.ts']];const routes={};for(const [name,url,rel] of specs){const f=path.resolve('/work/app/src/app/api',rel),id='GET '+url;assert.equal(createHash('sha256').update(readFileSync(f)).digest('hex'),EVAL_READ_IDENTITIES[id][0]);routes[name]=await import(f);}
+const afterImport=existsSync(path.join(process.env.DATA_DIR,'storage.sqlite'));const core=await import('./core.ts');await core.ensureDbInitialized();const db=core.getDbInstance();assert.equal(db.driver,'node:sqlite');
+const headers={'x-omniroute-auth-kind':'management_key','x-omniroute-auth-label':'local-cli-token'};
+const call=async(name,url,suiteId)=>{try{const r=await routes[name].GET(new Request('http://fixture.invalid'+url,{headers}),{params:Promise.resolve({suiteId})});return {status:r.status,body:await r.json(),threw:false};}catch{return {status:null,body:null,threw:true}}};
+const snap=()=>createHash('sha256').update(JSON.stringify(['eval_suites','eval_cases','eval_runs','combos','api_keys'].map(t=>db.prepare(`SELECT * FROM ${t} ORDER BY rowid`).all()))).digest('hex');
+try{
+ if(phase==='cold'){db.prepare('INSERT INTO eval_suites (id,name,description,created_at,updated_at) VALUES (?,?,?,?,?)').run('fixture-suite','fixture-private-name','fixture-private-description','2025-01-01','2025-01-01');db.prepare('INSERT INTO eval_cases (id,suite_id,sort_order,name,model,input_json,expected_strategy,expected_value,tags_json,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)').run('fixture-case','fixture-suite',0,'fixture-private-case','fixture-private-model',JSON.stringify({messages:[{role:'user',content:'fixture-private-prompt'}]}),'contains','fixture-private-answer','[]','2025-01-01','2025-01-01');}
+ const before=snap(),cases={};for(const [name,url] of specs){const detail=name!=='list',target=detail?url.replace('{suiteId}','fixture-suite'):url,got=await call(name,target,'fixture-suite');assert.equal(got.status,200);const operationId='GET '+url,[sha256,gitBlobSha]=EVAL_READ_IDENTITIES[operationId],projection=projectEvalRead({operationId,sha256,gitBlobSha},got.body);let missingStatus=null,builtinStatus=null,builtinCaseCount=null,missingEchoed=null;
+ if(detail){const missing=await call(name,url.replace('{suiteId}','fixture-private-absent'),'fixture-private-absent');missingStatus=missing.status;assert.equal(missingStatus,404);missingEchoed=JSON.stringify(missing.body).includes('fixture-private-absent');assert.equal(missingEchoed,name==='detail');const builtin=await call(name,url.replace('{suiteId}','golden-set'),'golden-set');builtinStatus=builtin.status;assert.equal(builtinStatus,name==='detail'?200:404);if(name==='detail'){builtinCaseCount=projectEvalRead({operationId,sha256,gitBlobSha},builtin.body).caseCount;assert.ok(builtinCaseCount>0);}}
+ cases[name]={status:got.status,projection,missingStatus,builtinStatus,builtinCaseCount,missingEchoed};}
+ assert.equal(snap(),before);assert.ok(!JSON.stringify(cases).includes('fixture-private'));await writeFile(`/work/sqlite-read-native-${phase}.json`,JSON.stringify({phase,beforeImport,afterImport,driver:db.driver,cases,countsUnchanged:true})+'\n',{mode:0o600,flag:'wx'});
+}finally{await core.closeDbInstance();}
