@@ -1,4 +1,5 @@
 import { validateGamificationReadReferences } from "./gamification-read-evidence.ts";
+import { settingsStoreContract, settingsStoreIdentity } from '../src/admin/source-settings-store-contracts.ts';
 import { sqliteReadContract, sqliteReadIdentity } from "../src/admin/source-sqlite-settings-usage-contracts.ts";
 import { validateSqliteReadBinding, validateSqliteReadReferences } from "./sqlite-read-evidence.ts";
 import { validateUsageImageComposite } from "./usage-models-image-evidence.ts";
@@ -2514,6 +2515,7 @@ function validateEligibility(
     if (!binding.databaseInitializationRequired || route.sourceFile !== "src/app/api/analytics/compression/route.ts" || route.sha256 !== "4159741eb6a3a6f0529bf290d0ec2287c56ff604af7ffb7a1689f36353c40fd5" || route.gitBlobSha !== "7006cac6eba75683d773afe1b1a1967607063e0f") throw new Error("compression requires exact lifecycle source");
   }
   if (!record) return false;
+  if (settingsStoreIdentity(operationId)) throw new Error(`${operationId} awaits independent settings store evidence owners`);
   if (keyTemplateIdentity(operationId)) throw new Error(`${operationId} awaits independent template evidence owners`);
   const comboMetrics = operationId === "GET /api/combos/metrics" || operationId === "DELETE /api/combos/metrics";
   if (comboMetrics) {
@@ -3339,6 +3341,12 @@ function validateOperationContract(value: unknown, base: RecordValue, operationI
     const expected = sqliteReadContract(operationId, contractFromOperation(base) as unknown as Parameters<typeof sqliteReadContract>[1]);
     if (source.sha256 !== sqliteIdentity[0] || source.gitBlobSha !== sqliteIdentity[1]
       || canonicalJson(toJson(contract, "SQLite read contract")) !== canonicalJson(toJson(expected, "reviewed SQLite read contract"))) throw new Error(`${operationId} requires the exact source-bound SQLite read contract`);
+  }
+  const settingsIdentity = settingsStoreIdentity(operationId);
+  if (settingsIdentity) {
+    const source = requireRecord(base.source, `${operationId}.source`);
+    const expected = settingsStoreContract(operationId, contractFromOperation(base) as unknown as Parameters<typeof settingsStoreContract>[1]);
+    if (source.sha256 !== settingsIdentity[0] || source.gitBlobSha !== settingsIdentity[1] || canonicalJson(toJson(contract, 'settings store contract')) !== canonicalJson(toJson(expected, 'reviewed settings store contract'))) throw new Error(`${operationId} requires the exact source-bound settings store contract`);
   }
   const gameIdentity = gamificationReadIdentity(operationId);
   if (gameIdentity) {

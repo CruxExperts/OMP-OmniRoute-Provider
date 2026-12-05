@@ -59,6 +59,7 @@ async function reviewedFiles(root: string): Promise<{ paths: string[]; sourceRev
 // These ten keys and each complete receipt were checked against the pinned
 // upstream archive. A changed or relocated receipt is scanned raw.
 const reviewedNativeReceipts: Readonly<Record<string, readonly string[]>> = {
+  "settings-store-native": ["4942cdc506a19eabb12c4316ca4f39534d551954b2e4b4a3561fb8281cfd86b9"],
   "sqlite-read-native": ["a2a12f8b1c45a98759b615b95fd29afccb26b06c4926e4ecd641a9ac4c8a76f0"],
   "gamification-read-native": ["9ab8a1f2f36e954ea99a64981e0eec775011de71e067eac6442afd371be2353d"],
   "usage-models-direct-native": ["2c67ebec038c3debf484444b57c10ea4a94d01240b5d7111e1edac47db81aa22", "31e8b219ac9a44850f1e2d4f04550a6619f99cc724e51e32a880dff846867fba"],

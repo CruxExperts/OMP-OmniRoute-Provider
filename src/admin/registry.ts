@@ -1288,6 +1288,13 @@ function projectJsonResponse(descriptor: OperationDescriptor, response: unknown,
     catch { throw new RegistryError("invalid-input", "invalid compression response", descriptor.operationId); }
     return projectNode(summary, descriptor.response.schema, descriptor, undefined, 0, privateTarget, []);
   }
+  if (settingsStoreIdentity(descriptor.operationId)) {
+    let summary: ReturnType<typeof projectSettingsStore>;
+    try { summary = projectSettingsStore({ operationId: descriptor.operationId, sha256: descriptor.source.sha256, gitBlobSha: descriptor.source.gitBlobSha }, response); }
+    catch { throw new RegistryError('invalid-input', 'invalid settings store response', descriptor.operationId); }
+    const output = descriptor.operationId.endsWith('/qdrant') ? { enabled: summary.enabled, configured: summary.hasApiKey } : summary;
+    return projectNode(output, descriptor.response.schema, descriptor, undefined, 0, privateTarget, []);
+  }
   if (gamificationReadIdentity(descriptor.operationId)) {
     let summary: ReturnType<typeof projectGamificationRead>;
     try { summary = projectGamificationRead({ operationId: descriptor.operationId, sha256: descriptor.source.sha256, gitBlobSha: descriptor.source.gitBlobSha }, response); }
@@ -1537,3 +1544,5 @@ export const validateOperation = (operationId: string, input: unknown): Validate
 export const operationIds = (): readonly string[] => listOperations().map((adapter) => adapter.descriptor.operationId);
 export const validateOperationPayload = (operationId: string, input: unknown): ValidatedOperationInput => getOperationRegistry().validateOperation(operationId, input);
 export const projectResponseForOperation = (operationId: string, response: unknown): unknown => getOperationRegistry().project(operationId, response);
+import { projectSettingsStore } from './source-settings-store-reads.ts';
+import { settingsStoreIdentity } from './source-settings-store-contracts.ts';

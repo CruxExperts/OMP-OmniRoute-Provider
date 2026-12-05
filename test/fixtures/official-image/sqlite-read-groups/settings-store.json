@@ -1,0 +1,14 @@
+{
+  "driverSha256": "b1109f81590ecc16cb99a7a720e3f24e17d85fbefa131f4a5d9485486c1b3a87",
+  "nativeSha256": "4942cdc506a19eabb12c4316ca4f39534d551954b2e4b4a3561fb8281cfd86b9",
+  "sourceArchiveSha256": "263fc515823b2e99e7694e4ae5294ce4c284da774ce8471061744cff7fffbca0",
+  "effectiveTreeSha256": "1cbc191d385292ab32db2ff56cfce3cfcefc4843096fd0c531649dcbb429e8e4",
+  "seedCounts": {
+    "settings": 5
+  },
+  "caseKeys": [
+    "memory",
+    "qdrant",
+    "quota-store"
+  ]
+}
