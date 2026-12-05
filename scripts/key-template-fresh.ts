@@ -5,14 +5,14 @@ import {resolve} from 'node:path';
 import {canonicalizeJson} from '../src/admin/registry.ts';
 import {supportedKeyTemplateIdentity} from '../src/admin/source-key-templates.ts';
 import {operationEvidenceBinding} from './generate-contracts.ts';
-import {KEY_TEMPLATE_FAILURE_SHA256,KEY_TEMPLATE_NATIVE_SHA256,validateKeyTemplateReferences} from './key-template-evidence.ts';
+import {keyTemplateFailureReference,KEY_TEMPLATE_NATIVE_SHA256,validateKeyTemplateReferences} from './key-template-evidence.ts';
 import {replayKeyTemplateImage,replayKeyTemplateNative} from './key-template-replay.ts';
 function object(v:unknown):Record<string,any>{if(!v||typeof v!=='object'||Array.isArray(v))throw Error('Invalid key-template qualification');return v as Record<string,any>;}
 export function verifyFreshKeyTemplateFailure(root:string):void {
  const base=realpathSync(root);if(base!==root)throw Error('Invalid key-template source root');
  execFileSync(process.execPath,['test','test/key-template-storage-failure.test.ts'],{cwd:base,stdio:'ignore',timeout:240_000});
  const fault=JSON.parse(readFileSync(resolve(base,'.agents/state/key-template-failure/observation.json'),'utf8'));
- const retained=JSON.parse(readFileSync(resolve(base,`provenance/qualification/key-template-failure-${KEY_TEMPLATE_FAILURE_SHA256}.json`),'utf8'));
+ const retained=JSON.parse(readFileSync(resolve(base,keyTemplateFailureReference(base).artifact),'utf8'));
  if(canonicalizeJson(fault)!==canonicalizeJson(retained))throw Error('Key-template storage failure evidence changed');
 }
 export function verifyFreshKeyTemplates(entries:readonly unknown[],root:string):number {
