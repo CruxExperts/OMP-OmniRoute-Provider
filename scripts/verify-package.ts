@@ -284,7 +284,7 @@ function packMetadata(parsed: unknown): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 
-async function packPackage(destination: string, packageRoot: string): Promise<{ archive: string }> {
+export async function packPackage(destination: string, packageRoot: string): Promise<{ archive: string }> {
   const packed = await command("npm", ["pack", "--ignore-scripts", "--json", "--pack-destination", destination], packageRoot);
   let parsed: unknown;
   try {
