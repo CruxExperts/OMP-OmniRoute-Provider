@@ -189,6 +189,12 @@ error-body or deployment guarantee follows from that observation. These
 candidates remain held until source-bound native and stock-image receipts and
 the final combined qualification replay are accepted.
 
+The memory, Qdrant and quota-store settings reads are held candidates. Their
+projections expose only enabled or configured flags; for Qdrant, `configured`
+means that an API key is present. Hostnames, credentials, connection strings
+and backend configuration are omitted. Cold initialization requires
+confirmation, and an interrupted result stays unknown without automatic retry.
+
 Key-template reads remain candidates until independent native and hosted
 evidence is available. A policy preview takes a deferred database snapshot and
 can report source warnings, unreadable settings, and unresolved references.

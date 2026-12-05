@@ -1,0 +1,24 @@
+// Stock image research: private synthetic settings, bounded per-route observations only.
+import {DatabaseSync} from 'node:sqlite';
+import {createHash} from 'node:crypto';
+import {readdir,lstat,realpath,readFile} from 'node:fs/promises';
+import {join} from 'node:path';
+const base='http://127.0.0.1:20128',dataDir='/qualification/usage-data';
+const image='sha256:2be638c210c7a559643e8f68bdcac2167e4eacfef370fdd9eabb825eebe56d32';
+const nativeSha256='4942cdc506a19eabb12c4316ca4f39534d551954b2e4b4a3561fb8281cfd86b9';
+const names=['memory','qdrant','quota-store'];
+const result={classification:'research-only-not-qualification',stage:'preflight',image,cases:{},limitations:['Native synthetic handler auth and central HTTP authorization are separate.','Only the settings key_value table is compared.','HTTP storage errors were not induced.']};let stage='preflight',db;
+const check=(v,code)=>{if(!v)throw Error(code)},step=v=>{stage=result.stage=v};
+const state=()=>createHash('sha256').update(JSON.stringify(db.prepare('SELECT namespace,key,value FROM key_value ORDER BY namespace,key').all())).digest('hex');
+async function request(name,headers={}){const r=await fetch(base+'/api/settings/'+name,{headers,signal:AbortSignal.timeout(15000),redirect:'error'});const text=await r.text();check(text.length<1_000_000,'response_limit');let body;try{body=JSON.parse(text)}catch{throw Error('invalid_json')}return {status:r.status,body};}
+function project(name,v){check(v&&typeof v==='object'&&!Array.isArray(v),'invalid_response');if(name==='memory'){check(typeof v.enabled==='boolean','invalid_memory');return {enabled:v.enabled};}if(name==='qdrant'){check(typeof v.enabled==='boolean'&&typeof v.hasApiKey==='boolean','invalid_qdrant');return {enabled:v.enabled,hasApiKey:v.hasApiKey};}check(typeof v.redisUrlConfigured==='boolean'&&v.redisUrl===null,'invalid_quota');return {redisUrlConfigured:v.redisUrlConfigured};}
+try{
+ check(process.env.PROBE_DISPOSABLE==='yes'&&process.env.DATA_DIR===dataDir&&process.env.PROBE_IMAGE_DIGEST===image,'boundary');check(process.getuid()===1000&&JSON.stringify((await readdir('/sys/class/net')).sort())==='["lo"]','isolation');
+ const bytes=await readFile('/qualification/usage/native.json');check(createHash('sha256').update(bytes).digest('hex')===nativeSha256,'native_identity');const native=JSON.parse(bytes);check(native.status==='research-observed'&&native.qualification===false&&native.observations?.length===2,'native_invalid');
+ const file=join(dataDir,'storage.sqlite'),info=await lstat(file);check(info.isFile()&&!info.isSymbolicLink()&&await realpath(file)===file,'database_path');db=new DatabaseSync(file);db.exec('PRAGMA busy_timeout=5000');
+ step('seed');const seed={memoryEnabled:true,qdrantEnabled:true,qdrantHost:'fixture-private-host',qdrantApiKey:'fixture-private-api-key',quotaStore:{driver:'redis',redisUrl:'redis://fixture-private-credential@fixture-host'}};const insert=db.prepare("INSERT OR REPLACE INTO key_value(namespace,key,value) VALUES ('settings',?,?)");for(const [k,v] of Object.entries(seed))insert.run(k,JSON.stringify(v));result.seedCounts={settings:Object.keys(seed).length};
+ step('denials');for(const name of names){const before=state(),anonymous=await request(name),invalid=await request(name,{authorization:'Bearer invalid-fixture-token'});check(anonymous.status===401&&[401,403].includes(invalid.status)&&state()===before,'denial_mismatch');result.cases[name]={anonymousStatus:anonymous.status,invalidStatus:invalid.status,denialUnchanged:true};}
+ step('login');const login=await fetch(base+'/api/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({password:process.env.INITIAL_PASSWORD}),signal:AbortSignal.timeout(15000),redirect:'error'});check(login.status===200,'login_failed');const cookie=(login.headers.getSetCookie?.()||[]).map(v=>v.split(';',1)[0]).join('; ');check(cookie.length>0,'session_missing');
+ step('reads');for(const name of names){const before=state(),response=await request(name,{cookie});check(response.status===200&&state()===before,'read_effect');const projection=project(name,response.body);check(JSON.stringify(projection)===JSON.stringify(native.observations[0].cases[name].projection)&&JSON.stringify(projection)===JSON.stringify(native.observations[1].cases[name].projection),'native_mismatch');Object.assign(result.cases[name],{status:response.status,projection,readUnchanged:true,nativeColdMatched:true,nativeWarmMatched:true});}
+ check(!JSON.stringify(result).includes('fixture-private'),'private_output');result.rowsUnchanged=true;step('complete');
+}catch(e){result.error=typeof e?.message==='string'&&/^[a-z_]+$/.test(e.message)?e.message:'operation_failed';result.stage=stage;process.exitCode=1}finally{if(db)db.close();console.log(JSON.stringify(result))}
