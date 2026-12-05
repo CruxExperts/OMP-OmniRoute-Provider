@@ -1,7 +1,8 @@
 # VS Code inference research fixture
 
-This fixture observes six pinned VS Code inference POST routes: normal and raw
-`chat/completions`, `v1/chat/completions`, and `responses`. It uses a disposable
+This fixture observes eight pinned inference POST routes: canonical `chat/completions` and
+`responses`, plus normal and raw VS Code `chat/completions`,
+`v1/chat/completions`, and `responses`. It uses a disposable
 SQLite database, a synthetic inference key, and one OpenAI-compatible provider
 on isolated loopback. The native fixture invokes the original handlers directly;
 the image fixture goes through the published image's HTTP ingress. Both capture

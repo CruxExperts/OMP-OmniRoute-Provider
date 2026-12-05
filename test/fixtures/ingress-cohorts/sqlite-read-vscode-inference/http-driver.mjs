@@ -5,7 +5,7 @@ import { readdir } from 'node:fs/promises';
 const image='sha256:2be638c210c7a559643e8f68bdcac2167e4eacfef370fdd9eabb825eebe56d32';
 const base='http://127.0.0.1:20128',dataDir='/qualification/usage-data';
 const result={classification:'research-only-not-qualification',stage:'complete',image,seedCounts:{synthetic_home:0},cases:{},rowsUnchanged:false};
-const names=['normal_chat','normal_alias','normal_responses','raw_chat','raw_alias','raw_responses'];
+const names=['normal_chat','normal_alias','normal_responses','raw_chat','raw_alias','raw_responses','canonical_chat','canonical_responses'];
 let server,db,calls=0;const closedCalls=new Set();
 try {
  if(process.env.PROBE_DISPOSABLE!=='yes'||process.env.DATA_DIR!==dataDir||process.getuid()!==1000||JSON.stringify((await readdir('/sys/class/net')).sort())!=='["lo"]')throw Error('isolation');
@@ -19,13 +19,13 @@ try {
  db.prepare('INSERT INTO provider_nodes (id,type,name,prefix,api_type,base_url,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?)').run(id,'openai-compatible','Fixture','fixture','chat','http://127.0.0.1:20129/v1',now,now);
  db.prepare('INSERT INTO provider_connections (id,provider,auth_type,name,is_active,api_key,provider_specific_data,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?)').run('fixture-connection',id,'apikey','Fixture',1,'synthetic-provider-key',JSON.stringify({baseUrl:'http://127.0.0.1:20129/v1'}),now,now);
  for(const [i,name] of names.entries()){
-  const raw=i>=3,sub=i%3===0?'chat/completions':i%3===1?'v1/chat/completions':'responses';
+  const raw=i>=3&&i<6,sub=i===6?'chat/completions':i===7?'responses':i%3===0?'chat/completions':i%3===1?'v1/chat/completions':'responses',url=i>=6?`/v1/${sub}`:`/api/v1/vscode/${raw?'raw/':''}fixed-placeholder/${sub}`;
   const body={model:'fixture/live',stream:true,...(sub==='responses'?{input:'hello'}:{messages:[{role:'user',content:'hello'}]}),tools:[{type:'function',function:{name:'fixture',parameters:{type:'object'}}}]};
-  const before=calls;try{const output=await call(`/api/v1/vscode/${raw?'raw/':''}fixed-placeholder/${sub}`,{method:'POST',headers:{authorization:`Bearer ${key}`,'x-api-key':key,'content-type':'application/json'},body:JSON.stringify(body)});result.cases[name]={status:output.response.status,media:output.response.headers.get('content-type')?.split(';')[0]||null,providerDispatched:calls>before,toolMarker:output.text.includes('call-fixture'),credentialLeak:output.text.includes(key)||output.text.includes('synthetic-provider-key')};}catch{result.cases[name]={status:null,providerDispatched:calls>before,error:true};}
+  const before=calls;try{const output=await call(url,{method:'POST',headers:{authorization:`Bearer ${key}`,'x-api-key':key,'content-type':'application/json'},body:JSON.stringify(body)});result.cases[name]={status:output.response.status,media:output.response.headers.get('content-type')?.split(';')[0]||null,providerDispatched:calls>before,toolMarker:output.text.includes('call-fixture'),credentialLeak:output.text.includes(key)||output.text.includes('synthetic-provider-key')};}catch{result.cases[name]={status:null,providerDispatched:calls>before,error:true};}
  }
  result.auth={};result.abort={};
  for(const [i,name] of names.entries()){
-  const raw=i>=3,sub=i%3===0?'chat/completions':i%3===1?'v1/chat/completions':'responses',url=`/api/v1/vscode/${raw?'raw/':''}fixed-placeholder/${sub}`;
+  const raw=i>=3&&i<6,sub=i===6?'chat/completions':i===7?'responses':i%3===0?'chat/completions':i%3===1?'v1/chat/completions':'responses',url=i>=6?`/v1/${sub}`:`/api/v1/vscode/${raw?'raw/':''}fixed-placeholder/${sub}`;
   const requestBody={model:'fixture/live',stream:true,...(sub==='responses'?{input:'fixture-slow'}:{messages:[{role:'user',content:'fixture-slow'}]})};
   result.auth[name]={};
   for(const [mode,headers] of [['anonymous',{}],['invalid',{authorization:'Bearer fixture-invalid','x-api-key':'fixture-invalid'}]]){
