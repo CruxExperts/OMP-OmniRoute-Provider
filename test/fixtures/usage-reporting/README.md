@@ -14,3 +14,10 @@ row count remains unchanged. The direct handler test uses hash-checked route
 sources with synthetic data adapters and also observes database writes. Stock
 analytics exposes a synthetic storage error in its raw response; the client
 executor regression verifies that this body is not returned to callers.
+
+`test/usage-analytics-parameters.test.ts` characterizes the pinned analytics
+handler's range, date, API-key and API-key-view dispatch using synthetic data
+adapters. It observes parameters passed to the data-source seam; it does not
+prove database filtering or stock-image behavior for those inputs. Analytics
+remains a partial-input candidate pending those observations and the remaining
+preset, flat-rate, and view variants.
