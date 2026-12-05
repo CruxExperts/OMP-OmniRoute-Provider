@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "classification": "research-only-not-qualification",
+  "profile": "omp-mutations",
+  "operations": [
+    "POST /api/cli-tools/omp-settings",
+    "DELETE /api/cli-tools/omp-settings"
+  ],
+  "sourceSha256": "73c9de009ba266bb678c57a9b0304571e292ef55575d9d1dd488171b4e4d8f90",
+  "httpSha256": "445b1266dcfdaf57c81983e867a15d504a0524e83afae1c2b9ae9cea9c218a31",
+  "controllerSha256": "530609aad6e04c73b8e4a761836f27f21e30771c7c08bb4017957aa30630f923"
+}

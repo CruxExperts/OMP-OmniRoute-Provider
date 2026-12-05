@@ -1,3 +1,5 @@
+import {ompMutationIdentity} from './source-omp-mutations.ts';
+import {assertOmpMutationBody} from './omp-mutation-transport.ts';
 import { serviceStatusIdentity, projectServiceStatus } from './source-service-status.ts';
 import { serviceToggleIdentity } from './source-service-toggles.ts';
 import {cliExtraIdentity} from './source-cli-settings-extra.ts';
@@ -88,6 +90,8 @@ export interface AdapterInvocation {
   readonly queryParameters: readonly AdminQueryParameter[];
   readonly body?: unknown;
   readonly signal?: AbortSignal;
+  /** Internal active inference key, never part of a model-visible plan. */
+  readonly ompInferenceCredential?: string;
   /** Revalidate the operation's own authority after asynchronous body preparation. */
   readonly authorize?: () => Promise<void>;
   readonly onProgress?: (update: ProgressUpdate) => void;
@@ -163,6 +167,9 @@ function buildUrl(invocation: AdapterInvocation): URL {
   if (typeof invocation.descriptor.adapterId !== "string") throw new AdminAdapterError("adapter_unavailable", "operation has no executable adapter");
   const endpoint = validateAdminEndpoint(invocation.endpoint, invocation.requireLoopback ?? invocation.descriptor.auth?.domain === "local");
   const path = invocation.resolvedPath;
+  const omp=ompMutationIdentity(invocation.descriptor.operationId);
+  if(omp){const source=invocation.descriptor.source;if(!source||source.sha256!==omp[0]||source.gitBlobSha!==omp[1]||invocation.descriptor.operationId!==`${invocation.descriptor.method} ${path}`||invocation.queryParameters.length)throw new AdminAdapterError('invalid_path','invalid OMP mutation request');
+    if(invocation.descriptor.method==='POST'){try{assertOmpMutationBody(invocation.endpoint,invocation.body);}catch{throw new AdminAdapterError('invalid_payload','invalid OMP configuration request');}}else if(invocation.descriptor.method!=='DELETE'||invocation.body!==undefined)throw new AdminAdapterError('invalid_payload','invalid OMP mutation request');}
   const mutation=cliMutationIdentity(invocation.descriptor.operationId)??cliExtraIdentity(invocation.descriptor.operationId);
   if(mutation){const source=invocation.descriptor.source;if(!source||source.sha256!==mutation[0]||source.gitBlobSha!==mutation[1]||invocation.descriptor.operationId!==`${invocation.descriptor.method} ${path}`||invocation.queryParameters.length)throw new AdminAdapterError('invalid_path','invalid CLI mutation request');
     if(invocation.descriptor.method==='POST'){try{assertCliMutationDestination(invocation.endpoint,invocation.body);}catch{throw new AdminAdapterError('invalid_payload','invalid CLI configuration destination');}}else if(invocation.descriptor.method!=='DELETE'||invocation.body!==undefined)throw new AdminAdapterError('invalid_payload','invalid CLI mutation request');}
@@ -320,10 +327,10 @@ async function fetchTyped(invocation: AdapterInvocation, requestBody?: BodyInit,
   } catch (error) {
     lifetime.dispose();
     if (lifetime.signal.aborted) {
-      if (invocation.signal?.aborted) throw new AdminAdapterError("cancelled", "administration request cancelled", undefined, (vscodeCatalogIdentity(invocation.descriptor.operationId)||cliMutationIdentity(invocation.descriptor.operationId)||cliExtraIdentity(invocation.descriptor.operationId)) ? undefined : { cause: error });
-      throw new AdminAdapterError("timeout", "administration request timed out", undefined, (vscodeCatalogIdentity(invocation.descriptor.operationId)||cliMutationIdentity(invocation.descriptor.operationId)||cliExtraIdentity(invocation.descriptor.operationId)) ? undefined : { cause: error });
+      if (invocation.signal?.aborted) throw new AdminAdapterError("cancelled", "administration request cancelled", undefined, (vscodeCatalogIdentity(invocation.descriptor.operationId)||cliMutationIdentity(invocation.descriptor.operationId)||cliExtraIdentity(invocation.descriptor.operationId)||ompMutationIdentity(invocation.descriptor.operationId)) ? undefined : { cause: error });
+      throw new AdminAdapterError("timeout", "administration request timed out", undefined, (vscodeCatalogIdentity(invocation.descriptor.operationId)||cliMutationIdentity(invocation.descriptor.operationId)||cliExtraIdentity(invocation.descriptor.operationId)||ompMutationIdentity(invocation.descriptor.operationId)) ? undefined : { cause: error });
     }
-    if (vscodeCatalogIdentity(invocation.descriptor.operationId)||cliMutationIdentity(invocation.descriptor.operationId)||cliExtraIdentity(invocation.descriptor.operationId)) throw new AdminAdapterError("request_failed", "administration request failed");
+    if (vscodeCatalogIdentity(invocation.descriptor.operationId)||cliMutationIdentity(invocation.descriptor.operationId)||cliExtraIdentity(invocation.descriptor.operationId)||ompMutationIdentity(invocation.descriptor.operationId)) throw new AdminAdapterError("request_failed", "administration request failed");
     if (error instanceof AdminAdapterError) throw error;
     throw new AdminAdapterError("request_failed", "administration request failed", undefined, { cause: error });
   }
@@ -391,7 +398,14 @@ function parseJson(bytes: Uint8Array): unknown {
 
 
 export async function invokeJsonAdapter(invocation: AdapterInvocation): Promise<AdapterResponse> {
-  const body = invocation.body === undefined ? undefined : JSON.stringify(invocation.body);
+  const omp=ompMutationIdentity(invocation.descriptor.operationId);
+  let bodyValue=invocation.body;
+  if(omp&&invocation.descriptor.method==='POST'){
+    try{assertOmpMutationBody(invocation.endpoint,invocation.body);}catch{throw new AdminAdapterError('invalid_payload','invalid OMP configuration request');}
+    if(typeof invocation.ompInferenceCredential!=='string'||!invocation.ompInferenceCredential.trim()||invocation.ompInferenceCredential.length>16384||/[\u0000-\u001f\u007f]/.test(invocation.ompInferenceCredential))throw new AdminAdapterError('invalid_payload','active inference credential is unavailable');
+    bodyValue={...invocation.body,apiKey:invocation.ompInferenceCredential};
+  }
+  const body = bodyValue === undefined ? undefined : JSON.stringify(bodyValue);
   if (body && new TextEncoder().encode(body).byteLength > ADMIN_ADAPTER_LIMITS.maxRequestBytes) throw new AdminAdapterError("body_too_large", "request exceeds the bounded size limit");
   const headers = headersFor(invocation.credential);
   if (body) headers.set("content-type", "application/json");
@@ -439,7 +453,7 @@ export async function invokeJsonAdapter(invocation: AdapterInvocation): Promise<
       if(error instanceof AdminAdapterError) throw new AdminAdapterError(error.code,'service status response failed',error.status);
       throw new AdminAdapterError('request_failed','service status response failed');
     }
-    const mutation=cliMutationIdentity(invocation.descriptor.operationId)??cliExtraIdentity(invocation.descriptor.operationId),protectedResponse=!!vscodeCatalogIdentity(invocation.descriptor.operationId)||!!mutation;
+    const mutation=cliMutationIdentity(invocation.descriptor.operationId)??cliExtraIdentity(invocation.descriptor.operationId),protectedResponse=!!vscodeCatalogIdentity(invocation.descriptor.operationId)||!!mutation||!!omp;
     if(protectedResponse&&!lifetime.response.ok){if(lifetime.response.body)void lifetime.response.body.cancel().catch(()=>undefined);return {status:lifetime.response.status,headers:{}};}
     const contentType = lifetime.response.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase();
     const expected = invocation.descriptor.mediaType?.response?.split(";", 1)[0]?.trim().toLowerCase();
@@ -463,6 +477,7 @@ export async function invokeJsonAdapter(invocation: AdapterInvocation): Promise<
     }
     let data: unknown;
     try { data=parseJson(bytes); } catch(error) { if(protectedResponse)throw new AdminAdapterError('invalid_payload','invalid catalog response',lifetime.response.status); throw error; }
+    if(omp){if(!data||typeof data!=='object'||Array.isArray(data)||(data as Record<string,unknown>).success!==true)throw new AdminAdapterError('invalid_payload','invalid OMP mutation response',lifetime.response.status);data={success:true};}
     if(mutation){const source=invocation.descriptor.source!;try{data=projectCliMutation({operationId:invocation.descriptor.operationId,...source},data);}catch{throw new AdminAdapterError('invalid_payload','invalid CLI mutation response',lifetime.response.status);}}
     return { status: lifetime.response.status, headers: protectedResponse ? {} : Object.fromEntries(lifetime.response.headers.entries()), data };
   } finally {

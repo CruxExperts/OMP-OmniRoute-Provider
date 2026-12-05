@@ -1,3 +1,5 @@
+import {ompMutationIdentity,ompMutationContract} from '../src/admin/source-omp-mutations.ts';
+import {validateOmpMutationReferences} from './omp-mutations-evidence.ts';
 import { serviceStatusContract, serviceStatusIdentity } from '../src/admin/source-service-status.ts';
 import { validateServiceStatusReferences } from './service-status-evidence.ts';
 import { validateServiceTogglesReferences } from './service-toggles-evidence.ts';
@@ -344,7 +346,7 @@ export function testOutcomeHash(
   if (binding.sideEffect !== "read" && binding.sideEffect !== "unknown" && (before === null || after === null)) {
     throw new Error(`side-effect evidence requires observed before and after state: ${operationId}`);
   }
-  if (cliMutationIdentity(operationId) || cliExtraIdentity(operationId)) {
+  if (cliMutationIdentity(operationId) || cliExtraIdentity(operationId) || ompMutationIdentity(operationId)) {
     if (canonicalJson(before) !== canonicalJson({fixtureSeeded:true}) || canonicalJson(after) !== canonicalJson({effectObserved:true}) || result.status !== 200 || canonicalJson(body) !== canonicalJson({success:true})) throw new Error(`${operationId} CLI mutation outcome mismatch`);
   }
   if (cliSevenIdentity(operationId) || cliMaskedIdentity(operationId)) {
@@ -562,6 +564,10 @@ export function validateHealthIngressEvidence(value: unknown, binding: Operation
     throw new Error(`${label} artifact digest mismatch`);
   }
   const artifact = requireRecord(JSON.parse(bytes.toString("utf8")) as unknown, label);
+  if (ompMutationIdentity(operationId)) {
+    if (!usageContext || specializedStatuses.some(status => !['200','500'].includes(status))) throw new Error(`${operationId} requires bounded OMP mutation evidence`);
+    validateOmpMutationReferences(usageContext.nativeReference,evidence,operationId,binding,packageRoot);return;
+  }
   if (cliExtraIdentity(operationId)) {
     if (!usageContext || specializedStatuses.some(status => !['200','500'].includes(status))) throw new Error(`${operationId} requires bounded CLI extra evidence`);
     validateCliExtraReferences(usageContext.nativeReference,evidence,operationId,binding,packageRoot);return;
@@ -2744,10 +2750,13 @@ function validateEligibility(
     if (typeof ingress.artifact !== "string" || !/^provenance\/qualification\/ingress-[a-f0-9]{64}\.json$/.test(ingress.artifact)) {
       throw new Error(`eligibility ingress artifact must be retained in provenance: ${operationId}`);
     }
-    validateHealthIngressEvidence(ingress, expectedBinding, operationId, specializedStatuses, (serviceStatusIdentity(operationId) || serviceToggleIdentity(operationId) || operationId === HEALTH_HEAD_ID || vscodeCatalogIdentity(operationId) || cliExtraIdentity(operationId) || cliMutationIdentity(operationId) || cliMaskedIdentity(operationId) || cliSevenIdentity(operationId) || operationId === COMBO_EXPORT_ID || ompSettingsIdentity(operationId) || discoveryCatalogIdentity(operationId) || settingsStoreIdentity(operationId) || supportedKeyTemplateIdentity(operationId) || gamificationReadIdentity(operationId) || usageModelsIdentity(operationId) || sqliteReadIdentity(operationId) || V1_HEAD_IDS.includes(operationId as typeof V1_HEAD_IDS[number]) || specialtyFiveIdentity(operationId)) ? { contract: record.contract as unknown as OperationSourceContract, directOutcomePath: requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), nativeReference: record.effectEvidence } : undefined);
+    validateHealthIngressEvidence(ingress, expectedBinding, operationId, specializedStatuses, (serviceStatusIdentity(operationId) || serviceToggleIdentity(operationId) || operationId === HEALTH_HEAD_ID || vscodeCatalogIdentity(operationId) || ompMutationIdentity(operationId) || cliExtraIdentity(operationId) || cliMutationIdentity(operationId) || cliMaskedIdentity(operationId) || cliSevenIdentity(operationId) || operationId === COMBO_EXPORT_ID || ompSettingsIdentity(operationId) || discoveryCatalogIdentity(operationId) || settingsStoreIdentity(operationId) || supportedKeyTemplateIdentity(operationId) || gamificationReadIdentity(operationId) || usageModelsIdentity(operationId) || sqliteReadIdentity(operationId) || V1_HEAD_IDS.includes(operationId as typeof V1_HEAD_IDS[number]) || specialtyFiveIdentity(operationId)) ? { contract: record.contract as unknown as OperationSourceContract, directOutcomePath: requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), nativeReference: record.effectEvidence } : undefined);
   }
   else if (record.ingressEvidence !== undefined) throw new Error(`ingress evidence is unsupported for ${operationId}`);
-  if (cliExtraIdentity(operationId)) {
+  if (ompMutationIdentity(operationId)) {
+    if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error(`${operationId} requires OMP mutation evidence`);
+    validateOmpMutationReferences(record.effectEvidence,record.ingressEvidence,operationId,expectedBinding,packageRoot);
+  } else if (cliExtraIdentity(operationId)) {
     if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error(`${operationId} requires CLI extra evidence`);
     validateCliExtraReferences(record.effectEvidence,record.ingressEvidence,operationId,expectedBinding,packageRoot);
   } else if (cliMutationIdentity(operationId)) {
@@ -3536,6 +3545,8 @@ function validateOperationContract(value: unknown, base: RecordValue, operationI
     if(source.sha256!==identity[0]||source.gitBlobSha!==identity[1]||canonicalJson(toJson(contract,'service toggle contract'))!==canonicalJson(toJson(expected,'reviewed service toggle contract')))throw new Error(`${operationId} requires exact source-bound service contract`);
   }
   const v1Identity = v1CatalogIdentity(operationId);
+  const ompWriteIdentity=ompMutationIdentity(operationId);
+  if(ompWriteIdentity){const source=requireRecord(base.source,`${operationId}.source`),expected=ompMutationContract(operationId,contractFromOperation(base) as unknown as OperationSourceContract);if(source.sha256!==ompWriteIdentity[0]||source.gitBlobSha!==ompWriteIdentity[1]||canonicalJson(toJson(contract,'OMP mutation contract'))!==canonicalJson(toJson(expected,'reviewed OMP mutation contract')))throw new Error(`${operationId} requires the exact source-bound OMP mutation contract`);}
   const mutationIdentity=cliMutationIdentity(operationId)??cliExtraIdentity(operationId);
   if(mutationIdentity){const source=requireRecord(base.source,`${operationId}.source`),expected=cliMutationContract(operationId,contractFromOperation(base) as unknown as OperationSourceContract);if(source.sha256!==mutationIdentity[0]||source.gitBlobSha!==mutationIdentity[1]||canonicalJson(toJson(contract,'CLI mutation contract'))!==canonicalJson(toJson(expected,'reviewed CLI mutation contract')))throw new Error(`${operationId} requires the exact source-bound CLI mutation contract`);}
   const cliIdentity = cliSevenIdentity(operationId) ?? cliMaskedIdentity(operationId);

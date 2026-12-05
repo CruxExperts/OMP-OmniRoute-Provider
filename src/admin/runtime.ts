@@ -1,3 +1,5 @@
+import {ompMutationIdentity} from './source-omp-mutations.ts';
+import {assertOmpMutationBody,prepareOmpMutation} from './omp-mutation-transport.ts';
 import { isQualifiedCohortPreflight } from "./preflight-operations.ts";
 import { createHash } from "node:crypto";
 import type { ExtensionAPI, ExtensionContext } from "@oh-my-pi/pi-coding-agent";
@@ -141,6 +143,7 @@ export function createAdminRuntime(options: AdminRuntimeOptions): AdminRuntime {
     if (adapter.eligibility.status !== "verified" || adapter.descriptor !== request.operation) throw new Error("operation is not an eligible closed descriptor");
     const descriptor = { ...adapter.descriptor, adapterId: adapter.adapterId };
     let authorized = false;
+    let inferenceCurrent: (() => boolean) | undefined;
     const authorize = async (): Promise<void> => {
       await synchronize();
       if (!isEnabled() || context.signal?.aborted || context.auth.signal?.aborted) throw new Error("operation authority is no longer active");
@@ -178,11 +181,24 @@ export function createAdminRuntime(options: AdminRuntimeOptions): AdminRuntime {
         const current = await resolveAuth(adapter.descriptor, context.auth);
         if (!current || !sameIdentity(current, context.auth) || current.signal?.aborted) throw new Error("operation authority changed");
       }
+      if (inferenceCurrent && !inferenceCurrent()) throw new Error("active inference binding changed");
       authorized = true;
     };
+    let ompInferenceCredential: string | undefined;
+    let inferenceSignal: AbortSignal | undefined;
+    const ompSource=ompMutationIdentity(request.operationId);
+    if (ompSource && request.method === "POST") {
+      if (request.operationId !== `${request.method} ${request.path}` || descriptor.source?.sha256 !== ompSource[0] || descriptor.source?.gitBlobSha !== ompSource[1] || request.queryParameters.length) throw new Error("invalid OMP mutation request");
+      assertOmpMutationBody(root(context.auth.endpoint), request.body);
+      await authorize();
+      const prepared = prepareOmpMutation(root(context.auth.endpoint), request.body, options.binding, options.bindingSignal);
+      if (context.auth.credential?.kind === "apiKey" && context.auth.credential.value === prepared.body.apiKey) throw new Error("inference credential must not be the management credential");
+      ompInferenceCredential = prepared.body.apiKey; inferenceSignal = prepared.signal; inferenceCurrent = prepared.isCurrent;
+    }
     const invocation: AdapterInvocation = { descriptor, endpoint: root(context.auth.endpoint), resolvedPath: request.path, queryParameters: request.queryParameters,
       ...(context.auth.credential ? { credential: context.auth.credential } : {}), ...(request.body === undefined ? {} : { body: request.body }),
-      ...(context.signal ? { signal: context.signal } : {}),
+      ...(inferenceSignal ? { signal: context.signal ? AbortSignal.any([context.signal, inferenceSignal]) : inferenceSignal } : context.signal ? { signal: context.signal } : {}),
+      ...(ompInferenceCredential === undefined ? {} : { ompInferenceCredential }),
       ...(context.auth.authority.kind === "uncredentialed" && context.auth.authority.boundary === "loopback" ? { requireLoopback: true } : {}),
       authorize };
     const kind = adapterFor(descriptor);

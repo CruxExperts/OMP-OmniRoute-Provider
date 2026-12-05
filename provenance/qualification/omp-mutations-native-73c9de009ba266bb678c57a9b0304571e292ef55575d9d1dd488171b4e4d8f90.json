@@ -1,0 +1,39 @@
+{
+  "classification": "research-only-not-qualification",
+  "boundary": "pinned handlers, YAML, backup and SQLite helpers with synthetic auth and confined home",
+  "inputSha256": {
+    "test/fixtures/omp-mutations/harness.ts": "b3a72d0de257812acf8cef32a4fddd6bed5d6e29896bcb9082babf76c41f8241",
+    "test/fixtures/omp-mutations/source.test.ts": "4290f334d4cefb59c4eddd6e4fb5a2f80c87ff11a229ef05eae7bdc374b72b7d",
+    "provenance/route-sources.json": "287b346b447f446224ac8cbbd23c360375c5c8de849a214f40517a4a60f38d29",
+    "test/fixtures/pinned-ingress/dependencies.json": "e58270e9ff8430854715c2d63cbd930804d574fe9c5cf4153764c6d03d6cf09d"
+  },
+  "dependencies": [
+    "0003d2f51f6717c17a708449d05f2f8d8c90a52e9ba4587ff7e8e474c9792209",
+    "27903847fc8215e6fc5a33e81490f7baba66403f8aade33771b988cca097728c"
+  ],
+  "cases": {
+    "omp": {
+      "deniedPost": 401,
+      "deniedDelete": 401,
+      "postStatus": 200,
+      "backupPreserved": true,
+      "providerPresent": true,
+      "foreignProviderPreserved": true,
+      "rolesSet": true,
+      "customPreserved": true,
+      "stored": true,
+      "roleClearStatus": 200,
+      "roleClearPreserved": true,
+      "deleteStatus": 200,
+      "providerRemoved": true,
+      "rolesRemoved": true,
+      "credentialRemoved": true,
+      "dbFaultStatus": 500,
+      "partialFileAfterDbFault": true,
+      "recoveryStatus": 200,
+      "fileFaultStatus": 500,
+      "partialFileAfterWriteFault": true,
+      "fileRecoveryStatus": 200
+    }
+  }
+}
