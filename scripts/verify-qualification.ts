@@ -4,6 +4,7 @@ import { verifyFreshSettingsStore } from "./settings-store-fresh.ts";
 import { verifyFreshGamificationReads } from "./gamification-read-fresh.ts";
 import { verifyFreshSqliteReads } from "./sqlite-read-fresh.ts";
 import { verifyFreshDiscovery } from './discovery-fresh.ts';
+import { verifyFreshCliOmp } from './cli-settings-omp-fresh.ts';
 import { verifyFreshManagementReadNative } from "./management-read-native-verify.ts";
 import { verifyFreshSettingsReadNative, verifyFreshStoredUsageDirect, verifyFreshCompressionConfig, verifyFreshUsageModels } from "./settings-read-native-verify.ts";
 import { verifyFreshIngressCohorts } from "./ingress-cohort-verify.ts";
@@ -43,6 +44,7 @@ export function verifyFreshQualification(): { verifiedOperations: number } {
   verifyFreshUsageModels(eligibility.operations, root);
   verifyFreshSqliteReads(eligibility.operations, root);
   verifyFreshDiscovery(eligibility.operations, root);
+  verifyFreshCliOmp(eligibility.operations, root);
   verifyFreshGamificationReads(eligibility.operations, root);
   verifyFreshKeyTemplates(eligibility.operations, root);
   verifyFreshSettingsStore(eligibility.operations, root);

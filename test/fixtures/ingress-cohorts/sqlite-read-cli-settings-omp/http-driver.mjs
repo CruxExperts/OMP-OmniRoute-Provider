@@ -31,5 +31,6 @@ try{
  step('seeded');r=await measured();check(r.status===200&&project(r.body).configured===true,'seed_mismatch');
  await writeFile(config,'{invalid',{mode:0o600});step('malformed');r=await measured();check(r.status===200&&project(r.body).configured===null,'malformed_mismatch');
  await chmod(config,0);step('file_fault');const before=databaseState(),fault=await request({cookie});check(fault.status===500&&databaseState()===before,'fault_mismatch');check(!JSON.stringify(fault.body).includes('fixture-private'),'fault_leak');await chmod(config,0o600);
- result.cases.omp={anonymousStatus:anonymous.status,invalidStatus:invalid.status,absent:true,agentDbFallback:true,seeded:true,malformedMasked:true,readFailureStatus:fault.status,readsUnchanged:true};result.rowsUnchanged=true;step('complete');
+ step('recovery');const recovered=await measured();check(recovered.status===200&&project(recovered.body).installed&&project(recovered.body).configured===null,'recovery_mismatch');
+ result.cases.omp={anonymousStatus:anonymous.status,invalidStatus:invalid.status,absent:true,agentDbFallback:true,seeded:true,malformedMasked:true,readFailureStatus:fault.status,recoveredStatus:recovered.status,recoveredMasked:true,readsUnchanged:true};result.rowsUnchanged=true;step('complete');
 }catch(e){result.error=typeof e?.message==='string'&&/^[a-z_]+$/.test(e.message)?e.message:'operation_failed';result.stage=stage;process.exitCode=1}finally{if(db)db.close();console.log(JSON.stringify(result))}

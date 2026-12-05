@@ -62,3 +62,22 @@ source capsule, group, driver, and isolated container bindings. Read-only effect
 are measured for the settings table and the synthetic home targets on successful
 and masked-error reads; the fault case checks the database and status. These
 observations do not promote eligibility or prove behavior of installed CLIs.
+
+A follow-up OMP-only image observation restores the unreadable synthetic file
+and observes a 200 response with the same conservative projection. Its
+content-addressed controller and result replace the prior research reference;
+other group descriptors and the shared producer are unchanged. The candidate
+exposes `detected`, rather than claiming installation or runnability: the source
+can return true for a marker file or a non-executable home-bin entry. A false
+configuration finding remains `null` because unreadable or malformed input can
+be masked. The runtime requires loopback, a dashboard session and confirmation,
+with no automatic retry and unknown settlement.
+
+The OMP-only candidate builder writes private records, and its fresh verifier
+replays the existing offline image owner. The direct `which` test uses the
+explicit `CLI_SETTINGS_SOURCE_ROOT` when provided; otherwise it uses the
+prepared qualification source when available. The synthetic `omp` entry is
+inspected by `which` but never executed. Windows-specific `where` and
+`LOCALAPPDATA` fallback branches were not observed. No claim is made that an
+OMP binary can run, and production eligibility remains unchanged pending the
+final combined-source qualification.
