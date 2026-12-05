@@ -28,6 +28,8 @@ from the package manifest. The dependency-graph test reads the manifest and
 locked dependencies directly. The package and archive checks exercise the
 packed files.
 
+Pushes to `qualification/*` also build and verify the actual npm archive. This catches missing packaged fixture files, unresolved imports and flagged literals before a full backend run. Ordinary development branches retain their focused checks.
+
 To run all direct operation tests on a prepared Linux fixture host, use
 `python3 scripts/run-qualification-tests.py RUN_NAME`. Add a test file for a
 new operation with `--add-test test/NEW.test.ts`. Each file runs once, even
