@@ -7,6 +7,7 @@ import time
 from pathlib import Path
 import sys
 import tempfile
+import threading
 import unittest
 from unittest.mock import patch
 
@@ -39,14 +40,56 @@ class CohortLanesTest(unittest.TestCase):
             self.assertFalse(lanes.run_lane(cmd, None))
             self.assertLessEqual(Path(cmd['stdout']).stat().st_size, 1024 * 1024)
 
-    def test_capture_rejects_descendant_holding_stdout(self):
+    def test_capture_failures_stop_only_owned_group_and_close_reader(self):
+        unrelated = subprocess.Popen([sys.executable, '-c', 'import time;time.sleep(60)'],
+                                     start_new_session=True)
+        try:
+            for mode in ('overflow', 'inherited', 'timeout'):
+                with self.subTest(mode=mode), tempfile.TemporaryDirectory() as directory:
+                    pidfile = Path(directory) / 'pid'
+                    child = ('import os,pathlib,signal,sys,time;'
+                             'signal.signal(signal.SIGINT,signal.SIG_IGN);'
+                             'pathlib.Path(sys.argv[1]).write_text(str(os.getpid()));time.sleep(60)')
+                    leader = ('import pathlib,signal,subprocess,sys,time;'
+                              'subprocess.Popen([sys.executable,"-c",sys.argv[1],sys.argv[2]]);'
+                              'p=pathlib.Path(sys.argv[2]);'
+                              'exec("while not p.exists():\\n time.sleep(.01)");')
+                    if mode == 'overflow':
+                        leader += ('signal.signal(signal.SIGINT,signal.SIG_IGN);'
+                                   'sys.stdout.write("x" * (1024 * 1024 + 1));sys.stdout.flush();time.sleep(60)')
+                    elif mode == 'timeout':
+                        leader += 'time.sleep(60)'
+                    command = {'argv': [sys.executable, '-c', leader, child, str(pidfile)],
+                               'cwd': directory, 'stdout': str(Path(directory) / 'out'),
+                               'timeout': .5 if mode == 'timeout' else 900}
+                    started = time.monotonic()
+                    self.assertFalse(lanes.run_lane(command, None))
+                    self.assertLess(time.monotonic() - started, 8)
+                    pid = int(pidfile.read_text())
+                    stat = Path(f'/proc/{pid}/stat')
+                    self.assertTrue(not stat.exists() or stat.read_text().split()[2] == 'Z')
+                    self.assertIsNone(unrelated.poll())
+                    self.assertFalse(any(t.name.startswith('ingress-capture-') for t in threading.enumerate()))
+                    self.assertFalse(any(os.path.realpath(f'/proc/self/fd/{fd}') == command['stdout']
+                                         for fd in os.listdir('/proc/self/fd')))
+        finally:
+            unrelated.terminate()
+            unrelated.wait(timeout=5)
+
+    def test_capture_read_error_terminates_live_producer(self):
         with tempfile.TemporaryDirectory() as directory:
-            command = {'argv': [sys.executable, '-c',
-                       'import subprocess,sys;subprocess.Popen([sys.executable,"-c","import time;time.sleep(7)"])'],
+            command = {'argv': [sys.executable, '-c', 'import sys,time;print("ready",flush=True);time.sleep(60)'],
                        'cwd': directory, 'stdout': str(Path(directory) / 'out'), 'timeout': 900}
+            read = os.read
+            def failing_read(fd, size):
+                if threading.current_thread().name.startswith('ingress-capture-'):
+                    raise OSError('test read failure')
+                return read(fd, size)
             started = time.monotonic()
-            self.assertFalse(lanes.run_lane(command, None))
-            self.assertLess(time.monotonic() - started, 6.5)
+            with patch.object(lanes.os, 'read', side_effect=failing_read):
+                self.assertFalse(lanes.run_lane(command, None))
+            self.assertLess(time.monotonic() - started, 4)
+            self.assertFalse(any(t.name.startswith('ingress-capture-') for t in threading.enumerate()))
 
     def test_memory_gate_falls_back_to_serial(self):
         with patch.object(lanes, 'memory_sufficient', return_value=False):

@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import signal
+import selectors
 import subprocess
 import sys
 import threading
@@ -100,51 +101,82 @@ def run_lane(command, cpus, timeout=660):
         if capture:
             capture.close()
         raise
-    overflow = threading.Event()
+    failed = threading.Event()
+    stop_reader = threading.Event()
     def drain():
         try:
             size = 0
-            while chunk := process.stdout.read(65536):
-                size += len(chunk)
-                if size <= 1024 * 1024:
+            with selectors.DefaultSelector() as selector:
+                os.set_blocking(process.stdout.fileno(), False)
+                selector.register(process.stdout, selectors.EVENT_READ)
+                while not stop_reader.is_set():
+                    if not selector.select(timeout=.1):
+                        continue
+                    chunk = os.read(process.stdout.fileno(), 65536)
+                    if not chunk:
+                        break
+                    size += len(chunk)
+                    if size > 1024 * 1024:
+                        failed.set()
+                        break
                     capture.write(chunk)
-                else:
-                    overflow.set()
         except OSError:
-            overflow.set()
+            failed.set()
         finally:
             process.stdout.close()
-            capture.close()
-    reader = threading.Thread(target=drain, daemon=True) if capture else None
+            try:
+                capture.close()
+            except OSError:
+                failed.set()
+    reader = threading.Thread(target=drain, name=f'ingress-capture-{process.pid}') if capture else None
     if reader:
         reader.start()
-    deadline = time.monotonic() + timeout
-    while True:
+
+    # Keep the leader unreaped until all group signals are sent: its PID then
+    # cannot be recycled into an unrelated process group, even after exit.
+    def leader_exited():
+        return os.waitid(os.P_PID, process.pid, os.WEXITED | os.WNOHANG | os.WNOWAIT) is not None
+
+    def signal_group(sig):
         try:
-            code = process.wait(timeout=.1)
-            if reader:
-                reader.join(timeout=5)
-            return code == 0 and not cancelled() and not overflow.is_set() and (not reader or not reader.is_alive())
-        except subprocess.TimeoutExpired:
-            if not cancelled() and time.monotonic() < deadline:
-                continue
-            # This thread alone reaps the child; its PID cannot be reused before
-            # signaling. SIGINT lets the pinned owner stop its transient unit.
-            try:
-                os.killpg(process.pid, signal.SIGINT)
-            except ProcessLookupError:
-                pass
-            try:
-                process.wait(timeout=30)
-            except subprocess.TimeoutExpired:
-                try:
-                    os.killpg(process.pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
-                process.wait()
-            if reader:
-                reader.join(timeout=5)
-            return False
+            os.killpg(process.pid, sig)
+        except ProcessLookupError:
+            pass
+
+    deadline = time.monotonic() + timeout
+    drain_deadline = None
+    failure = False
+    while True:
+        exited = leader_exited()
+        now = time.monotonic()
+        if failed.is_set() or cancelled() or now >= deadline:
+            failure = True
+            break
+        if exited:
+            if not reader or not reader.is_alive():
+                break
+            if drain_deadline is None:
+                drain_deadline = now + 5
+            elif now >= drain_deadline:
+                failure = True
+                break
+        time.sleep(.1)
+
+    if failure:
+        # Give the pinned owner its existing cleanup allowance, then kill the
+        # entire still-owned group even if its leader exited after SIGINT.
+        signal_group(signal.SIGINT)
+        grace = time.monotonic() + (1 if failed.is_set() else 30)
+        while not leader_exited() and time.monotonic() < grace:
+            time.sleep(.1)
+        signal_group(signal.SIGKILL)
+        if reader:
+            reader.join(timeout=5)
+            stop_reader.set()
+    if reader:
+        reader.join()
+    code = process.wait()
+    return not failure and code == 0 and not cancelled() and not failed.is_set()
 
 
 def run_batches(commands, lanes):
