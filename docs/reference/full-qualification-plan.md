@@ -38,16 +38,16 @@ all 56 operations through a shared import. The fresh observations matched
 their recorded behavior. Acceptance for a later revision requires refreshed
 input hashes and a native ACP run covering its signed source.
 
-The inventory enables 207 of 1,326 operations. It records 18 source-justified
-exclusions and 1,101 operations still awaiting qualification. It includes
+The inventory enables 215 of 1,326 operations. It records 18 source-justified
+exclusions and 1,093 operations still awaiting qualification. It includes
 142 source-bound proxy preflights and the default pricing table.
 
-The [preflight observations](../../provenance/qualification/ingress-b20ece944197a8770665480a5952078cfbdb69c77cb36c4d88d51255cc562a3d.json)
+The [preflight observations](../../provenance/qualification/ingress-4ce9be07589479330b9106ee06e414f5ff3e3c9f81d07eef44452847aa2eff0d.json)
 cover each concrete path with six requests, including allowed and blocked
 origins, invalid credentials and shutdown. The proxy answered before the
 route handler ran. An unknown path can also return 204, so each operation
 has an independent binding to the actual method and route in the signed source.
-The [pricing observations](../../provenance/qualification/ingress-b7513a92c82d24691894b2e7f52c77620076376771161f0af6b7c1b488d5d19e.json)
+The [pricing observations](../../provenance/qualification/ingress-d84261c913eb70782b61b0bfb123f5ecc06f1b4d1025cc2445035abc4c106ebf.json)
 cover anonymous, invalid-credential and authorized requests. The client
 returns pricing fields for the providers and models in the pinned table.
 
@@ -56,11 +56,21 @@ prompt and payload rules. Each returned 401 anonymously, 403 with invalid
 credentials and 200 with authorized access in the HTTP fixture. Cold route
 imports initialized SQLite before the handler ran. The client requires
 confirmation for that effect and returns only counts for payload rules.
-[HTTP observations](../../provenance/qualification/ingress-b267e8173a408c617fcd17d6829083b4b1c86b025b8cec00b00e493fe504a024.json) and
+[HTTP observations](../../provenance/qualification/ingress-8557fa13ffef0af6442bbb92de0131f868d45ecc049892d33db17d3358c33547.json) and
 [cold and warm database observations](../../provenance/qualification/settings-read-native-55e1e92f1eb43fe263a9aca734345fedda4d9508a391fb2cee91c059e30e700e.json).
 
-Thinking-budget remains outside the enabled inventory. The retired POST and
-PUT methods on `/api/context/combos/default` return 410 after management
+The thinking-budget read now returns its three reviewed fields. The five
+management settings reads cover task routing, background degradation, CLI
+versions, IP filtering and service tiers. They require confirmation for
+cold database initialization. Their response projections expose only the
+reviewed fields. [Thinking-budget HTTP cases](../../provenance/qualification/ingress-786728a01152408f2b6f903b905e18315db5c3fff2b8255c9aaa82f5549d7ae4.json), [management HTTP cases](../../provenance/qualification/ingress-a9349819c35b925dd0f405214434fdf0a85230b9fa01151d6a9583f859eda2e0.json) and [management database effects](../../provenance/qualification/management-read-native-b5b4a1390285ca6ce9c2eb6b5c49d3eccd036d608d196835dd347ef61b11c169.json).
+
+The two stored-usage reads return numeric run summaries and model-latency
+statistics. The fixtures checked authorization, validation, empty and seeded
+data, query limits, and the exclusion of private names from model-visible
+output. [Stored-usage HTTP cases](../../provenance/qualification/ingress-333350f04df2d2fd59aff5cdd554d7e5df84841fde7820f836ce6c111b20065c.json) and [original handlers with native SQLite](../../provenance/qualification/stored-usage-direct-native-57cad4731cc77a4ba15d45f82eb7e1375b4ac16948ff97eb3c8e8c6d29cc1475.json).
+
+The retired POST and PUT methods on `/api/context/combos/default` return 410 after management
 authorization. GET on the same route remains functional. Both Windows
 architectures passed their ACP cases for the settings changes.
 [Windows ACP results](https://github.com/CruxExperts/OMP-OmniRoute-Provider/actions/runs/47441795054)
