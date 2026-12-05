@@ -1,3 +1,4 @@
+import { validateKeyTemplateReferences } from './key-template-evidence.ts';
 import { validateGamificationReadReferences } from "./gamification-read-evidence.ts";
 import { settingsStoreContract, settingsStoreIdentity } from '../src/admin/source-settings-store-contracts.ts';
 import { sqliteReadContract, sqliteReadIdentity } from "../src/admin/source-sqlite-settings-usage-contracts.ts";
@@ -9,7 +10,7 @@ import { gamificationReadContract } from "../src/admin/source-gamification-contr
 import { usageModelsContract, usageModelsIdentity } from "../src/admin/source-usage-models.ts";
 import { compressionConfigContract, compressionConfigIdentity } from "../src/admin/source-compression-config.ts";
 import { validateCompressionConfigHttpEvidence, validateCompressionConfigNativeEvidence, validateUsageModelsNativeEvidence } from "./settings-read-native-evidence.ts";
-import { keyTemplateIdentity, keyTemplateReadContract, keyTemplateReadResponse, keyTemplateWriteContract, keyTemplateWriteResponse } from "../src/admin/source-key-templates.ts";
+import { keyTemplateIdentity, supportedKeyTemplateIdentity, keyTemplateReadContract, keyTemplateReadResponse, keyTemplateWriteContract, keyTemplateWriteResponse } from "../src/admin/source-key-templates.ts";
 import { storedUsageContract, storedUsageIdentity } from "../src/admin/source-stored-usage.ts";
 import { managementConfigIdentity } from "../src/admin/source-management-config.ts";
 import { validateManagementReadNativeEvidence } from "./management-read-native-evidence.ts";
@@ -509,6 +510,12 @@ export function validateHealthIngressEvidence(value: unknown, binding: Operation
     throw new Error(`${label} artifact digest mismatch`);
   }
   const artifact = requireRecord(JSON.parse(bytes.toString("utf8")) as unknown, label);
+  if (supportedKeyTemplateIdentity(operationId)) {
+    const observedSuccess = operationId.startsWith('POST ')?'201':'200';
+    if (!usageContext || specializedStatuses.some(status => status !== observedSuccess)) throw new Error(`${operationId} requires bounded key-template evidence`);
+    validateKeyTemplateReferences(usageContext.nativeReference, evidence, operationId, binding, usageContext.directOutcomePath, packageRoot);
+    return;
+  }
   if (gamificationReadIdentity(operationId)) {
     if (!usageContext || specializedStatuses.length) throw new Error(`${operationId} requires bounded gamification evidence`);
     validateGamificationReadReferences(usageContext.nativeReference, evidence, operationId, binding, usageContext.directOutcomePath, packageRoot);
@@ -2516,7 +2523,7 @@ function validateEligibility(
   }
   if (!record) return false;
   if (settingsStoreIdentity(operationId)) throw new Error(`${operationId} awaits independent settings store evidence owners`);
-  if (keyTemplateIdentity(operationId)) throw new Error(`${operationId} awaits independent template evidence owners`);
+  if (operationId === 'DELETE /api/key-templates/{id}') throw new Error(`${operationId} requires a revision-bound delete precondition`);
   const comboMetrics = operationId === "GET /api/combos/metrics" || operationId === "DELETE /api/combos/metrics";
   if (comboMetrics) {
     validateComboMetricsContract(record.contract, operationId);
@@ -2618,10 +2625,13 @@ function validateEligibility(
     if (typeof ingress.artifact !== "string" || !/^provenance\/qualification\/ingress-[a-f0-9]{64}\.json$/.test(ingress.artifact)) {
       throw new Error(`eligibility ingress artifact must be retained in provenance: ${operationId}`);
     }
-    validateHealthIngressEvidence(ingress, expectedBinding, operationId, specializedStatuses, (gamificationReadIdentity(operationId) || usageModelsIdentity(operationId) || sqliteReadIdentity(operationId)) ? { contract: record.contract as unknown as OperationSourceContract, directOutcomePath: requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), nativeReference: record.effectEvidence } : undefined);
+    validateHealthIngressEvidence(ingress, expectedBinding, operationId, specializedStatuses, (supportedKeyTemplateIdentity(operationId) || gamificationReadIdentity(operationId) || usageModelsIdentity(operationId) || sqliteReadIdentity(operationId)) ? { contract: record.contract as unknown as OperationSourceContract, directOutcomePath: requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), nativeReference: record.effectEvidence } : undefined);
   }
   else if (record.ingressEvidence !== undefined) throw new Error(`ingress evidence is unsupported for ${operationId}`);
-  if (gamificationReadIdentity(operationId)) {
+  if (supportedKeyTemplateIdentity(operationId)) {
+    if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error(`independent key-template evidence required: ${operationId}`);
+    validateKeyTemplateReferences(record.effectEvidence, record.ingressEvidence, operationId, expectedBinding, requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), packageRoot);
+  } else if (gamificationReadIdentity(operationId)) {
     if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error(`independent gamification evidence required: ${operationId}`);
     validateGamificationReadReferences(record.effectEvidence, record.ingressEvidence, operationId, expectedBinding, requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), packageRoot);
   } else if (sqliteReadIdentity(operationId)) {
