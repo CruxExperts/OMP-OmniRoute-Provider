@@ -1125,17 +1125,17 @@ export function validateProviderQualification(evidenceValue: unknown, target: st
     return;
   }
   const proof = object(value, "provider inference proof");
-  if (Object.keys(proof).sort().join(",") !== "hosts,summary") throw new Error("provider proof shape is invalid");
+  if (Object.keys(proof).sort().join("\0") !== ["hosts", "summary"].join("\0")) throw new Error("provider proof shape is invalid");
   const summary = object(proof.summary, "provider inference summary");
-  if (Object.keys(summary).sort().join(",") !== "archiveSha256,hosts,kind,operationIds,schemaVersion,status"
+  if (Object.keys(summary).sort().join("\0") !== ["archiveSha256", "hosts", "kind", "operationIds", "schemaVersion", "status"].join("\0")
     || summary.schemaVersion !== 1 || summary.kind !== "provider-inference-host-matrix" || summary.status !== "research-observed"
     || summary.archiveSha256 !== archiveSha256 || JSON.stringify(summary.operationIds) !== JSON.stringify(PROVIDER_INFERENCE_ROUTES.map(route => route.operationId))
     || !Array.isArray(summary.hosts) || summary.hosts.length !== 2 || !Array.isArray(proof.hosts) || proof.hosts.length !== 2) throw new Error("provider matrix identity is invalid");
   for (const [index, version] of (["19.4.3", "19.4.4"] as const).entries()) {
     const host = object(proof.hosts[index], "provider host proof");
     const meta = object(summary.hosts[index], "provider host summary");
-    if (Object.keys(host).sort().join(",") !== "controller,result,version" || host.version !== version
-      || Object.keys(meta).sort().join(",") !== "binarySha256,controllerSha256,resultSha256,version" || meta.version !== version
+    if (Object.keys(host).sort().join("\0") !== ["controller", "result", "version"].join("\0") || host.version !== version
+      || Object.keys(meta).sort().join("\0") !== ["binarySha256", "controllerSha256", "resultSha256", "version"].join("\0") || meta.version !== version
       || typeof host.controller !== "string" || typeof host.result !== "string"
       || createHash("sha256").update(host.controller).digest("hex") !== meta.controllerSha256
       || createHash("sha256").update(host.result).digest("hex") !== meta.resultSha256) throw new Error("provider host evidence digest mismatch");

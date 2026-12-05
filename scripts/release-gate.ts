@@ -659,7 +659,7 @@ async function validateQualification(root: string, manifest: ReleaseManifest, pa
     if (Object.entries(recordBinding).some(([key, value]) => JSON.stringify(binding[key]) !== JSON.stringify(value))
       || binding.handlerSha256 !== source.sha256 || binding.handlerGitBlobSha !== source.gitBlobSha
       || ["id", "caseSha256", "outcomeSha256"].some(key => recordTest[key] !== qualificationTest[key])) throw new Error(`${id} provider proof binding mismatch`);
-    if (Object.keys(recordTest).sort().join(",") !== "caseSha256,id,observedOutcome,outcomeSha256") throw new Error(`${id} provider test reference has unexpected fields`);
+    if (Object.keys(recordTest).sort().join("\0") !== ["caseSha256", "id", "observedOutcome", "outcomeSha256"].join("\0")) throw new Error(`${id} provider test reference has unexpected fields`);
     validateProviderInferenceEvidence({ artifact: stringValue(reference.artifact, `${id} artifact`), sha256: stringValue(reference.sha256, `${id} sha256`) }, id, binding as unknown as import("../src/admin/eligibility.ts").OperationEvidenceBinding, root, { id: stringValue(recordTest.id, "test.id"), caseSha256: stringValue(recordTest.caseSha256, "test.caseSha256"), outcomeSha256: stringValue(recordTest.outcomeSha256, "test.outcomeSha256"), observedOutcome: stringValue(recordTest.observedOutcome, "test.observedOutcome") }, testCaseSourceHash(stringValue(recordTest.id, "test.id")));
   }
   if (coverage.unqualified.length > 0) {
