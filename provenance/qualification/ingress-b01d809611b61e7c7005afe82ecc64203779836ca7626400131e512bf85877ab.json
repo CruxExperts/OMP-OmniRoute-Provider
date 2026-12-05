@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "classification": "quota-pool-list-log-candidate",
+  "operations": [
+    "GET /api/quota/pools",
+    "GET /api/quota/pools/{id}/log"
+  ],
+  "nativeSha256": "b16b7d800b9a6eb1450d04c01882d863ebaddc1c53939d54cb375548e5f3d986",
+  "httpSha256": "9dde8ea49192a04bd921d38cc9e09ccf4fec7deb5e18299177ffd3840039dd9d"
+}
