@@ -1,3 +1,4 @@
+import { V1_HEAD_IDS, validateV1HeadReferences } from './v1-catalog-head-evidence.ts';
 import { v1CatalogContract, v1CatalogIdentity } from '../src/admin/source-v1-catalog-contracts.ts';
 import { cliSettingsIdentity } from '../src/admin/source-cli-settings-reads.ts';
 import { validateKeyTemplateReferences } from './key-template-evidence.ts';
@@ -526,6 +527,11 @@ export function validateHealthIngressEvidence(value: unknown, binding: Operation
   if (discoveryCatalogIdentity(operationId)) {
     if (!usageContext || specializedStatuses.some(status => !['200', '500'].includes(status))) throw new Error(`${operationId} requires bounded discovery evidence`);
     validateDiscoveryReferences(usageContext.nativeReference, evidence, operationId, binding, packageRoot);
+    return;
+  }
+  if (V1_HEAD_IDS.includes(operationId as typeof V1_HEAD_IDS[number])) {
+    if (!usageContext || specializedStatuses.length) throw new Error(`${operationId} requires exact bodyless HEAD evidence`);
+    validateV1HeadReferences(usageContext.nativeReference, evidence, operationId, binding, usageContext.directOutcomePath, packageRoot);
     return;
   }
   if (supportedKeyTemplateIdentity(operationId)) {
@@ -2648,12 +2654,15 @@ function validateEligibility(
     if (typeof ingress.artifact !== "string" || !/^provenance\/qualification\/ingress-[a-f0-9]{64}\.json$/.test(ingress.artifact)) {
       throw new Error(`eligibility ingress artifact must be retained in provenance: ${operationId}`);
     }
-    validateHealthIngressEvidence(ingress, expectedBinding, operationId, specializedStatuses, (discoveryCatalogIdentity(operationId) || settingsStoreIdentity(operationId) || supportedKeyTemplateIdentity(operationId) || gamificationReadIdentity(operationId) || usageModelsIdentity(operationId) || sqliteReadIdentity(operationId)) ? { contract: record.contract as unknown as OperationSourceContract, directOutcomePath: requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), nativeReference: record.effectEvidence } : undefined);
+    validateHealthIngressEvidence(ingress, expectedBinding, operationId, specializedStatuses, (discoveryCatalogIdentity(operationId) || settingsStoreIdentity(operationId) || supportedKeyTemplateIdentity(operationId) || gamificationReadIdentity(operationId) || usageModelsIdentity(operationId) || sqliteReadIdentity(operationId) || V1_HEAD_IDS.includes(operationId as typeof V1_HEAD_IDS[number])) ? { contract: record.contract as unknown as OperationSourceContract, directOutcomePath: requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), nativeReference: record.effectEvidence } : undefined);
   }
   else if (record.ingressEvidence !== undefined) throw new Error(`ingress evidence is unsupported for ${operationId}`);
   if (discoveryCatalogIdentity(operationId)) {
     if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error(`independent discovery evidence required: ${operationId}`);
     validateDiscoveryReferences(record.effectEvidence, record.ingressEvidence, operationId, expectedBinding, packageRoot);
+  } else if (V1_HEAD_IDS.includes(operationId as typeof V1_HEAD_IDS[number])) {
+    if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error(`independent HEAD evidence required: ${operationId}`);
+    validateV1HeadReferences(record.effectEvidence, record.ingressEvidence, operationId, expectedBinding, requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), packageRoot);
   } else if (supportedKeyTemplateIdentity(operationId)) {
     if (!binding.databaseInitializationRequired || record.effectEvidence === undefined) throw new Error(`independent key-template evidence required: ${operationId}`);
     validateKeyTemplateReferences(record.effectEvidence, record.ingressEvidence, operationId, expectedBinding, requireString(test.observedOutcome, `${operationId}.test.observedOutcome`), packageRoot);

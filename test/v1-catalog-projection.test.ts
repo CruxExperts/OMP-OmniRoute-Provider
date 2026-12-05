@@ -17,7 +17,7 @@ test('candidate contracts retain the source auth and enforce lifecycle settlemen
   expect(getOperationRegistry().getEligibility(id).status).toBe('unavailable');
   expect(operationRequiresEffectEvidence(id)).toBe(true);expect(operationRequiresIngressEvidence(id)).toBe(true);
   const base=getOperation(id);expect(base).toBeDefined();const contract=v1CatalogContract(id,base!);
-  expect(contract.auth).toEqual(base!.auth);expect(contract.sideEffect).toBe('lifecycle');
+  if(id.startsWith('HEAD ')){expect(contract.auth.domain).toBe('runtime');expect(contract.auth.sourcePolicy.status).toBe('qualified');}else expect(contract.auth).toEqual(base!.auth);expect(contract.sideEffect).toBe('lifecycle');
   expect(contract.retry.allowed).toBe(false);expect(contract.mutationSafety?.reconciliation.kind).toBe('unknown');
  }
 });

@@ -762,3 +762,11 @@ test('discovery and CLI synthetic exemptions require exact bytes and do not hide
     expect(tampered.some(issue => issue.kind === 'secret')).toBe(true);
   } finally { await rm(root, { recursive: true, force: true }); }
 });
+
+test('HEAD research group name is exempt only in its exact controller receipt', async () => {
+  const root=await mkdtemp(join(tmpdir(),'v1-head-controller-scan-'));
+  const name='provenance/qualification/v1-catalog-head-open-controller-6fc0018f54154ea9f861efbf90d1926dd4f25d86eef2002d7af62be8fa707100.json';
+  try { await mkdir(dirname(join(root,name)),{recursive:true});await cp(join(import.meta.dir,'..',name),join(root,name));const clean:Parameters<typeof scanText>[2]=[];await scanText(root,[name],clean);expect(clean).toEqual([]);
+    await writeFile(join(root,name),'\n', {flag:'a'});const changed:Parameters<typeof scanText>[2]=[];await scanText(root,[name],changed);expect(changed.some(issue=>issue.kind==='secret')).toBe(true);
+  } finally {await rm(root,{recursive:true,force:true});}
+});

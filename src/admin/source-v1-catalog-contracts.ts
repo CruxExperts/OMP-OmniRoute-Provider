@@ -8,7 +8,7 @@ export function v1CatalogContract(id:string,base:OperationSourceContract):Operat
  const schema=single?{type:'object' as const,properties:{found:{type:'boolean' as const,const:true}},required:['found'],additionalProperties:false}
   :{type:'object' as const,properties:{modelCount:{type:'integer' as const,minimum:0,maximum:10000}},required:['modelCount'],additionalProperties:false};
  const variants=base.response.variants.map(variant=>variant.statusCode==='200'?{...variant,content:variant.content.map(item=>item.mediaType==='application/json'?{...item,schema}:item)}:variant);
- return {...base,response:head?base.response:{...base.response,schema,variants},secrets:{inputFields:base.secrets.inputFields,outputFields:['id','name','description','owned_by','root','provider','url','path','apiKey']},
+ return {...base,auth:head?{domain:'runtime',specificationAlternatives:base.auth.specificationAlternatives,sourcePolicy:{status:'qualified',source:'omniroute-v3.8.54',routeClass:'client-api',localOnly:false,alternatives:[{kind:'runtime-api-key',sourceScopes:[]}]}}:base.auth,response:head?base.response:{...base.response,schema,variants},secrets:{inputFields:base.secrets.inputFields,outputFields:['id','name','description','owned_by','root','provider','url','path','apiKey']},
   sideEffect:'lifecycle',confirmation:{required:true,reason:'Catalog reads may initialize storage, record metrics, and trigger provider refresh.'},retry:{allowed:false,maxAttempts:1,statusCodes:[]},reconciliation:null,
   mutationSafety:{preflight:{kind:'not-applicable',sourceReason:'A separate read cannot settle catalog initialization or refresh effects.'},reconciliation:{kind:'unknown'},settlement:{responseComplete:{statusCodes:[]},definiteRejection:null}}};
 }

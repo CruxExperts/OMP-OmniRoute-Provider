@@ -1005,6 +1005,7 @@ export async function scanText(root: string, files: string[], issues: ScanIssue[
   const reviewedLiteralDigests: Readonly<Record<string, string>> = {
     'scripts/gamification-read-evidence.ts': '7d6efbe8255f6964d541b7fbf3bc1d8c1630cc9a0511ef5daf46c16537dccd23',
     'test/fixtures/v1-catalog-native/lifecycle.mjs': '7cd15c203cf4bf71b4849932bcffa9eac3673e81599fef990fec09ef55c0c963',
+    'provenance/qualification/v1-catalog-head-open-controller-6fc0018f54154ea9f861efbf90d1926dd4f25d86eef2002d7af62be8fa707100.json': '6fc0018f54154ea9f861efbf90d1926dd4f25d86eef2002d7af62be8fa707100',
     'scripts/official-image-ingress.py': 'ef60b41d82cdd36b16330351efeddb595b9c6fb1a2edf0f4ed14a9e564c4d118',
     'scripts/stage-official-image.py': '5f6eff0db4cbfb4a1d01dd5bae9182c067a23736885455bc3b9bfc8eae787247',
     'test/fixtures/gamification-native/read-failure-owner.patch': '07a5c89e2aac708b93a94b719e7572b27f436d6ae679525722ad8bdc2582d944',
@@ -1127,6 +1128,7 @@ export async function scanText(root: string, files: string[], issues: ScanIssue[
       const sourceLiteral = !jsonLiterals && !python && /\.[cm]?[jt]sx?$/.test(relativePath);
       if (reviewed && ((relativePath==='scripts/gamification-read-evidence.ts' && value===[',GAMIFICATION_', 'FAULT_', 'SHA256)}),'].join(''))
         || (relativePath==='test/fixtures/v1-catalog-native/lifecycle.mjs' && value===['text', 'embedding', '3', 'small'].join('-'))
+        || (relativePath.startsWith('provenance/qualification/v1-catalog-head-open-controller-') && value===['v1', 'catalog', 'head', 'open'].join('-'))
         || (relativePath==='scripts/official-image-ingress.py' && value===['[a-z]', '[a-z0-9_]', '{0,63}'].join(''))
         || (relativePath==='scripts/stage-official-image.py' && value===['--approved', 'image', 'sha256'].join('-'))
         || (relativePath.endsWith('.patch') && value===['research', 'only', 'jwt', 'secret', '32', 'byte', 'minimum'].join('-')))) continue;

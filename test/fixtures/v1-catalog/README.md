@@ -36,3 +36,14 @@ The retained native and HTTP observations are research records, not those
 qualification receipts. Provider refresh failure, storage fault and recovery,
 other authentication configurations, and equivalent seeded HTTP/native views
 remain unproven; prior direct tests do not fill those gaps.
+
+The three HEAD methods have a narrower private candidate. Their source handlers
+return a bodyless 200 without calling the catalog. Separate stock runs measured
+200 with a synthetic runtime key and dashboard session, 401 with missing or
+invalid credentials while API-key enforcement was enabled, and 200 with missing
+or invalid credentials when that enforcement and the initial password were both
+disabled. The candidate uses the runtime-key contract supported by the client;
+other modes are observations, not a promise that the client selects them. The
+native HEAD measurements did not change tables; some stock samples overlapped
+traffic-table changes whose cause was not established. The candidate stays held
+until the combined source and qualification records are reviewed and accepted.

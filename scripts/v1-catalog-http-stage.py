@@ -15,9 +15,9 @@ def digest(data):
 
 
 def main():
-    if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] != 'auth'):
-        raise SystemExit('usage: v1-catalog-http-stage.py NATIVE_RECEIPT [auth]')
-    group_name = 'v1-catalog-auth' if len(sys.argv) == 3 else 'v1-catalog'
+    if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] not in ('auth', 'head-open', 'head-key')):
+        raise SystemExit('usage: v1-catalog-http-stage.py NATIVE_RECEIPT [auth|head-open|head-key]')
+    group_name = 'v1-catalog-' + sys.argv[2] if len(sys.argv) == 3 else 'v1-catalog'
     capsule = Path(sys.argv[1]).resolve(strict=True)
     native = json.loads(capsule.read_bytes())
     if native.get('status') != 'research-observed' or native.get('qualification') is not False:
@@ -66,6 +66,11 @@ def main():
             (output / 'probe-failure.private').write_bytes(probe_result.stdout)
             raise ValueError('v1 catalog probe failed')
         result_bytes = probe_result.stdout""")
+    if group_name == 'v1-catalog-' + 'head-open':
+        required = "'--env', 'REQUIRE_API_KEY=true'"
+        if owner.count(required) != 1:
+            raise ValueError('unexpected image authentication option')
+        owner = owner.replace(required, "'--env', 'REQUIRE_API_KEY=false', '--env', 'INITIAL_PASSWORD='")
     (stage / 'scripts/official-image-ingress.py').write_text(owner)
     shutil.copy2(ROOT / 'provenance/route-sources.json', stage / 'provenance')
     shutil.copytree(ROOT / 'test/fixtures/official-image', stage / 'test/fixtures/official-image')
@@ -74,6 +79,8 @@ def main():
     group = {'driverSha256': digest(driver.read_bytes()), 'nativeSha256': digest(capsule.read_bytes()),
              'sourceArchiveSha256': source['sourceArchiveSha256'], 'effectiveTreeSha256': source['effectiveTreeSha256'],
              'seedCounts': {'synthetic_home': 0}, 'caseKeys': ['models_get','models_head','query_get','query_head','query_post','model_get','model_head','embedding','multimodal','image','music','video']}
+    if group_name in ('v1-catalog-' + 'head-open', 'v1-catalog-' + 'head-key'):
+        group['caseKeys'] = ['models_head', 'query_head', 'model_head']
     descriptor = (json.dumps(group, indent=2) + '\n').encode()
     fixture = stage / 'test/fixtures/official-image'
     (fixture / 'sqlite-read-groups' / (group_name + '.json')).write_bytes(descriptor)
