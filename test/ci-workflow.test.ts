@@ -153,12 +153,13 @@ test("fresh stock qualification runs only in the approved release producer", () 
   const qualification = Bun.YAML.parse(readFileSync(join(import.meta.dir, "../.github/workflows/qualification.yml"), "utf8")) as any;
   const steps = qualification.jobs.package.steps;
   const stage = steps.findIndex((step: any) => step.id === "official-image");
-  const fresh = steps.findIndex((step: any) => (step.run ?? "").includes("bun run verify:qualification"));
+  const fresh = steps.findIndex((step: any) => step.env?.OMP_POST_EXPORT_QUALIFICATION === "1");
   const artifact = steps.findIndex((step: any) => step.name === "Upload the immutable package and manifest once");
   expect(qualification.on.workflow_dispatch.inputs.approved_official_image_sha256).toBeDefined();
   expect(stage).toBeGreaterThanOrEqual(0);
-  expect(fresh).toBeGreaterThan(stage);
-  expect(artifact).toBeGreaterThan(fresh);
+  expect(artifact).toBeGreaterThan(stage);
+  expect(fresh).toBeGreaterThan(artifact);
+  expect(steps[fresh].run).toContain("scripts/qualify-release.ts target --id linux-x64-glibc --release-dir release");
   expect(steps[stage].if).toBe("${{ inputs.mode == 'full' }}");
   expect(steps[stage].run).toContain('stage-official-image.py --mode "$QUALIFICATION_MODE" --approved-image-sha256 "$APPROVED_OFFICIAL_IMAGE_SHA256"');
   expect(steps[fresh].if).toBe("${{ inputs.mode == 'full' }}");
