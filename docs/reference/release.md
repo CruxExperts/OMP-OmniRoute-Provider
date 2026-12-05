@@ -38,6 +38,16 @@ focused checks. This report is read-only and does not contact GitHub. It is a
 work-selection aid; final release qualification still requires the complete
 existing checks and fresh evidence, including for unchanged tests.
 
+On the prepared Linux fixture host, use
+`python3 scripts/run-qualification-tests.py RUN_NAME --add-test test/NEW.test.ts`
+for a combined direct run. It includes every test in the eligibility inventory
+and runs each file once. Repeat `--add-test` for other new test files. Use
+`--list` to preview the selection, or `--workers N` to share CPU capacity
+with another job. Run on the clean signed candidate with the fixture environment
+configured. The command writes the file list, log and exit code under
+`.agents/state/RUN_NAME/` for the candidate assembler. An existing run
+directory is preserved.
+
 Before starting release qualification, run `bun scripts/qualify-update.ts` from
 the candidate checkout. To select its workflow branch and revision explicitly, pass `--ref BRANCH` and
 `--revision FULL_COMMIT_SHA`. The command reads existing GitHub Actions results.
