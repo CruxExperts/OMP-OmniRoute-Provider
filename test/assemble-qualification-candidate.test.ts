@@ -6,7 +6,7 @@ import { MANAGEMENT_CONFIG_IDENTITIES } from '../src/admin/source-management-con
 import { STORED_USAGE_IDENTITIES } from '../src/admin/source-stored-usage.ts';
 import { expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { validateHealthIngressEvidence } from '../scripts/generate-contracts.ts';
@@ -348,7 +348,7 @@ test('assembler-only fixes preserve evidence and reject runtime or fixture drift
 });
 
 test('provider builder proof must bind its bytes, operation, and test', () => {
-  const directory = mkdtempSync(join(tmpdir(), 'omp-builder-proof-'));
+  const directory = mkdtempSync(join(realpathSync(tmpdir()), 'omp-builder-proof-'));
   try {
     const operationId = 'POST /api/v1/responses';
     const test = {id: 'test/provider-inference-candidates.test.ts'};
@@ -370,20 +370,36 @@ test('provider builder proof must bind its bytes, operation, and test', () => {
 });
 
 
+function tryFixtureSymlink(target: string, path: string, type: 'file' | 'dir'): boolean {
+  try {
+    symlinkSync(target, path, type);
+    return true;
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (process.platform === 'win32' && ['EPERM', 'EACCES', 'ENOSYS', 'ENOTSUP', 'EOPNOTSUPP'].includes(code ?? '')) return false;
+    throw error;
+  }
+}
+
 test('existing provider proof rejects dangling links and non-ordinary ancestors', () => {
-  const directory = mkdtempSync(join(tmpdir(), 'omp-proof-existing-'));
+  const directory = mkdtempSync(join(realpathSync(tmpdir()), 'omp-proof-existing-'));
   const proof = Buffer.from('proof');
   const path = join(directory, 'proof.json');
   try {
     expect(() => validateExistingProviderProof(path, proof)).not.toThrow();
-    symlinkSync(join(directory, 'missing'), path);
-    expect(() => validateExistingProviderProof(path, proof)).toThrow();
-    rmSync(path);
+    if (tryFixtureSymlink(join(directory, 'missing'), path, 'file')) {
+      expect(() => validateExistingProviderProof(path, proof)).toThrow();
+      rmSync(path);
+    }
     writeFileSync(path, proof);
     expect(() => validateExistingProviderProof(path, proof)).not.toThrow();
     expect(() => validateExistingProviderProof(path, Buffer.from('different'))).toThrow();
+    rmSync(path);
+    mkdirSync(path);
+    expect(() => validateExistingProviderProof(path, proof)).toThrow();
     mkdirSync(join(directory, 'real'));
-    symlinkSync(join(directory, 'real'), join(directory, 'link'));
-    expect(() => validateExistingProviderProof(join(directory, 'link', 'proof.json'), proof)).toThrow();
+    if (tryFixtureSymlink(join(directory, 'real'), join(directory, 'link'), 'dir')) {
+      expect(() => validateExistingProviderProof(join(directory, 'link', 'proof.json'), proof)).toThrow();
+    }
   } finally { rmSync(directory, {recursive: true, force: true}); }
 });
