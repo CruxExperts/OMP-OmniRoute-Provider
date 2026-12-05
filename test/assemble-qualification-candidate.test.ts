@@ -17,6 +17,12 @@ import { SPECIALTY_FIVE_NATIVE, SPECIALTY_FIVE_INGRESS } from '../scripts/specia
 import { V1_HEAD_IDS, V1_HEAD_INGRESS } from '../scripts/v1-catalog-head-evidence.ts';
 import { V1_CATALOG_NATIVE } from '../scripts/v1-catalog-evidence.ts';
 import { COMBO_EXPORT_NATIVE, COMBO_EXPORT_INGRESS } from '../scripts/combo-export-evidence.ts';
+import { KEY_TEMPLATE_IDENTITIES, supportedKeyTemplateIdentity } from '../src/admin/source-key-templates.ts';
+import { SQLITE_READ_IDENTITIES } from '../src/admin/source-sqlite-settings-usage-reads.ts';
+import { GAMIFICATION_READ_IDENTITIES } from '../src/admin/source-gamification-reads.ts';
+import { KEY_TEMPLATE_NATIVE_SHA256, KEY_TEMPLATE_INGRESS_SHA256 } from '../scripts/key-template-evidence.ts';
+import { SQLITE_NATIVE_SHA256, SQLITE_INGRESS_SHA256 } from '../scripts/sqlite-read-evidence.ts';
+import { GAMIFICATION_NATIVE_SHA256, GAMIFICATION_INGRESS_SHA256 } from '../scripts/gamification-read-evidence.ts';
 
 const revision = 'a'.repeat(40);
 const files = ['test/a.test.ts', 'test/b.test.ts'];
@@ -54,6 +60,9 @@ function familyReplacementFixture() {
   {ids:[...SPECIALTY_FIVE_IDS],name:'specialty-five',native:SPECIALTY_FIVE_NATIVE,ingress:SPECIALTY_FIVE_INGRESS},
   {ids:[...V1_HEAD_IDS],name:'v1-catalog',native:V1_CATALOG_NATIVE,ingress:V1_HEAD_INGRESS},
   {ids:[COMBO_EXPORT_ID],name:'combo-export',native:COMBO_EXPORT_NATIVE,ingress:COMBO_EXPORT_INGRESS},
+  {ids:Object.keys(KEY_TEMPLATE_IDENTITIES).filter(id=>supportedKeyTemplateIdentity(id)),name:'key-template',native:KEY_TEMPLATE_NATIVE_SHA256,ingress:KEY_TEMPLATE_INGRESS_SHA256},
+  {ids:Object.keys(SQLITE_READ_IDENTITIES),name:'sqlite-read',native:SQLITE_NATIVE_SHA256,ingress:SQLITE_INGRESS_SHA256},
+  {ids:Object.keys(GAMIFICATION_READ_IDENTITIES),name:'gamification-read',native:GAMIFICATION_NATIVE_SHA256,ingress:GAMIFICATION_INGRESS_SHA256},
  ];
  const operations=specs.flatMap(spec=>spec.ids.map(id=>{const row=baseline.find((entry:any)=>entry.operationId===id);if(!row)throw Error('missing fixture baseline');return {operationId:id,oldEffect:row.effectEvidence,oldIngress:row.ingressEvidence,newEffect:{artifact:`provenance/qualification/${spec.name}-native-${spec.native}.json`,sha256:spec.native},newIngress:{artifact:`provenance/qualification/ingress-${spec.ingress}.json`,sha256:spec.ingress},oldTest:row.test,newTest:row.test};}));
  const overrides=new Map<string,Buffer>();
@@ -64,7 +73,7 @@ test('family replacements require all owned references and preserve signed obser
  const f=familyReplacementFixture();let validated=0;
  expect(()=>requireCurrentFamilyEvidence(f.baseline,undefined)).toThrow('outdated family evidence');
  expect(()=>requireCurrentFamilyEvidence(f.baseline,f.value)).not.toThrow();
- expect(validateFamilyEvidenceReplacements(f.value,f.baseline,f.read,()=>{validated++;}).size).toBe(33);expect(validated).toBe(33);
+ expect(validateFamilyEvidenceReplacements(f.value,f.baseline,f.read,()=>{validated++;}).size).toBe(49);expect(validated).toBe(49);
  expect(()=>validateFamilyFreshTest(f.operations[0]!,f.operations[0]!.newTest,HEALTH_HEAD_ID)).not.toThrow();
  expect(()=>validateFamilyFreshTest(f.operations[0]!,{...f.operations[0]!.newTest,outcomeSha256:'0'.repeat(64)},HEALTH_HEAD_ID)).toThrow('family fresh test mismatch');
  for(const mutate of [
@@ -94,6 +103,37 @@ test('family replacements require all owned references and preserve signed obser
  const noControllerBytes=Buffer.from(JSON.stringify(noController)),noControllerHash=digest(noControllerBytes);missingHealth.oldIngress={artifact:`provenance/qualification/ingress-${noControllerHash}.json`,sha256:noControllerHash};
  missingRows.find((item:any)=>item.operationId===HEALTH_HEAD_ID)!.ingressEvidence=missingHealth.oldIngress;missing.overrides.set(missingHealth.oldIngress.artifact,noControllerBytes);
  expect(()=>validateFamilyEvidenceReplacements(missingValue,missingRows,missing.read,()=>{})).toThrow('missing family controller binding');
+});
+test('only complete stale families are selected from a mixed baseline',()=>{
+ const f=familyReplacementFixture(),baseline=structuredClone(f.baseline);
+ for(const item of f.operations)if(item.operationId!==HEALTH_HEAD_ID){const row=baseline.find((entry:any)=>entry.operationId===item.operationId)!;row.effectEvidence=item.newEffect;row.ingressEvidence=item.newIngress;}
+ const health=f.operations.find(item=>item.operationId===HEALTH_HEAD_ID)!;
+ expect(validateFamilyEvidenceReplacements({sourceRevision:revision,operations:[health]},baseline,f.read,()=>{}).size).toBe(1);
+ expect(()=>validateFamilyEvidenceReplacements({sourceRevision:revision,operations:[]},baseline,f.read,()=>{})).toThrow('incomplete family replacement set');
+ expect(()=>validateFamilyEvidenceReplacements({sourceRevision:revision,operations:[health,f.operations[1]]},baseline,f.read,()=>{})).toThrow('incomplete family replacement set');
+ const current=structuredClone(baseline),row=current.find((entry:any)=>entry.operationId===HEALTH_HEAD_ID)!;row.effectEvidence=health.newEffect;row.ingressEvidence=health.newIngress;
+ expect(()=>requireCurrentFamilyEvidence(current,undefined)).not.toThrow();
+ expect(()=>validateFamilyEvidenceReplacements({sourceRevision:revision,operations:[health]},current,f.read,()=>{})).toThrow('no stale family');
+ const partial=baseline.filter((entry:any)=>entry.operationId!=='GET /api/services/bifrost/status');
+ expect(()=>requireCurrentFamilyEvidence(partial,undefined)).toThrow('partial family baseline');
+ const ingressOnly=structuredClone(health), historical=JSON.parse(f.read(health.newIngress).toString());historical.stockControllerSha256='1'.repeat(64);
+ const historicalBytes=Buffer.from(JSON.stringify(historical)),historicalHash=digest(historicalBytes);ingressOnly.oldEffect=health.newEffect;ingressOnly.oldIngress={artifact:`provenance/qualification/ingress-${historicalHash}.json`,sha256:historicalHash};f.overrides.set(ingressOnly.oldIngress.artifact,historicalBytes);
+ const ingressBaseline=structuredClone(current),healthRow=ingressBaseline.find((entry:any)=>entry.operationId===HEALTH_HEAD_ID)!;healthRow.ingressEvidence=ingressOnly.oldIngress;
+ expect(validateFamilyEvidenceReplacements({sourceRevision:revision,operations:[ingressOnly]},ingressBaseline,f.read,()=>{}).size).toBe(1);
+});
+test('typed family envelopes reject substituted stock results and altered fault observations',()=>{
+ const f=familyReplacementFixture(),value=structuredClone(f.value),baseline=structuredClone(f.baseline);
+ const entry=value.operations.find((item:any)=>item.operationId==='GET /api/key-templates')!,envelope=JSON.parse(f.read(entry.oldIngress).toString());
+ envelope.result={artifact:`provenance/qualification/key-template-image-result-${'0'.repeat(64)}.json`,sha256:'0'.repeat(64)};
+ const bytes=Buffer.from(JSON.stringify(envelope)),hash=digest(bytes),ref={artifact:`provenance/qualification/ingress-${hash}.json`,sha256:hash};f.overrides.set(ref.artifact,bytes);
+ for(const item of value.operations.filter((item:any)=>item.oldIngress.artifact===entry.oldIngress.artifact)){item.oldIngress=ref;baseline.find((row:any)=>row.operationId===item.operationId)!.ingressEvidence=ref;}
+ expect(()=>validateFamilyEvidenceReplacements(value,baseline,f.read,()=>{})).toThrow('family stock observations changed');
+ const g=familyReplacementFixture(),changed=structuredClone(g.value),rows=structuredClone(g.baseline),sqlite=changed.operations.find((item:any)=>item.operationId==='GET /api/settings/database')!;
+ const oldEnvelope=JSON.parse(g.read(sqlite.oldIngress).toString()),fault=JSON.parse(g.read(oldEnvelope.fault).toString());fault.cases.database.status=200;
+ const faultBytes=Buffer.from(JSON.stringify(fault)),faultHash=digest(faultBytes);oldEnvelope.fault={artifact:`provenance/qualification/sqlite-read-native-failure-${faultHash}.json`,sha256:faultHash};g.overrides.set(oldEnvelope.fault.artifact,faultBytes);
+ const envelopeBytes=Buffer.from(JSON.stringify(oldEnvelope)),envelopeHash=digest(envelopeBytes),ingress={artifact:`provenance/qualification/ingress-${envelopeHash}.json`,sha256:envelopeHash};g.overrides.set(ingress.artifact,envelopeBytes);
+ for(const item of changed.operations.filter((item:any)=>item.oldIngress.artifact===sqlite.oldIngress.artifact)){item.oldIngress=ingress;rows.find((row:any)=>row.operationId===item.operationId)!.ingressEvidence=ingress;}
+ expect(()=>validateFamilyEvidenceReplacements(changed,rows,g.read,()=>{})).toThrow('family fault observations or inputs changed');
 });
 function replacementFixture() {
  const blobs = new Map<string, Buffer>(), all = [...CLI_MASKED_IDS, ...CLI_SEVEN_IDS];

@@ -20,6 +20,12 @@ import { V1_CATALOG_NATIVE } from './v1-catalog-evidence.ts';
 import { V1_HEAD_IDS, V1_HEAD_INGRESS, validateV1HeadReferences } from './v1-catalog-head-evidence.ts';
 import { COMBO_EXPORT_NATIVE, COMBO_EXPORT_INGRESS, COMBO_EXPORT_FAILURE, validateComboExportReferences } from './combo-export-evidence.ts';
 import { validateComboProjectionResearch } from './combo-projection-evidence.ts';
+import { KEY_TEMPLATE_IDENTITIES, supportedKeyTemplateIdentity } from '../src/admin/source-key-templates.ts';
+import { SQLITE_READ_IDENTITIES } from '../src/admin/source-sqlite-settings-usage-reads.ts';
+import { GAMIFICATION_READ_IDENTITIES } from '../src/admin/source-gamification-reads.ts';
+import { KEY_TEMPLATE_NATIVE_SHA256, KEY_TEMPLATE_INGRESS_SHA256, validateKeyTemplateReferences } from './key-template-evidence.ts';
+import { SQLITE_NATIVE_SHA256, SQLITE_INGRESS_SHA256, SQLITE_FAULT_SHA256, validateSqliteReadReferences, validateSqliteReadBinding } from './sqlite-read-evidence.ts';
+import { GAMIFICATION_NATIVE_SHA256, GAMIFICATION_INGRESS_SHA256, GAMIFICATION_FAULT_SHA256, validateGamificationReadReferences } from './gamification-read-evidence.ts';
 import { canonicalJson, createTestCaseSourceHasher, operationEvidenceBinding, outcomeArtifactPath, testOutcomeHash, validateAcpNativeEvidence, validateHealthIngressEvidence } from './generate-contracts.ts';
 
 const root = realpathSync(resolve(import.meta.dir, '..'));
@@ -116,7 +122,22 @@ const familySpecs = [
   { name: 'specialty-five', ids: [...SPECIALTY_FIVE_IDS], native: SPECIALTY_FIVE_NATIVE, ingress: SPECIALTY_FIVE_INGRESS },
   { name: 'v1-catalog', ids: [...V1_HEAD_IDS], native: V1_CATALOG_NATIVE, ingress: V1_HEAD_INGRESS },
   { name: 'combo-export', ids: [COMBO_EXPORT_ID], native: COMBO_EXPORT_NATIVE, ingress: COMBO_EXPORT_INGRESS },
+  { name: 'key-template', ids: Object.keys(KEY_TEMPLATE_IDENTITIES).filter(id => supportedKeyTemplateIdentity(id)), native: KEY_TEMPLATE_NATIVE_SHA256, ingress: KEY_TEMPLATE_INGRESS_SHA256 },
+  { name: 'sqlite-read', ids: Object.keys(SQLITE_READ_IDENTITIES), native: SQLITE_NATIVE_SHA256, ingress: SQLITE_INGRESS_SHA256 },
+  { name: 'gamification-read', ids: Object.keys(GAMIFICATION_READ_IDENTITIES), native: GAMIFICATION_NATIVE_SHA256, ingress: GAMIFICATION_INGRESS_SHA256 },
 ] as const;
+
+function staleFamilySpecs(baseline: readonly Record<string, any>[]) {
+  return familySpecs.filter(spec => {
+    const rows = spec.ids.map(id => baseline.filter(row => row.operationId === id));
+    need(rows.every(group => group.length <= 1), 'duplicate family baseline operation');
+    const present = rows.filter(group => group.length === 1).length;
+    if (!present) return false;
+    need(present === spec.ids.length, 'partial family baseline');
+    return rows.some(([row]) => !same(row!.effectEvidence,{artifact:`provenance/qualification/${spec.name}-native-${spec.native}.json`,sha256:spec.native})
+      || !same(row!.ingressEvidence,{artifact:`provenance/qualification/ingress-${spec.ingress}.json`,sha256:spec.ingress}));
+  });
+}
 
 /** Ignore only bounded asynchronous telemetry attribution; retain all other observations. */
 function normalizeTelemetry(value: unknown): unknown {
@@ -135,7 +156,8 @@ function normalizeTelemetry(value: unknown): unknown {
 export function validateFamilyEvidenceReplacements(value: unknown, baseline: readonly Record<string, any>[], readEvidence: (ref: EvidenceRef, old: boolean) => Buffer, validateOwner: (row: Record<string, any>, replacement: FamilyReplacement) => void): Map<string, FamilyReplacement> {
   const input = object(value); exactKeys(input, ['sourceRevision', 'operations']);
   need(typeof input.sourceRevision === 'string' && /^[a-f0-9]{40}$/.test(input.sourceRevision) && Array.isArray(input.operations), 'invalid family replacement manifest');
-  const ids = familySpecs.flatMap(spec => [...spec.ids]), mappings = input.operations.map((item: unknown) => object(item));
+  const ids = staleFamilySpecs(baseline).flatMap(spec => [...spec.ids]), mappings = input.operations.map((item: unknown) => object(item));
+  need(ids.length > 0, 'no stale family requires replacement');
   need(mappings.length === ids.length && new Set(mappings.map((item: Record<string, any>) => item.operationId)).size === ids.length && ids.every(id => mappings.some((item: Record<string, any>) => item.operationId === id)), 'incomplete family replacement set');
   const result = new Map<string, FamilyReplacement>(), checked = new Set<string>(), groupRefs = new Map<string, unknown>();
   const read = (ref: EvidenceRef, old: boolean) => { const bytes = readEvidence(ref, old); need(hash(bytes) === ref.sha256, 'family evidence digest mismatch'); return object(JSON.parse(bytes.toString())); };
@@ -151,7 +173,7 @@ export function validateFamilyEvidenceReplacements(value: unknown, baseline: rea
     need(same(item.oldEffect, row.effectEvidence) && same(item.oldIngress, row.ingressEvidence) && same(item.oldTest, row.test), `family baseline mismatch: ${id}`);
     need(same(item.newEffect, {artifact:`provenance/qualification/${spec.name}-native-${spec.native}.json`,sha256:spec.native})
       && same(item.newIngress, {artifact:`provenance/qualification/ingress-${spec.ingress}.json`,sha256:spec.ingress})
-      && !same(item.oldEffect,item.newEffect) && !same(item.oldIngress,item.newIngress), `unowned family replacement: ${id}`);
+      && (!same(item.oldEffect,item.newEffect) || !same(item.oldIngress,item.newIngress)), `unowned family replacement: ${id}`);
     const refs = [item.oldEffect,item.oldIngress,item.newEffect,item.newIngress];
     if (groupRefs.has(spec.name)) need(same(groupRefs.get(spec.name),refs), 'inconsistent family references'); else groupRefs.set(spec.name,refs);
     const freshTest = object(item.newTest); exactKeys(freshTest, ['id','caseSha256','outcomeSha256','observedOutcome']);
@@ -159,12 +181,45 @@ export function validateFamilyEvidenceReplacements(value: unknown, baseline: rea
       && /^provenance\/qualification\/[a-f0-9]{64}\.json$/.test(freshTest.observedOutcome), `invalid family test binding: ${id}`);
     if (!checked.has(spec.name)) {
       const previous = read(item.oldEffect, true), fresh = read(item.newEffect, false), oldInputs = object(previous.inputSha256), newInputs = object(fresh.inputSha256);
-      need(same(Object.keys(oldInputs).sort(), Object.keys(newInputs).sort()) && Object.hasOwn(oldInputs, WORKFLOW_INPUT) && oldInputs[WORKFLOW_INPUT] !== newInputs[WORKFLOW_INPUT], 'family input closure mismatch');
+      need(same(Object.keys(oldInputs).sort(), Object.keys(newInputs).sort()) && Object.hasOwn(oldInputs, WORKFLOW_INPUT)
+        && (same(item.oldEffect,item.newEffect) ? same(oldInputs,newInputs) : oldInputs[WORKFLOW_INPUT] !== newInputs[WORKFLOW_INPUT]), 'family input closure mismatch');
       for (const key of Object.keys(oldInputs)) need(typeof oldInputs[key] === 'string' && /^[a-f0-9]{64}$/.test(oldInputs[key]) && typeof newInputs[key] === 'string' && /^[a-f0-9]{64}$/.test(newInputs[key]) && (key === WORKFLOW_INPUT || oldInputs[key] === newInputs[key]), `family input changed: ${key}`);
       const {inputSha256:_old, observations:oldObs, ...oldRest} = previous, {inputSha256:_new, observations:newObs, ...newRest} = fresh;
       need(same(oldRest,newRest) && same(spec.name === 'specialty-five' || spec.name === 'v1-catalog' ? normalizeTelemetry(oldObs) : oldObs, spec.name === 'specialty-five' || spec.name === 'v1-catalog' ? normalizeTelemetry(newObs) : newObs), 'family observations changed');
       const oldIngress = read(item.oldIngress, true), newIngress = read(item.newIngress, false);
-      need(oldIngress.nativeSha256 === item.oldEffect.sha256 && newIngress.nativeSha256 === item.newEffect.sha256, 'family ingress native mismatch');
+      const typed = spec.name === 'key-template' || spec.name === 'sqlite-read' || spec.name === 'gamification-read';
+      if (!typed) need(oldIngress.nativeSha256 === item.oldEffect.sha256 && newIngress.nativeSha256 === item.newEffect.sha256, 'family ingress native mismatch');
+      if (typed) {
+        const profile = spec.name === 'key-template' ? 'key-templates' : spec.name === 'sqlite-read' ? 'sqlite-read-projections' : 'gamification-read';
+        const controllerPrefix = spec.name === 'key-template' ? 'key-template-image-controller' : spec.name === 'sqlite-read' ? 'sqlite-read-http-controller' : 'gamification-read-controller';
+        const resultPrefix = spec.name === 'key-template' ? 'key-template-image-result' : spec.name === 'sqlite-read' ? 'sqlite-read-http-result' : 'gamification-read-http';
+        const faultPrefix = spec.name === 'sqlite-read' ? 'sqlite-read-native-failure' : 'gamification-read-failure';
+        const reference = (value: unknown, prefix: string): EvidenceRef => {
+          const ref = object(value); exactKeys(ref,['artifact','sha256']);
+          need(typeof ref.sha256 === 'string' && /^[a-f0-9]{64}$/.test(ref.sha256) && ref.artifact === `provenance/qualification/${prefix}-${ref.sha256}.json`, 'invalid typed family reference');
+          return ref as EvidenceRef;
+        };
+        const shape = spec.name === 'key-template' ? ['schemaVersion','classification','profile','controller','result'] : ['schemaVersion','classification','profile','controller','result','fault'];
+        for (const envelope of [oldIngress,newIngress]) { exactKeys(envelope,shape); need(envelope.schemaVersion === 1 && envelope.classification === 'research-only-not-qualification' && envelope.profile === profile, 'invalid family envelope'); }
+        const oldController = read(reference(oldIngress.controller,controllerPrefix),true), newController = read(reference(newIngress.controller,controllerPrefix),false);
+        need(oldController.nativeCapsuleSha256 === item.oldEffect.sha256 && newController.nativeCapsuleSha256 === item.newEffect.sha256, 'family controller native mismatch');
+        const oldResult = reference(oldIngress.result,resultPrefix), newResult = reference(newIngress.result,resultPrefix);
+        need(oldController.resultSha256 === oldResult.sha256 && newController.resultSha256 === newResult.sha256
+          && same(oldResult,newResult) && same(read(oldResult,true),read(newResult,false)), 'family stock observations changed');
+        const oldControllerStable = structuredClone(oldController), newControllerStable = structuredClone(newController);
+        for (const controller of [oldControllerStable,newControllerStable]) for (const key of ['nativeCapsuleSha256','driverSha256','producerSha256','groupSha256']) delete controller[key];
+        need(same(oldControllerStable,newControllerStable), 'family controller behavior changed');
+        if (spec.name !== 'key-template') {
+          const oldFault = reference(oldIngress.fault,faultPrefix), newFault = reference(newIngress.fault,faultPrefix);
+          const expectedFault = spec.name === 'sqlite-read' ? SQLITE_FAULT_SHA256 : GAMIFICATION_FAULT_SHA256;
+          need(newFault.sha256 === expectedFault, 'unowned family fault reference');
+          const oldValue = read(oldFault,true), newValue = read(newFault,false), {inputSha256:oi, ...oldRest} = oldValue, {inputSha256:ni, ...newRest} = newValue;
+          const oldFaultInputs = object(oi), newFaultInputs = object(ni);
+          need(same(oldRest,newRest) && same(Object.keys(oldFaultInputs).sort(),Object.keys(newFaultInputs).sort()) && Object.hasOwn(oldFaultInputs,WORKFLOW_INPUT)
+            && (same(oldFault,newFault) ? same(oldFaultInputs,newFaultInputs) : oldFaultInputs[WORKFLOW_INPUT] !== newFaultInputs[WORKFLOW_INPUT])
+            && Object.keys(oldFaultInputs).every(key => key === WORKFLOW_INPUT || oldFaultInputs[key] === newFaultInputs[key]), 'family fault observations or inputs changed');
+        }
+      }
       for (const ingress of [oldIngress, newIngress]) {
         if (['health-head', 'service-status', 'service-toggles'].includes(spec.name)) {
           const digest = spec.name === 'health-head' ? ingress.stockControllerSha256 : ingress.controllerSha256;
@@ -176,6 +231,7 @@ export function validateFamilyEvidenceReplacements(value: unknown, baseline: rea
         delete receipt.nativeSha256;
         delete receipt.controllerSha256;
         delete receipt.stockControllerSha256;
+        if (typed) { delete receipt.controller; delete receipt.fault; }
       }
       if (spec.name === 'combo-export') {
         need(typeof oldIngress.failureSha256 === 'string' && /^[a-f0-9]{64}$/.test(oldIngress.failureSha256) && newIngress.failureSha256 === COMBO_EXPORT_FAILURE, 'combo failure binding mismatch');
@@ -183,7 +239,9 @@ export function validateFamilyEvidenceReplacements(value: unknown, baseline: rea
         const newFailure = read({artifact:`provenance/qualification/combo-export-failure-${COMBO_EXPORT_FAILURE}.json`,sha256:COMBO_EXPORT_FAILURE}, false);
         const {inputSha256:oldFailureInputs, ...oldFailureRest} = oldFailure, {inputSha256:newFailureInputs, ...newFailureRest} = newFailure;
         const oi = object(oldFailureInputs), ni = object(newFailureInputs);
-        need(same(oldFailureRest,newFailureRest) && same(Object.keys(oi).sort(),Object.keys(ni).sort()) && Object.hasOwn(oi,WORKFLOW_INPUT) && oi[WORKFLOW_INPUT] !== ni[WORKFLOW_INPUT] && Object.keys(oi).every(key => key === WORKFLOW_INPUT || oi[key] === ni[key]), 'combo failure observations or inputs changed');
+        need(same(oldFailureRest,newFailureRest) && same(Object.keys(oi).sort(),Object.keys(ni).sort()) && Object.hasOwn(oi,WORKFLOW_INPUT)
+          && (oldIngress.failureSha256 === COMBO_EXPORT_FAILURE ? same(oi,ni) : oi[WORKFLOW_INPUT] !== ni[WORKFLOW_INPUT])
+          && Object.keys(oi).every(key => key === WORKFLOW_INPUT || oi[key] === ni[key]), 'combo failure observations or inputs changed');
         delete a.failureSha256; delete b.failureSha256;
       }
       need(same(a,b), 'family ingress observations changed'); checked.add(spec.name);
@@ -199,10 +257,8 @@ export function validateFamilyFreshTest(replacement: {newTest: unknown}, compute
 }
 
 export function requireCurrentFamilyEvidence(baseline: readonly Record<string, any>[], replacement: unknown): void {
-  const outdated = familySpecs.some(spec => baseline.some(row => (spec.ids as readonly string[]).includes(row.operationId)
-    && (!same(row.effectEvidence,{artifact:`provenance/qualification/${spec.name}-native-${spec.native}.json`,sha256:spec.native})
-      || !same(row.ingressEvidence,{artifact:`provenance/qualification/ingress-${spec.ingress}.json`,sha256:spec.ingress}))));
-  need(!outdated || replacement !== undefined, 'outdated family evidence requires complete replacements');
+  const outdated = staleFamilySpecs(baseline);
+  need(!outdated.length || replacement !== undefined, 'outdated family evidence requires complete replacements');
 }
 
 /** Verify shared producer inputs once per distinct signed receipt in this pass. */
@@ -426,6 +482,9 @@ export function assemble(manifestPath: string, output: string): void {
       else if ((SPECIALTY_FIVE_IDS as readonly string[]).includes(id)) validateSpecialtyFiveReferences(item.newEffect, item.newIngress, id, binding, path, root);
       else if ((V1_HEAD_IDS as readonly string[]).includes(id)) validateV1HeadReferences(item.newEffect, item.newIngress, id, binding, path, root);
       else if (id === COMBO_EXPORT_ID) { validateComboExportReferences(item.newEffect, item.newIngress, id, binding, path, root); validateComboProjectionResearch(root); }
+      else if (supportedKeyTemplateIdentity(id)) validateKeyTemplateReferences(item.newEffect, item.newIngress, id, binding, path, root);
+      else if (Object.hasOwn(SQLITE_READ_IDENTITIES,id)) { validateSqliteReadBinding(id,binding); validateSqliteReadReferences(item.newEffect,item.newIngress); }
+      else if (Object.hasOwn(GAMIFICATION_READ_IDENTITIES,id)) validateGamificationReadReferences(item.newEffect,item.newIngress,id,binding,path,root);
       else throw new Error(`candidate assembly: unowned family operation: ${id}`);
     });
   }
