@@ -166,8 +166,8 @@ test("fresh stock qualification runs only in the approved release producer", () 
   const verifier = readFileSync(join(import.meta.dir, "../scripts/verify-qualification.ts"), "utf8");
   const verifierList = verifier.split("freshVerifiers: [")[1]?.split("],")[0];
   expect(verifierList).toContain("verifyFreshV1CatalogHeads");
-  expect(verifierList).toContain("verifyFreshComboExport");
-  expect(verifierList).toContain("verifyFreshCliSeven");
+  expect(verifierList).toContain("verifyFreshSqliteReads");
+  expect(verifierList).toContain("verifyFreshCliOmp");
 
   const release = readFileSync(join(import.meta.dir, "../.github/workflows/release.yml"), "utf8");
   expect(release.match(/scripts\/release-gate\.ts verify-run/g)).toHaveLength(2);
