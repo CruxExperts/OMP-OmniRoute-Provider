@@ -25,7 +25,7 @@ omp plugin install https://github.com/CruxExperts/OMP-OmniRoute-Provider#v1.0.5
 Restart OMP and run `/omniroute setup`. This command installs from GitHub; it does
 not use the npm registry. The release includes a `.tgz` package artifact for
 verification and tooling, but a raw tarball URL is not the documented OMP plugin
-install target. See the [release notes](../CHANGELOG.md#104--2026-11-05) for
+install target. See the [release notes](../CHANGELOG.md#105) for
 recovery, compatibility, and the administration and platform limits.
 
 OMP supplies its SDK modules from the running host. Their package-manager peer

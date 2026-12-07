@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: cruxomni-omp-client-${{ github.workflow }}-${{ github.ref }}
+  group: cruxomni-omp-client-${{ github.workflow }}-${{ github.ref }}-${{ inputs.collect_observations && 'observations' || 'checks' }}
   cancel-in-progress: true
 
 env:

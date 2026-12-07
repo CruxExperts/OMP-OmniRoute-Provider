@@ -2,7 +2,7 @@
 
 All notable changes to OMP OmniRoute Provider are recorded here.
 
-## 1.0.5 — release candidate
+## 1.0.5
 
 - Verify the first model reply after guided setup using the packaged provider
   on every declared OMP host version. Release qualification builds one archive

@@ -36,7 +36,11 @@ source checkout.
 To refresh the reviewed observations with pinned Bun, dispatch package CI with
 `collect_observations` enabled. The `direct-operation-observations` artifact
 contains the operation records from that run. Compare their source bindings
-and observed behavior before updating eligibility.
+and observed behavior before updating eligibility. The qualification workflow's `ingress-only` run also retains the
+sanitized per-operation ingress and lifecycle records. After reviewing and
+committing the eligibility references, `inventory-only` regenerates
+`operations.json` on a runner with the pinned Linux sandbox. Full qualification
+checks the committed inventory before exporting the release.
 
 To run all direct operation tests on a prepared Linux fixture host, use
 `python3 scripts/run-qualification-tests.py RUN_NAME`. Add a test file for a
@@ -567,6 +571,40 @@ source-bound evidence. The registry rejects operations without an invokable
 adapter, and the exhaustive registry test verifies that boundary against the
 complete upstream inventory. Non-invokable entries retain their source evidence
 and reason. Unqualified upstream routes remain recorded for future work.
+
+On a clean checkout of the qualified commit, download the build and evidence
+from its successful qualification run. Use an empty release directory.
+
+```sh
+gh run download "$RUN_ID" --name cruxomni-release-input --dir release
+gh run download "$RUN_ID" --name cruxomni-release-qualification --dir "$EVIDENCE_DIR"
+bun run scripts/release-gate.ts receipt release "$EVIDENCE_DIR/qualification-receipt.json" github-only
+```
+
+The returned `approvalReceiptSha256` binds the release manifest and qualification
+receipt. Verify that digest before dispatching publication.
+
+```sh
+bun run scripts/release-gate.ts approve release "$EVIDENCE_DIR/qualification-receipt.json" "$APPROVAL_SHA256" github-only
+```
+
+## Compare development performance
+
+Use a separate baseline checkout with the same installed SDKs and toolchain:
+
+```sh
+bun scripts/benchmark.ts <baseline-checkout> <report.json>
+```
+
+The report binds both source trees, records five isolated-process samples after
+one warmup, and compares medians for module startup, administration registry
+loading, process memory, fixture discovery, and package size. Discovery projects
+1,000 local fixture models and excludes network latency; module imports do not
+measure interactive startup. Keep the report with release evidence, record the
+baseline revision, and investigate regressions rather than treating noisy local
+timings as platform qualification.
+
+## Manual publication
 
 Run `signed-release` with the existing signed tag, the exact
 `approvalReceiptSha256`, the successful qualification workflow run ID, and an

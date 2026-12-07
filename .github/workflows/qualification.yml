@@ -6,7 +6,7 @@ on:
       mode:
         description: Qualification scope (preflight may stage the approved bubblewrap package)
         type: choice
-        options: [full, ingress-only, preflight-only]
+        options: [full, ingress-only, inventory-only, preflight-only]
         default: full
       destination:
         description: Publication destination bound to the reviewed manifest
@@ -113,6 +113,23 @@ jobs:
           path: ${{ runner.temp }}/pinned-lifecycle/ingress-run-*/export/core-lifecycle.json
           if-no-files-found: error
           retention-days: 14
+      - name: Stage supplemental public qualification records
+        if: inputs.mode == 'ingress-only'
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/operation-evidence"
+          cp "$RUNNER_TEMP"/pinned-ingress/ingress-run-*/export/csrf-observed-outcomes.json "$RUNNER_TEMP/operation-evidence/"
+          for record in combo-lifecycle deprecated-provider-sweep csrf-lifecycle concurrency-lifecycle a2a-lifecycle; do
+            cp "$RUNNER_TEMP"/pinned-lifecycle/ingress-run-*/export/"$record.json" "$RUNNER_TEMP/operation-evidence/"
+          done
+      - name: Retain supplemental public qualification records
+        if: inputs.mode == 'ingress-only'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: cruxomni-operation-evidence
+          path: ${{ runner.temp }}/operation-evidence/
+          if-no-files-found: error
+          retention-days: 14
       - name: Upload sanitized ingress failure classification when present
         if: ${{ always() && inputs.mode != 'preflight-only' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -130,11 +147,27 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
-        if: ${{ inputs.mode == 'full' }}
+        if: ${{ inputs.mode == 'full' || inputs.mode == 'inventory-only' }}
         with: { bun-version: "1.4.2" }
       - name: Install exact locked dependencies
-        if: ${{ inputs.mode == 'full' }}
+        if: ${{ inputs.mode == 'full' || inputs.mode == 'inventory-only' }}
         run: bun install --frozen-lockfile --ignore-scripts
+      - name: Generate inventory from the reviewed eligibility records
+        if: inputs.mode == 'inventory-only'
+        env:
+          PINNED_INGRESS_NODE: ${{ runner.temp }}/pinned-ingress/node
+          PINNED_INGRESS_ARCHIVE: ${{ runner.temp }}/pinned-ingress/source.tar.gz
+          PINNED_INGRESS_DEPENDENCIES: ${{ runner.temp }}/pinned-ingress/dependencies
+          PINNED_INGRESS_BWRAP: ${{ runner.temp }}/pinned-bwrap/bwrap
+        run: bun run scripts/verify-contracts.ts --update
+      - name: Retain verified operation inventory
+        if: inputs.mode == 'inventory-only'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: cruxomni-verified-inventory
+          path: contracts/operations.json
+          if-no-files-found: error
+          retention-days: 7
       - name: Verify pinned upstreams
         if: ${{ inputs.mode == 'full' }}
         env:
