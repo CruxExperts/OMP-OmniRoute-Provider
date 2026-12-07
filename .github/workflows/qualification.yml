@@ -304,7 +304,10 @@ jobs:
           export OMP_SMOKE_PACKAGE_ARCHIVE="$RUNNER_TEMP/release/$archive"
           export OMP_SMOKE_PACKAGE_SHA256="$(awk -v name="$archive" '$2 == name {print $1}' "$RUNNER_TEMP/release/SHA256SUMS.txt")"
           test -n "$OMP_SMOKE_PACKAGE_SHA256"
-          bun run smoke:first-reply
+          bun run smoke:first-reply > "$RUNNER_TEMP/host-smoke.json"
+          jq -e --arg version "${{ matrix.omp }}" '.hostVersion == $version and (.hostSha256 | test("^[a-f0-9]{64}$")) and (.hostCommit | test("^[a-f0-9]{40}$")) and (.archiveSha256 | test("^[a-f0-9]{64}$"))' "$RUNNER_TEMP/host-smoke.json" >/dev/null
+          cat "$RUNNER_TEMP/host-smoke.json"
+          jq -r '"OMP " + .hostVersion + " | commit " + .hostCommit + " | host SHA-256 " + .hostSha256 + " | package SHA-256 " + .archiveSha256' "$RUNNER_TEMP/host-smoke.json" >> "$GITHUB_STEP_SUMMARY"
 
   native:
     name: ${{ matrix.id }}

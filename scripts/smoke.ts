@@ -2159,7 +2159,7 @@ export interface SmokeResult {
   pluginLifecycle: { installed: true; disabled: true; enabled: true; uninstalled: true };
 }
 
-export async function runSmoke(firstReplyOnly = false): Promise<SmokeResult | { archiveSha256: string; hostVersion: string; firstReply: InferenceEvidence }> {
+export async function runSmoke(firstReplyOnly = false): Promise<SmokeResult | { archiveSha256: string; hostVersion: string; hostSha256: string; hostCommit: string; firstReply: InferenceEvidence }> {
   const packageArchivePath = process.env.OMP_SMOKE_PACKAGE_ARCHIVE;
   const packageArchiveSha256 = process.env.OMP_SMOKE_PACKAGE_SHA256;
   const capturePipe = process.env.OMP_SMOKE_CAPTURE_FIFO;
@@ -2230,7 +2230,7 @@ export async function runSmoke(firstReplyOnly = false): Promise<SmokeResult | { 
       await nativePromptSetup(binary, workspace, environment, fixture.url, undefined);
       const firstReply = await nativeProviderInference(binary, workspace, environment,
         "first reply after guided setup", fixture, "chat-completions", chatModelId, chatReplyText, false, true);
-      return { archiveSha256: packageEvidence.archiveSha256, hostVersion: host.version, firstReply };
+      return { archiveSha256: packageEvidence.archiveSha256, hostVersion: host.version, hostSha256: host.digest, hostCommit: host.expected.commit, firstReply };
     }
     const diagnosticPath = process.env.OMP_SMOKE_LOGIN_DIAGNOSTIC_PATH;
     let diagnosticIdentity: NativeLoginDiagnosticIdentity | undefined;
