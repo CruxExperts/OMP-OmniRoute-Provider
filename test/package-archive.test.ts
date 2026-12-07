@@ -261,8 +261,7 @@ describe("caller-supplied package archive verification", () => {
       expect(verified.archiveSha256).toBe(expected);
       expect((await readFile(packedArchive)).equals(bytes)).toBe(true);
       expect((await readdir(verified.extractedRoot)).length).toBeGreaterThan(0);
-      expect(verified.entries).toContain("scripts/verify-package.ts");
-      expect(verified.entries).toContain("scripts/package-archive.py");
+      expect(verified.entries.some(path => path.startsWith("scripts/") || path.startsWith("test/"))).toBe(false);
       expect(verified.entries).toContain(".github/crux-experts-release-signing-key.asc");
       expect(verified.entries).not.toContain(".github/workflows/qualification.yml");
       expect(verified.entries.filter(path => path.startsWith(".github/"))).toEqual([".github/crux-experts-release-signing-key.asc"]);

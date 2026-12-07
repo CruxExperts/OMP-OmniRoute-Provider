@@ -8,7 +8,6 @@ import { createAdminExecutor } from "../src/admin/executor.ts";
 import { assertSafetyReadRequest, assertSafetyReadResponse, mapRelationInput, projectRelationSnapshot } from "../src/admin/relations.ts";
 import { canonicalizeJson, getOperationRegistry } from "../src/admin/registry.ts";
 import {
-  applyWindowsResearchOverlay,
   availableOperationMenuPattern,
   createDialogueScheduler,
   createWindowsDiagnosticCollector,
@@ -36,7 +35,6 @@ import {
   nativeSetupActivatedPattern,
   normalizeTerminalOutput,
   parseWindowsDiagnostic,
-  researchSetupFailureReproduced,
   startFixtureServer,
   terminateAfterStagingObservation,
   writeNativeLoginDiagnostic,
@@ -300,21 +298,6 @@ test("Windows diagnostic collector accepts split stderr events without retaining
   expect(JSON.stringify(events)).not.toContain("private");
 });
 
-test("research setup reproduction requires the fixed staging failure and exact validation effects", () => {
-  const failure = { kind: "staging", elapsedMs: 2, outcome: "error", error: "config-conflict" };
-  const setup = { completed: false, timedOut: false, dialogueCompleted: 7, stagingFailure: failure, setupEffects: [
-    { route: "key-verification", finished: true, closed: true, status: 200 },
-    { route: "models", finished: true, closed: true, status: 200 },
-  ] };
-  expect(researchSetupFailureReproduced(setup)).toBe(true);
-  expect(researchSetupFailureReproduced({ ...setup, timedOut: true, stagingFailure: undefined })).toBe(true);
-  expect(researchSetupFailureReproduced({ ...setup, completed: true })).toBe(false);
-  expect(researchSetupFailureReproduced({ ...setup, dialogueCompleted: 6 })).toBe(false);
-  expect(researchSetupFailureReproduced({ ...setup, setupEffects: setup.setupEffects.slice(0, 1) })).toBe(false);
-  expect(researchSetupFailureReproduced({ ...setup, stagingFailure: { ...failure, error: "private data" } })).toBe(false);
-  expect(researchSetupFailureReproduced({ ...setup, stagingFailure: { ...failure, extra: "secret" } })).toBe(false);
-});
-
 test("staging observation finishes before termination and cannot block cleanup", async () => {
   const events: string[] = [];
   const gate = Promise.withResolvers<void>();
@@ -329,28 +312,6 @@ test("staging observation finishes before termination and cannot block cleanup",
   expect(timed).toEqual(["terminate"]);
   await terminateAfterStagingObservation(async () => { throw new Error("trace unavailable"); }, () => timed.push("error-cleanup"), 10);
   expect(timed).toEqual(["terminate", "error-cleanup"]);
-});
-
-test("Python research driver applies the same staging reproduction gate", () => {
-  const script = `
-import importlib.util, pathlib
-p = pathlib.Path("scripts/build-windows-research.py")
-s = importlib.util.spec_from_file_location("research_driver", p)
-m = importlib.util.module_from_spec(s)
-s.loader.exec_module(m)
-event = {"kind": "staging", "elapsedMs": 2, "outcome": "error", "error": "config-conflict"}
-effects = [{"route": "key-verification", "finished": True, "closed": True, "status": 200}, {"route": "models", "finished": True, "closed": True, "status": 200}]
-setup = {"completed": False, "timedOut": False, "dialogueCompleted": 7, "stagingFailure": event, "setupEffects": effects}
-assert m.setup_failure_reproduced(setup)
-assert m.setup_failure_reproduced({**setup, "timedOut": True, "stagingFailure": None})
-assert not m.setup_failure_reproduced({**setup, "dialogueCompleted": 6})
-assert not m.setup_failure_reproduced({**setup, "setupEffects": effects[:1]})
-assert not m.setup_failure_reproduced({**setup, "stagingFailure": {**event, "extra": "secret"}})
-assert not m.setup_failure_reproduced({**setup, "stagingFailure": {**event, "elapsedMs": True}})
-`;
-  const result = Bun.spawnSync([process.platform === "win32" ? "python" : "python3", "-c", script], { cwd: join(import.meta.dir, ".."), stdout: "pipe", stderr: "pipe" });
-  expect(result.stderr.toString()).toBe("");
-  expect(result.exitCode).toBe(0);
 });
 
 test("native login diagnostic preserves bounded identity before and after an interrupted dialogue", async () => {
@@ -720,132 +681,4 @@ test("dynamic native warning matcher ignores a redraw of the first plan", async 
   await Bun.sleep(5);
   expect(written).toEqual(["next", "done"]);
   scheduler.cancel();
-});
-
-test("research provider overlay changes only three verified disposable installed sources", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "research-provider-overlay-"));
-  const files = ["src/index.ts", "src/config.ts", "src/private-path.ts"];
-  const originals = await Promise.all(files.map(file => readFile(join(import.meta.dir, "..", file))));
-  const patch = join(import.meta.dir, "../scripts/windows-research-provider-overlay.patch");
-  const hash = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
-  try {
-    await mkdir(join(directory, "src"));
-    for (const [index, file] of files.entries()) await writeFile(join(directory, file), originals[index]!);
-    await writeFile(join(directory, "untouched.txt"), "preserve");
-    const result = await applyWindowsResearchOverlay(directory, patch);
-    expect(result).toMatchObject({ researchOnly: true, archiveStillVerifiedAfterOverlay: false, patchSha256: hash(await readFile(patch)) });
-    const entries = result.files as Array<{ file: string; originalSha256: string; resultingSha256: string }>;
-    expect(entries.map(entry => entry.file)).toEqual(files);
-    for (const [index, file] of files.entries()) {
-      const modified = await readFile(join(directory, file));
-      expect(entries[index]!.originalSha256).toBe(hash(originals[index]!));
-      expect(entries[index]!.resultingSha256).toBe(hash(modified));
-      expect(modified).not.toEqual(originals[index]!);
-      expect(await readFile(join(import.meta.dir, "..", file))).toEqual(originals[index]!);
-    }
-    const instrumented = await readFile(join(directory, "src/index.ts"), "utf8");
-    expect(instrumented).toContain('pi.on("session_start", async (_event, ctx) => {\n\t\tresearchStartup(19);');
-    expect(instrumented).toContain('researchStartup(28);\n\t\t\tconst flight = updateConfig');
-    expect(instrumented).toContain('() => { researchStartup(29); }');
-    expect(instrumented).toContain('error => {\n\t\t\t\t\tresearchStartup(40);');
-    const loginStart = instrumented.indexOf("login: async callbacks => {");
-    const loginEnd = instrumented.indexOf("\n\t\t},\n\t};", loginStart);
-    expect(loginStart).toBeGreaterThanOrEqual(0);
-    expect(loginEnd).toBeGreaterThan(loginStart);
-    const loginExpression = instrumented.slice(loginStart + "login: ".length, loginEnd + "\n\t\t}".length);
-    const compiled = new Bun.Transpiler({ loader: "ts" }).transformSync(`const run = ${loginExpression};`);
-    const state = globalThis as typeof globalThis & { [key: symbol]: unknown };
-    const setupKey = Symbol.for("cruxomni.windowsResearch.setup.v1");
-    for (const reject of [false, true]) {
-      const { promise: gate, resolve: settle } = Promise.withResolvers<void>();
-      const observed: boolean[] = [];
-      const failure = new Error("login failed");
-      const nativeLogin = { login: async () => {
-        observed.push(state[setupKey] === true); // pre-prompt configuration load
-        await gate;
-        observed.push(state[setupKey] === true); // persistence
-        observed.push(state[setupKey] === true); // activation refresh
-        if (reject) throw failure;
-        return "complete";
-      } };
-      const run = new Function("nativeLogin", "settleInvitation", "researchStartup", `${compiled}\nreturn run;`)(
-        nativeLogin, async () => undefined, () => undefined,
-      ) as (callbacks: object) => Promise<string>;
-      const pending = run({});
-      await Promise.resolve();
-      expect(state[setupKey]).toBe(true);
-      settle();
-      if (reject) await expect(pending).rejects.toBe(failure);
-      else await expect(pending).resolves.toBe("complete");
-      expect(observed).toEqual([true, true, true]);
-      expect(state[setupKey]).toBe(false);
-    }
-    delete state[setupKey];
-    const privatePath = await readFile(join(directory, "src/private-path.ts"), "utf8");
-    for (const marker of [80, 81, 82, 83, 84, 85]) expect(privatePath).toContain(`researchMarker(${marker}, invocation)`);
-    expect(privatePath).toContain("const invocation = ++researchInvocation;");
-    expect(await readFile(join(directory, "untouched.txt"), "utf8")).toBe("preserve");
-    for (const [index, file] of files.entries()) await writeFile(join(directory, file), originals[index]!);
-    for (const [index, file] of files.entries()) {
-      await writeFile(join(directory, file), "drift");
-      await expect(applyWindowsResearchOverlay(directory, patch)).rejects.toThrow("original source mismatch");
-      expect(await readFile(join(directory, file), "utf8")).toBe("drift");
-      await writeFile(join(directory, file), originals[index]!);
-    }
-    const invalid = join(directory, "invalid.patch");
-    await writeFile(invalid, `${await readFile(patch, "utf8")}--- a/untouched.txt\n+++ b/untouched.txt\n`);
-    await expect(applyWindowsResearchOverlay(directory, invalid)).rejects.toThrow("file allowlist mismatch");
-    await writeFile(invalid, `${await readFile(patch, "utf8")}\n`);
-    await expect(applyWindowsResearchOverlay(directory, invalid)).rejects.toThrow("patch digest mismatch");
-    for (const [index, file] of files.entries()) expect(await readFile(join(directory, file))).toEqual(originals[index]!);
-    expect(await readFile(join(directory, "untouched.txt"), "utf8")).toBe("preserve");
-  } finally {
-    await rm(directory, { recursive: true, force: true });
-  }
-});
-
-test("research ACL events correlate invocations and use the sample's monotonic clock", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "research-trace-timing-"));
-  const key = Symbol.for("cruxomni.windowsResearch.trace.v1");
-  const state = globalThis as typeof globalThis & { [key: symbol]: unknown };
-  const previousSink = state[key];
-  const previousEnabled = process.env.OMP_RESEARCH_INPUT_TRACE;
-  try {
-    const patch = await readFile(join(import.meta.dir, "../scripts/windows-research-input-instrumentation.patch"), "utf8");
-    const section = patch.split("+++ b/packages/tui/src/research-trace.ts\n")[1]?.split("--- a/packages/tui/src/terminal.ts\n")[0];
-    if (!section) throw new Error("research trace patch section missing");
-    const lines = section.trimEnd().split("\n");
-    expect(lines.shift()).toBe("@@ -0,0 +1,63 @@");
-    expect(lines.every(line => line.startsWith("+"))).toBe(true);
-    const modulePath = join(directory, "research-trace.ts");
-    await writeFile(modulePath, lines.map(line => line.slice(1)).join("\n"));
-    process.env.OMP_RESEARCH_INPUT_TRACE = "1";
-    // The module is generated from the patch at a temporary runtime path.
-    const trace = await import(modulePath);
-    const sink = state[key] as (marker: unknown, invocation?: unknown) => void;
-    sink(80, 1);
-    sink(81, 1);
-    sink(80, 2);
-    sink(83, 2);
-    sink(80, 257);
-    sink(80, "2");
-    sink(86, 2);
-    const first = trace.researchRead(0);
-    expect(first.available).toBe(true);
-    expect(first.events.map((event: { a: number; id: number }) => [event.a, event.id])).toEqual([[80, 1], [81, 1], [80, 2], [83, 2], [86, 0]]);
-    const elapsed = (event: { b: number; c: number; d: number }) => event.b * 65536 + event.c * 256 + event.d;
-    const times = first.events.map(elapsed);
-    expect(times[1]).toBeGreaterThanOrEqual(times[0]);
-    expect(times).toEqual([...times].sort((a: number, b: number) => a - b));
-    expect(first.overflow).toBe(false);
-    const second = trace.researchRead(first.cursor);
-    expect(second.events.map((event: { a: number }) => event.a)).toEqual([86]);
-    expect(elapsed(second.events[0])).toBeGreaterThanOrEqual(times[4]);
-  } finally {
-    if (previousEnabled === undefined) delete process.env.OMP_RESEARCH_INPUT_TRACE;
-    else process.env.OMP_RESEARCH_INPUT_TRACE = previousEnabled;
-    if (previousSink === undefined) delete state[key];
-    else state[key] = previousSink;
-    await rm(directory, { recursive: true, force: true });
-  }
 });

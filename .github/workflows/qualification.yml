@@ -44,6 +44,8 @@ env:
 jobs:
   package:
     name: prepare-reviewed-package
+    outputs:
+      host_versions: ${{ steps.host_versions.outputs.versions }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     defaults:
@@ -52,6 +54,9 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with: { persist-credentials: false, fetch-depth: 0 }
+      - name: Select declared host versions
+        id: host_versions
+        run: echo "versions=$(jq -ce '.omp.compatibility.tested | if type == "array" and length > 0 and all(.[]; type == "string" and test("^[0-9]+[.][0-9]+[.][0-9]+$")) then . else error("invalid tested host versions") end' package.json)" >> "$GITHUB_OUTPUT"
       - name: Stage the approved helper and check ingress sandbox prerequisites
         env:
           APPROVED_BWRAP_SHA256: ${{ inputs.approved_bwrap_sha256 }}
@@ -145,7 +150,6 @@ jobs:
           RELEASE_DESTINATION: ${{ inputs.destination }}
         run: |
           set -euo pipefail
-          bun run prepare:upstream
           bun run typecheck
           test_workers="$(( $(nproc) / 3 ))"
           if [ "$test_workers" -lt 1 ]; then test_workers=1; fi
@@ -156,7 +160,6 @@ jobs:
           bun run verify:contracts
           bun run docs:check
           bun run verify:marketplace
-          bun run verify:package
           bun run export:release --publication-target "$RELEASE_DESTINATION"
           (cd release && sha256sum -c SHA256SUMS.txt)
       - name: Upload the immutable package and manifest once
@@ -197,6 +200,53 @@ jobs:
       - name: Remove temporary hosted CI AppArmor profile
         if: ${{ always() && inputs.approve_ci_apparmor }}
         run: python3 scripts/pinned-ingress.py --ci-apparmor-cleanup --approve-ci-apparmor
+
+  host-smoke:
+    needs: package
+    if: ${{ inputs.mode == 'full' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        omp: ${{ fromJSON(needs.package.outputs.host_versions) }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with: { persist-credentials: false, fetch-depth: 1 }
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with: { bun-version: "1.4.2" }
+      - name: Install exact locked dependencies
+        run: bun install --frozen-lockfile --ignore-scripts
+      - name: Download and verify OMP release through GitHub CLI
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OMP_VERSION: ${{ matrix.omp }}
+        run: |
+          set -euo pipefail
+          destination="$RUNNER_TEMP/omp-$OMP_VERSION"
+          mkdir -p "$destination"
+          asset="$(jq -ce --arg tag "v$OMP_VERSION" '[.artifacts[] | select(.upstream=="omp" and .release_tag==$tag and (.url | endswith("/omp-linux-x64")))] | if length == 1 then .[0] else error("missing or ambiguous pinned OMP asset") end' provenance/release-artifacts.json)"
+          expected_binary="$(jq -er '.sha256 | select(test("^[a-f0-9]{64}$"))' <<< "$asset")"
+          expected_sums="$(jq -er '.checksums_sha256 | select(test("^[a-f0-9]{64}$"))' <<< "$asset")"
+          gh release download "v$OMP_VERSION" --repo can1357/oh-my-pi --pattern omp-linux-x64 --pattern SHA256SUMS.txt --dir "$destination"
+          test "$(sha256sum "$destination/omp-linux-x64" | cut -d' ' -f1)" = "$expected_binary"
+          test "$(sha256sum "$destination/SHA256SUMS.txt" | cut -d' ' -f1)" = "$expected_sums"
+          test "$(awk '$2 == "omp-linux-x64" {print $1; exit}' "$destination/SHA256SUMS.txt")" = "$expected_binary"
+          chmod 0755 "$destination/omp-linux-x64"
+      - name: Run disposable lifecycle and wizard smoke
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OMP_BINARY_PATH: ${{ runner.temp }}/omp-${{ matrix.omp }}/omp-linux-x64
+        run: |
+          set -euo pipefail
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name cruxomni-release-input --dir "$RUNNER_TEMP/release"
+          version="$(jq -r .version package.json)"
+          archive="cruxexperts-cruxomni-omp-client-${version}.tgz"
+          (cd "$RUNNER_TEMP/release" && sha256sum -c --ignore-missing SHA256SUMS.txt)
+          export OMP_SMOKE_PACKAGE_ARCHIVE="$RUNNER_TEMP/release/$archive"
+          export OMP_SMOKE_PACKAGE_SHA256="$(awk -v name="$archive" '$2 == name {print $1}' "$RUNNER_TEMP/release/SHA256SUMS.txt")"
+          test -n "$OMP_SMOKE_PACKAGE_SHA256"
+          bun run smoke:first-reply
 
   native:
     name: ${{ matrix.id }}
@@ -343,7 +393,7 @@ jobs:
 
   aggregate:
     name: aggregate-qualified-targets
-    needs: [package, native, linux-x64-musl, linux-arm64-musl]
+    needs: [package, host-smoke, native, linux-x64-musl, linux-arm64-musl]
     if: ${{ success() && inputs.mode == 'full' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20

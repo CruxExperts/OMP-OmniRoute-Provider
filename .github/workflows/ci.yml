@@ -4,19 +4,6 @@ on:
   push:
   pull_request:
   workflow_dispatch:
-    inputs:
-      approved_node_archive_sha256:
-        description: Explicitly approved Node 24.17.0 Linux x64 archive SHA256
-        type: string
-        required: false
-      approved_bwrap_sha256:
-        description: Explicitly approved bubblewrap Debian package SHA256
-        type: string
-        required: false
-      approve_ci_apparmor:
-        description: Approve temporary exact-helper AppArmor on the disposable hosted runner
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -38,9 +25,6 @@ jobs:
   package:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
-    outputs:
-      host_smoke: ${{ steps.mode.outputs.host_smoke }}
-      host_versions: ${{ steps.mode.outputs.host_versions }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with: { persist-credentials: false, fetch-depth: 0 }
@@ -59,175 +43,21 @@ jobs:
             fi
           fi
           echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
-      - name: Select validation mode
-        id: mode
-        env:
-          EVENT: ${{ github.event_name }}
-          REPOSITORY: ${{ github.repository }}
-          REF: ${{ github.ref }}
-          PUSH_CONSENT: ${{ vars.PINNED_INGRESS_PUSH_CONSENT }}
-        run: |
-          set -euo pipefail
-          full=false
-          if [ "$REPOSITORY" = CruxExperts/OMP-OmniRoute-Provider ] && { [ "$REF" = refs/heads/main ] || [ "$REF" = refs/heads/release/windows-recovery-20261110 ]; }; then
-            if { [ "$EVENT" = push ] && [ "$PUSH_CONSENT" = 14b5371b94572f6c9026888de35af0d48bfaafe10444dbdf9d26c9262496cb6c ]; } || [ "$EVENT" = workflow_dispatch ]; then
-              full=true
-            fi
-          fi
-          echo "full=$full" >> "$GITHUB_OUTPUT"
-          if [ "$full" = true ]; then
-            echo 'host_smoke=true' >> "$GITHUB_OUTPUT"
-            echo "host_versions=$(jq -c '.omp.compatibility.tested' package.json)" >> "$GITHUB_OUTPUT"
-          elif [ "$EVENT" = pull_request ]; then
-            echo 'host_smoke=true' >> "$GITHUB_OUTPUT"
-            # Keep the real host checks required by main and include the newest declared host.
-            host_versions="$(jq -ce '
-              .omp.compatibility.tested
-              | if type == "array" and length > 0 and all(.[]; type == "string" and test("^[0-9]+[.][0-9]+[.][0-9]+$"))
-                then sort_by(split(".") | map(tonumber))
-                else error("invalid tested host versions") end
-              | if index("18.12.2") != null and index("18.12.5") != null
-                then ["18.12.2", "18.12.5", .[-1]] | unique
-                else error("required branch-protection host missing from tested versions") end
-            ' package.json)"
-            echo "host_versions=$host_versions" >> "$GITHUB_OUTPUT"
-          else
-            echo 'host_smoke=false' >> "$GITHUB_OUTPUT"
-            echo 'host_versions=[]' >> "$GITHUB_OUTPUT"
-          fi
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with: { bun-version: "1.4.2" }
       - name: Install exact locked dependencies
         run: bun install --frozen-lockfile --ignore-scripts
       - name: Check documentation and marketplace metadata
-        if: ${{ steps.mode.outputs.full != 'true' }}
         run: |
           bun run docs:check
           bun run verify:marketplace
       - name: Check source types and focused tests
-        if: ${{ steps.mode.outputs.full != 'true' && steps.changes.outputs.docs_only != 'true' }}
+        if: ${{ steps.changes.outputs.docs_only != 'true' }}
         run: |
           set -euo pipefail
           bun run typecheck
           bun test test/provider.test.ts test/transport.test.ts test/version-planning.test.ts test/ci-workflow.test.ts test/qualify-update.test.ts test/contract-inventory-update.test.ts
 
       - name: Verify package before backend qualification
-        if: ${{ github.event_name == 'pull_request' || steps.mode.outputs.full == 'true' || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/qualification/')) }}
+        if: ${{ steps.changes.outputs.docs_only != 'true' && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/qualification/')) }}
         run: bun run verify:package > "$RUNNER_TEMP/package-verification.json"
-      - name: Authorize the exact hosted sandbox recipe
-        if: ${{ steps.mode.outputs.full == 'true' || github.event_name == 'workflow_dispatch' }}
-        env:
-          PINNED_INGRESS_PUSH_CONSENT: ${{ vars.PINNED_INGRESS_PUSH_CONSENT }}
-          APPROVED_NODE_ARCHIVE_SHA256: ${{ inputs.approved_node_archive_sha256 }}
-          APPROVED_BWRAP_SHA256: ${{ inputs.approved_bwrap_sha256 }}
-          APPROVE_CI_APPARMOR: ${{ inputs.approve_ci_apparmor }}
-        run: |
-          set -euo pipefail
-          node_sha=ab343a1b747c7cbf3630dfd7dbf818c5423fab2eb4f5ad1afc896f6bd121a917
-          bwrap_sha=70aca4fa8daeacb677ec00e8063eb586f08ae3d94b1f11e684370b5524c43431
-          recipe=14b5371b94572f6c9026888de35af0d48bfaafe10444dbdf9d26c9262496cb6c
-          if [ "$GITHUB_REPOSITORY" != CruxExperts/OMP-OmniRoute-Provider ] || { [ "$GITHUB_REF" != refs/heads/main ] && [ "$GITHUB_REF" != refs/heads/release/windows-recovery-20261110 ]; }; then
-            echo '::error::Full package validation requires a trusted candidate push on an approved repository branch; PR source is never privileged.'
-            exit 1
-          fi
-          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$PINNED_INGRESS_PUSH_CONSENT" = "$recipe" ]; then
-            :
-          elif [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ "$APPROVE_CI_APPARMOR" = true ] && [ "$APPROVED_NODE_ARCHIVE_SHA256" = "$node_sha" ] && [ "$APPROVED_BWRAP_SHA256" = "$bwrap_sha" ]; then
-            :
-          else
-            echo '::error::Full package validation requires the approved trusted-push recipe or explicit workflow_dispatch inputs.'
-            exit 1
-          fi
-      - name: Verify pinned upstreams
-        if: ${{ steps.mode.outputs.full == 'true' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: bun run check:upstreams
-      - name: Prepare source for full validation
-        if: ${{ steps.mode.outputs.full == 'true' }}
-        run: |
-          bun run prepare:upstream
-          bun run typecheck
-      - name: Stage approved sandbox and ingress inputs
-        if: ${{ steps.mode.outputs.full == 'true' }}
-        id: ingress_stage
-        env:
-          PINNED_INGRESS_PUSH_CONSENT: ${{ vars.PINNED_INGRESS_PUSH_CONSENT }}
-        run: |
-          set -euo pipefail
-          python3 scripts/pinned-ingress.py --bwrap-stage-only --bwrap-stage-dir "$RUNNER_TEMP/pinned-bwrap" --approve-bwrap-sha256 70aca4fa8daeacb677ec00e8063eb586f08ae3d94b1f11e684370b5524c43431
-          python3 scripts/pinned-ingress.py --ci-apparmor-load --approve-ci-apparmor
-          python3 scripts/pinned-ingress.py --preflight-only --bwrap "$RUNNER_TEMP/pinned-bwrap/bwrap"
-          python3 scripts/pinned-ingress.py --bwrap "$RUNNER_TEMP/pinned-bwrap/bwrap" --stage-dir "$RUNNER_TEMP/pinned-ingress" --approve-node-archive-sha256 ab343a1b747c7cbf3630dfd7dbf818c5423fab2eb4f5ad1afc896f6bd121a917 > "$RUNNER_TEMP/pinned-ingress-paths.json"
-      - name: Validate source, contracts, package, and marketplace metadata
-        if: ${{ steps.mode.outputs.full == 'true' }}
-        env:
-          PINNED_INGRESS_NODE: ${{ runner.temp }}/pinned-ingress/node
-          PINNED_INGRESS_ARCHIVE: ${{ runner.temp }}/pinned-ingress/source.tar.gz
-          PINNED_INGRESS_DEPENDENCIES: ${{ runner.temp }}/pinned-ingress/dependencies
-          PINNED_INGRESS_BWRAP: ${{ runner.temp }}/pinned-bwrap/bwrap
-        run: |
-          set -euo pipefail
-          test_workers="$(( $(nproc) / 3 ))"
-          if [ "$test_workers" -lt 1 ]; then test_workers=1; fi
-          bun test --max-concurrency="$test_workers" --parallel="$test_workers" --timeout=15000
-          python3 test/capture-walkthrough.test.py
-          bun run verify:qualification
-          bun run scripts/acquire-route-corpus.ts --check
-          bun run verify:contracts
-          bun run docs:check
-          bun run verify:marketplace
-          bun run export:release
-          (cd release && sha256sum -c SHA256SUMS.txt)
-      - name: Upload prepared artifacts
-        if: ${{ steps.mode.outputs.full == 'true' }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: cruxomni-omp-client-${{ github.sha }}
-          path: |
-            release/
-            ${{ runner.temp }}/package-verification.json
-          if-no-files-found: error
-          retention-days: 14
-      - name: Remove temporary hosted CI AppArmor profile
-        if: ${{ always() && steps.ingress_stage.outcome != 'skipped' && steps.ingress_stage.outcome != '' }}
-        env:
-          PINNED_INGRESS_PUSH_CONSENT: ${{ vars.PINNED_INGRESS_PUSH_CONSENT }}
-        run: python3 scripts/pinned-ingress.py --ci-apparmor-cleanup --approve-ci-apparmor
-
-  host-smoke:
-    needs: package
-    if: ${{ needs.package.outputs.host_smoke == 'true' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        omp: ${{ fromJSON(needs.package.outputs.host_versions) }}
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-        with: { persist-credentials: false, fetch-depth: 1 }
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
-        with: { bun-version: "1.4.2" }
-      - name: Install exact locked dependencies
-        run: bun install --frozen-lockfile --ignore-scripts
-      - name: Download and verify OMP release through GitHub CLI
-        env:
-          GH_TOKEN: ${{ github.token }}
-          OMP_VERSION: ${{ matrix.omp }}
-        run: |
-          set -euo pipefail
-          destination="$RUNNER_TEMP/omp-$OMP_VERSION"
-          mkdir -p "$destination"
-          asset="$(jq -ce --arg tag "v$OMP_VERSION" '[.artifacts[] | select(.upstream=="omp" and .release_tag==$tag and (.url | endswith("/omp-linux-x64")))] | if length == 1 then .[0] else error("missing or ambiguous pinned OMP asset") end' provenance/release-artifacts.json)"
-          expected_binary="$(jq -er '.sha256 | select(test("^[a-f0-9]{64}$"))' <<< "$asset")"
-          expected_sums="$(jq -er '.checksums_sha256 | select(test("^[a-f0-9]{64}$"))' <<< "$asset")"
-          gh release download "v$OMP_VERSION" --repo can1357/oh-my-pi --pattern omp-linux-x64 --pattern SHA256SUMS.txt --dir "$destination"
-          test "$(sha256sum "$destination/omp-linux-x64" | cut -d' ' -f1)" = "$expected_binary"
-          test "$(sha256sum "$destination/SHA256SUMS.txt" | cut -d' ' -f1)" = "$expected_sums"
-          test "$(awk '$2 == "omp-linux-x64" {print $1; exit}' "$destination/SHA256SUMS.txt")" = "$expected_binary"
-          chmod 0755 "$destination/omp-linux-x64"
-      - name: Run disposable lifecycle and wizard smoke
-        env:
-          OMP_BINARY_PATH: ${{ runner.temp }}/omp-${{ matrix.omp }}/omp-linux-x64
-        run: bun run smoke

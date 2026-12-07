@@ -18,17 +18,20 @@ again as an extra bump on the next plan.
 
 ## Testing consecutive updates
 
-Push the update branch for quick feedback. Source changes run typechecking and
-focused provider, transport, versioning, and workflow tests. Documentation-only
-pushes check documentation and marketplace metadata. Every pull request verifies
-the package and runs the two required OMP host smoke tests in parallel. Trusted
-full validation checks the packed files before staging the backend or running
-the full suite. It retains that package report and uses the complete host list
-from the package manifest. The dependency-graph test reads the manifest and
-locked dependencies directly. The package and archive checks exercise the
-packed files.
+Run focused tests while developing. CI checks source types, selected provider
+and workflow tests, documentation and marketplace metadata. For a release
+candidate, dispatch full qualification on the intended revision. The package job
+exports the verified archive. Each declared host version installs those same
+bytes into a disposable OMP profile, connects to a loopback gateway through
+guided setup and checks the streamed reply. Native target jobs retain their
+platform-specific coverage. Publication consumes the qualified archive.
 
-Pushes to `qualification/*` also build and verify the actual npm archive. This catches missing packaged fixture files, unresolved imports and flagged literals before a full backend run. Ordinary development branches retain their focused checks.
+For a local first-reply check, set `OMP_BINARY_PATH` to the absolute path of
+a pinned OMP binary and run `bun run smoke:first-reply`. To exercise an existing
+archive, also provide `OMP_SMOKE_PACKAGE_ARCHIVE` and `OMP_SMOKE_PACKAGE_SHA256`.
+The package ships provider code, catalog and administration data, marketplace
+metadata and documentation. Development scripts and test fixtures live in the
+source checkout.
 
 To run all direct operation tests on a prepared Linux fixture host, use
 `python3 scripts/run-qualification-tests.py RUN_NAME`. Add a test file for a
@@ -118,6 +121,14 @@ and the applicable qualification requirements.
 
 ## 1.0.5 release candidate
 
+The local Linux x64 run installed the same candidate package on OMP 18.12.2,
+18.12.5, 18.12.6, 18.16.0, 18.20.2, and 18.21.0. Each host connected through
+guided setup and returned the expected streamed fixture reply. The 18.21.0
+lifecycle run also exercised persisted profiles, administration, and uninstall.
+The hosted Windows ACP proof and the eight-platform archive qualification
+remain separate release requirements.
+
+
 Version `1.0.5` adds buffered inference recovery with five total attempts and a
 30-second delay by default. Both settings are configurable. Incoming events are
 drained independently of the response consumer; failed partial generations and
@@ -179,24 +190,7 @@ API-key validation but did not finish setup. The bounded diagnostic now records
 fixture verification/model-request completion and closure during that setup;
 these observations do not establish a cause or replace native acceptance.
 Both official Windows architectures subsequently completed the fixture's key
-verification and model-list HTTP responses, while setup still timed out. The
-research-only scenario now exercises that setup path and captures progress and
-activation-refresh entry/completion markers before stopping its owned terminal.
-Missing completion can also mean rejection; completed fixture responses do not
-alone establish that validation, configuration persistence, or activation finished.
-The provider overlay is restricted to three disposable installed sources, as described below.
-The host-side research sink accepts the added setup markers 41–44 explicitly;
-an actual patched-module probe rejected adjacent unsupported markers, strings,
-and fractional values. This fixes trace delivery, not the Windows setup stall.
-The baseline gate accepts either the original submission failure or the observed
-setup timeout after both fixture validation responses completed. A successful
-setup, another dialogue stage, or missing validation responses does not satisfy
-the setup-failure gate; the selected reproduction is recorded before tracing.
-Both the builder and instrumented-scenario wrapper enforce that same setup
-reproduction boundary. A wrapper mismatch previously prevented instrumentation
-from starting; that failure was not evidence of an instrumented-host crash.
-Research command failures retain only their exit/timeout classification, not raw
-output; a bounded scenario record is written before checking host startup.
+verification and model-list HTTP responses, while setup still timed out.
 
 The Windows native setup smoke retains its 75-second UI and network allowance
 and budgets up to 28 sequential private-ACL helpers at 30 seconds each, for
@@ -302,101 +296,6 @@ it does not send another key or prove that submission is enabled. Diagnostic
 sampling can perturb timing and must not be used as a qualification result.
 Draft observations expose only a fixed category, length, and line count, not raw
 text, distinguishing an emptied draft from a completed command with whitespace.
-
-The manual `windows-login-research.yml` workflow builds the pinned OMP 18.12.5
-source on a disposable GitHub-hosted Windows x64 runner with experimental Bun
-1.4.2. It checks the source archive, native addon, compiler template and
-instrumentation patch digests, installs only the three filtered upstream
-workspaces with the frozen lockfile and lifecycle scripts disabled, and builds
-the unmodified and instrumented hosts serially. The filtered dependency graph
-contains accepted high-severity advisories in sharp, zod and adm-zip; this
-research use is not a release approval. The hosted runner is not a Linux
-namespace sandbox and the install uses network access.
-Source acquisition closes the downloaded temporary file before its verified
-atomic rename, including on Windows where an open handle otherwise prevents
-the rename. Cached archives still require the pinned digest before extraction.
-The Linux export job supplies the same-run checkout-matched provider archive
-to the native runner. Source and installed dependency hashes stay fixed across
-each build; only the coding-agent binaries and the pinned stats compiler's
-`packages/stats/dist/client` output are excluded from the input-tree digest.
-Unexpected input changes stop research and retain a bounded changed-path list.
-The bounded native input trace distinguishes terminal receipt, decoded Enter,
-focused editor dispatch, autocomplete handling and the bootstrap submit gate.
-Startup checkpoints distinguish stream-publisher, extension-hook and session
-reconciliation waits; the trace never opens the gate or substitutes a passing
-result when initialization remains incomplete.
-Raw transport samples omit ESC-only traffic; CR/LF categories, decoded Enter,
-and semantic setup checkpoints remain observable. This avoids exhausting the
-256-event buffer with terminal-control traffic before setup completes. The
-32-KiB bound and overflow reporting remain unchanged; filtering is diagnostic
-only and does not change terminal input or provider execution.
-The research-only provider overlay is applied only after the disposable installed
-package matches every archive file. Only `src/index.ts`, `src/config.ts`, and
-`src/private-path.ts` may change; each original and resulting hash, plus the
-combined patch hash, is recorded separately from the archive digest.
-The baseline installation remains unchanged. A host-owned global sink records
-integer await markers without importing a second trace module. Its provider-entry
-sentinel must be observed before a missing later marker can identify a pending
-await. Missing sentinels, invalid or overflowing samples, and nonreproducing
-runs remain inconclusive. One trace client retains its cursor across the early
-sample and a bounded final sample before timeout termination; cleanup still runs
-if that sample fails. Neither the single Enter nor the dialogue deadline changes.
-For a terminal staging error, research records only the fixed-schema diagnostic
-and takes a final trace sample before terminating the owned process. Observation
-and cleanup are bounded; an unavailable sample is not evidence of success.
-A baseline staging error qualifies as a reproduction only after the same seven
-dialogue steps and both completed, closed, successful validation responses as a
-setup timeout. Archive and binary identity checks remain mandatory.
-Configuration and Windows ACL markers are armed immediately before native login
-and cleared when its promise settles, covering pre-prompt configuration loading,
-persistence, and activation refresh without recording paths, values, or output.
-The preceding invitation settlement remains outside that window.
-These markers locate the remaining wait; they do not establish its cause until
-the exact dependency and its outcome have been inspected.
-For ACL markers 80–85, `id` identifies the invocation (1–256; later
-invocations are not recorded), `a` is the marker, and `b`, `c`, `d` encode
-elapsed whole milliseconds as a big-endian 24-bit integer from the instrumented
-host trace initialization, saturating at 16,777,215 ms. Marker 80 precedes
-`execFile`; 83 precedes awaiting its callback promise; 81 marks the callback;
-82 marks child close; 84 enters the close-wait finally; and 85 leaves it. The
-order of callback, close and finally is observed, not assumed. Marker 86 is
-emitted in the host when each trace read is handled and uses the same clock;
-the timeout sample's marker provides the upper observation boundary, not the
-exact host termination time. The smoke process separately records
-`timeoutElapsedMs` from its own monotonic timer arm to callback; its clock epoch
-must not be compared directly with the host clock. Setup uses the existing
-75-second smoke deadline and the ACL helper retains its 30-second deadline.
-Timing differences can distinguish a helper started shortly before the outer
-cutoff from one already pending much longer; missing, saturated or overflowing
-trace remains inconclusive and neither marker completion nor callback proves
-success. No paths, values or subprocess output are added to the trace.
-The source exporter treats archive output names as local paths, so Windows drive
-letters are not interpreted as remote tar destinations.
-Package scanning recognizes validated Python digest/integrity assignments and
-immutable schema-field references without exempting their assigned values;
-opaque credential-like values remain blocked in both Python and TypeScript.
-
-
-The provider fixture uses the checkout-matched exported package. The real
-fixture runs against the baseline first; the instrumented dialogue runs only
-when the baseline reports the same submission failure. The seven-day artifact
-contains bounded observations and source, package and binary hashes, not host
-binaries, upstream archives or raw logs. A missing platform dependency, build
-failure, incomplete observation, or baseline that does not reproduce stops the
-research; none is a passing result. These experimental hosts and observations
-cannot replace official, unmodified Windows qualification.
-
-The candidate uses the protected publication workflow below. The selected
-destination for 1.0.5 is `github-only`; npm publication is postponed. Prepared
-source, local checks, and refreshed operation evidence are not a publication
-receipt. Complete operation coverage, eight native results for the same archive,
-verified signatures, and the protected `release` environment with its required
-reviewer remain mandatory. GitHub-only does not relax these qualification gates.
-
-The current source inventory is pinned to OmniRoute v3.8.53. Earlier eligibility
-is retained as history, not carried forward as active acceptance. The
-[generated inventory](generated.md#operation-inventory) owns the current operation
-counts. Every unqualified operation blocks protected publication.
 
 ### Remaining qualification pipeline
 
@@ -717,8 +616,7 @@ or mismatched state stops without replay.
 
 Both destinations retain tag and source signature validation, the producer's
 exact package and manifest, complete operation coverage, all eight named native
-jobs, and the approved receipt. The publish job repeats these checks after
-environment approval. The optional `github-and-npm` path additionally reads both
+jobs, and the approved receipt. The protected publish job performs these checks after environment approval. The optional `github-and-npm` path additionally reads both
 destinations, verifies npm archive integrity, and requires the matching npm package
 before publishing GitHub. GitHub-only makes no claim about npm publication.
 

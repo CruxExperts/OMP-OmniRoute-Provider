@@ -3,10 +3,6 @@ name: windows-input-diagnostic
 on:
   workflow_dispatch:
     inputs:
-      research:
-        description: Run source-built Windows x64 causal research instead of official diagnostics
-        type: boolean
-        default: false
       acl_only:
         description: Run only the native private ACL diagnostic on both Windows architectures
         type: boolean
@@ -31,7 +27,7 @@ env:
 
 jobs:
   package:
-    if: ${{ !inputs.research && !inputs.acl_only && !inputs.acp_only }}
+    if: ${{ !inputs.acl_only && !inputs.acp_only }}
     name: prepare-diagnostic-package
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -57,7 +53,7 @@ jobs:
           retention-days: 14
 
   host:
-    if: ${{ !inputs.research && !inputs.acl_only && !inputs.acp_only }}
+    if: ${{ !inputs.acl_only && !inputs.acp_only }}
     name: native-login-${{ matrix.id }}
     needs: package
     strategy:
@@ -179,7 +175,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
   acp:
-    if: ${{ inputs.acp_only && !inputs.research && !inputs.acl_only }}
+    if: ${{ inputs.acp_only && !inputs.acl_only }}
     name: native-owned-acp-${{ matrix.id }}
     strategy:
       fail-fast: false
@@ -290,11 +286,3 @@ jobs:
             ${{ runner.temp }}/windows-acp-stage.json
           if-no-files-found: error
           retention-days: 14
-
-
-  research:
-    if: ${{ inputs.research && !inputs.acl_only && !inputs.acp_only }}
-    uses: ./.github/workflows/windows-login-research.yml
-    permissions:
-      contents: read
-      actions: read

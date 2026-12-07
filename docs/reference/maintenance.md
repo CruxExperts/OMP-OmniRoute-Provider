@@ -21,27 +21,18 @@ sources or documentation from being checked; successful independent findings can
 still be reconciled, and the run reports incomplete with a nonzero exit status.
 Dependency audit diagnostics remain private and are never copied into public issues.
 
-## Trusted package validation sandbox
+## Candidate validation
 
-Full package validation stages the existing checksum-pinned ingress runtime and
-temporary helper-specific AppArmor profile on a disposable GitHub-hosted Ubuntu
-runner. Trusted pushes are limited to this repository's `main` and
-`release/windows-recovery-20261110` branches and require the exact
-`PINNED_INGRESS_PUSH_CONSENT` recipe identifier. Manual dispatch retains explicit
-runtime-digest and temporary-profile approval inputs. Cleanup is always attempted
-after staging, including partial failures.
+The package job checks documentation and marketplace metadata for every change.
+Source changes also run typechecking and focused tests. Full release qualification
+owns the pinned ingress sandbox, complete suite, release export, host-version
+matrix, and native platform jobs. Its manual dispatch requires the existing
+runtime digest and temporary AppArmor approval. The protected publication job
+checks the approved run and archive before publishing.
 
-Pull requests run native smoke checks for OMP 18.12.2 and 18.12.5, which
-main branch protection requires by name. They also test the newest declared
-version when it differs from both. The jobs run in parallel and check pinned
-Linux asset and checksum digests before download.
-Trusted full package validation continues to exercise the entire declared list.
-
-Pull-request, fork, and other branch code never receives this sandbox permission.
-Its nonprivileged source checks run first, but absent full qualification remains
-a failed check, not a passing exception. Validate an accepted candidate through
-its trusted push before integration; this does not weaken required checks or
-authorize persistent host changes.
+The desired branch-protection context is `package`. When adopting this
+workflow, reconcile existing required status checks in GitHub so they refer to
+jobs that still run on pull requests.
 
 ## Upstream integrity checks
 

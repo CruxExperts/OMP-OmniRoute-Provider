@@ -68,9 +68,7 @@
     "requiredSignatures": true,
     "strictRequiredStatusChecks": true,
     "requiredStatusChecks": [
-      "package",
-      "host-smoke (18.12.2)",
-      "host-smoke (18.12.5)"
+      "package"
     ],
     "requireIndependentHumanApproval": false,
     "reason": "Retain existing review policy; no independent human reviewer has been verified."

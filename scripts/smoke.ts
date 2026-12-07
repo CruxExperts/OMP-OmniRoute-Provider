@@ -2,7 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { closeSync, openSync, writeSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { createConnection } from "node:net";
-import { lstat, mkdir, mkdtemp, open, readFile, readdir, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
+import { lstat, mkdir, mkdtemp, readFile, readdir, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, isAbsolute, join, parse, relative, resolve, sep, win32 } from "node:path";
 import { spawn } from "node:child_process";
@@ -12,7 +12,6 @@ import ts from "typescript";
 import { isDeepStrictEqual, stripVTControlCharacters } from "node:util";
 import { DISPLAY_NAME, PROVIDER_LIST_NAME } from "../src/identity.ts";
 import { verifyPackage, type PackageVerificationResult } from "./verify-package.ts";
-import { ResearchTraceClient } from "./windows-research-trace-client.ts";
 
 type JsonObject = Record<string, unknown>;
 type CommandResult = { code: number | null; signal: NodeJS.Signals | null; stdout: string; stderr: string; dialogueCompleted: number };
@@ -792,10 +791,8 @@ type CommandOptions = {
   inputSteps?: Array<{ afterMs: number; text: string }>;
   dialogue?: DialogueStep[];
   diagnosticDispatch?: (phase: "rendered" | "dispatched") => Promise<void>;
-  beforeTimeoutTermination?: (elapsedMs: number) => Promise<void>;
   windowsDiagnostic?: (event: JsonObject) => void;
   beforeStagingTermination?: () => Promise<void>;
-  beforeResearchStop?: () => Promise<void>;
 };
 
 export type DialogueStep = { when: RegExp | (() => RegExp); text: string | ((match: RegExpExecArray) => string); afterMs?: number; captureDuringDispatch?: boolean };
@@ -1125,15 +1122,6 @@ export function createWindowsDiagnosticCollector(capture: (event: JsonObject) =>
   };
 }
 
-export function researchSetupFailureReproduced(setup: JsonObject): boolean {
-  const staging = parseWindowsDiagnostic(`CRUX_WINDOWS_DIAGNOSTIC:${JSON.stringify(setup.stagingFailure)}`);
-  return setup.completed === false && (setup.timedOut === true || (staging?.kind === "staging" && staging.outcome === "error"))
-    && setup.dialogueCompleted === 7 && JSON.stringify(setup.setupEffects) === JSON.stringify([
-      { route: "key-verification", finished: true, closed: true, status: 200 },
-      { route: "models", finished: true, closed: true, status: 200 },
-    ]);
-}
-
 export async function terminateAfterStagingObservation(observe: (() => Promise<void>) | undefined, terminate: () => void, timeoutMs = 1_500): Promise<void> {
   const { promise, resolve: expire } = Promise.withResolvers<void>();
   const timer = setTimeout(expire, timeoutMs);
@@ -1205,7 +1193,6 @@ async function runPtyCommand(binary: string, options: CommandOptions): Promise<C
     dialogueScheduler = createDialogueScheduler(options.dialogue, async (_step, _index, text) => {
       if (text === "__OBSERVE_ONLY__") return;
       if (text === "__SIGTERM__") {
-        if (options.beforeResearchStop) await options.beforeResearchStop();
         child?.kill("SIGTERM");
         return;
       }
@@ -1236,35 +1223,14 @@ async function runPtyCommand(binary: string, options: CommandOptions): Promise<C
   } else if (!options.dialogue && options.input) {
     void writeInput(terminal, options.input).catch(() => child?.kill("SIGTERM"));
   }
-  let timeoutObservation: Promise<void> | undefined;
-  const timeoutStarted = performance.now();
   const timeout = setTimeout(() => {
     timedOut = true;
-    const timeoutElapsedMs = Math.min(Math.floor(performance.now() - timeoutStarted), 0xffffff);
     dialogueScheduler?.cancel();
-    timeoutObservation = (async () => {
-      try {
-        if (options.beforeTimeoutTermination) {
-          let cleanupTimer: ReturnType<typeof setTimeout> | undefined;
-          try {
-            await Promise.race([
-              options.beforeTimeoutTermination(timeoutElapsedMs),
-              new Promise<void>(done => { cleanupTimer = setTimeout(done, 1_500); }),
-            ]);
-          } finally {
-            if (cleanupTimer) clearTimeout(cleanupTimer);
-          }
-        }
-      } catch { /* Trace failure must not prevent process cleanup. */ }
-      finally {
-        child?.kill("SIGTERM");
-        setTimeout(() => child?.kill("SIGKILL"), 2_000).unref();
-      }
-    })();
+    child?.kill("SIGTERM");
+    setTimeout(() => child?.kill("SIGKILL"), 2_000).unref();
   }, options.timeoutMs ?? commandTimeoutMs);
   const code = await child.exited;
   clearTimeout(timeout);
-  await timeoutObservation;
   await stagingObservation;
   dialogueScheduler?.cancel();
   if (!terminal.closed) terminal.close();
@@ -1405,7 +1371,7 @@ export async function writeNativeLoginDiagnostic(path: string, identity: NativeL
   }
 }
 
-async function nativePromptCancel(binary: string, cwd: string, environment: NodeJS.ProcessEnv, diagnosticIdentity?: NativeLoginDiagnosticIdentity, research?: { instrumented: boolean; observations: JsonObject }): Promise<{ prompted: boolean; cancelled: boolean }> {
+async function nativePromptCancel(binary: string, cwd: string, environment: NodeJS.ProcessEnv, diagnosticIdentity?: NativeLoginDiagnosticIdentity): Promise<{ prompted: boolean; cancelled: boolean }> {
   const dialogue = [
     { when: nativePromptPattern, text: "/login", afterMs: 4_000, captureDuringDispatch: true },
     // Complete the visible command with Tab before submitting it with Enter.
@@ -1416,26 +1382,12 @@ async function nativePromptCancel(binary: string, cwd: string, environment: Node
     { when: nativePromptPattern, text: "__SIGTERM__", afterMs: 250 },
   ];
   const diagnosticPath = process.env.OMP_SMOKE_LOGIN_DIAGNOSTIC_PATH;
-  const endpoint = diagnosticPath || research ? (process.platform === "win32" ? `\\\\.\\pipe\\cruxomni-smoke-${randomUUID()}` : join(tmpdir(), `cruxomni-${randomUUID()}.sock`)) : undefined;
+  const endpoint = diagnosticPath ? (process.platform === "win32" ? `\\\\.\\pipe\\cruxomni-smoke-${randomUUID()}` : join(tmpdir(), `cruxomni-${randomUUID()}.sock`)) : undefined;
   const observations: JsonObject = { rendered: "not-observed", dispatched: "not-observed", delayed: "not-observed" };
-  const traceClient = endpoint && research?.instrumented ? new ResearchTraceClient(endpoint) : undefined;
-  const traceSamples: JsonObject[] = [];
-  const sampleTrace = async (phase: string): Promise<void> => {
-    if (!traceClient || !research) return;
-    const trace = await traceClient.read();
-    traceSamples.push({ phase, ...trace });
-    research.observations.traceSamples = traceSamples;
-    if (trace.status === "available") {
-      research.observations.providerSentinelObserved = traceSamples.some(sample =>
-        Array.isArray(sample.events) && sample.events.some(event =>
-          typeof event === "object" && event !== null && "kind" in event && event.kind === "startup" && "a" in event && event.a === 19));
-    }
-  };
   let result: CommandResult;
   try {
     result = await runPtyCommand(binary, {
-      cwd, env: endpoint ? { ...environment, OMP_TUI_DEBUG: endpoint, ...(research?.instrumented ? { OMP_RESEARCH_INPUT_TRACE: "1" } : {}) } : environment, timeoutMs: 30_000, dialogue,
-      ...(traceClient ? { beforeTimeoutTermination: () => sampleTrace("timeout-before-termination") } : {}),
+      cwd, env: endpoint ? { ...environment, OMP_TUI_DEBUG: endpoint } : environment, timeoutMs: 30_000, dialogue,
       ...(endpoint ? { diagnosticDispatch: async phase => {
         const started = Date.now();
         observations[phase] = await observeTuiDebug(endpoint);
@@ -1449,7 +1401,6 @@ async function nativePromptCancel(binary: string, cwd: string, environment: Node
           }
           const elapsedMs = Date.now() - started;
           observations.delayed = { elapsedAfterDispatchMs: elapsedMs, ...await observeTuiDebug(endpoint) };
-          await sampleTrace("dispatched");
         }
       } } : {}),
     });
@@ -1460,15 +1411,6 @@ async function nativePromptCancel(binary: string, cwd: string, environment: Node
     if (endpoint && process.platform !== "win32") await rm(endpoint, { force: true }).catch(() => undefined);
   }
   const output = normalizeTerminalOutput(`${result.stdout}\n${result.stderr}`);
-  if (research) {
-    Object.assign(research.observations, observations, {
-      dialogueCompleted: result.dialogueCompleted,
-      timedOut: result.stderr === "command timeout",
-      selectorVisible: /Select provider to login[\s\S]*?Type to search/i.test(output),
-      prompted: /OmniRoute base URL/i.test(output),
-    });
-    return { prompted: /OmniRoute base URL/i.test(output), cancelled: result.dialogueCompleted === dialogue.length };
-  }
   const prompted = /OmniRoute base URL/i.test(output);
   const cancelled = result.dialogueCompleted === dialogue.length;
   if (!prompted || !cancelled || (result.code !== 0 && result.code !== 143 && result.signal !== "SIGTERM")) {
@@ -1504,13 +1446,12 @@ async function nativePromptSetup(
   cwd: string,
   environment: NodeJS.ProcessEnv,
   fixtureUrl: string,
-  environmentFixture: FixtureServer,
-  research?: { instrumented: boolean; observations: JsonObject; checkpoint?: () => Promise<void> },
+  environmentFixture: FixtureServer | undefined,
   windowsDiagnostic?: (event: JsonObject) => void,
 ): Promise<{ masked: boolean; postSwitchEnvironmentRequestIndex: number }> {
   const scriptedInput = process.env.OMP_SMOKE_NATIVE_INPUTS;
   const scripted = Boolean(scriptedInput);
-  const environmentRequestStart = environmentFixture.requests.length;
+  const environmentRequestStart = environmentFixture?.requests.length ?? 0;
   let stagingFailed = false;
   let postSwitchEnvironmentRequestIndex: number | undefined;
   const dialogue: DialogueStep[] = [
@@ -1520,13 +1461,13 @@ async function nativePromptSetup(
       { when: nativeLoginCommandCompletedPattern, text: "\r", afterMs: 0, captureDuringDispatch: true },
     ] : []),
     { when: /Select provider to login[\s\S]*?Type to search/i, text: scripted ? "__OBSERVE_ONLY__" : "omniroute\n", afterMs: scripted ? 0 : 250 },
-    { when: nativeEnvironmentSwitchConfirmationPattern, text: scripted ? "__OBSERVE_ONLY__" : "yes\n", afterMs: scripted ? 0 : 250 },
+    ...(environmentFixture ? [{ when: nativeEnvironmentSwitchConfirmationPattern, text: scripted ? "__OBSERVE_ONLY__" : "yes\n", afterMs: scripted ? 0 : 250 }] : []),
     { when: /OmniRoute base URL/i, text: scripted ? "__OBSERVE_ONLY__" : `${fixtureUrl}\n`, afterMs: scripted ? 0 : 250 },
     { when: /OmniRoute API key/i, text: scripted ? "__OBSERVE_ONLY__" : `${runtimeKey}\n`, afterMs: scripted ? 0 : 250 },
     {
       when: /Successfully logged in to omniroute/i,
       text: () => {
-        postSwitchEnvironmentRequestIndex = environmentFixture.requests.length;
+        postSwitchEnvironmentRequestIndex = environmentFixture?.requests.length ?? 0;
         return "/omniroute refresh\n";
       },
       afterMs: 0,
@@ -1534,20 +1475,11 @@ async function nativePromptSetup(
     },
     { when: nativeSetupActivatedPattern, text: "__SIGTERM__", afterMs: 0 },
   ];
-  const endpoint = research?.instrumented ? (process.platform === "win32" ? `\\\\.\\pipe\\cruxomni-smoke-${randomUUID()}` : join(tmpdir(), `cruxomni-${randomUUID()}.sock`)) : undefined;
-  const traceClient = endpoint ? new ResearchTraceClient(endpoint) : undefined;
-  const traceSamples: JsonObject[] = [];
-  const sampleTrace = async (phase: string): Promise<void> => {
-    if (!traceClient || !research) return;
-    const trace = await traceClient.read();
-    traceSamples.push({ phase, ...trace });
-    research.observations.traceSamples = traceSamples;
-  };
   let result: CommandResult;
   try {
     result = await runPtyCommand(binary, {
       cwd,
-      env: { ...environment, ...(endpoint ? { OMP_TUI_DEBUG: endpoint, OMP_RESEARCH_INPUT_TRACE: "1" } : {}), ...(process.platform === "win32" ? { OMP_SMOKE_LOGIN_DIAGNOSTICS: "1" } : {}) },
+      env: { ...environment, ...(process.platform === "win32" ? { OMP_SMOKE_LOGIN_DIAGNOSTICS: "1" } : {}) },
       // Original 15 helpers, activation's 11, and a possible separate manual
       // refresh's two; each Windows ACL helper is bounded to 30 seconds.
       timeoutMs: 75_000 + (process.platform === "win32" ? 28 * 30_000 : 0),
@@ -1555,24 +1487,13 @@ async function nativePromptSetup(
       ...(process.platform === "win32" ? { windowsDiagnostic: (event: JsonObject) => {
         if (event.kind === "staging" && event.outcome === "error") {
           stagingFailed = true;
-          if (research) research.observations.stagingFailure = event;
         }
         windowsDiagnostic?.(event);
       } } : {}),
       ...(scriptedInput ? { inputSteps: [{ afterMs: 1_000, text: scriptedInput }] } : {}),
-      ...(research ? { beforeStagingTermination: async () => {
-        try {
-          if (traceClient) await sampleTrace("staging-failure-before-termination");
-        } finally {
-          await research.checkpoint?.();
-        }
-      } } : {}),
-      ...(traceClient ? { beforeTimeoutTermination: (elapsedMs: number) => { research!.observations.timeoutElapsedMs = elapsedMs; return sampleTrace("timeout-before-termination"); }, beforeResearchStop: () => sampleTrace("success-before-stop") } : {}),
     });
   } finally {
-    if (endpoint && process.platform !== "win32") await rm(endpoint, { force: true }).catch(() => undefined);
   }
-  if (research) Object.assign(research.observations, { dialogueCompleted: result.dialogueCompleted, timedOut: result.stderr === "command timeout", exitCode: result.code, signal: result.signal });
   if (stagingFailed) throw new Error("native provider setup failed while staging configuration");
   const output = normalizeTerminalOutput(`${result.stdout}\n${result.stderr}`);
   if ([runtimeKey, oldEnvKey].some(secret => result.stdout.includes(secret) || result.stderr.includes(secret))) throw new Error("native provider setup leaked fixture credentials");
@@ -1582,9 +1503,9 @@ async function nativePromptSetup(
     const safeTail = output.replaceAll(runtimeKey, "[redacted]").replaceAll(oldEnvKey, "[redacted]").replaceAll(adminKey, "[redacted]").slice(-2_000);
     throw new Error(`native provider setup did not complete its prompt sequence (dialogue ${result.dialogueCompleted}/${dialogue.length}): ${safeTail}`);
   }
-  if (!nativeLoginSelectorShowsProvider(output)) throw new Error(`native provider selector did not show ${PROVIDER_LIST_NAME}`);
-  const oldConnectionRequests = environmentFixture.requests.slice(environmentRequestStart, postSwitchEnvironmentRequestIndex);
-  if (oldConnectionRequests.length === 0 || oldConnectionRequests.some(request => request.authorization !== `Bearer ${oldEnvKey}`)) {
+  if (environmentFixture && !nativeLoginSelectorShowsProvider(output)) throw new Error(`native provider selector did not show ${PROVIDER_LIST_NAME}`);
+  const oldConnectionRequests = environmentFixture?.requests.slice(environmentRequestStart, postSwitchEnvironmentRequestIndex);
+  if (oldConnectionRequests && (oldConnectionRequests.length === 0 || oldConnectionRequests.some(request => request.authorization !== `Bearer ${oldEnvKey}`))) {
     throw new Error("native /login did not use the configured environment URL with its old fixture key before switching");
   }
   if (!/omniroute/i.test(output) || !/base url|api key/i.test(output)) throw new Error("native setup output did not identify the OmniRoute selector/prompts");
@@ -2174,166 +2095,7 @@ export interface SmokeResult {
   pluginLifecycle: { installed: true; disabled: true; enabled: true; uninstalled: true };
 }
 
-/** Research-only mutation of an already verified disposable installation. */
-export async function applyWindowsResearchOverlay(installedRoot: string, patchPath: string): Promise<JsonObject> {
-  const files = [
-    { file: "src/index.ts", originalSha256: "0e958aed58b3599009a8f9a2b7652e45e02fa44cc027c34482891bff92b32c43" },
-    { file: "src/config.ts", originalSha256: "a7655f0f85e7d7b5241c307a0fbe7800ac40dca0ba6d0a2752bdb7670f190564" },
-    { file: "src/private-path.ts", originalSha256: "9de094fc1cf0011909b6b7c2d126bbdd514642419a3a2193ea3f88fa78a0ae0e" },
-  ];
-  const root = await realpath(installedRoot);
-  for (const { file, originalSha256 } of files) {
-    const target = join(installedRoot, file);
-    const info = await lstat(target);
-    if (!info.isFile() || info.isSymbolicLink() || !isWithin(root, await realpath(target))) {
-      throw new Error("research overlay target is not an ordinary installed source file");
-    }
-    if (createHash("sha256").update(await readFile(target)).digest("hex") !== originalSha256) {
-      throw new Error("research overlay original source mismatch");
-    }
-  }
-  const patchBytes = await readFile(patchPath);
-  const patch = patchBytes.toString("utf8");
-  const headers = patch.match(/^(?:---|\+\+\+) .*$/gm) ?? [];
-  const expectedHeaders = files.flatMap(({ file }) => [`--- a/${file}`, `+++ b/${file}`]);
-  if (!isDeepStrictEqual(headers, expectedHeaders)) throw new Error("research overlay file allowlist mismatch");
-  const patchSha256 = createHash("sha256").update(patchBytes).digest("hex");
-  if (patchSha256 !== "5a54cdba74cb09c569dc31575befe134efe2b35f5e5c614028859dba37ed8768") throw new Error("research overlay patch digest mismatch");
-  const options = { cwd: installedRoot, env: cleanEnvironment(process.env), timeoutMs: 5_000 };
-  requireSuccess(await runCommand("git", ["apply", "--check", "--whitespace=error", patchPath], options), "research overlay applicability");
-  requireSuccess(await runCommand("git", ["apply", "--whitespace=error", patchPath], options), "research overlay application");
-  const results = await Promise.all(files.map(async ({ file, originalSha256 }) => {
-    const resultingSha256 = createHash("sha256").update(await readFile(join(installedRoot, file))).digest("hex");
-    if (resultingSha256 === originalSha256) throw new Error("research overlay did not change an installed source file");
-    return { file, originalSha256, resultingSha256 };
-  }));
-  return { researchOnly: true, archiveStillVerifiedAfterOverlay: false, patchSha256, files: results };
-}
-
-/** Research-only entrypoint. Never feeds the official package qualification result. */
-export async function runWindowsLoginResearch(options: {
-  binary: string; sha256: string; instrumented: boolean; output: string;
-}): Promise<JsonObject> {
-  if (process.platform !== "win32" || process.arch !== "x64") throw new Error("Windows x64 research requires a native Windows x64 runner");
-  if (!isAbsolute(options.binary) || !isAbsolute(options.output) || !/^[a-f0-9]{64}$/.test(options.sha256)) throw new Error("Research requires absolute paths and an exact binary digest");
-  const info = await lstat(options.binary);
-  if (!info.isFile() || info.isSymbolicLink()) throw new Error("Research binary must be an ordinary file");
-  const digest = createHash("sha256").update(await readFile(options.binary)).digest("hex");
-  if (digest !== options.sha256) throw new Error("Research binary digest mismatch");
-  const archivePath = process.env.OMP_SMOKE_PACKAGE_ARCHIVE;
-  const expectedArchiveSha256 = process.env.OMP_SMOKE_PACKAGE_SHA256;
-  if (!archivePath || !expectedArchiveSha256 || !/^[a-f0-9]{64}$/.test(expectedArchiveSha256)) throw new Error("Research requires the exact exported package archive and digest");
-  const runnerTemp = process.env.RUNNER_TEMP;
-  if (!runnerTemp || !isAbsolute(runnerTemp)) throw new Error("Research requires the runner temporary directory");
-  const outputDirectory = join(await realpath(runnerTemp), "windows-login-research-observations");
-  const outputInfo = await lstat(outputDirectory);
-  if (!outputInfo.isDirectory() || outputInfo.isSymbolicLink() || win32.normalize(await realpath(outputDirectory)).toLowerCase() !== win32.normalize(outputDirectory).toLowerCase()
-    || win32.normalize(resolve(options.output)).toLowerCase() !== win32.normalize(join(outputDirectory, options.instrumented ? "instrumented.json" : "baseline.json")).toLowerCase()) {
-    throw new Error("Research output must use the designated runner directory");
-  }
-  const observations: JsonObject = {};
-  const result: JsonObject = { recordKind: "windows-login-research", researchOnly: true, officialQualification: false, binarySha256: digest, packageArchiveSha256: expectedArchiveSha256, instrumented: options.instrumented, architecture: process.arch, observations };
-  const outputFile = await open(options.output, "wx", 0o600);
-  let root: string | undefined;
-  let packed: PackageVerificationResult | undefined;
-  let stage = "workspace-initialization";
-  const checkpoint = async (): Promise<void> => {
-    result.stage = stage;
-    const bytes = Buffer.from(`${JSON.stringify(result, null, 2)}\n`);
-    await outputFile.truncate(0);
-    let offset = 0;
-    while (offset < bytes.length) {
-      const { bytesWritten } = await outputFile.write(bytes, offset, bytes.length - offset, offset);
-      if (bytesWritten === 0) throw new Error("Research output write failed");
-      offset += bytesWritten;
-    }
-  };
-  try {
-    await checkpoint();
-    root = await mkdtemp(join(await realpath(tmpdir()), "cruxomni-windows-research-"));
-    const profile = join(root, "profile");
-    const workspace = join(root, "workspace");
-    const environment = cleanEnvironment(process.env, profile);
-    await mkdir(profile, { recursive: true });
-    await mkdir(workspace, { recursive: true });
-    await mkdir(environment.TEMP!, { recursive: true });
-    stage = "host-version";
-    await checkpoint();
-    const versionResult = await runCommand(options.binary, ["--version"], { cwd: workspace, env: environment });
-    result.hostStartup = {
-      exitCode: versionResult.code, signal: versionResult.signal,
-      stdoutLength: versionResult.stdout.length, stderrLength: versionResult.stderr.length,
-      moduleResolutionFailure: /Cannot find (?:package|module)|ModuleNotFound/u.test(`${versionResult.stdout}\n${versionResult.stderr}`),
-      nativeLoadFailure: /DLL|dlopen|LoadLibrary|native addon/iu.test(`${versionResult.stdout}\n${versionResult.stderr}`),
-    };
-    const version = normalizeTerminalOutput(requireSuccess(versionResult, "research host version")).trim();
-    result.reportedVersion = /^(?:omp\/)?[0-9A-Za-z.+-]{1,64}$/u.test(version) ? version : "non-semantic-version-output";
-    if (!/^(?:omp\/)?18\.12\.5$/u.test(version)) throw new Error("Research host must report 18.12.5");
-    result.hostVersion = "18.12.5";
-    stage = "package-verification";
-    await checkpoint();
-    packed = await verifyPackage({ keepTemporary: true, archivePath, expectedArchiveSha256 });
-    result.packageArchiveSha256 = packed.archiveSha256;
-    stage = "package-installation";
-    await checkpoint();
-    await installPackedPackage(options.binary, workspace, environment, profile, packed, options.instrumented ? async installedRoot => {
-      result.providerOverlay = await applyWindowsResearchOverlay(installedRoot, resolve(packageRoot, "scripts/windows-research-provider-overlay.patch"));
-    } : undefined);
-    stage = "setup-configuration";
-    await checkpoint();
-    requireSuccess(await runCommand(options.binary, ["config", "set", "setupVersion", "2"], { cwd: workspace, env: environment }), "research setup version");
-    stage = "native-dialogue";
-    await checkpoint();
-    await nativePromptCancel(options.binary, workspace, environment, undefined, { instrumented: options.instrumented, observations });
-    result.reproducedSubmissionFailure = observations.selectorVisible === false && observations.prompted === false && observations.dialogueCompleted === 3;
-    if (options.instrumented) {
-      const samples = Array.isArray(observations.traceSamples) ? observations.traceSamples : [];
-      const usable = samples.length > 0 && samples.every(sample => typeof sample === "object" && sample !== null
-        && "status" in sample && sample.status === "available" && "overflow" in sample && sample.overflow === false);
-      result.causalTraceStatus = result.reproducedSubmissionFailure === true && observations.providerSentinelObserved === true && usable
-        ? "available-for-await-analysis" : "inconclusive";
-    }
-    stage = "native-setup-research";
-    await checkpoint();
-    const setupObservations: JsonObject = {};
-    observations.setup = setupObservations;
-    const fixture = await startFixtureServer();
-    let environmentFixture: FixtureServer | undefined;
-    try {
-      environmentFixture = await startFixtureServer();
-      const environmentA = { ...environment, OMP_OMNIROUTE_BASE_URL: environmentFixture.url, OMP_OMNIROUTE_API_KEY: oldEnvKey };
-      try {
-        await nativePromptSetup(options.binary, workspace, environmentA, fixture.url, environmentFixture, { instrumented: options.instrumented, observations: setupObservations, checkpoint });
-        setupObservations.completed = true;
-      } catch (error) {
-        setupObservations.completed = false;
-        setupObservations.failureType = error instanceof TypeError ? "TypeError" : error instanceof RangeError ? "RangeError" : error instanceof Error ? "Error" : "UnknownError";
-      } finally {
-        setupObservations.setupEffects = fixture.requests
-          .filter(request => (request.method === "POST" && request.path === "/api/cloud/auth") || (request.method === "GET" && request.path === "/v1/models"))
-          .slice(0, 16)
-          .map(request => ({ route: request.path === "/api/cloud/auth" ? "key-verification" : "models", finished: request.completedAt !== undefined, closed: request.closedAt !== undefined, status: request.status ?? null }));
-      }
-    } finally {
-      if (environmentFixture) await environmentFixture.close();
-      await fixture.close();
-    }
-    stage = "completed";
-    await checkpoint();
-    return result;
-  } catch (error) {
-    result.failedStage = stage;
-    result.failureType = error instanceof TypeError ? "TypeError" : error instanceof RangeError ? "RangeError" : error instanceof Error ? "Error" : "UnknownError";
-    await checkpoint();
-    throw error;
-  } finally {
-    await outputFile.close();
-    if (packed) await rm(resolve(packed.extractedRoot, "..", ".."), { recursive: true, force: true });
-    if (root) await rm(root, { recursive: true, force: true });
-  }
-}
-
-export async function runSmoke(): Promise<SmokeResult> {
+export async function runSmoke(firstReplyOnly = false): Promise<SmokeResult | { archiveSha256: string; hostVersion: string; firstReply: InferenceEvidence }> {
   const packageArchivePath = process.env.OMP_SMOKE_PACKAGE_ARCHIVE;
   const packageArchiveSha256 = process.env.OMP_SMOKE_PACKAGE_SHA256;
   const capturePipe = process.env.OMP_SMOKE_CAPTURE_FIFO;
@@ -2398,6 +2160,14 @@ export async function runSmoke(): Promise<SmokeResult> {
       ...(packageArchivePath === undefined ? {} : { archivePath: packageArchivePath, expectedArchiveSha256: packageArchiveSha256! }),
     });
     if (isWithin(packageRootInfo, packageEvidence.extractedRoot)) throw new Error("package extraction is inside the source repository");
+    if (firstReplyOnly) {
+      await installPackedPackage(binary, workspace, environment, profile, packageEvidence);
+      requireSuccess(await runCommand(binary, ["config", "set", "setupVersion", "3"], { cwd: workspace, env: environment }), "host onboarding initialization");
+      await nativePromptSetup(binary, workspace, environment, fixture.url, undefined);
+      const firstReply = await nativeProviderInference(binary, workspace, environment,
+        "first reply after guided setup", fixture, "chat-completions", chatModelId, chatReplyText, false, true);
+      return { archiveSha256: packageEvidence.archiveSha256, hostVersion: host.version, firstReply };
+    }
     const diagnosticPath = process.env.OMP_SMOKE_LOGIN_DIAGNOSTIC_PATH;
     let diagnosticIdentity: NativeLoginDiagnosticIdentity | undefined;
     if (diagnosticPath) {
@@ -2493,7 +2263,7 @@ export async function runSmoke(): Promise<SmokeResult> {
     const diagnosticTimer = diagnosticPathForSetup ? setInterval(captureSetupEffects, 500) : undefined;
     let nativeSetup: { masked: boolean; postSwitchEnvironmentRequestIndex: number };
     try {
-      nativeSetup = await nativePromptSetup(binary, workspace, environmentA, fixture.url, environmentFixture, undefined, diagnosticPathForSetup ? event => {
+      nativeSetup = await nativePromptSetup(binary, workspace, environmentA, fixture.url, environmentFixture, diagnosticPathForSetup ? event => {
         if (windowsEvents.length < 128) windowsEvents.push(event);
         captureSetupEffects();
       } : undefined);
@@ -2613,7 +2383,7 @@ export async function runSmoke(): Promise<SmokeResult> {
 }
 
 if (import.meta.main) {
-  runSmoke()
+  runSmoke(process.argv[2] === "--first-reply")
     .then(result => process.stdout.write(`${JSON.stringify(result, null, 2)}\n`))
     .catch(error => {
       process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);

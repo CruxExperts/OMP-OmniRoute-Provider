@@ -12,8 +12,8 @@ const execFileAsync = promisify(execFile);
 const packageRoot = resolve(import.meta.dir, "..");
 const requiredDocs = ["README.md", "SECURITY.md", "CONTRIBUTING.md", "CHANGELOG.md", "ASSET_LICENSE.md", "THIRD_PARTY_NOTICES.md", "SUPPORT.md", "LICENSE"] as const;
 const maxPackageArchiveBytes = 512 * 1024 * 1024;
-const allowedExact = new Set(["package.json", "VERSION", ".github/crux-experts-release-signing-key.asc", ...requiredDocs]);
-const allowedPrefixes = ["src/", "contracts/", "provenance/", "scripts/", "test/fixtures/", "assets/", "docs/", ".omp-plugin/"] as const;
+const allowedExact = new Set(["package.json", "VERSION", "provenance/upstreams.json", ".github/crux-experts-release-signing-key.asc", ...requiredDocs]);
+const allowedPrefixes = ["src/", "contracts/", "provenance/derivations/", "assets/", "docs/", ".omp-plugin/"] as const;
 const hostProvidedOmpPackages: Record<string, true> = {
   "@oh-my-pi/pi-ai": true,
   "@oh-my-pi/pi-catalog": true,

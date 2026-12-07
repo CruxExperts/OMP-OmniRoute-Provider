@@ -1,3 +1,4 @@
+import { requestFor } from "./request.ts";
 import { createHash } from "node:crypto";
 import type { ExtensionAPI, ExtensionContext } from "@oh-my-pi/pi-coding-agent";
 import { allowsEnvironmentOptionalCredentials, loadConfig, resolveEnvironmentBinding, setAdminEnabledConfig, type PluginConfig } from "../config.ts";
@@ -38,14 +39,7 @@ function sameIdentity(left: AdminOperationAuthBinding, right: AdminOperationAuth
   return left.domain === right.domain && left.profileId === right.profileId && left.endpoint === right.endpoint
     && left.epoch === right.epoch && canonicalizeJson(left.authority) === canonicalizeJson(right.authority);
 }
-function requestFor(adapter: OperationAdapter, endpoint: string, input: ValidatedOperationInput): AdminRequest {
-  const path = adapter.buildPath(input);
-  const queryParameters = adapter.buildQuery(input);
-  const query = queryParameters.map(item => `${item.encodedName}=${item.encodedValue}`).join("&");
-  return { operationId: adapter.descriptor.operationId, method: adapter.descriptor.method, operation: adapter.descriptor,
-    path, url: `${root(endpoint)}${path}${query ? `?${query}` : ""}`, queryParameters,
-    ...(input.body === undefined ? {} : { body: input.body }) };
-}
+
 function multipartParts(value: unknown): { files: MultipartFile[]; fields: Record<string, string> } {
   if (!record(value)) throw new Error("multipart body must be an object");
   const files: MultipartFile[] = [];
@@ -208,7 +202,7 @@ export function createAdminRuntime(options: AdminRuntimeOptions): AdminRuntime {
   ) => {
     const input = adapter.validate(sourcePreflightReadInput(relation.sourceView, payload, mapRelationInput(mappings, payload)));
     assertSafetyReadRequest(proof, adapter.descriptor, input);
-    const response = await dispatch(requestFor(adapter, auth.endpoint, input), { auth, retryAllowed: false, maxAttempts: 1, ...(signal ? { signal } : {}) });
+    const response = await dispatch(requestFor(adapter, root(auth.endpoint), input), { auth, retryAllowed: false, maxAttempts: 1, ...(signal ? { signal } : {}) });
     assertSafetyReadResponse(proof, adapter.descriptor, response);
     const importPreflight = relation.sourceView === "omniroute-v3.8.53.combos.import-preflight"
       && adapter.descriptor.operationId === "GET /api/combos";

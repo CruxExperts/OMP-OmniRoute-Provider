@@ -2,7 +2,16 @@
 
 All notable changes to OMP OmniRoute Provider are recorded here.
 
-## 1.0.5 — 2026-11-10
+## 1.0.5 — release candidate
+
+- Verify the first model reply after guided setup using the packaged provider
+  on every declared OMP host version. Release qualification builds one archive
+  for host and platform checks, and publication consumes the qualified bytes.
+- Keep developer tooling, test fixtures, and source-review evidence in the
+  source distribution. The installable provider retains its runtime contracts,
+  guided setup, pricing, inference, and administration.
+- Separate OMP command registration from provider session state. Discovery,
+  login, and administration share the same public commands and existing profiles.
 
 - Retain the native qualification workspace unless a bounded process-group
   probe confirms termination after the owned POSIX tree is signalled. A timeout

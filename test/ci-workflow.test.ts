@@ -5,94 +5,7 @@ import { join } from "node:path";
 
 const workflow = Bun.YAML.parse(readFileSync(join(import.meta.dir, "../.github/workflows/ci.yml"), "utf8")) as any;
 const jobs = workflow.jobs;
-
-test("event routing preserves pull request checks and trusted full validation", () => {
-  const directory = mkdtempSync(join(tmpdir(), "ci-mode-"));
-  const script = jobs.package.steps.find((step: any) => step.id === "mode").run;
-  const repo = "CruxExperts/OMP-OmniRoute-Provider";
-  const main = "refs/heads/main", release = "refs/heads/release/windows-recovery-20261110";
-  const consent = "14b5371b94572f6c9026888de35af0d48bfaafe10444dbdf9d26c9262496cb6c";
-  const versions = ["18.12.2", "18.12.5", "18.12.6", "18.16.0", "18.20.2", "18.21.0", "19.4.3", "19.4.4"];
-  const route = (event: string, ref: string, repository = repo, pushConsent = consent, tested = versions) => {
-    const output = join(directory, "output"); writeFileSync(output, "");
-    writeFileSync(join(directory, "package.json"), JSON.stringify({ omp: { compatibility: { tested } } }));
-    const result = Bun.spawnSync(["bash", "-c", script], { cwd: directory, env: { ...process.env, EVENT: event, REF: ref, REPOSITORY: repository, PUSH_CONSENT: pushConsent, GITHUB_OUTPUT: output }, stderr: "pipe" });
-    expect(result.exitCode).toBe(0);
-    return Object.fromEntries(readFileSync(output, "utf8").trim().split("\n").map(line => line.split(/=(.*)/s).slice(0, 2)));
-  };
-  try {
-    for (const tested of [versions.slice(0, 6), versions]) {
-      for (const ref of [main, release]) {
-        const trusted = route("push", ref, repo, consent, tested);
-        expect(trusted.full).toBe("true");
-        expect(JSON.parse(trusted.host_versions!)).toEqual(tested);
-        expect(trusted.host_smoke).toBe("true");
-      }
-    }
-    expect(route("workflow_dispatch", main).full).toBe("true");
-    const reordered = ["19.4.4", "18.12.5", "19.4.3", "18.12.2"];
-    expect(JSON.parse(route("pull_request", main, repo, consent, reordered).host_versions!)).toEqual(["18.12.2", "18.12.5", "19.4.4"]);
-    expect(JSON.parse(route("pull_request", main, repo, consent, ["18.12.5", "18.12.2"]).host_versions!)).toEqual(["18.12.2", "18.12.5"]);
-
-    for (const ref of ["refs/pull/1/merge", main]) {
-      const pr = route("pull_request", ref);
-      expect(pr.full).toBe("false");
-      expect(pr.host_smoke).toBe("true");
-      expect(JSON.parse(pr.host_versions!)).toEqual(["18.12.2", "18.12.5", "19.4.4"]);
-    }
-    for (const result of [route("push", main, repo, ""), route("push", "refs/heads/feature"), route("push", main, "other/repo"), route("workflow_dispatch", "refs/heads/feature")]) {
-      expect(result.full).toBe("false");
-      expect(result.host_smoke).toBe("false");
-    }
-    const steps = jobs.package.steps;
-    const prPackage = steps.find((step: any) => step.name === "Verify package before backend qualification");
-    expect(prPackage.if).toContain("github.event_name == 'pull_request'");
-    expect(prPackage.if).not.toContain("docs_only");
-    expect(prPackage.if).toContain("github.event_name == 'push' && startsWith(github.ref, 'refs/heads/qualification/')");
-    expect(prPackage.if).toContain("steps.mode.outputs.full == 'true'");
-    expect(prPackage.run).toContain('bun run verify:package > "$RUNNER_TEMP/package-verification.json"');
-    expect(steps.indexOf(prPackage)).toBeLessThan(steps.findIndex((step: any) => step.id === "ingress_stage"));
-    expect(steps.filter((step: any) => step.run?.includes("bun run verify:package"))).toHaveLength(1);
-    const source = steps.find((step: any) => step.name === "Check source types and focused tests");
-    expect(source.run).toContain("test/provider.test.ts test/transport.test.ts");
-    expect(source.run).not.toContain("prepare:upstream");
-    for (const name of ["Stage approved sandbox and ingress inputs", "Validate source, contracts, package, and marketplace metadata", "Upload prepared artifacts"]) {
-      expect(steps.find((step: any) => step.name === name).if).toBe("${{ steps.mode.outputs.full == 'true' }}");
-    }
-    expect(steps.find((step: any) => step.name === "Authorize the exact hosted sandbox recipe").if).toContain("github.event_name == 'workflow_dispatch'");
-    expect(jobs["host-smoke"].needs).toBe("package");
-    expect(jobs["host-smoke"].if).toContain("needs.package.outputs.host_smoke");
-    expect(jobs["host-smoke"].strategy.matrix.omp).toContain("needs.package.outputs.host_versions");
-  } finally { rmSync(directory, { recursive: true, force: true }); }
-});
-
-test("full validation authorization rejects unapproved dispatch and untrusted refs", () => {
-  const script = jobs.package.steps.find((step: any) => step.name === "Authorize the exact hosted sandbox recipe").run;
-  const base = {
-    GITHUB_REPOSITORY: "CruxExperts/OMP-OmniRoute-Provider", GITHUB_REF: "refs/heads/main",
-    GITHUB_EVENT_NAME: "workflow_dispatch", PINNED_INGRESS_PUSH_CONSENT: "",
-    APPROVED_NODE_ARCHIVE_SHA256: "ab343a1b747c7cbf3630dfd7dbf818c5423fab2eb4f5ad1afc896f6bd121a917",
-    APPROVED_BWRAP_SHA256: "70aca4fa8daeacb677ec00e8063eb586f08ae3d94b1f11e684370b5524c43431",
-    APPROVE_CI_APPARMOR: "true",
-  };
-  const status = (changes: Record<string, string>) => Bun.spawnSync(["bash", "-c", script], { env: { ...process.env, ...base, ...changes }, stdout: "pipe", stderr: "pipe" }).exitCode;
-  expect(status({})).toBe(0);
-  expect(status({ APPROVE_CI_APPARMOR: "false" })).not.toBe(0);
-  expect(status({ APPROVED_NODE_ARCHIVE_SHA256: "incorrect" })).not.toBe(0);
-  expect(status({ APPROVED_BWRAP_SHA256: "incorrect" })).not.toBe(0);
-  expect(status({ GITHUB_REF: "refs/heads/feature" })).not.toBe(0);
-  expect(status({ GITHUB_REPOSITORY: "other/repo" })).not.toBe(0);
-  expect(status({ GITHUB_EVENT_NAME: "pull_request" })).not.toBe(0);
-  expect(status({ GITHUB_EVENT_NAME: "push", PINNED_INGRESS_PUSH_CONSENT: "14b5371b94572f6c9026888de35af0d48bfaafe10444dbdf9d26c9262496cb6c" })).toBe(0);
-});
-
-test("hosted profile load and cleanup receive trusted push consent", () => {
-  const steps = jobs.package.steps.filter((step: any) => /--ci-apparmor-(load|cleanup)/.test(step.run ?? ""));
-  expect(steps).toHaveLength(2);
-  for (const step of steps) {
-    expect(step.env.PINNED_INGRESS_PUSH_CONSENT).toBe("${{ vars.PINNED_INGRESS_PUSH_CONSENT }}");
-  }
-});
+const qualification = Bun.YAML.parse(readFileSync(join(import.meta.dir, "../.github/workflows/qualification.yml"), "utf8")) as any;
 
 test("change classification selects source checks for code and unknown bases", () => {
   const directory = mkdtempSync(join(tmpdir(), "ci-changes-"));
@@ -139,8 +52,22 @@ test("supported smoke hosts have one pinned Linux asset before download", () => 
     expect(matches[0].sha256).toMatch(/^[a-f0-9]{64}$/);
     expect(matches[0].checksums_sha256).toMatch(/^[a-f0-9]{64}$/);
   }
-  const download = jobs["host-smoke"].steps.find((step: any) => step.name === "Download and verify OMP release through GitHub CLI").run as string;
+  const download = qualification.jobs["host-smoke"].steps.find((step: any) => step.name === "Download and verify OMP release through GitHub CLI").run as string;
   expect(download.indexOf('asset="$(jq -ce')).toBeLessThan(download.indexOf("gh release download"));
   expect(download.indexOf('expected_sums="$(jq -er')).toBeLessThan(download.indexOf("gh release download"));
   expect(download).toContain('if length == 1 then .[0] else error("missing or ambiguous pinned OMP asset") end');
+});
+
+test("qualification runs first reply against its prepared package for each declared host", () => {
+  const packageJob = qualification.jobs.package;
+  const hostJob = qualification.jobs["host-smoke"];
+  expect(hostJob.needs).toBe("package");
+  expect(hostJob.strategy.matrix.omp).toContain("needs.package.outputs.host_versions");
+  expect(packageJob.outputs.host_versions).toContain("steps.host_versions.outputs.versions");
+  const run = hostJob.steps.find((step: any) => step.name === "Run disposable lifecycle and wizard smoke").run as string;
+  expect(run).toContain("--name cruxomni-release-input");
+  expect(run).toContain("OMP_SMOKE_PACKAGE_ARCHIVE");
+  expect(run).toContain("OMP_SMOKE_PACKAGE_SHA256");
+  expect(run).toContain("bun run smoke:first-reply");
+  expect(qualification.jobs.aggregate.needs).toContain("host-smoke");
 });

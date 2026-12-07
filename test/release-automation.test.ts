@@ -1645,6 +1645,12 @@ describe("release automation", () => {
       targets: 8,
     });
 
+    const hostJobs = {
+      total_count: metadata.jobs.total_count + 1,
+      jobs: [...metadata.jobs.jobs, { name: "host-smoke (18.12.2)", run_id: Number(metadata.runId), head_sha: metadata.sourceRevision, status: "completed", conclusion: "success" }],
+    };
+    expect(verifyQualificationRunMetadata({ ...metadata, jobs: hostJobs }).targets).toBe(8);
+
     expect(() => verifyQualificationRunMetadata({
       ...metadata,
       run: { ...metadata.run, name: "unrelated-workflow" },

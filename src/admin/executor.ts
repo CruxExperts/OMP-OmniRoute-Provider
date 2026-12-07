@@ -1,3 +1,4 @@
+import { requestFor } from "./request.ts";
 import { createHash, randomBytes } from "node:crypto";
 import type {
   AdminApplyAuthorization,
@@ -323,21 +324,6 @@ function authorizationSummary(authority: AdminAuthorizationAuthority): AdminAuth
 
 
 
-function requestFor(adapter: OperationAdapter, endpoint: string, input: ValidatedOperationInput): AdminRequest {
-  const path = adapter.buildPath(input);
-  const queryParameters = adapter.buildQuery(input);
-  const queryString = queryParameters.map(({ encodedName, encodedValue }) => `${encodedName}=${encodedValue}`).join("&");
-  const url = `${endpoint}${path}${queryString ? `?${queryString}` : ""}`;
-  return {
-    operationId: adapter.descriptor.operationId,
-    method: adapter.descriptor.method,
-    url,
-    path,
-    queryParameters,
-    operation: adapter.descriptor,
-    ...(input.body === undefined ? {} : { body: input.body }),
-  };
-}
 
 function consequence(descriptor: OperationDescriptor, risk: AdminRisk, relation: OperationReconciliationRelation | null, input?: ValidatedOperationInput): string {
   if (risk === "read") return "Read-only operation; response is projected through the closed allowlist.";
