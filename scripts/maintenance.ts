@@ -71,8 +71,10 @@ function githubApi(repository: string): IssueApi {
 }
 
 async function releaseTag(repository: string): Promise<string> {
+  const headers = new Headers({ accept: "application/vnd.github+json", "user-agent": "cruxomni-maintenance" });
+  if (process.env.GH_TOKEN) headers.set("authorization", `Bearer ${process.env.GH_TOKEN}`);
   const response = await fetch(`https://api.github.com/repos/${repository}/releases/latest`, {
-    headers: { accept: "application/vnd.github+json" }, signal: AbortSignal.timeout(20_000), redirect: "error",
+    headers, signal: AbortSignal.timeout(20_000), redirect: "error",
   });
   if (!response.ok) throw new Error("Upstream release lookup failed");
   const value = await response.json() as { tag_name?: unknown; draft?: unknown; prerelease?: unknown };

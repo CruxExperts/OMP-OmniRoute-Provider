@@ -234,29 +234,38 @@ async function verifiedBinary(assets: ExpectedHost[], supportedRange: string, fi
   const resolved = await realpath(configured);
   if (!(await stat(resolved)).isFile()) throw new Error(`OMP_BINARY_PATH does not resolve to a regular file: ${configured}`);
   const observed = await sha256File(resolved);
+  const officialVersion = process.env.OMP_SMOKE_OFFICIAL_VERSION;
+  const officialDigest = process.env.OMP_SMOKE_OFFICIAL_SHA256;
+  let candidates = assets.filter(item => item.digest === observed);
+  let installedVersion: string | undefined;
+  if (officialVersion !== undefined || officialDigest !== undefined) {
+    if (!firstReplyOnly || mode !== "release-asset" || !officialVersion || !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(officialVersion) || officialDigest !== observed) {
+      throw new Error("official host probe identity mismatch");
+    }
+    const discovery = process.env.OMP_SMOKE_OFFICIAL_DISCOVERY === "1";
+    if (!discovery && !Bun.semver.satisfies(officialVersion, supportedRange)) throw new Error(`official OMP ${officialVersion} is outside supported range ${supportedRange}`);
+    const official = await resolveOfficialSmokeHost(discovery ? "latest" : officialVersion);
+    if (official.version !== officialVersion || official.digest !== observed) throw new Error("official host release identity changed");
+    const base = `https://github.com/can1357/oh-my-pi/releases/download/v${officialVersion}`;
+    candidates = [{ version: officialVersion, commit: official.commit, url: `${base}/omp-linux-x64`, digest: observed, checksumsUrl: `${base}/SHA256SUMS.txt`, checksumsDigest: official.sumsDigest }];
+  } else if (mode === "release-asset") {
+    if (candidates.length === 0) throw new Error("OMP binary SHA-256 is absent from the tested release-asset matrix");
+  } else {
+    const cliManifestPath = resolve(resolved, "..", "..", "package.json");
+    const cliManifest = objectValue(JSON.parse(await readFile(cliManifestPath, "utf8")), "installed OMP package manifest");
+    installedVersion = stringValue(cliManifest.version, "installed OMP package version");
+    if (cliManifest.name !== "@oh-my-pi/pi-coding-agent" || !Bun.semver.satisfies(installedVersion, supportedRange)) {
+      throw new Error(`installed OMP CLI identity is outside supported range ${supportedRange}`);
+    }
+  }
   const version = await runCommand(configured, ["--version"], { cwd: packageRoot, env: cleanEnvironment(process.env), timeoutMs: 15_000 });
   if (version.code !== 0) throw new Error("OMP host did not report a version");
   const match = /\b(\d+\.\d+\.\d+)\b/.exec(`${version.stdout}\n${version.stderr}`);
   if (!match) throw new Error("OMP host version output did not contain semantic version data");
   const observedVersion = match[1]!;
-  const expected = assets.find(item => item.version === observedVersion);
-  const officialVersion = process.env.OMP_SMOKE_OFFICIAL_VERSION;
-  const officialDigest = process.env.OMP_SMOKE_OFFICIAL_SHA256;
-  if (officialVersion !== undefined || officialDigest !== undefined) {
-    if (!firstReplyOnly || mode !== "release-asset" || !officialVersion || !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(officialVersion) || !officialDigest || !/^[a-f0-9]{64}$/.test(officialDigest) || observedVersion !== officialVersion || observed !== officialDigest) throw new Error("official host probe identity mismatch");
-    const discovery = process.env.OMP_SMOKE_OFFICIAL_DISCOVERY === "1";
-    if (!discovery && !Bun.semver.satisfies(observedVersion, supportedRange)) throw new Error(`official OMP ${observedVersion} is outside supported range ${supportedRange}`);
-    const official = await resolveOfficialSmokeHost(discovery ? "latest" : officialVersion);
-    if (official.version !== observedVersion || official.digest !== observed) throw new Error("official host release identity changed");
-    return { path: configured, mode, version: observedVersion, digest: observed, expected: { version: observedVersion, commit: official.commit, url: `https://github.com/can1357/oh-my-pi/releases/download/v${observedVersion}/omp-linux-x64`, digest: observed, checksumsUrl: `https://github.com/can1357/oh-my-pi/releases/download/v${observedVersion}/SHA256SUMS.txt`, checksumsDigest: official.sumsDigest } };
-  } else if (mode === "release-asset") {
-    if (!expected) throw new Error(`OMP ${observedVersion} is not in the tested release-asset matrix`);
-    if (observed !== expected.digest) throw new Error(`OMP binary SHA-256 drift: expected ${expected.digest}, observed ${observed}`);
-  } else {
-    const cliManifestPath = resolve(resolved, "..", "..", "package.json");
-    const cliManifest = objectValue(JSON.parse(await readFile(cliManifestPath, "utf8")), "installed OMP package manifest");
-    if (cliManifest.name !== "@oh-my-pi/pi-coding-agent" || cliManifest.version !== observedVersion) throw new Error("installed OMP CLI identity does not match its version output");
-    if (!Bun.semver.satisfies(observedVersion, supportedRange)) throw new Error(`installed OMP ${observedVersion} is outside supported range ${supportedRange}`);
+  const expected = candidates.find(item => item.version === observedVersion);
+  if (mode === "release-asset" ? !expected : installedVersion !== observedVersion) {
+    throw new Error("OMP host version does not match its verified identity");
   }
   return { path: configured, mode, version: observedVersion, digest: observed, expected: expected ?? { version: observedVersion, commit: "installed-cli", url: "installed-cli", digest: observed, checksumsUrl: "installed-cli", checksumsDigest: "0".repeat(64) } };
 }
