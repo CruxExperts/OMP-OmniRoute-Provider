@@ -7,7 +7,7 @@ import { basename, dirname, join } from "node:path";
 import { exportRelease } from "../scripts/export-release.ts";
 import { cleanupNativeQualification, createQualificationSourceSnapshot, DockerCommandError, nativeSmokeTimeoutMs, prepareQualificationDependencyMount, runBoundedQualificationCommand, runOwnedMuslDockerTask, validateNativeSmokeOutput, writeNativeQualificationEvidence, type OwnedMuslDockerResources } from "../scripts/qualify-release.ts";
 import { validateMuslRuntimeEvidence } from "../scripts/musl-runtime.ts";
-import { createReleaseApprovalReceipt, publishApprovedRelease, readAcpEvidenceArchive, recoverPublication, validateAcpNativeReceipt, validateAcpRunMetadata, validateAcpStage, verifyAcpArchiveDigest, verifyQualificationRunMetadata, verifyReleaseApproval, verifyReleaseEnvironmentMetadata, type AcpNativeInputs } from "../scripts/release-gate.ts";
+import { validateOperationCoverage, createReleaseApprovalReceipt, publishApprovedRelease, readAcpEvidenceArchive, recoverPublication, validateAcpNativeReceipt, validateAcpRunMetadata, validateAcpStage, verifyAcpArchiveDigest, verifyQualificationRunMetadata, verifyReleaseApproval, verifyReleaseEnvironmentMetadata, type AcpNativeInputs } from "../scripts/release-gate.ts";
 import { cleanEnvironment, nativeAdminIoTimeoutMs, nativeInferenceTimeoutMs } from "../scripts/smoke.ts";
 import { checkVersion, planVersion, setVersion } from "../scripts/version.ts";
 import type { PackageVerificationResult } from "../scripts/verify-package.ts";
@@ -1692,4 +1692,16 @@ describe("release automation", () => {
     const qualification = await qualificationFor(output, root, true);
     await expect(createReleaseApprovalReceipt({ root, releaseDirectory: output, qualificationPath: qualification.path })).rejects.toThrow("1 applicable operations remain unqualified");
   });
+});
+
+it("accepts unqualified upstream routes only when they have no adapter", () => {
+  const operation = {
+    operationId: "POST /api/unqualified",
+    source: { file: "src/route.ts", sha256: hashA, gitBlobSha: gitHash },
+    coverage: { status: "unqualified", adapterId: null },
+  };
+  const eligibility = { schemaVersion: 3, recordKind: "omniroute-release-eligibility", operations: [] };
+  expect(validateOperationCoverage({ operations: [operation] }, eligibility).unqualified).toEqual([]);
+  expect(() => validateOperationCoverage({ operations: [{ ...operation, coverage: { ...operation.coverage, adapterId: "unexpected" } }] }, eligibility))
+    .toThrow("has an adapter without qualification");
 });

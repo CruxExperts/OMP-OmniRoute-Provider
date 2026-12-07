@@ -4,6 +4,11 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      collect_observations:
+        description: Run the direct operation tests with pinned Bun and retain their observations
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -61,3 +66,23 @@ jobs:
       - name: Verify package before backend qualification
         if: ${{ steps.changes.outputs.docs_only != 'true' && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/qualification/')) }}
         run: bun run verify:package > "$RUNNER_TEMP/package-verification.json"
+
+      - name: Collect direct operation observations
+        if: github.event_name == 'workflow_dispatch' && inputs.collect_observations
+        run: |
+          set -euo pipefail
+          bun run prepare:upstream
+          python3 scripts/run-qualification-tests.py hosted-direct
+          mkdir "$RUNNER_TEMP/direct-observations"
+          jq -er '.operations[].operationId' contracts/release-eligibility.json | while IFS= read -r operation; do
+            hash="$(printf '%s' "$operation" | sha256sum | cut -d' ' -f1)"
+            cp ".agents/state/omp-provider-release/qualification-observations/$hash.json" "$RUNNER_TEMP/direct-observations/"
+          done
+      - name: Retain direct operation observations
+        if: github.event_name == 'workflow_dispatch' && inputs.collect_observations
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: direct-operation-observations
+          path: ${{ runner.temp }}/direct-observations/
+          if-no-files-found: error
+          retention-days: 7

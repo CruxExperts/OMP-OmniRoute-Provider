@@ -543,7 +543,7 @@ export function validateReleaseSourceIdentity(root: string, operationsRoot: Reco
   }
 }
 
-function validateOperationCoverage(operationsRoot: Record<string, unknown>, eligibilityRoot: Record<string, unknown>): { invokable: number; nonInvokable: number; unqualified: string[] } {
+export function validateOperationCoverage(operationsRoot: Record<string, unknown>, eligibilityRoot: Record<string, unknown>): { invokable: number; nonInvokable: number; unqualified: string[] } {
   const operations = recordArray(operationsRoot.operations, "operations contract");
   const operationById = new Map<string, Record<string, unknown>>();
   for (const operation of operations) {
@@ -597,7 +597,7 @@ function validateOperationCoverage(operationsRoot: Record<string, unknown>, elig
         unqualified.push(id);
       }
     } else if (status === "unqualified") {
-      unqualified.push(id);
+      if (coverage.adapterId !== null) throw new Error(`${id} has an adapter without qualification`);
     } else {
       throw new Error(`${id} has unsupported coverage status ${status}`);
     }

@@ -712,3 +712,19 @@ test("pinned collection proof checks unpaginated raw rows, total, and unique ide
   expect(sourceUnpaginatedListProofMatches(descriptor.operationId, proof, "POST /api/model-combo-mappings")).toBe(true);
   expect(sourceUnpaginatedListProofMatches(descriptor.operationId, proof, "POST /api/fallback-chains")).toBe(false);
 });
+
+test("the shipped registry rejects every operation without an invokable adapter", () => {
+  const inventory = JSON.parse(readFileSync(new URL("../contracts/operations.json", import.meta.url), "utf8")) as { operations: OperationDescriptor[] };
+  const registry = getOperationRegistry();
+  const exposed = new Set(registry.listOperations().map(adapter => adapter.descriptor.operationId));
+  for (const operation of inventory.operations) {
+    if (operation.coverage.status === "invokable") {
+      expect(exposed.has(operation.operationId)).toBe(true);
+      continue;
+    }
+    expect(exposed.has(operation.operationId)).toBe(false);
+    expect(registry.lookup(operation.operationId)).toBeUndefined();
+    expect(() => registry.require(operation.operationId)).toThrow();
+    expect(() => registry.validateOperation(operation.operationId, {})).toThrow();
+  }
+});

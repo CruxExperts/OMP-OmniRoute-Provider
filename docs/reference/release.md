@@ -33,6 +33,11 @@ The package ships provider code, catalog and administration data, marketplace
 metadata and documentation. Development scripts and test fixtures live in the
 source checkout.
 
+To refresh the reviewed observations with pinned Bun, dispatch package CI with
+`collect_observations` enabled. The `direct-operation-observations` artifact
+contains the operation records from that run. Compare their source bindings
+and observed behavior before updating eligibility.
+
 To run all direct operation tests on a prepared Linux fixture host, use
 `python3 scripts/run-qualification-tests.py RUN_NAME`. Add a test file for a
 new operation with `--add-test test/NEW.test.ts`. Each file runs once, even
@@ -557,53 +562,11 @@ Trusted platform qualification still requires the same-archive workflow and its
 validated receipt.
 
 Operation coverage is read from `contracts/operations.json` and
-`contracts/release-eligibility.json`, not inferred from a short list in the
-receipt. Every invokable operation needs its verified, source-bound evidence.
-Every non-invokable operation needs a source file, source hashes, and a reason.
-Any operation whose coverage remains `unqualified`, or whose invokable evidence
-is missing, blocks approval. A receipt for only the currently verified
-operation subset does not satisfy the full operation inventory.
-
-On a clean checkout of the tagged commit, create release assets and calculate
-the exact approval receipt:
-
-```sh
-bun run scripts/export-release.ts --publication-target github-only
-bun run scripts/release-gate.ts receipt release /path/to/qualification-receipt.json github-only
-```
-
-The command prints `approvalReceiptSha256`, which binds the exact bytes of both
-`release-manifest.json` and the qualification receipt; the manifest in turn
-binds the versioned release notes to `CHANGELOG.md`. To verify the digest
-before dispatching the workflow:
-
-```sh
-bun run scripts/release-gate.ts approve release /path/to/qualification-receipt.json <approvalReceiptSha256> github-only
-```
-
-The gate checks all artifact hashes, rejects stale or unmanifested files, binds
-the receipt to the clean tagged commit, checks all eight targets against the
-same npm archive, and blocks on unqualified operation coverage. It reports
-`ready-for-protected-approval`; this is a pre-publication result, not evidence
-that anything has been published.
-
-## Compare development performance
-
-Use a separate baseline checkout with the same installed SDKs and toolchain:
-
-```sh
-bun scripts/benchmark.ts <baseline-checkout> <report.json>
-```
-
-The report binds both source trees, records five isolated-process samples after
-one warmup, and compares medians for module startup, administration registry
-loading, process memory, fixture discovery, and package size. Discovery projects
-1,000 local fixture models and excludes network latency; module imports do not
-measure interactive startup. Keep the report with release evidence, record the
-baseline revision, and investigate regressions rather than treating noisy local
-timings as platform qualification.
-
-## Manual publication
+`contracts/release-eligibility.json`. Every exposed operation requires verified,
+source-bound evidence. The registry rejects operations without an invokable
+adapter, and the exhaustive registry test verifies that boundary against the
+complete upstream inventory. Non-invokable entries retain their source evidence
+and reason. Unqualified upstream routes remain recorded for future work.
 
 Run `signed-release` with the existing signed tag, the exact
 `approvalReceiptSha256`, the successful qualification workflow run ID, and an
