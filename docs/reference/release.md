@@ -128,6 +128,18 @@ rerun that workflow against the already published `v1.0.0` tag or replace its
 immutable version with different bytes. Later publications use a new version
 and the applicable qualification requirements.
 
+## OMP feature-line release checks
+
+Release qualification builds one archive. The Linux x64 host jobs install it
+on the fixed versions in `omp.compatibility.tested` and the latest stable
+patch in `omp.compatibility.featureLine`. The resolver checks npm's stable
+version inventory against exact GitHub release metadata, then verifies the
+published binary and checksum file before running setup, discovery, and a
+streamed reply. The aggregate requires the full host matrix and all eight
+native platform results. The native platform baseline uses pinned OMP 18.12.5.
+See [feature-line maintenance](maintenance.md#omp-feature-line-maintenance)
+for the separate daily upstream smoke.
+
 ## 1.0.5 release candidate
 
 The local Linux x64 run installed the same candidate package on OMP 18.12.2,
@@ -608,7 +620,7 @@ timings as platform qualification.
 
 Run `signed-release` with the existing signed tag, the exact
 `approvalReceiptSha256`, the successful qualification workflow run ID, and an
-explicit destination. `github-only` is the default for 1.0.5. It never reads an
+explicit destination. `github-only` is the default destination. It never reads an
 npm credential, queries npm, or publishes an npm package. It reads and verifies
 the exact GitHub tag, notes and assets, creates a draft only after confirmed
 absence, and publishes only a matching draft. An already exact published release

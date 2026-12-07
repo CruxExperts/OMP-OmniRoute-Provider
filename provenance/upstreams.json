@@ -187,12 +187,6 @@
       "id": "omp",
       "repository": "can1357/oh-my-pi",
       "compatibility_role": "runtime host and SDK compatibility authority",
-      "compatibility_review": {
-        "source_tag": "v18.12.5",
-        "latest_tag": "v18.21.0",
-        "decision": "retain-source-pin",
-        "evidence": "docs/reference/maintenance.md#omp-18210-compatibility-review"
-      },
       "release": {
         "tag": "v18.12.5",
         "version": "18.12.5",

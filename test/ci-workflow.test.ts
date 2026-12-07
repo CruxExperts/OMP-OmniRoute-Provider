@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { resolveOfficialSmokeHost } from "../scripts/smoke.ts";
 
 const workflow = Bun.YAML.parse(readFileSync(join(import.meta.dir, "../.github/workflows/ci.yml"), "utf8")) as any;
 const jobs = workflow.jobs;
@@ -53,9 +54,11 @@ test("supported smoke hosts have one pinned Linux asset before download", () => 
     expect(matches[0].checksums_sha256).toMatch(/^[a-f0-9]{64}$/);
   }
   const download = qualification.jobs["host-smoke"].steps.find((step: any) => step.name === "Download and verify OMP release through GitHub CLI").run as string;
-  expect(download.indexOf('asset="$(jq -ce')).toBeLessThan(download.indexOf("gh release download"));
-  expect(download.indexOf('expected_sums="$(jq -er')).toBeLessThan(download.indexOf("gh release download"));
-  expect(download).toContain('if length == 1 then .[0] else error("missing or ambiguous pinned OMP asset") end');
+  expect(download).toContain("--resolve-official-host");
+  expect(download).toContain('length == 1 and .[0].sha256 == $binary and .[0].checksums_sha256 == $sums');
+  expect(download).toContain('sha256sum "$destination/omp-linux-x64"');
+  expect(download).toContain('sha256sum "$destination/SHA256SUMS.txt"');
+
 });
 
 test("qualification runs first reply against its prepared package for each declared host", () => {
@@ -70,4 +73,28 @@ test("qualification runs first reply against its prepared package for each decla
   expect(run).toContain("OMP_SMOKE_PACKAGE_SHA256");
   expect(run).toContain("bun run smoke:first-reply");
   expect(qualification.jobs.aggregate.needs).toContain("host-smoke");
+});
+
+test("official feature resolver selects the highest stable patch and rejects prereleases", async () => {
+  const original = globalThis.fetch;
+  const digest = "a".repeat(64);
+  const sums = "b".repeat(64);
+  let prerelease = false;
+  globalThis.fetch = (async (input: string | URL | Request) => {
+    const url = String(input);
+    if (url.startsWith("https://registry.npmjs.org/")) {
+      return Response.json({ versions: { "19.4.2": {}, "19.4.10": {}, "19.4.99-rc.1": {}, "19.5.0": {} } });
+    }
+    if (url.endsWith("/git/ref/tags/v19.4.10")) return Response.json({ object: { type: "commit", sha: "c".repeat(40) } });
+    expect(url).toEndWith("/releases/tags/v19.4.10");
+    return Response.json({ tag_name: "v19.4.10", draft: false, prerelease, assets: [
+      { name: "omp-linux-x64", state: "uploaded", browser_download_url: "https://github.com/can1357/oh-my-pi/releases/download/v19.4.10/omp-linux-x64", digest: `sha256:${digest}` },
+      { name: "SHA256SUMS.txt", state: "uploaded", browser_download_url: "https://github.com/can1357/oh-my-pi/releases/download/v19.4.10/SHA256SUMS.txt", digest: `sha256:${sums}` },
+    ] });
+  }) as typeof fetch;
+  try {
+    expect(await resolveOfficialSmokeHost("feature")).toEqual({ version: "19.4.10", commit: "c".repeat(40), digest, sumsDigest: sums });
+    prerelease = true;
+    await expect(resolveOfficialSmokeHost("feature")).rejects.toThrow("not the requested stable version");
+  } finally { globalThis.fetch = original; }
 });

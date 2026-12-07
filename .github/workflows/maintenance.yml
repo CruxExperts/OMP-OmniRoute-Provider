@@ -57,3 +57,35 @@ jobs:
           CRUXOMNI_MAINTENANCE_ENABLED: "true"
           MAINTENANCE_FAILURE_RUN: ${{ github.event.workflow_run.id }}
         run: bun run scripts/maintenance.ts failure
+
+  latest-host-smoke:
+    if: github.event_name != 'workflow_run'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with: { persist-credentials: false }
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with: { bun-version: "1.4.2" }
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - name: Probe latest stable upstream host
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          official="$(bun run scripts/smoke.ts --resolve-official-host latest)"
+          version="$(jq -er .version <<< "$official")"
+          digest="$(jq -er .digest <<< "$official")"
+          sums_digest="$(jq -er .sumsDigest <<< "$official")"
+          destination="$RUNNER_TEMP/latest-omp"
+          mkdir "$destination"
+          gh release download "v$version" --repo can1357/oh-my-pi --pattern omp-linux-x64 --pattern SHA256SUMS.txt --dir "$destination"
+          test "$(sha256sum "$destination/omp-linux-x64" | cut -d' ' -f1)" = "$digest"
+          test "$(sha256sum "$destination/SHA256SUMS.txt" | cut -d' ' -f1)" = "$sums_digest"
+          test "$(awk '$2 == "omp-linux-x64" {print $1; exit}' "$destination/SHA256SUMS.txt")" = "$digest"
+          chmod 0755 "$destination/omp-linux-x64"
+          export OMP_BINARY_PATH="$destination/omp-linux-x64"
+          export OMP_SMOKE_OFFICIAL_VERSION="$version" OMP_SMOKE_OFFICIAL_SHA256="$digest" OMP_SMOKE_OFFICIAL_DISCOVERY=1
+          bun run smoke:first-reply

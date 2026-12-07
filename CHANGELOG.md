@@ -2,6 +2,17 @@
 
 All notable changes to OMP OmniRoute Provider are recorded here.
 
+## 1.1.0
+
+- Support OMP 19.4.x alongside OMP 18 starting at 18.12.2. Use OMP's masked
+  input for credentials on 19.4 and preserve the masked prompt on older hosts.
+- Resolve the latest stable 19.4 patch during release qualification. That job
+  installs the same archive as the fixed host anchors and checks setup,
+  discovery, and a streamed model reply.
+- Check the latest stable upstream OMP on Linux x64 every day. Passing patches
+  use the same provider release. Feature-line changes and failed checks surface
+  for maintenance.
+
 ## 1.0.5
 
 - Verify the first model reply after guided setup using the packaged provider

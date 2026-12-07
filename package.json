@@ -1,6 +1,6 @@
 {
   "name": "@cruxexperts/cruxomni-omp-client",
-  "version": "1.0.5",
+  "version": "1.1.0",
   "description": "OMP OmniRoute Provider for Oh My Pi with guided setup, live discovery, and verified administration",
   "repository": {
     "type": "git",
@@ -77,14 +77,13 @@
       "./src/index.ts"
     ],
     "compatibility": {
-      "host": ">=18.12.2 <19",
+      "host": ">=18.12.2 <19 || >=19.4.0 <19.5.0",
+      "featureLine": "19.4",
       "tested": [
         "18.12.2",
         "18.12.5",
-        "18.12.6",
-        "18.16.0",
-        "18.20.2",
-        "18.21.0"
+        "18.21.0",
+        "19.4.0"
       ]
     }
   },
@@ -93,11 +92,11 @@
     "bun": ">=1.4.2"
   },
   "peerDependencies": {
-    "@oh-my-pi/pi-ai": ">=18.12.2 <19",
-    "@oh-my-pi/pi-catalog": ">=18.12.2 <19",
-    "@oh-my-pi/pi-coding-agent": ">=18.12.2 <19",
-    "@oh-my-pi/pi-tui": ">=18.12.2 <19",
-    "@oh-my-pi/pi-utils": ">=18.12.2 <19"
+    "@oh-my-pi/pi-ai": ">=18.12.2 <19 || >=19.4.0 <19.5.0",
+    "@oh-my-pi/pi-catalog": ">=18.12.2 <19 || >=19.4.0 <19.5.0",
+    "@oh-my-pi/pi-coding-agent": ">=18.12.2 <19 || >=19.4.0 <19.5.0",
+    "@oh-my-pi/pi-tui": ">=18.12.2 <19 || >=19.4.0 <19.5.0",
+    "@oh-my-pi/pi-utils": ">=18.12.2 <19 || >=19.4.0 <19.5.0"
   },
   "peerDependenciesMeta": {
     "@oh-my-pi/pi-ai": {

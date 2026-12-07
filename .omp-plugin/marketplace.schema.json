@@ -14,9 +14,10 @@
     "entrypoint": { "const": "./src/index.ts" },
     "compatibility": {
       "type": "object", "additionalProperties": false,
-      "required": ["host", "tested"],
+      "required": ["host", "featureLine", "tested"],
       "properties": {
-        "host": { "type": "string", "pattern": "^>=[0-9]+\\.[0-9]+\\.[0-9]+ <[0-9]+$" },
+        "host": { "type": "string", "minLength": 10 },
+        "featureLine": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+$" },
         "tested": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" } }
       }
     },

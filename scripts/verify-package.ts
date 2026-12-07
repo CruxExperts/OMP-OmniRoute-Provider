@@ -22,11 +22,19 @@ const hostProvidedOmpPackages: Record<string, true> = {
   "@oh-my-pi/pi-utils": true,
 };
 function hostCompatibilityRange(manifest: PackageManifest): string {
-  const value = manifest.omp?.compatibility?.host;
-  if (typeof value !== "string" || !/^>=\d+\.\d+\.\d+ <\d+$/.test(value)) {
-    throw new Error("manifest.omp.compatibility.host must be a semver floor and major-version ceiling");
+  const { host, featureLine, tested } = manifest.omp?.compatibility ?? {};
+  const match = typeof featureLine === "string" && /^(0|[1-9]\d*)\.(0|[1-9]\d*)$/.exec(featureLine);
+  if (typeof host !== "string" || !/^(?:>=\d+\.\d+\.\d+ <\d+(?:\.\d+\.\d+)? \|\| )*>=\d+\.\d+\.\d+ <\d+(?:\.\d+\.\d+)?$/.test(host) || !match) {
+    throw new Error("manifest OMP compatibility requires bounded semver ranges and a major.minor feature line");
   }
-  return value;
+  const floor = `${featureLine}.0`;
+  const ceiling = `${match[1]}.${Number(match[2]) + 1}.0`;
+  if (!host.split(" || ").includes(`>=${floor} <${ceiling}`)
+    || !Array.isArray(tested) || !tested.includes(floor) || new Set(tested).size !== tested.length
+    || !tested.every(version => typeof version === "string" && /^\d+\.\d+\.\d+$/.test(version) && Bun.semver.satisfies(version, host))) {
+    throw new Error("manifest OMP test anchors must be inside the declared ranges and include the feature floor");
+  }
+  return host;
 }
 
 async function pinnedOmpVersion(): Promise<string> {
@@ -49,7 +57,7 @@ interface PackageManifest {
   module?: unknown;
   exports?: unknown;
   files?: unknown;
-  omp?: { extensions?: unknown; compatibility?: { host?: unknown; tested?: unknown } };
+  omp?: { extensions?: unknown; compatibility?: { host?: unknown; featureLine?: unknown; tested?: unknown } };
   dependencies?: Record<string, unknown>;
   devDependencies?: Record<string, unknown>;
   peerDependencies?: Record<string, unknown>;

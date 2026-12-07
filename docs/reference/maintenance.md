@@ -21,6 +21,26 @@ sources or documentation from being checked; successful independent findings can
 still be reconciled, and the run reports incomplete with a nonzero exit status.
 Dependency audit diagnostics remain private and are never copied into public issues.
 
+## OMP feature-line maintenance
+
+Set the active feature line and its bounded host range in `package.json`.
+For 19.4, the range is `>=19.4.0 <19.5.0`. The OMP 18 range stays supported,
+with fixed tests at 18.12.2, 18.12.5 and 18.21.0. The development SDK and native
+platform baseline remain pinned at 18.12.5.
+
+The scheduled and manual maintenance runs use a read-only Linux x64 job to
+install the checkout's packed provider on the latest stable OMP release and
+check guided setup, discovery, and a streamed reply. The job records the host
+version and digest it used. An in-range patch produces no version-drift issue.
+An out-of-range stable tag updates the existing OMP maintenance issue, and a
+failed smoke appears in Actions. Successful smoke runs require no source edit
+or release.
+
+If a new feature line needs support, reproduce the failed step on the new host,
+update the host compatibility code if needed, and qualify its floor and latest
+stable patch. Update the declared range and feature line together, synchronize
+marketplace metadata and peer ranges, then run the normal release workflow.
+
 ## Candidate validation
 
 The package job checks documentation and marketplace metadata for every change.
@@ -30,9 +50,9 @@ matrix, and native platform jobs. Its manual dispatch requires the existing
 runtime digest and temporary AppArmor approval. The protected publication job
 checks the approved run and archive before publishing.
 
-The desired branch-protection context is `package`. When adopting this
-workflow, reconcile existing required status checks in GitHub so they refer to
-jobs that still run on pull requests.
+The required contexts are `package`, `host-smoke (18.12.2)`, and
+`host-smoke (18.12.5)`. The moving patch belongs to the release qualification
+aggregate so its version can change without renaming a required branch check.
 
 ## Upstream integrity checks
 
@@ -161,8 +181,8 @@ eight-platform qualification, or acceptance of the final release archive.
 The immutable source and SDK pins remain at 18.12.5. Exact-version OSV, GitHub
 Advisory Database, and deps.dev queries found no entries for the five OMP peer
 packages at 18.21.0; those queries do not establish the compiled host's complete
-transitive dependency exposure. A new Latest host still produces a maintenance
-finding and requires another bounded compatibility review.
+transitive dependency exposure. This was the exact-version policy before
+[feature-line maintenance](#omp-feature-line-maintenance).
 
 ## OMP 18.20.2 compatibility review
 

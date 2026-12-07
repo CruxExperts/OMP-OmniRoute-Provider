@@ -16,6 +16,7 @@ requireValue(manifest.name === DISPLAY_NAME && pkg.omp?.name === DISPLAY_NAME, "
 requireValue(manifest.package === pkg.name && manifest.version === pkg.version, "package identity/version mismatch");
 requireValue(manifest.entrypoint === pkg.omp?.extensions?.[0], "entrypoint differs from OMP extension");
 requireValue(manifest.compatibility?.host === pkg.omp?.compatibility?.host, "host range mismatch");
+requireValue(manifest.compatibility?.featureLine === pkg.omp?.compatibility?.featureLine, "host feature line mismatch");
 requireValue(JSON.stringify(manifest.compatibility?.tested) === JSON.stringify(pkg.omp?.compatibility?.tested), "tested host matrix mismatch");
 requireValue(manifest.license === pkg.license && manifest.publisher === "Crux Experts LLC", "license or publisher mismatch");
 requireValue(manifest.publication === "prepared-not-published", "publication status must remain preparation-only");

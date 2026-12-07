@@ -104,6 +104,61 @@ function expectedOmpRecord(provenance: JsonObject): JsonObject {
   return entry;
 }
 
+// Resolve official stable releases for isolated first-reply probes. Native release
+// evidence continues to use the reviewed, immutable provenance manifest.
+export async function resolveOfficialSmokeHost(selector: string): Promise<{ version: string; commit: string; digest: string; sumsDigest: string }> {
+  let version = selector;
+  if (selector === "feature") {
+    const response = await fetch("https://registry.npmjs.org/@oh-my-pi%2fpi-coding-agent", { headers: { Accept: "application/vnd.npm.install-v1+json" } });
+    if (!response.ok) throw new Error(`npm host metadata returned ${response.status}`);
+    const registry = objectValue(await response.json(), "npm host metadata");
+    const manifest = objectValue(JSON.parse(await readFile(join(packageRoot, "package.json"), "utf8")), "package manifest");
+    const compatibility = objectValue(objectValue(manifest.omp, "package omp").compatibility, "package compatibility");
+    const featureLine = stringValue(compatibility.featureLine, "package feature line");
+    if (!/^(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(featureLine)) throw new Error("invalid OMP feature line");
+    const versions = Object.keys(objectValue(registry.versions, "npm host versions"))
+      .filter(item => item.startsWith(`${featureLine}.`) && /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(item))
+      .sort((a, b) => Number(b.split(".")[2]) - Number(a.split(".")[2]));
+    if (!versions.length) throw new Error("npm has no stable OMP feature-line release");
+    version = versions[0]!;
+  }
+  if (selector !== "latest" && !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version)) throw new Error("invalid OMP release version");
+  const token = process.env.GH_TOKEN;
+  const response = await fetch(`https://api.github.com/repos/can1357/oh-my-pi/releases/${selector === "latest" ? "latest" : `tags/v${version}`}`, {
+    headers: { Accept: "application/vnd.github+json", "User-Agent": "cruxomni-smoke", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+  });
+  if (!response.ok) throw new Error(`GitHub host release returned ${response.status}`);
+  const release = objectValue(await response.json(), "GitHub host release");
+  const tag = stringValue(release.tag_name, "GitHub release tag");
+  if (release.draft !== false || release.prerelease !== false || !/^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(tag) || (selector !== "latest" && tag !== `v${version}`)) throw new Error("GitHub host release is not the requested stable version");
+  version = tag.slice(1);
+  if (!Array.isArray(release.assets)) throw new Error("GitHub host release lacks assets");
+  const assets = release.assets;
+  const assetDigest = (name: string): string => {
+    const matches = assets.filter((item: unknown) => objectValue(item, "release asset").name === name);
+    if (matches.length !== 1) throw new Error(`missing or ambiguous GitHub asset ${name}`);
+    const asset = objectValue(matches[0], "release asset");
+    const expectedUrl = `https://github.com/can1357/oh-my-pi/releases/download/v${version}/${name}`;
+    const digest = stringValue(asset.digest, "GitHub asset digest");
+    if (asset.state !== "uploaded" || asset.browser_download_url !== expectedUrl || !/^sha256:[a-f0-9]{64}$/.test(digest)) throw new Error(`invalid GitHub asset identity ${name}`);
+    return digest.slice(7);
+  };
+  const githubHeaders = { Accept: "application/vnd.github+json", "User-Agent": "cruxomni-smoke", ...(token ? { Authorization: `Bearer ${token}` } : {}) };
+  const refResponse = await fetch(`https://api.github.com/repos/can1357/oh-my-pi/git/ref/tags/v${version}`, { headers: githubHeaders });
+  if (!refResponse.ok) throw new Error(`GitHub host tag returned ${refResponse.status}`);
+  let target = objectValue(objectValue(await refResponse.json(), "GitHub tag ref").object, "GitHub tag target");
+  if (target.type === "tag") {
+    const tagSha = stringValue(target.sha, "GitHub annotated tag SHA");
+    if (!/^[a-f0-9]{40}$/.test(tagSha)) throw new Error("invalid GitHub tag SHA");
+    const tagResponse = await fetch(`https://api.github.com/repos/can1357/oh-my-pi/git/tags/${tagSha}`, { headers: githubHeaders });
+    if (!tagResponse.ok) throw new Error(`GitHub annotated tag returned ${tagResponse.status}`);
+    target = objectValue(objectValue(await tagResponse.json(), "GitHub annotated tag").object, "GitHub annotated tag target");
+  }
+  const commit = stringValue(target.sha, "GitHub host commit");
+  if (target.type !== "commit" || !/^[a-f0-9]{40}$/.test(commit)) throw new Error("GitHub host tag does not resolve to a commit");
+  return { version, commit, digest: assetDigest("omp-linux-x64"), sumsDigest: assetDigest("SHA256SUMS.txt") };
+}
+
 type ExpectedHost = { version: string; commit: string; url: string; digest: string; checksumsUrl: string; checksumsDigest: string };
 type HostCompatibility = { range: string; tested: string[] };
 
@@ -170,7 +225,7 @@ async function hostCompatibilityContract(): Promise<HostCompatibility> {
   return { range, tested };
 }
 
-async function verifiedBinary(assets: ExpectedHost[], supportedRange: string): Promise<VerifiedHost & { expected: ExpectedHost }> {
+async function verifiedBinary(assets: ExpectedHost[], supportedRange: string, firstReplyOnly: boolean): Promise<VerifiedHost & { expected: ExpectedHost }> {
   const configured = process.env.OMP_BINARY_PATH ?? process.env.OMP_VERIFIED_BINARY;
   if (!configured || !isAbsolute(configured)) throw new Error("smoke requires OMP_BINARY_PATH as an absolute verified release asset path");
   const info = await lstat(configured).catch(() => undefined);
@@ -185,7 +240,16 @@ async function verifiedBinary(assets: ExpectedHost[], supportedRange: string): P
   if (!match) throw new Error("OMP host version output did not contain semantic version data");
   const observedVersion = match[1]!;
   const expected = assets.find(item => item.version === observedVersion);
-  if (mode === "release-asset") {
+  const officialVersion = process.env.OMP_SMOKE_OFFICIAL_VERSION;
+  const officialDigest = process.env.OMP_SMOKE_OFFICIAL_SHA256;
+  if (officialVersion !== undefined || officialDigest !== undefined) {
+    if (!firstReplyOnly || mode !== "release-asset" || !officialVersion || !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(officialVersion) || !officialDigest || !/^[a-f0-9]{64}$/.test(officialDigest) || observedVersion !== officialVersion || observed !== officialDigest) throw new Error("official host probe identity mismatch");
+    const discovery = process.env.OMP_SMOKE_OFFICIAL_DISCOVERY === "1";
+    if (!discovery && !Bun.semver.satisfies(observedVersion, supportedRange)) throw new Error(`official OMP ${observedVersion} is outside supported range ${supportedRange}`);
+    const official = await resolveOfficialSmokeHost(discovery ? "latest" : officialVersion);
+    if (official.version !== observedVersion || official.digest !== observed) throw new Error("official host release identity changed");
+    return { path: configured, mode, version: observedVersion, digest: observed, expected: { version: observedVersion, commit: official.commit, url: `https://github.com/can1357/oh-my-pi/releases/download/v${observedVersion}/omp-linux-x64`, digest: observed, checksumsUrl: `https://github.com/can1357/oh-my-pi/releases/download/v${observedVersion}/SHA256SUMS.txt`, checksumsDigest: official.sumsDigest } };
+  } else if (mode === "release-asset") {
     if (!expected) throw new Error(`OMP ${observedVersion} is not in the tested release-asset matrix`);
     if (observed !== expected.digest) throw new Error(`OMP binary SHA-256 drift: expected ${expected.digest}, observed ${observed}`);
   } else {
@@ -2116,7 +2180,7 @@ export async function runSmoke(firstReplyOnly = false): Promise<SmokeResult | { 
   const compatibility = await hostCompatibilityContract();
   if (!compatibility.tested.includes(latestOmpVersion)) throw new Error(`pinned latest OMP ${latestOmpVersion} must be included in the tested host matrix`);
   const releaseArtifacts = objectValue(JSON.parse(await readFile(resolve(packageRoot, "provenance/release-artifacts.json"), "utf8")), "release artifacts");
-  const host = await verifiedBinary(expectedAssets(releaseArtifacts, compatibility.tested, await nativeAssetName()), compatibility.range);
+  const host = await verifiedBinary(expectedAssets(releaseArtifacts, compatibility.tested, await nativeAssetName()), compatibility.range, firstReplyOnly);
   const binary = host.path;
   const configuredTempRoot = process.env.OMP_SMOKE_TEMP_ROOT;
   let tempRoot = await realpath(tmpdir());
@@ -2383,7 +2447,7 @@ export async function runSmoke(firstReplyOnly = false): Promise<SmokeResult | { 
 }
 
 if (import.meta.main) {
-  runSmoke(process.argv[2] === "--first-reply")
+  (process.argv[2] === "--resolve-official-host" ? resolveOfficialSmokeHost(process.argv[3] ?? "") : runSmoke(process.argv[2] === "--first-reply"))
     .then(result => process.stdout.write(`${JSON.stringify(result, null, 2)}\n`))
     .catch(error => {
       process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);

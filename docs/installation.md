@@ -2,9 +2,9 @@
 
 ## Requirements
 
-- Oh My Pi in the declared `>=18.12.2 <19` range. See the
-  [generated compatibility reference](reference/generated.md) for pinned source
-  versions; release qualification requires fresh evidence for the latest stable host.
+- Oh My Pi 19.4.x, or OMP 18 starting at 18.12.2. The
+  [generated compatibility reference](reference/generated.md) lists the test
+  anchors. Patch upgrades within these ranges ordinarily need no provider update.
 - Bun `>=1.4.2` when installing from source or running package checks.
 - An OmniRoute-compatible HTTPS endpoint and a runtime API key. Remote HTTP is
   available only through an explicit choice and warning.
@@ -16,16 +16,16 @@ preserving model names and native credential identity.
 
 ## Install the GitHub release
 
-Install the pinned `1.0.5` GitHub source tag through OMP's native plugin installer:
+Install the pinned `1.1.0` GitHub source tag through OMP's native plugin installer:
 
 ```text
-omp plugin install https://github.com/CruxExperts/OMP-OmniRoute-Provider#v1.0.5
+omp plugin install https://github.com/CruxExperts/OMP-OmniRoute-Provider#v1.1.0
 ```
 
 Restart OMP and run `/omniroute setup`. This command installs from GitHub; it does
 not use the npm registry. The release includes a `.tgz` package artifact for
 verification and tooling, but a raw tarball URL is not the documented OMP plugin
-install target. See the [release notes](../CHANGELOG.md#105) for
+install target. See the [release notes](../CHANGELOG.md#110) for
 recovery, compatibility, and the administration and platform limits.
 
 OMP supplies its SDK modules from the running host. Their package-manager peer
@@ -128,7 +128,9 @@ omp plugin config set @cruxexperts/cruxomni-omp-client reconnectDelayMs 30000
 attempts, including the initial request. Set it to `1` to disable retries.
 `reconnectDelayMs` is an integer from 1 to 300000 milliseconds and defaults to
 30000 milliseconds between attempts. Invalid runtime values fall back to the
-respective defaults. OMP merges global plugin settings with project overrides;
+respective defaults. If the host does not expose plugin settings to the
+provider at runtime, it uses the documented defaults. OMP merges global plugin
+settings with project overrides;
 project values take precedence. These are plugin settings, not credentials or
 fields in the provider's `config.json`.
 

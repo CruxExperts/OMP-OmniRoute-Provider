@@ -331,6 +331,18 @@
       "checksums_url": "https://github.com/can1357/oh-my-pi/releases/download/v18.21.0/SHA256SUMS.txt",
       "checksums_sha256": "0ca1e64be186cefab58ccb0f42346bbd7c65ebd39092bd3f8dbe32dbd70c287a",
       "status": "verified_disposable_acquisition"
+    },
+    {
+      "id": "omp-linux-x64-19.4.0",
+      "upstream": "omp",
+      "kind": "release_asset",
+      "release_tag": "v19.4.0",
+      "peeled_commit": "b28a3d938dfc2dc51a94c4e068e7f5041f77379a",
+      "url": "https://github.com/can1357/oh-my-pi/releases/download/v19.4.0/omp-linux-x64",
+      "sha256": "2f1c455f5c29d349608971fbb0f2b188e94868924fd447ef5107ac43209463f5",
+      "checksums_url": "https://github.com/can1357/oh-my-pi/releases/download/v19.4.0/SHA256SUMS.txt",
+      "checksums_sha256": "c5bd434a9143a7459aca110e4437c857f52400e38a66712ecb38cc98c8f878b6",
+      "status": "release_metadata_verified_not_executed"
     }
   ]
 }

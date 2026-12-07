@@ -1,4 +1,4 @@
-import { Input } from "@oh-my-pi/pi-tui";
+import { promptHostInput } from "../host-input.ts";
 import type { ExtensionContext } from "@oh-my-pi/pi-coding-agent";
 import { getOperationRegistry, redactSourceOutput, type OperationAdapter, type OperationRegistry } from "./registry.ts";
 import { escapeControls, type AdminCredentialInput, type AdminPlanHandle, type AdminPreview } from "./types.ts";
@@ -69,14 +69,8 @@ async function credentialFromEnvironment(options: AdminUiOptions): Promise<{ api
 
 async function askText(context: AdminContext, prompt: string, secret = false): Promise<string | undefined> {
   if (!hasInteractiveUi(context)) return undefined;
-  return context.ui.custom<string | undefined>((_tui, _theme, _keybindings, done) => {
-    const input = new Input();
-    input.prompt = `${prompt}: `;
-    input.mask = secret;
-    input.onSubmit = value => done(value.length > 0 ? value : undefined);
-    input.onEscape = () => done(undefined);
-    return input;
-  }, { overlay: true });
+  const value = await promptHostInput(context, prompt, secret);
+  return value?.length ? value : undefined;
 }
 
 function redactPreview(preview: AdminPreview, registry: OperationRegistry): string {

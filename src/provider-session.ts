@@ -2,7 +2,6 @@ import type { ExtensionAPI, ExtensionContext, ProviderConfig } from "@oh-my-pi/p
 import { registerCustomApi, unregisterCustomApis, type Api } from "@oh-my-pi/pi-ai";
 import { buildModel } from "@oh-my-pi/pi-catalog/build";
 import { randomUUID } from "node:crypto";
-import { getPluginSettings } from "@oh-my-pi/pi-coding-agent/extensibility/plugins/loader";
 import { DISPLAY_NAME, PACKAGE_NAME } from "./identity.ts";
 import { OptionalCredentials } from "./credentials.ts";
 import { createSetupWizard } from "./setup.ts";
@@ -27,6 +26,17 @@ const METADATA_ENV = "OMP_OMNIROUTE_METADATA_API_KEY";
 const PRICING_ENV = "OMP_OMNIROUTE_PRICING_FILE";
 
 type ContextLike = ExtensionContext;
+
+async function optionalPluginSettings(name: string, cwd: string): Promise<Record<string, unknown>> {
+  // Older hosts exposed this internal loader. Newer hosts may remove it;
+  // preserve their startup with the documented setting defaults in that case.
+  try {
+    const path = "@oh-my-pi/pi-coding-agent/extensibility/plugins/loader";
+    const loader = await import(path);
+    if (typeof loader.getPluginSettings === "function") return await loader.getPluginSettings(name, cwd);
+  } catch { /* Optional host capability. */ }
+  return {};
+}
 
 function safeDetail(error: unknown): string {
 	if (error instanceof TransportError) return error.code;
@@ -774,7 +784,7 @@ export async function createProviderSession(pi: ExtensionAPI) {
 		if (stopped) return;
 		await rebindCurrentModel(ctx);
 		if (stopped) return;
-		const settings = typeof ctx.cwd === "string" ? await getPluginSettings(PACKAGE_NAME, ctx.cwd).catch(() => ({} as Record<string, unknown>)) : {};
+		const settings = typeof ctx.cwd === "string" ? await optionalPluginSettings(PACKAGE_NAME, ctx.cwd) : {};
 		if (stopped) return;
 		reconnectSettings = parseReconnectSettings(settings);
 		transitionNotifications = settings.notifyTransitions !== false;
