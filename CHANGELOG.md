@@ -2,6 +2,11 @@
 
 All notable changes to OMP OmniRoute Provider are recorded here.
 
+## 1.1.1
+
+- Refreshing OmniRoute from OMP’s model picker now fetches the live catalog.
+  Newly available models and combos appear in the open picker without restarting OMP.
+
 ## 1.1.0
 
 - Support OMP 19.4.x alongside OMP 18 starting at 18.12.2. Use OMP's masked

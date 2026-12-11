@@ -6,11 +6,11 @@ OMP profile using your normal private backup procedure before a migration.
 
 Keep the same provider tag when you update OMP within 19.4.x. Review the
 compatibility reference when moving to a different OMP feature line. OMP
-19.4.x users upgrading from provider 1.0.5 should install 1.1.0 to restore
-extension loading and guided sign-in.
+19.4.x users upgrading from provider 1.0.5 get the extension loading and guided
+sign-in fixes introduced in 1.1.0.
 
 ```text
-omp plugin install https://github.com/CruxExperts/OMP-OmniRoute-Provider#v1.1.0
+omp plugin install https://github.com/CruxExperts/OMP-OmniRoute-Provider#v1.1.1
 ```
 
 Restart OMP, run `/omniroute`, and refresh discovery. The GitHub release does not imply npm publication. The package identity and
