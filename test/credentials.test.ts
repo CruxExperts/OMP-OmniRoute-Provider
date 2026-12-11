@@ -504,6 +504,44 @@ test("status and setup summary report native precedence and multiple credentials
   }
 });
 
+test("native provider refresh replaces the live combo roster without restarting the session", async () => {
+  await isolated();
+  const environment = { ...process.env };
+  const catalog = { data: [{ id: "Agent-Old", owned_by: "combo" }] };
+  const fixture = integrationFixture({ modelCatalog: catalog });
+  let nativeStorage: AuthStorage | undefined;
+  let shutdown: (() => Promise<void>) | undefined;
+  try {
+    for (const name of Object.keys(process.env)) if (name.startsWith("OMP_OMNIROUTE_")) delete process.env[name];
+    nativeStorage = await discoverAuthStorage(directory!, { cwd: directory! });
+    await nativeStorage.credentials.set("omniroute", { type: "api_key", key: RUNTIME_KEY, source: "login" });
+    await updateConfig(current => ({ ...current, runtimeSource: "native", allowInsecureHttp: true, invitationDismissed: true, active: { endpoint: fixture.endpoint, generation: 1 } }));
+    const host = extensionHost(nativeStorage);
+    shutdown = async () => { await host.events.get("session_shutdown")?.(); };
+    let published: ProviderConfig | undefined;
+    host.api.registerProvider = (_id, config) => { published = config as ProviderConfig; };
+    await register(host.api as never);
+    await host.events.get("session_start")!(undefined as never, host.context());
+    expect(published?.models?.map(model => model.id)).toEqual(["Agent-Old"]);
+
+    const nativeRefresh = published!.fetchDynamicModels!;
+    catalog.data = [{ id: "Agent-New", owned_by: "combo" }];
+    expect(await nativeRefresh(RUNTIME_KEY)).toEqual([]);
+    expect(published?.models?.map(model => model.id)).toEqual(["Agent-New"]);
+
+    fixture.setModels(503);
+    await nativeRefresh(RUNTIME_KEY);
+    expect(published?.models?.map(model => model.id)).toEqual(["Agent-New"]);
+    fixture.setModels(200);
+    catalog.data = [];
+    expect(await nativeRefresh(RUNTIME_KEY)).toEqual([]);
+    expect(published?.models).toEqual([]);
+  } finally {
+    await shutdown?.();
+    nativeStorage?.close(); fixture.server.stop(true); process.env = environment;
+  }
+});
+
 test("validated pending restart verifies exactly one native credential before activation", async () => {
   await isolated();
   const environment = { ...process.env };

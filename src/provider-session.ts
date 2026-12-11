@@ -279,23 +279,37 @@ export async function createProviderSession(pi: ExtensionAPI) {
 	const runtimeProviderConfig = (
 		endpoint?: string,
 		models?: CatalogProjection["models"],
-	): ProviderConfig => providerConfig(
-		oauth,
-		endpoint,
-		models?.map(model => ({ ...model, api: guardedApi })),
-		runtimeEnvironment ? RUNTIME_ENV : undefined,
-		endpoint ? createBoundInferenceStream({
-			expectedApi: guardedApi,
-			expectedEndpoint: endpoint,
-			expectedGeneration: manager.currentBinding?.generation ?? manager.status.generation,
-			currentBinding: () => manager.currentBinding,
-			currentModelApi: id => manager.getModelApi(id),
-			currentSignal: () => manager.bindingSignal,
-			reconnectSettings: () => reconnectSettings,
-			stopped: () => stopped,
-		}) : undefined,
-		guardedApi,
-	);
+	): ProviderConfig => {
+		const binding = manager.currentBinding;
+		const result = providerConfig(
+			oauth,
+			endpoint,
+			models?.map(model => ({ ...model, api: guardedApi })),
+			runtimeEnvironment ? RUNTIME_ENV : undefined,
+			endpoint ? createBoundInferenceStream({
+				expectedApi: guardedApi,
+				expectedEndpoint: endpoint,
+				expectedGeneration: binding?.generation ?? manager.status.generation,
+				currentBinding: () => manager.currentBinding,
+				currentModelApi: id => manager.getModelApi(id),
+				currentSignal: () => manager.bindingSignal,
+				reconnectSettings: () => reconnectSettings,
+				stopped: () => stopped,
+			}) : undefined,
+			guardedApi,
+		);
+		if (endpoint && binding) {
+			result.fetchDynamicModels = async () => {
+				if (!stopped && manager.currentBinding === binding) {
+					await manager.refresh({ force: true });
+				}
+				// The refresh publishes the runtime overlay. Returning model rows here
+				// would also put them in OMP's cache keyed only by provider name.
+				return [];
+			};
+		}
+		return result;
+	};
 	// Cut over any previous package registration before startup discovery.
 	replaceProvider(providerConfig(oauth));
 	let administration: AdminRuntime | undefined;
