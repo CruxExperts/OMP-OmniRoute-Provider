@@ -2,6 +2,15 @@
 
 All notable changes to OMP OmniRoute Provider are recorded here.
 
+## 1.2.0
+
+- See the thinking levels, tool support, image input and token limits that
+  OmniRoute advertises for each model and combo. Run `/omniroute capabilities`
+  to inspect the selected model or append a model ID to check another one.
+- OMP checks for changes before OmniRoute prompts and every 30 seconds while
+  the interactive terminal is idle. If an effort disappears, choose another
+  supported level instead of having a retry silently use a different one.
+
 ## 1.1.1
 
 - Refreshing OmniRoute from OMP’s model picker now fetches the live catalog.

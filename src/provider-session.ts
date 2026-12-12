@@ -2,6 +2,7 @@ import type { ExtensionAPI, ExtensionContext, ProviderConfig } from "@oh-my-pi/p
 import { registerCustomApi, unregisterCustomApis, type Api } from "@oh-my-pi/pi-ai";
 import { buildModel } from "@oh-my-pi/pi-catalog/build";
 import { randomUUID } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
 import { DISPLAY_NAME, PACKAGE_NAME } from "./identity.ts";
 import { OptionalCredentials } from "./credentials.ts";
 import { createSetupWizard } from "./setup.ts";
@@ -14,7 +15,7 @@ import { getCatalogSourceStatus } from "./catalog-sources.ts";
 import { DiscoveryManager, type HealthSnapshot } from "./health.ts";
 import { readSellerPricing, PRICING_WARNING, type SellerPricing } from "./pricing.ts";
 import { TransportError } from "./transport.ts";
-import { addProviderOwner, promoteProviderOwner, retireProviderOwner, type ProviderOwner } from "./provider-owners.ts";
+import { addProviderOwner, isProviderOwner, updateProviderOwner, retireProviderOwner, type ProviderOwner } from "./provider-owners.ts";
 import type { AdminRuntime } from "./admin/runtime.ts";
 import { createBoundInferenceStream, OMNIROUTE_GUARDED_API, parseReconnectSettings } from "./inference.ts";
 import { formatReadiness, type CredentialPresence, type ReadinessIssue } from "./readiness.ts";
@@ -138,6 +139,8 @@ export async function createProviderSession(pi: ExtensionAPI) {
 	let owner: ProviderOwner | undefined;
 	let publishedProjection: CatalogProjection | undefined;
 	let publishedGeneration = -1;
+	let catalogTimer: NodeJS.Timeout | undefined;
+	let selectionFlight: Promise<void> | undefined;
 	let publishedEndpoint: string | undefined;
 	let startupSignal: AbortSignal | undefined;
 	let startupAborter: AbortController | undefined;
@@ -197,9 +200,7 @@ export async function createProviderSession(pi: ExtensionAPI) {
 	};
 	const replaceProvider = (next: ProviderConfig, invalidate = false): void => {
 		lastProviderConfig = next;
-		if (owner && registry) {
-			promoteProviderOwner(registry, owner, next);
-		}
+		if (owner && registry && !updateProviderOwner(registry, owner, next)) return;
 		if (!providerRegistered || invalidate) pi.unregisterProvider(PROVIDER_ID);
 		installProvider(next);
 		providerRegistered = true;
@@ -292,6 +293,7 @@ export async function createProviderSession(pi: ExtensionAPI) {
 				expectedGeneration: binding?.generation ?? manager.status.generation,
 				currentBinding: () => manager.currentBinding,
 				currentModelApi: id => manager.getModelApi(id),
+				currentModel: id => manager.getModel(id),
 				currentSignal: () => manager.bindingSignal,
 				reconnectSettings: () => reconnectSettings,
 				stopped: () => stopped,
@@ -301,7 +303,7 @@ export async function createProviderSession(pi: ExtensionAPI) {
 		// Without a live roster, native discovery could restore a legacy provider-name cache.
 		if (endpoint && binding && models?.length) {
 			result.fetchDynamicModels = async () => {
-				if (!stopped && manager.currentBinding === binding) {
+				if (ownsRegistry() && manager.currentBinding === binding) {
 					await manager.refresh({ force: true });
 				}
 				// The refresh publishes the runtime overlay. Returning model rows here
@@ -407,11 +409,42 @@ export async function createProviderSession(pi: ExtensionAPI) {
 		const endpoint = pending ? undefined : binding?.endpoint ?? runtimeEndpoint;
 		const generation = manager.status.generation;
 		latestProjection = projection;
-		if (projection === publishedProjection && endpoint === publishedEndpoint && generation === publishedGeneration) return;
+		if (endpoint === publishedEndpoint && generation === publishedGeneration &&
+			(projection === publishedProjection || isDeepStrictEqual(projection?.models, publishedProjection?.models))) return;
 		publishedProjection = projection;
 		publishedEndpoint = endpoint;
 		publishedGeneration = generation;
 		replaceProvider(runtimeProviderConfig(endpoint, projection?.models), !projection?.models.length);
+		if (projection && context?.isIdle?.()) void reconcileSelection(context).catch(reportSelectionFailure);
+	}
+
+	function ownsRegistry(): boolean {
+		return !stopped && registry !== undefined && owner !== undefined && isProviderOwner(registry, owner);
+	}
+
+	function reportSelectionFailure(): void {
+		if (ownsRegistry()) notify(context, "omniroute: reselect the model to apply updated capabilities", "warning");
+	}
+
+	async function reconcileSelection(ctx: ContextLike): Promise<void> {
+		while (selectionFlight) await selectionFlight;
+		const selected = ctx.models ? ctx.models.current() : ctx.model;
+		if (!ownsRegistry() || ctx.modelRegistry !== registry || selected?.provider !== PROVIDER_ID ||
+			!manager.getModel(selected.id) || manager.status.stale || !ctx.isIdle()) return;
+		const next = ctx.modelRegistry.find(PROVIDER_ID, selected.id);
+		if (!next || next.api !== guardedApi || next.id !== selected.id || next.provider !== PROVIDER_ID || next === selected) return;
+		if (selected.api === next.api && selected.contextWindow === next.contextWindow && selected.maxTokens === next.maxTokens &&
+			selected.reasoning === next.reasoning && selected.supportsTools === next.supportsTools &&
+			isDeepStrictEqual(selected.input, next.input) && isDeepStrictEqual(selected.thinking, next.thinking)) return;
+		const flight = pi.setModel(next).then(ok => { if (!ok) reportSelectionFailure(); }, reportSelectionFailure);
+		selectionFlight = flight;
+		try { await flight; } finally { if (selectionFlight === flight) selectionFlight = undefined; }
+	}
+
+	async function refreshCapabilities(ctx: ContextLike): Promise<void> {
+		if (!ownsRegistry() || ctx.modelRegistry !== registry || !manager.currentBinding || recoveryBlocked || (!runtimeEnvironment && config.pending) || manager.status.state === "unauthorized") return;
+		try { await manager.refresh({ force: true }); } catch { return; }
+		await reconcileSelection(ctx);
 	}
 
 	function observeCredentials(ctx: ContextLike): void {
@@ -645,6 +678,7 @@ export async function createProviderSession(pi: ExtensionAPI) {
 		}
 		try {
 			if (!synchronized.pendingValidated) await manager.refresh({ force: manual });
+			if (ctx && manual) await reconcileSelection(ctx);
 			if (manual) notify(ctx, `omniroute: ${readiness()}`, manager.status.stale ? "warning" : "info");
 		} catch (error) {
 			if (manual) notify(ctx, `omniroute: ${readiness()}`, "warning");
@@ -687,6 +721,26 @@ export async function createProviderSession(pi: ExtensionAPI) {
 				catch (error) { notify(ctx, `omniroute: setup unavailable (${safeDetail(error)}); inspect configuration before retrying.`, "warning"); }
 			}
 			else if (command === "refresh") await refresh(typed, true);
+			else if (command === "capabilities") {
+				await refreshCapabilities(ctx);
+				const requested = commandParts.slice(1).join(" ");
+				const id = requested ? requested.replace(/^omniroute\//, "") : ctx.model?.provider === PROVIDER_ID ? ctx.model.id : undefined;
+				const model = id ? manager.getModel(id) : undefined;
+				const raw = id ? latestProjection?.rows.get(id) : undefined;
+				if (!model || !raw) {
+					notify(ctx, "omniroute: select an OmniRoute model or specify a live chat model ID", "warning");
+					return;
+				}
+				const caps = isRecord(raw.capabilities) ? raw.capabilities : {};
+				const additional = ["structured_output", "temperature", "attachment"].map(key => {
+					const value = caps[key] ?? raw[key];
+					return key + "=" + (typeof value === "boolean" ? value : "unknown");
+				});
+				const tiers = model.thinking?.efforts.join(",") ?? (model.reasoning ? "unverified" : "none verified");
+				notify(ctx, ["omniroute: " + model.id, manager.status.stale ? "stale" : "live catalog", model.api,
+					"efforts=" + tiers, "tools=" + (model.supportsTools ?? "unknown"), "input=" + model.input.join(","),
+					"context=" + model.contextWindow, "output=" + model.maxTokens, ...additional].join("; "));
+			}
 			else if (command === "recover") {
 				while (bindingSyncFlight) {
 					const previous = bindingSyncFlight;
@@ -767,6 +821,7 @@ export async function createProviderSession(pi: ExtensionAPI) {
 	};
 
 	const rebindCurrentModel = async (ctx: ContextLike): Promise<void> => {
+		if (!ownsRegistry()) return;
 		const current = ctx.model;
 		if (!current || current.provider !== PROVIDER_ID || current.api === guardedApi
 			|| !current.api.startsWith(`${OMNIROUTE_GUARDED_API}-`)) return;
@@ -779,7 +834,9 @@ export async function createProviderSession(pi: ExtensionAPI) {
 		if (thinking !== undefined && pi.getThinkingLevel() !== thinking) pi.setThinkingLevel(thinking);
 	};
 	const beforeAgentStart = async (ctx: ContextLike): Promise<void> => {
+		if (!ownsRegistry()) return;
 		await rebindCurrentModel(ctx);
+		if (ctx.model?.provider === PROVIDER_ID) await refreshCapabilities(ctx);
 	};
 	const sessionStart = async (ctx: ContextLike): Promise<void> => {
 		if (bindingSyncFlight) await bindingSyncFlight.catch(() => undefined);
@@ -798,6 +855,13 @@ export async function createProviderSession(pi: ExtensionAPI) {
 		await refresh(ctx, false);
 		if (stopped) return;
 		await rebindCurrentModel(ctx);
+		await reconcileSelection(ctx);
+		if (ctx.mode === "tui" && !catalogTimer && !stopped) {
+			catalogTimer = setInterval(() => {
+				if (ctx.isIdle?.()) void refreshCapabilities(ctx).catch(reportSelectionFailure);
+			}, 30_000);
+			catalogTimer.unref();
+		}
 		if (stopped) return;
 		const settings = typeof ctx.cwd === "string" ? await optionalPluginSettings(PACKAGE_NAME, ctx.cwd) : {};
 		if (stopped) return;
@@ -830,6 +894,8 @@ export async function createProviderSession(pi: ExtensionAPI) {
 	const sessionShutdown = async (ctx: ContextLike): Promise<void> => {
 		if (stopped) return;
 		stopped = true;
+		clearInterval(catalogTimer);
+		catalogTimer = undefined;
 		recoveryAborter?.abort();
 		invitationAborter?.abort();
 		// Retire ownership before asynchronous administration cleanup can block or

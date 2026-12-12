@@ -184,6 +184,17 @@ HTTP 401/403 removes runnable models and marks the connection unauthorized.
 Same-connection network, rate-limit or server failures can retain last-known
 models, explicitly marked stale.
 
+If a thinking level is missing, compare `/omniroute capabilities <id>` with
+the picker. The plugin reads `capabilities.effort_tiers` from `/v1/models` for
+direct models and combos. Only levels supported by OMP are selectable. An
+explicit denial, empty list or list with no usable levels disables the plugin's
+effort menu. Without tier data, a reasoning-capable model may show OMP's generic
+menu. That does not verify support on every fallback.
+
+Check `models.yml` and `modelOverrides` if the picker differs. The plugin does
+not edit local settings. If an effort was withdrawn, choose a supported level
+before retrying. Refreshing does not change the gateway's routing rules.
+
 When a task subagent ends, the parent session retains its own active provider
 and connection. Each session's inference binding is isolated; a model retained
 from an ended session cannot use another session's credentials.

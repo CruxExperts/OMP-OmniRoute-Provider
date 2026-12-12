@@ -1,6 +1,8 @@
 import { createAssistantMessageEventStream, streamSimple, type Api, type AssistantMessageEventStream, type AssistantMessageEvent, type Context, type Model, type SimpleStreamOptions } from "@oh-my-pi/pi-ai";
 import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import type { EndpointApi } from "./catalog.ts";
+import type { CatalogProjection, EndpointApi } from "./catalog.ts";
+
+type LiveModel = CatalogProjection["models"][number];
 
 export const OMNIROUTE_GUARDED_API = "omniroute-native-guard" as Api;
 
@@ -16,6 +18,7 @@ export interface BoundInferenceOptions {
   expectedGeneration: number;
   currentBinding(): InferenceBinding | undefined;
   currentModelApi(id: string): EndpointApi | undefined;
+  currentModel?(id: string): LiveModel | undefined;
   currentSignal(): AbortSignal | undefined;
   stopped(): boolean;
   reconnectSettings?(): ReconnectSettings;
@@ -105,26 +108,36 @@ interface NativeModelCacheEntry {
   baseUrl: string;
   generation: number;
   compatConfig: Model<Api>["compatConfig"];
+  live: LiveModel | undefined;
   model: Model<Api>;
 }
 
 const nativeModelCache = new WeakMap<Model<Api>, NativeModelCacheEntry>();
 
-function materializeNativeModel(model: Model<Api>, api: EndpointApi, baseUrl: string, generation: number): Model<Api> {
+function materializeNativeModel(model: Model<Api>, api: EndpointApi, baseUrl: string, generation: number, live: LiveModel | undefined): Model<Api> {
   const cached = nativeModelCache.get(model);
   if (
     cached?.api === api &&
     cached.baseUrl === baseUrl &&
     cached.generation === generation &&
+    cached.live === live &&
     cached.compatConfig === model.compatConfig
   ) return cached.model;
+  const { thinking, supportsTools, ...spec } = model;
+  const tiers = live ? live.thinking : thinking;
+  const tools = live ? live.supportsTools : supportsTools;
   const nativeModel = buildModel<Api>({
-    ...model,
+    ...spec,
+    ...(tiers && { thinking: tiers }),
+    ...(tools !== undefined && { supportsTools: tools }),
+    ...(live && {
+      reasoning: live.reasoning, input: live.input, contextWindow: live.contextWindow, maxTokens: live.maxTokens,
+    }),
     api,
     baseUrl,
     compat: model.compatConfig,
   });
-  nativeModelCache.set(model, { api, baseUrl, generation, compatConfig: model.compatConfig, model: nativeModel });
+  nativeModelCache.set(model, { api, baseUrl, generation, live, compatConfig: model.compatConfig, model: nativeModel });
   return nativeModel;
 }
 
@@ -209,6 +222,11 @@ export function createBoundInferenceStream(options: BoundInferenceOptions) {
       try {
         for (let attempt = 1; attempt <= settings.maxAttempts; attempt++) {
           if (!isCurrent() || composed.signal.aborted) throw inferenceError("OmniRoute inference binding is no longer active", "inference-binding-invalid");
+          const live = options.currentModel?.(model.id);
+          const effort = streamOptions?.disableReasoning ? undefined : streamOptions?.reasoning;
+          if (live && effort && (!live.reasoning || (live.thinking && !live.thinking.efforts.includes(effort)))) {
+            throw inferenceError("Selected effort is no longer available. Refresh OmniRoute and choose a supported level.", "inference-effort-unavailable");
+          }
           const attemptSignal = composeAbortSignals(composed.signal);
           let status: number | undefined;
           let transportMessage: string | undefined;
@@ -229,7 +247,7 @@ export function createBoundInferenceStream(options: BoundInferenceOptions) {
               throw error;
             }
           }, { preconnect: baseFetch.preconnect });
-          const nativeModel = materializeNativeModel(model, nativeApi, endpointApiRoot(binding.endpoint).toString().replace(/\/$/, ""), binding.generation);
+          const nativeModel = materializeNativeModel(model, nativeApi, endpointApiRoot(binding.endpoint).toString().replace(/\/$/, ""), binding.generation, live);
           let terminal: Extract<AssistantMessageEvent, { type: "done" | "error" }> | undefined;
           try {
             const inner = streamSimple(nativeModel, context, {

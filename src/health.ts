@@ -75,7 +75,7 @@ export class DiscoveryManager {
 	private generationController: AbortController | undefined;
 	private lastGood: DiscoveryResult | undefined;
 	private current: DiscoveryResult | undefined;
-	private readonly modelApis = new Map<string, EndpointApi>();
+	private readonly models = new Map<string, CatalogProjection["models"][number]>();
 	private lastSuccessAt: number | undefined;
 	private snapshot: HealthSnapshot = { state: "unconfigured", generation: 0, modelCount: 0, rawModelCount: 0, stale: false };
 	private readonly listeners = new Set<HealthListener>();
@@ -106,7 +106,12 @@ export class DiscoveryManager {
 	}
 
 	getModelApi(id: string): EndpointApi | undefined {
-		return this.modelApis.get(id);
+		const api = this.models.get(id)?.api;
+		return api === "openai-responses" ? "openai-responses" : api === "openai-completions" ? "openai-completions" : undefined;
+	}
+
+	getModel(id: string): CatalogProjection["models"][number] | undefined {
+		return this.models.get(id);
 	}
 
 	/**
@@ -242,13 +247,8 @@ export class DiscoveryManager {
 
 	private setCurrentResult(result: DiscoveryResult | undefined): void {
 		this.current = result;
-		this.modelApis.clear();
-		if (!result) return;
-		for (const model of result.projection.models) {
-			const api = model.api === "openai-responses" ? "openai-responses"
-				: model.api === "openai-completions" ? "openai-completions" : undefined;
-			if (api) this.modelApis.set(model.id, api);
-		}
+		this.models.clear();
+		if (result) for (const model of result.projection.models) this.models.set(model.id, model);
 	}
 
 	private isCurrentGeneration(generation: number, binding: DiscoveryBinding, signal: AbortSignal): boolean {

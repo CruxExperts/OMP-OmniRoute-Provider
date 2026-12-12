@@ -70,6 +70,7 @@ interface IntegrationFixture {
   metadataRequest: Promise<{ path: string; authorization: string | null }>;
   endpoint: string;
   setModels(status: number, empty?: boolean): void;
+  setCapabilities(value: Record<string, unknown>): void;
 }
 
 interface IntegrationGate {
@@ -101,6 +102,7 @@ function integrationFixture(options: IntegrationFixtureOptions | boolean = {}): 
   let modelRequests = 0;
   let modelsStatus = 200;
   let emptyModels = false;
+  let capabilities: Record<string, unknown> | undefined;
   const metadataRequest = Promise.withResolvers<{ path: string; authorization: string | null }>();
   const server = Bun.serve({
     port: 0,
@@ -128,7 +130,7 @@ function integrationFixture(options: IntegrationFixtureOptions | boolean = {}): 
         if (failDiscoveryAfterValidation && modelRequests > 1) return new Response("unavailable", { status: 503 });
         if (settings.modelStatus && settings.modelStatus !== 200) return new Response("catalog unavailable", { status: settings.modelStatus });
         if (modelsStatus !== 200) return new Response("unavailable", { status: modelsStatus });
-        return Response.json(settings.modelCatalog ?? { data: emptyModels ? [] : [{ id: "fixture-model", owned_by: "fixture-owner" }] });
+        return Response.json(settings.modelCatalog ?? { data: emptyModels ? [] : [{ id: "fixture-model", owned_by: capabilities ? "combo" : "fixture-owner", capabilities }] });
       }
       if (url.pathname === "/v1/chat/completions" || url.pathname === "/v1/responses") return new Response("data: [DONE]\n\n", { headers: { "content-type": "text/event-stream" } });
       if (url.pathname === "/api/models/catalog") {
@@ -145,6 +147,7 @@ function integrationFixture(options: IntegrationFixtureOptions | boolean = {}): 
     metadataRequest: metadataRequest.promise,
     endpoint: `http://127.0.0.1:${server.port}`,
     setModels(status, empty = false) { modelsStatus = status; emptyModels = empty; },
+    setCapabilities(value) { capabilities = value; },
   };
 }
 
@@ -1309,6 +1312,54 @@ test("startup abandons pending recovery when the binding changes during credenti
   } finally {
     authGate.release.resolve();
     await cleanupIntegration?.();
+  }
+});
+
+test("an idle selected combo follows membership changes before a prompt without changing model IDs", async () => {
+  await isolated();
+  const environment = { ...process.env };
+  const fixture = integrationFixture();
+  const nativeStorage = await discoverAuthStorage(directory!, { cwd: directory! });
+  const host = extensionHost(nativeStorage);
+  try {
+    for (const name of Object.keys(process.env)) if (name.startsWith("OMP_OMNIROUTE_")) delete process.env[name];
+    process.env.OMP_OMNIROUTE_BASE_URL = fixture.endpoint;
+    process.env.OMP_OMNIROUTE_API_KEY = RUNTIME_KEY;
+    await updateConfig(current => ({ ...current, allowInsecureHttp: true, invitationDismissed: true }));
+    fixture.setCapabilities({ reasoning: true, effort_tiers: ["low", "medium", "high", "xhigh", "max"], vision: true });
+    const messages: string[] = [];
+    const ctx = host.context({ notify(message: string) { messages.push(message); } }) as { modelRegistry: object };
+    const find = () => ({ ...host.providerConfigs.get("omniroute")?.models?.[0], api: host.providerConfigs.get("omniroute")?.api, provider: "omniroute", baseUrl: `${fixture.endpoint}/v1` });
+    let selected = find();
+    let changes = 0;
+    Object.assign(host.api, { async setModel(next: typeof selected) { selected = next; changes++; return true; } });
+    Object.assign(ctx.modelRegistry, { find });
+    Object.assign(ctx, { isIdle: () => true, models: { current: () => selected } });
+    Object.defineProperty(ctx, "model", { get: () => selected });
+    await register(host.api as never);
+    selected = find();
+    await host.events.get("session_start")!(undefined as never, ctx as never);
+    expect(selected.thinking?.efforts.join(",")).toBe("low,medium,high,xhigh,max");
+    fixture.setCapabilities({ thinking: true, effort_tiers: ["low", "high"], tool_calling: false, vision: false, structured_output: true });
+    await host.events.get("before_agent_start")!(undefined as never, ctx as never);
+    expect(selected).toMatchObject({ id: "fixture-model", input: ["text"], supportsTools: false, thinking: { efforts: ["low", "high"] } });
+    await host.commands.get("omniroute")!.handler("capabilities", ctx as never);
+    expect(messages.at(-1)).toContain("efforts=low,high; tools=false");
+    expect(messages.at(-1)).toContain("structured_output=true");
+    expect(changes).toBe(1);
+    fixture.setCapabilities({ reasoning: true, effort_tiers: [] });
+    await host.commands.get("omniroute")!.handler("refresh", ctx as never);
+    expect(selected.reasoning).toBe(false);
+    expect(selected.thinking).toBeUndefined();
+    fixture.setModels(200, true);
+    await host.events.get("before_agent_start")!(undefined as never, ctx as never);
+    expect(find().id).toBeUndefined();
+    expect(changes).toBe(2);
+  } finally {
+    await host.events.get("session_shutdown")?.();
+    nativeStorage.close();
+    fixture.server.stop(true);
+    process.env = environment;
   }
 });
 

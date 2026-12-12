@@ -1,6 +1,8 @@
 import { expect, test } from "bun:test";
 import { buildModel } from "@oh-my-pi/pi-catalog/build";
 import { createBoundInferenceStream, OMNIROUTE_GUARDED_API, parseReconnectSettings } from "../src/inference.ts";
+import { THINKING_EFFORTS } from "@oh-my-pi/pi-ai";
+import { projectCatalog } from "../src/catalog.ts";
 
 const endpoint = "https://gateway.example";
 const model = buildModel({ id: "live", name: "live", api: OMNIROUTE_GUARDED_API, provider: "omniroute", baseUrl: `${endpoint}/v1`, reasoning: false, input: ["text"], contextWindow: 4096, maxTokens: 512, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } });
@@ -17,6 +19,26 @@ function fixture(fetcher: typeof fetch, settings = { maxAttempts: 5, delayMs: 1 
 function fetchMock(fn: (input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => Promise<Response>): typeof fetch {
   return Object.assign(fn, { preconnect: globalThis.fetch.preconnect });
 }
+
+test("a stale selection uses the latest tiers and never retries a withdrawn effort", async () => {
+  const generation = new AbortController();
+  const binding = { endpoint, credential: "key", generation: 1 };
+  const row = (tiers: string[]) => projectCatalog({ data: [{ id: "live", capabilities: { effort_tiers: tiers } }] }).models[0]!;
+  let live = row(["low", "max"]);
+  const stream = createBoundInferenceStream({ expectedEndpoint: endpoint, expectedGeneration: 1, currentBinding: () => binding,
+    currentModelApi: () => "openai-completions", currentModel: () => live, currentSignal: () => generation.signal,
+    stopped: () => false, reconnectSettings: () => ({ maxAttempts: 2, delayMs: 1 }) });
+  const bodies: string[] = [];
+  const fetch = fetchMock(async (_input, init) => {
+    bodies.push(String(init?.body));
+    live = row(["low"]);
+    return new Response("unavailable", { status: 503 });
+  });
+  const reasoning = THINKING_EFFORTS.find(value => value === "max")!;
+  await expect(stream(model, context, { fetch, reasoning }).result()).rejects.toThrow("effort is no longer available");
+  expect(bodies).toHaveLength(1);
+  expect(JSON.parse(bodies[0]!).reasoning_effort).toBe("max");
+});
 
 test("reconnect settings enforce independent safe defaults and bounds", () => {
   expect(parseReconnectSettings({})).toEqual({ maxAttempts: 5, delayMs: 30000 });

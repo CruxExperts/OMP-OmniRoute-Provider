@@ -13,11 +13,13 @@ export function addProviderOwner(registry: object, owner: ProviderOwner): void {
 	owners.set(registry, group);
 }
 
-export function promoteProviderOwner(registry: object, owner: ProviderOwner, next: ProviderConfig): void {
+export function updateProviderOwner(registry: object, owner: ProviderOwner, next: ProviderConfig): boolean {
 	owner.current = next;
-	const group = owners.get(registry)!;
-	group.splice(group.indexOf(owner), 1);
-	group.push(owner);
+	return owners.get(registry)?.at(-1) === owner;
+}
+
+export function isProviderOwner(registry: object, owner: ProviderOwner): boolean {
+	return owners.get(registry)?.at(-1) === owner;
 }
 
 export function retireProviderOwner(registry: object, owner: ProviderOwner | undefined, unregister: () => void): void {

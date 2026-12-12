@@ -42,6 +42,17 @@ Optional catalogs enrich that list; they cannot add runnable models or download
 model weights. Unknown prices remain unknown rather than becoming a zero-cost
 claim. Inspect pricing with `/omniroute-pricing`.
 
+Run `/omniroute capabilities` to inspect the selected model, or specify an ID:
+`/omniroute capabilities my-combo`. OMP checks the catalog before an OmniRoute
+prompt and every 30 seconds while the interactive terminal is idle. The command
+also reports gateway flags such as structured output support. A reported flag
+does not add a new OMP control.
+
+For example, if the primary supports `max` but a fallback only supports up to
+`high`, the gateway may publish a shorter list for the combo. OMP uses that
+list, not the union of member capabilities. It cannot see unpublished changes
+or guarantee which backend serves a request.
+
 The native OMP `/login` selector is host-owned and may display OMP's generic
 “Starting OAuth flow…” status for this API-key provider. The `/omniroute setup`
 wizard uses API-key wording and gives the provider-specific check result.

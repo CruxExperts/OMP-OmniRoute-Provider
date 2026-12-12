@@ -13,7 +13,7 @@ Connect the AI setup you already have to the coding assistant you want to use.
 
 **[Get started](#get-started)** · **[See the real screens](docs/visual-walkthrough.md)** · **[Get help](#need-a-hand)**
 
-[![Plugin release 1.1.1](assets/brand/marketing/badge-release.svg)](https://github.com/CruxExperts/OMP-OmniRoute-Provider/releases/tag/v1.1.1)
+[![Plugin release 1.2.0](assets/brand/marketing/badge-release.svg)](https://github.com/CruxExperts/OMP-OmniRoute-Provider/releases/tag/v1.2.0)
 [![Source code MIT licensed](assets/brand/marketing/badge-license.svg)](LICENSE)
 [![Plugin for Oh My Pi](assets/brand/marketing/badge-omp.svg)](https://github.com/can1357/oh-my-pi)
 
@@ -41,7 +41,7 @@ Point OMP at your existing gateway. The plugin uses the models exposed by that g
 
 ### A model list that comes from your gateway
 
-Discover the chat models available to your connection. When you change what the gateway exposes, refresh the list in OMP. Optional model information can enrich those entries without inventing models you cannot actually run.
+OMP checks the gateway before an OmniRoute prompt and every 30 seconds while the terminal is idle. When you change a combo, its thinking levels, tool support, image input and token limits follow the capabilities the gateway publishes. You do not need a separate local definition for each combo.
 
 ### Start with the essentials. Leave the rest for later.
 
@@ -70,7 +70,7 @@ New to either tool? Start with [Oh My Pi](https://github.com/can1357/oh-my-pi) a
 Run this in your normal terminal, **outside an OMP conversation**:
 
 ```sh
-omp plugin install https://github.com/CruxExperts/OMP-OmniRoute-Provider#v1.1.1
+omp plugin install https://github.com/CruxExperts/OMP-OmniRoute-Provider#v1.2.0
 ```
 
 Close and restart OMP after installation. This command installs the tagged GitHub source; there is no npm-registry installation step for this release.
@@ -154,6 +154,7 @@ You only need a few plugin commands for routine work. Enter these **inside OMP**
 | Connect or change setup options | `/omniroute setup` |
 | Check the current connection and model information | `/omniroute` |
 | Refresh models after changes in OmniRoute | `/omniroute refresh` |
+| Inspect the selected model or combo | `/omniroute capabilities` |
 | Inspect optional configured pricing information | `/omniroute-pricing` |
 
 The earlier `/cruxomni`, `/cruxomni-admin`, and `/cruxomni-pricing` names remain supported aliases. You do not need to rename saved credentials or start over.

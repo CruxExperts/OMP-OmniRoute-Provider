@@ -1,4 +1,5 @@
 import { THINKING_EFFORTS, type Api, type Effort, type Model, type ThinkingConfig } from "@oh-my-pi/pi-ai";
+import { gatewayThinking } from "./gateway-thinking.ts";
 import type { ProviderModelConfig } from "@oh-my-pi/pi-coding-agent";
 import type { CatalogMetadataSnapshot } from "./catalog-sources.ts";
 import { inspectSellerPrice, type PriceInspection, type ScalarCosts, type SellerPricing } from "./pricing.ts";
@@ -238,7 +239,7 @@ function normalizedModalities(value: unknown): string[] | undefined {
 
 function normalizedThinking(value: unknown): ThinkingConfig | undefined {
 	if (!record(value) || typeof value.mode !== "string" || !Array.isArray(value.efforts)) return undefined;
-	const mode = THINKING_MODE_BY_NAME[value.mode];
+	const mode = Object.hasOwn(THINKING_MODE_BY_NAME, value.mode) ? THINKING_MODE_BY_NAME[value.mode] : undefined;
 	if (!mode) return undefined;
 	const supported = new Set<Effort>();
 	for (const item of value.efforts) {
@@ -285,6 +286,17 @@ function normalizedThinking(value: unknown): ThinkingConfig | undefined {
 	if (typeof value.requiresEffort === "boolean") config.requiresEffort = value.requiresEffort;
 	if (typeof value.unverified === "boolean") config.unverified = value.unverified;
 	return config;
+}
+
+/** Keep native routing/budget details, but never widen the gateway's tier list. */
+function sourceThinking(row: JsonRecord | undefined, capabilities: JsonRecord | undefined, id: string, diagnostics: CatalogDiagnostic[]): ThinkingConfig | null | undefined {
+	const declared = gatewayThinking(row);
+	const typed = preferThinking(id, normalizedThinking(row?.thinking), normalizedThinking(capabilities?.thinking), undefined, diagnostics);
+	if (declared === undefined) return typed;
+	if (!typed || !declared) return declared;
+	const efforts = typed.efforts.filter(effort => declared.efforts.includes(effort));
+	const defaultLevel = declared.defaultLevel ?? typed.defaultLevel;
+	return normalizedThinking({ ...typed, efforts, defaultLevel }) ?? null;
 }
 
 function booleanTier(
@@ -424,10 +436,11 @@ export function projectCatalog(payload: unknown, options: CatalogOptions = {}): 
 				: externalName ?? id;
 		const externalContext = externalField(candidates, "context_length", entry => positiveNumber(entry.context_length), id, diagnostics);
 		const externalOutput = externalField(candidates, "max_output_tokens", entry => positiveNumber(entry.max_output_tokens), id, diagnostics);
-		const contextWindow = firstPositive(raw.context_length, raw.contextWindow, catalog?.context_length, catalog?.contextWindow, externalContext);
+		const contextWindow = firstPositive(raw.context_length, raw.contextWindow, raw.max_input_tokens, catalog?.context_length, catalog?.contextWindow, catalog?.max_input_tokens, externalContext);
+		const inputLimit = firstPositive(raw.max_input_tokens, firstPositive(raw.context_length, raw.contextWindow) === undefined ? catalog?.max_input_tokens : undefined);
+		const resolvedContext = Math.min(contextWindow ?? DEFAULT_CONTEXT_WINDOW, inputLimit ?? Infinity);
 		const maxTokens = firstPositive(raw.max_output_tokens, raw.maxTokens, catalog?.max_output_tokens, catalog?.maxTokens, externalOutput);
-		const resolvedContext = contextWindow ?? DEFAULT_CONTEXT_WINDOW;
-		const resolvedOutput = maxTokens ?? Math.min(DEFAULT_MAX_TOKENS, resolvedContext);
+		const resolvedOutput = Math.min(maxTokens ?? DEFAULT_MAX_TOKENS, resolvedContext);
 		if (contextWindow === undefined) diagnostics.push({ code: "context_limit_unverified", modelId: id, detail: `conservative default ${DEFAULT_CONTEXT_WINDOW}` });
 		if (maxTokens === undefined) diagnostics.push({ code: "output_limit_unverified", modelId: id, detail: `conservative default ${resolvedOutput}` });
 
@@ -441,22 +454,25 @@ export function projectCatalog(payload: unknown, options: CatalogOptions = {}): 
 			const capabilities = record(entry.capabilities) ? entry.capabilities : undefined;
 			return typeof capabilities?.supportsTools === "boolean" ? capabilities.supportsTools : undefined;
 		}, id, diagnostics);
-		const liveReasoning = booleanTier([raw, liveCapabilities], ["reasoning", "thinking"], id, "reasoning", "live", diagnostics);
-		const catalogReasoning = booleanTier([catalog, catalogCapabilities], ["reasoning", "thinking"], id, "reasoning", "omniroute-catalog", diagnostics);
+		const liveThinking = sourceThinking(raw, liveCapabilities, id, diagnostics);
+		const catalogThinking = sourceThinking(catalog, catalogCapabilities, id, diagnostics);
+		const flags = ["reasoning", "thinking", "supportsThinking"];
+		const liveReasoning = booleanTier([raw, liveCapabilities], flags, id, "reasoning", "live", diagnostics) ?? (liveThinking ? true : undefined);
+		const catalogReasoning = booleanTier([catalog, catalogCapabilities], flags, id, "reasoning", "omniroute-catalog", diagnostics) ?? (catalogThinking ? true : undefined);
 		const reasoning = preferBoolean("reasoning", id, liveReasoning, catalogReasoning, externalReasoning, diagnostics);
-		const liveTools = booleanTier([raw, liveCapabilities], ["supportsTools"], id, "supportsTools", "live", diagnostics);
-		const catalogTools = booleanTier([catalog, catalogCapabilities], ["supportsTools"], id, "supportsTools", "omniroute-catalog", diagnostics);
+		const liveTools = booleanTier([raw, liveCapabilities], ["supportsTools", "tool_calling"], id, "supportsTools", "live", diagnostics);
+		const catalogTools = booleanTier([catalog, catalogCapabilities], ["supportsTools", "tool_calling"], id, "supportsTools", "omniroute-catalog", diagnostics);
 		const supportsTools = preferBoolean("supportsTools", id, liveTools, catalogTools, externalTools, diagnostics);
 
 		const externalThinking = externalField(candidates, "thinking", entry => {
 			const capabilities = record(entry.capabilities) ? entry.capabilities : undefined;
 			return normalizedThinking(capabilities?.thinking);
 		}, id, diagnostics);
-		const liveThinking = preferThinking(id, normalizedThinking(raw.thinking), normalizedThinking(liveCapabilities?.thinking), undefined, diagnostics);
-		const catalogThinking = preferThinking(id, normalizedThinking(catalog?.thinking), normalizedThinking(catalogCapabilities?.thinking), undefined, diagnostics);
-		let thinking = preferThinking(id, liveThinking, catalogThinking, externalThinking, diagnostics);
-		let resolvedReasoning = reasoning ?? false;
-		if (thinking && reasoning === undefined) resolvedReasoning = true;
+		// Explicitly empty/intersection-free tiers must not enable OMP's generic menu.
+		const unavailable = liveThinking === null || (liveThinking === undefined && catalogThinking === null);
+		let thinking = unavailable ? undefined : preferThinking(id, liveThinking ?? undefined, catalogThinking ?? undefined, externalThinking, diagnostics);
+		const resolvedReasoning = !unavailable && (reasoning ?? Boolean(thinking));
+		if (unavailable) diagnostics.push({ code: "thinking_tiers_unusable", modelId: id });
 		if (reasoning === false && thinking) {
 			diagnostics.push({ code: "capability_source_conflict", modelId: id, detail: "reasoning/thinking" });
 			thinking = undefined;
@@ -466,18 +482,19 @@ export function projectCatalog(payload: unknown, options: CatalogOptions = {}): 
 		if (supportsTools === undefined) diagnostics.push({ code: "tools_unverified", modelId: id, detail: "supportsTools omitted; host defaults may apply" });
 
 		const externalModalities = externalField(candidates, "input_modalities", entry => normalizedModalities(entry.input_modalities), id, diagnostics);
-		const liveModalities = Array.isArray(raw.input_modalities) ? normalizedModalities(raw.input_modalities) : undefined;
-		const catalogModalities = Array.isArray(catalog?.input_modalities) ? normalizedModalities(catalog.input_modalities) : undefined;
+		const liveModalities = normalizedModalities(raw.input_modalities);
+		const catalogModalities = normalizedModalities(catalog?.input_modalities);
 		const selectedModalities = liveModalities ?? catalogModalities ?? externalModalities;
 		const modalitySource = liveModalities !== undefined ? "live" : catalogModalities !== undefined ? "omniroute-catalog" : externalModalities !== undefined ? "external" : "chat-default";
 		const unhandledModalities = selectedModalities?.filter(modality => !INPUT_MODALITY_NAMES[modality]) ?? [];
 		if (unhandledModalities.length > 0) diagnostics.push({ code: "unsupported_input_modalities", modelId: id, source: modalitySource, detail: unhandledModalities.slice(0, 8).join(",") });
+		const liveVision = booleanTier([raw, liveCapabilities, liveModalities === undefined ? undefined : { vision: liveModalities.includes("image") }], ["vision"], id, "vision", "live", diagnostics);
+		const catalogVision = booleanTier([catalog, catalogCapabilities, catalogModalities === undefined ? undefined : { vision: catalogModalities.includes("image") }], ["vision"], id, "vision", "omniroute-catalog", diagnostics);
+		const externalVision = externalModalities?.includes("image");
+		const vision = preferBoolean("vision", id, liveVision, catalogVision, externalVision, diagnostics);
 		let input: ("text" | "image")[] = [];
-		if (selectedModalities === undefined) input = ["text"];
-		else {
-			if (selectedModalities.includes("text")) input.push("text");
-			if (selectedModalities.includes("image")) input.push("image");
-		}
+		if (selectedModalities === undefined || selectedModalities.includes("text")) input.push("text");
+		if (vision === true) input.push("image");
 		if (input.length === 0 && modalitySource === "external") {
 			diagnostics.push({ code: "external_input_modalities_unusable", modelId: id });
 			input = ["text"];

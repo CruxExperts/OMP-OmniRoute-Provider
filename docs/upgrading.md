@@ -9,8 +9,13 @@ compatibility reference when moving to a different OMP feature line. OMP
 19.4.x users upgrading from provider 1.0.5 get the extension loading and guided
 sign-in fixes introduced in 1.1.0.
 
+Version 1.2.0 reads thinking levels from OmniRoute for both direct models and
+combos. If you added local entries to supply missing levels, compare
+`/omniroute capabilities` with the picker after upgrading. Remove only redundant
+capability overrides. Preserve connection settings and intentional routing rules.
+
 ```text
-omp plugin install https://github.com/CruxExperts/OMP-OmniRoute-Provider#v1.1.1
+omp plugin install https://github.com/CruxExperts/OMP-OmniRoute-Provider#v1.2.0
 ```
 
 Restart OMP, run `/omniroute`, and refresh discovery. The GitHub release does not imply npm publication. The package identity and
