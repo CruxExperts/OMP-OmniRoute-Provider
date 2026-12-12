@@ -520,8 +520,14 @@ test("native provider refresh replaces the live combo roster without restarting 
     shutdown = async () => { await host.events.get("session_shutdown")?.(); };
     let published: ProviderConfig | undefined;
     host.api.registerProvider = (_id, config) => { published = config as ProviderConfig; };
+    fixture.setModels(503);
     await register(host.api as never);
-    await host.events.get("session_start")!(undefined as never, host.context());
+    const ctx = host.context();
+    await host.events.get("session_start")!(undefined as never, ctx);
+    expect(published?.models).toEqual([]);
+    expect(published?.fetchDynamicModels).toBeUndefined();
+    fixture.setModels(200);
+    await host.commands.get("omniroute")!.handler("refresh", ctx);
     expect(published?.models?.map(model => model.id)).toEqual(["Agent-Old"]);
 
     const nativeRefresh = published!.fetchDynamicModels!;
@@ -532,10 +538,12 @@ test("native provider refresh replaces the live combo roster without restarting 
     fixture.setModels(503);
     await nativeRefresh(RUNTIME_KEY);
     expect(published?.models?.map(model => model.id)).toEqual(["Agent-New"]);
+    expect(published?.fetchDynamicModels).toBeDefined();
     fixture.setModels(200);
     catalog.data = [];
     expect(await nativeRefresh(RUNTIME_KEY)).toEqual([]);
     expect(published?.models).toEqual([]);
+    expect(published?.fetchDynamicModels).toBeUndefined();
   } finally {
     await shutdown?.();
     nativeStorage?.close(); fixture.server.stop(true); process.env = environment;

@@ -31,6 +31,8 @@ original candidate.
 Use `/omniroute` to check the connection. After server-side model or combo
 changes, refresh OmniRoute from OMP’s model picker or run `/omniroute refresh`.
 The refreshed list uses the gateway’s current catalog; no restart is needed.
+If OmniRoute has no models to select in the picker, run `/omniroute refresh`
+to retry discovery.
 Status and setup summary identify whether the native profile, environment, or
 legacy profile supplies the runtime connection. A successful catalog request
 alone does not independently verify the runtime key; some gateways expose the

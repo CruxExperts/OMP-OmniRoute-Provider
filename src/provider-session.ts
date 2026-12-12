@@ -298,7 +298,8 @@ export async function createProviderSession(pi: ExtensionAPI) {
 			}) : undefined,
 			guardedApi,
 		);
-		if (endpoint && binding) {
+		// Without a live roster, native discovery could restore a legacy provider-name cache.
+		if (endpoint && binding && models?.length) {
 			result.fetchDynamicModels = async () => {
 				if (!stopped && manager.currentBinding === binding) {
 					await manager.refresh({ force: true });
