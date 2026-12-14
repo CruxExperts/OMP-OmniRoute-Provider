@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- Oh My Pi 19.4.x, or OMP 18 starting at 18.12.2. The
+- Oh My Pi 19.6.x, 19.4.x, or OMP 18 starting at 18.12.2. The
   [generated compatibility reference](reference/generated.md) lists the test
   anchors. Patch upgrades within these ranges ordinarily need no provider update.
 - Bun `>=1.4.2` when installing from source or running package checks.
@@ -16,10 +16,10 @@ preserving model names and native credential identity.
 
 ## Install the GitHub release
 
-Install the pinned `1.2.0` GitHub source tag through OMP's native plugin installer:
+Install the pinned `1.2.1` GitHub source tag through OMP's native plugin installer:
 
 ```text
-omp plugin install https://github.com/CruxExperts/OMP-OmniRoute-Provider#v1.2.0
+omp plugin install https://github.com/CruxExperts/OMP-OmniRoute-Provider#v1.2.1
 ```
 
 Restart OMP and run `/omniroute setup`. This command installs from GitHub; it does

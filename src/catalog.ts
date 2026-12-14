@@ -429,11 +429,13 @@ export function projectCatalog(payload: unknown, options: CatalogOptions = {}): 
 		}
 
 		const externalName = externalField(candidates, "name", entry => typeof entry.name === "string" && entry.name.trim() ? entry.name : undefined, id, diagnostics);
-		const name = typeof raw.name === "string" && raw.name.trim()
+		// OmniRoute keeps a combo's configured display label separate from its routing ID.
+		const comboName = owner === "combo" && typeof raw.display_name === "string" ? raw.display_name.trim() : "";
+		const name = comboName || (typeof raw.name === "string" && raw.name.trim()
 			? raw.name
 			: typeof catalog?.name === "string" && catalog.name.trim()
 				? catalog.name
-				: externalName ?? id;
+				: externalName ?? id);
 		const externalContext = externalField(candidates, "context_length", entry => positiveNumber(entry.context_length), id, diagnostics);
 		const externalOutput = externalField(candidates, "max_output_tokens", entry => positiveNumber(entry.max_output_tokens), id, diagnostics);
 		const contextWindow = firstPositive(raw.context_length, raw.contextWindow, raw.max_input_tokens, catalog?.context_length, catalog?.contextWindow, catalog?.max_input_tokens, externalContext);

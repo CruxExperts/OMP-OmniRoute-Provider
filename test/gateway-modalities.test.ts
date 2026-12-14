@@ -33,3 +33,15 @@ test("live input limits take priority and cannot exceed the context window", () 
   expect(projectCatalog({ data: [{ ...row, context_length: 12000 }] }, { metadata }).models[0]?.contextWindow).toBe(12000);
   expect(projectCatalog({ data: [{ ...row, max_input_tokens: 4000 }] }).models[0]?.contextWindow).toBe(4000);
 });
+
+test("lean OmniRoute catalog preserves combo labels, routing IDs and explicit capabilities", () => {
+  const data = [
+    { id: "team-chat", owned_by: "combo", display_name: "Team chat", capabilities: { effort_tiers: ["low", "high"], vision: false }, input_modalities: ["text", "image", "audio", "pdf", "video"] },
+    { id: "blank-label", owned_by: "combo", display_name: "  " },
+    { id: "vendor/direct", owned_by: "vendor", name: "Direct model", display_name: "Not a combo label" },
+  ];
+  const { models } = projectCatalog({ object: "list", data });
+  expect(models[0]).toMatchObject({ id: "team-chat", name: "Team chat", input: ["text"], thinking: { efforts: ["low", "high"] } });
+  expect(models[1]).toMatchObject({ id: "blank-label", name: "blank-label" });
+  expect(models[2]).toMatchObject({ id: "vendor/direct", name: "Direct model" });
+});
