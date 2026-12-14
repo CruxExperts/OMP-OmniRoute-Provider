@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { resolveOfficialSmokeHost } from "../scripts/smoke.ts";
+import manifest from "../package.json";
 
 const workflow = Bun.YAML.parse(readFileSync(join(import.meta.dir, "../.github/workflows/ci.yml"), "utf8")) as any;
 const jobs = workflow.jobs;
@@ -79,21 +80,26 @@ test("official feature resolver selects the highest stable patch and rejects pre
   const original = globalThis.fetch;
   const digest = "a".repeat(64);
   const sums = "b".repeat(64);
+  const line = manifest.omp.compatibility.featureLine;
+  const nextLine = `${line.split(".")[0]}.${Number(line.split(".")[1]) + 1}`;
+  const version = `${line}.10`;
+  const tag = `v${version}`;
+  const assetBase = `https://github.com/can1357/oh-my-pi/releases/download/${tag}`;
   let prerelease = false;
   globalThis.fetch = (async (input: string | URL | Request) => {
     const url = String(input);
     if (url.startsWith("https://registry.npmjs.org/")) {
-      return Response.json({ versions: { "19.4.2": {}, "19.4.10": {}, "19.4.99-rc.1": {}, "19.5.0": {} } });
+      return Response.json({ versions: { [`${line}.2`]: {}, [version]: {}, [`${line}.99-rc.1`]: {}, [`${nextLine}.0`]: {} } });
     }
-    if (url.endsWith("/git/ref/tags/v19.4.10")) return Response.json({ object: { type: "commit", sha: "c".repeat(40) } });
-    expect(url).toEndWith("/releases/tags/v19.4.10");
-    return Response.json({ tag_name: "v19.4.10", draft: false, prerelease, assets: [
-      { name: "omp-linux-x64", state: "uploaded", browser_download_url: "https://github.com/can1357/oh-my-pi/releases/download/v19.4.10/omp-linux-x64", digest: `sha256:${digest}` },
-      { name: "SHA256SUMS.txt", state: "uploaded", browser_download_url: "https://github.com/can1357/oh-my-pi/releases/download/v19.4.10/SHA256SUMS.txt", digest: `sha256:${sums}` },
+    if (url.endsWith(`/git/ref/tags/${tag}`)) return Response.json({ object: { type: "commit", sha: "c".repeat(40) } });
+    expect(url).toEndWith(`/releases/tags/${tag}`);
+    return Response.json({ tag_name: tag, draft: false, prerelease, assets: [
+      { name: "omp-linux-x64", state: "uploaded", browser_download_url: `${assetBase}/omp-linux-x64`, digest: `sha256:${digest}` },
+      { name: "SHA256SUMS.txt", state: "uploaded", browser_download_url: `${assetBase}/SHA256SUMS.txt`, digest: `sha256:${sums}` },
     ] });
   }) as typeof fetch;
   try {
-    expect(await resolveOfficialSmokeHost("feature")).toEqual({ version: "19.4.10", commit: "c".repeat(40), digest, sumsDigest: sums });
+    expect(await resolveOfficialSmokeHost("feature")).toEqual({ version, commit: "c".repeat(40), digest, sumsDigest: sums });
     prerelease = true;
     await expect(resolveOfficialSmokeHost("feature")).rejects.toThrow("not the requested stable version");
   } finally { globalThis.fetch = original; }
