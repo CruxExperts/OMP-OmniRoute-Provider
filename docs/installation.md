@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- Oh My Pi 19.6.x, 19.4.x, or OMP 18 starting at 18.12.2. The
+- Oh My Pi 19.7.x, 19.6.x, 19.4.x, or OMP 18 starting at 18.12.2. The
   [generated compatibility reference](reference/generated.md) lists the test
   anchors. Patch upgrades within these ranges ordinarily need no provider update.
 - Bun `>=1.4.2` when installing from source or running package checks.

@@ -4,7 +4,7 @@ All notable changes to OMP OmniRoute Provider are recorded here.
 
 ## 1.2.1
 
-- Support Oh My Pi 19.6.x alongside 19.4.x and supported OMP 18 releases.
+- Support Oh My Pi 19.7.x and 19.6.x alongside 19.4.x and supported OMP 18 releases.
 - Show configured combo display names from the OmniRoute v3.8.55 model list
   without changing the IDs sent to the gateway. Lean catalogs can omit
   effort-suffixed models; the base row's advertised thinking levels still apply.

@@ -63,7 +63,7 @@ Connect, choose a model, and get to work. Additional model information, pricing 
 
 Have **OMP installed**, **a working OmniRoute gateway**, and **the gateway's address and runtime API key** ready. The runtime key is the access key OMP will use for model requests. It is not automatically an administration credential.
 
-New to either tool? Start with [Oh My Pi](https://github.com/can1357/oh-my-pi) and [OmniRoute](https://github.com/cheaper-inference/OmniRoute), then return here to connect them. Use OMP 19.6.x, 19.4.x, or an OMP 18 release starting at 18.12.2. See the [compatibility notes](#compatibility-and-release-notes).
+New to either tool? Start with [Oh My Pi](https://github.com/can1357/oh-my-pi) and [OmniRoute](https://github.com/cheaper-inference/OmniRoute), then return here to connect them. Use OMP 19.7.x, 19.6.x, 19.4.x, or an OMP 18 release starting at 18.12.2. See the [compatibility notes](#compatibility-and-release-notes).
 
 ### 1. Install the plugin
 
@@ -248,13 +248,13 @@ The relevant question is whether your gateway exposes the model through a suppor
 | Item | Reference for this README |
 | --- | --- |
 | Tagged plugin installation | `v1.2.1` |
-| Supported OMP lines | 19.6.x, 19.4.x, and OMP 18 starting at 18.12.2 |
+| Supported OMP lines | 19.7.x, 19.6.x, 19.4.x, and OMP 18 starting at 18.12.2 |
 | Distribution | GitHub release assets and tagged GitHub source |
 | Optional administration | Availability is defined by the current operation inventory |
 
 OMP patch upgrades within the supported lines ordinarily use the same provider
 release. Release qualification checks fixed OMP anchors and resolves the latest
-stable 19.6 patch at run time. The daily maintenance check exercises setup,
+stable 19.7 patch at run time. The daily maintenance check exercises setup,
 discovery, and a streamed reply against the latest stable upstream OMP on
 Linux x64. The [generated reference](docs/reference/generated.md#version-and-compatibility)
 lists the anchors. Each release's Actions run records the exact moving patch

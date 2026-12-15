@@ -4,7 +4,7 @@ Use an exact released GitHub tag when upgrading. Check the release notes and the
 [generated compatibility reference](reference/generated.md) first. Preserve your
 OMP profile using your normal private backup procedure before a migration.
 
-Keep the same provider tag when you update OMP within 19.6.x or 19.4.x. Review the
+Keep the same provider tag for OMP patch updates within 19.7.x, 19.6.x or 19.4.x. Review the
 compatibility reference when moving to a different OMP feature line. OMP
 19.4.x users upgrading from provider 1.0.5 get the extension loading and guided
 sign-in fixes introduced in 1.1.0.
