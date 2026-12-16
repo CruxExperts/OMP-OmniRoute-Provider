@@ -1507,11 +1507,12 @@ async function nativePromptCancel(binary: string, cwd: string, environment: Node
 
 async function nativeWizardCancel(binary: string, cwd: string, environment: NodeJS.ProcessEnv): Promise<{ rendered: boolean; cancelled: boolean }> {
   const dialogue = [
-    { when: nativePromptPattern, text: "/omniroute setup\n", afterMs: 4_000 },
     { when: new RegExp(`${DISPLAY_NAME}\\s+—\\s+Setup`, "i"), text: "\u001b", afterMs: 500 },
     { when: nativePromptPattern, text: "__SIGTERM__", afterMs: 250 },
   ];
-  const result = await runPtyCommand(binary, { cwd, env: environment, timeoutMs: 35_000, dialogue });
+  // Submit through OMP's startup command queue, not a timed keystroke after
+  // the first prompt paint, which can precede command-handler readiness.
+  const result = await runPtyCommand(binary, { cwd, env: environment, argv: ["/omniroute setup"], timeoutMs: 35_000, dialogue });
   const output = normalizeTerminalOutput(`${result.stdout}\n${result.stderr}`);
   const rendered = new RegExp(`${DISPLAY_NAME}\\s+—\\s+Setup`, "i").test(output) && /Connection/i.test(output) && /Administration \(optional\)/i.test(output);
   const cancelled = result.dialogueCompleted === dialogue.length;
