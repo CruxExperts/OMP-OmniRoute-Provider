@@ -23,6 +23,8 @@ test("commit documentation uses staged source and preserves unstaged source and 
     put("package.json", { version: "1.0.0", omp: { compatibility: { host: ">=18.12.2 <19", tested: [] } } });
     put(".omp-plugin/marketplace.json", { version: "1.0.0", commands: ["/cruxomni"] });
     put("src/index.ts", 'api.registerCommand("cruxomni", {});\n');
+    mkdirSync(join(temporary, "src"), { recursive: true });
+    cpSync(join(root, "src/runtime-actions.ts"), join(temporary, "src/runtime-actions.ts"));
     put("contracts/operations.json", { operations: [] });
     put("provenance/upstreams.json", { upstreams: [] });
     put("docs/index.yaml", "root: docs\ndocuments: []\n");
@@ -35,6 +37,7 @@ test("commit documentation uses staged source and preserves unstaged source and 
     put("docs/INDEX.md", "User's uncommitted index notes\n");
     execFileSync("python3", ["scripts/refresh-staged-docs.py"], { cwd: temporary, stdio: "pipe" });
     expect(git("show", ":docs/reference/generated.md")).toContain("`/cruxomni`");
+    expect(git("show", ":docs/reference/generated.md")).toContain("Actions: `embed`, `embed-media`");
     expect(git("show", ":docs/reference/generated.md")).not.toContain("unstaged-only");
     expect(readFileSync(join(temporary, "src/index.ts"), "utf8")).toContain("unstaged-only");
     expect(readFileSync(join(temporary, "docs/INDEX.md"), "utf8")).toBe("User's uncommitted index notes\n");
