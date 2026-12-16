@@ -71,6 +71,13 @@ release selector and `/releases/latest` response with the recorded pin; a newer
 release is reported as drift for review. The latest observation remains separate
 from the deterministic CI integrity check.
 
+`bun run check:upstreams --runtime` is a separate, opt-in read-only drift
+observation against the reviewed OmniRoute runtime surface. It compares the
+canonical Latest release identity and watched source trees with the reviewed
+baseline. Drift or an unavailable check needs review; neither changes runtime
+allowlists, the pinned inventory, or release qualification. Unchanged source
+is not proof of a deployed gateway's behavior.
+
 ### Resumed worker API registration
 
 Each connection instance registers a distinct guarded inference API. A worker

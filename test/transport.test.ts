@@ -1,3 +1,4 @@
+import { readLiveCatalog } from "../src/live-catalog.ts";
 import { afterEach, expect, test } from "bun:test";
 import { requestJson, requestStream } from "../src/transport.ts";
 import type { TransportError } from "../src/transport.ts";
@@ -82,4 +83,35 @@ test("TLS failures are classified without exposing certificate details", async (
   } finally {
     globalThis.fetch = original;
   }
+});
+
+
+test("catalog cursors stay opaque and incomplete snapshots never escape", async () => {
+  let mode = "ok";
+  const cursors: (string | null)[] = [];
+  const endpoint = fixture(req => {
+    const query = new URL(req.url).searchParams;
+    const after = query.get("after");
+    cursors.push(after);
+    if (mode === "legacy") return query.has("limit") ? new Response(null, {status: 422}) : Response.json({data: []});
+    const headers = { "X-Model-Catalog-Version": after && mode === "changed" ? "b" : "a", "x-omniroute-catalog": after ? mode : "fresh" };
+    if (!after || mode === "loop") return Response.json({ data: [{ id: "auto/a+b" }], has_more: true, last_id: "auto/a+b" }, { headers });
+    if (mode === "401" || mode === "503") return new Response(null, { status: Number(mode) });
+    return Response.json({ data: [{ id: "p/e", type: "embedding" }], has_more: false }, { headers });
+  });
+  expect((await readLiveCatalog(endpoint, "fixture")).data).toHaveLength(2);
+  expect(cursors).toEqual([null, "auto/a+b"]);
+  for (mode of ["loop", "changed", "last-good", "stale", "build-timeout", "401", "503"]) {
+    await expect(readLiveCatalog(endpoint, "fixture")).rejects.toMatchObject({code: mode === "loop" ? "invalid_live_data" : Number(mode) ? "http" : "network"});
+  }
+  mode = "legacy";
+  expect(await readLiveCatalog(endpoint, "fixture")).toEqual({data: []});
+});
+
+test("paging cannot be used as arbitrary query and decoding is fatal", async () => {
+  const endpoint = fixture(() => new Response(new Uint8Array([34, 255, 34])));
+  for (const change of [{method:"POST"}, {path:"/v1/chat"}, {query:"x=1"}, {catalogPage:{limit:0}}, {catalogPage:{limit:1,after:"\n"}}]) {
+    await expectTransport(requestJson({endpoint,path:"/v1/models",catalogPage:{limit:1}, ...change}), "invalid-endpoint");
+  }
+  await expectTransport(requestJson(endpoint), "invalid-json");
 });

@@ -1,3 +1,4 @@
+import { readLiveCatalog } from "./live-catalog.ts";
 import type { ExtensionContext } from "@oh-my-pi/pi-coding-agent";
 import { allowsEnvironmentOptionalCredentials, loadConfig, resolveEnvironmentBinding, type PluginConfig } from "./config.ts";
 import { projectCatalog, type CatalogOptions, type CatalogProjection } from "./catalog.ts";
@@ -44,7 +45,7 @@ export function createDiscovery(deps: {
 		const requestSignal = deps.startupSignal() ? AbortSignal.any([signal, deps.startupSignal()!]) : signal;
 		const limits = { totalBudgetMs: 10_000, maxBytes: MAX_BODY_BYTES, maxDepth: MAX_JSON_DEPTH };
 		const retry = { maxRetries: 1, safeRead: true, retryStatuses: [429, 502, 503, 504] as const };
-		const live = await requestJson(`${endpointRoot(binding.endpoint)}/v1/models`, binding.credential, limits, requestSignal, retry);
+		const live = await readLiveCatalog(endpointRoot(binding.endpoint), binding.credential, requestSignal, requestJson);
 		const projection = projectCatalog(live);
 		const catalogSources = sourceConfig.catalogSources ?? [];
 		if (!pricingFile && !initialEnvironmentMetadataKey && !rememberedMetadata && !sessionMetadata && catalogSources.length === 0) return { projection };
@@ -132,7 +133,7 @@ export function createDiscovery(deps: {
 				deps.setPricing(loadedPricing);
 				deps.setMetadataState(availability);
 			}
-			return { ...enriched, diagnostics };
+			return { ...enriched, rows: projection.rows, diagnostics };
 		})();
 		return { projection, enrichment };
 	};

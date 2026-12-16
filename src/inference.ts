@@ -1,8 +1,7 @@
-import { createAssistantMessageEventStream, streamSimple, type Api, type AssistantMessageEventStream, type AssistantMessageEvent, type Context, type Model, type SimpleStreamOptions } from "@oh-my-pi/pi-ai";
+import { visibleTurn } from "./inference-events.ts";
+import { createAssistantMessageEventStream, streamSimple, type Api, type AssistantMessageEventStream, type Context, type Model, type SimpleStreamOptions } from "@oh-my-pi/pi-ai";
 import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import type { CatalogProjection, EndpointApi } from "./catalog.ts";
-
-type LiveModel = CatalogProjection["models"][number];
+import { canonical, type EndpointApi, type ProjectedModel, type RuntimeCapabilities } from "./catalog.ts";
 
 export const OMNIROUTE_GUARDED_API = "omniroute-native-guard" as Api;
 
@@ -17,8 +16,8 @@ export interface BoundInferenceOptions {
   expectedEndpoint: string;
   expectedGeneration: number;
   currentBinding(): InferenceBinding | undefined;
-  currentModelApi(id: string): EndpointApi | undefined;
-  currentModel?(id: string): LiveModel | undefined;
+  currentCapabilities(id: string): RuntimeCapabilities | undefined;
+  watchCatalog(listener: () => void): () => void;
   currentSignal(): AbortSignal | undefined;
   stopped(): boolean;
   reconnectSettings?(): ReconnectSettings;
@@ -35,9 +34,12 @@ export function parseReconnectSettings(settings: Record<string, unknown>): Recon
   return { maxAttempts: integer(settings.reconnectMaxAttempts, 20, 5), delayMs: integer(settings.reconnectDelayMs, 300000, 30000) };
 }
 
-function retryableFailure(status: number | undefined, message: string | undefined): boolean {
-  if (status !== undefined) return status === 408 || status === 500 || status === 502 || status === 503 || status === 504;
-  return /(?:ECONNREFUSED|ConnectionRefused|ECONNRESET|ETIMEDOUT|UND_ERR_(?:SOCKET|CONNECT_TIMEOUT|HEADERS_TIMEOUT|BODY_TIMEOUT)|EPIPE|ENOTFOUND|EAI_AGAIN|socket (?:closed|hang up)|connection (?:refused|reset|closed|failed)|fetch failed|network[_ ]error|unexpected (?:eof|end)|stream (?:closed before|ended without)|terminated)/i.test(message ?? "");
+const refusedCodes = new Set(["ECONNREFUSED", "ConnectionRefused", "ENOTFOUND", "EAI_AGAIN", "UND_ERR_CONNECT_TIMEOUT"]);
+function preAcceptanceFailure(error: unknown): boolean {
+  for (let depth = 0; depth < 4 && record(error); depth++, error = error.cause) {
+    if (typeof error.code === "string") return refusedCodes.has(error.code);
+  }
+  return false;
 }
 
 function reconnectWait(ms: number, signal: AbortSignal): Promise<void> {
@@ -103,42 +105,81 @@ function composeAbortSignals(...signals: Array<AbortSignal | undefined>): { sign
   return { signal: controller.signal, cleanup };
 }
 
-interface NativeModelCacheEntry {
-  api: EndpointApi;
-  baseUrl: string;
-  generation: number;
-  compatConfig: Model<Api>["compatConfig"];
-  live: LiveModel | undefined;
-  model: Model<Api>;
+const nativeModelCache = new WeakMap<ProjectedModel, { api: Api; baseUrl: string; generation: number; model: Model<Api> }>();
+
+export function projectedModel(row: ProjectedModel, api: Api, baseUrl: string, generation: number): Model<Api> {
+  const cached = nativeModelCache.get(row);
+  if (cached?.api === api && cached.baseUrl === baseUrl && cached.generation === generation) return cached.model;
+  const model = buildModel<Api>({ id: row.id, name: row.name, ...(row.thinking ? { thinking: row.thinking } : {}), provider: "omniroute", api, baseUrl, reasoning: !!row.reasoning,
+    input: row.input!, contextWindow: row.contextWindow!, maxTokens: row.maxTokens!, cost: row.cost! });
+  // Policy expansion supplies identity and wire compatibility, not dispatch authority.
+  Object.assign(model, row, { api, thinking: row.thinking, supportsTools: row.supportsTools });
+  if (api === row.api) nativeModelCache.set(row, { api, baseUrl, generation, model });
+  return model;
 }
 
-const nativeModelCache = new WeakMap<Model<Api>, NativeModelCacheEntry>();
+function record(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === "object" && !Array.isArray(value);
+}
+function mismatch(): never {
+  throw inferenceError("OmniRoute request conflicts with live model capabilities", "inference-capability-mismatch");
+}
+function wireOptions(info: RuntimeCapabilities, context: Context, options: SimpleStreamOptions = {}) {
+  const row = info.chat!;
+  const next = { ...options };
+  const noTools = info.flags.tool_calling === false;
+  if (noTools) {
+    if (next.toolChoice && next.toolChoice !== "auto" && next.toolChoice !== "none") mismatch();
+    delete next.toolChoice;
+    context = { ...context };
+    delete context.tools;
+  }
+  const images = row.input?.includes("image");
+  if (!images && context.messages.some(m => m.role !== "assistant" && Array.isArray(m.content) && m.content.some(b => b.type === "image"))) mismatch();
+  if (!row.reasoning) delete next.reasoning;
+  else if (next.reasoning && row.thinking && !row.thinking.efforts.includes(next.reasoning)) mismatch();
+  if (info.flags.temperature === false) delete next.temperature;
+  const max = row.maxTokens!;
+  next.maxTokens = Number.isSafeInteger(next.maxTokens) && next.maxTokens! > 0 ? Math.min(next.maxTokens!, max) : max;
+  if (options.waitForTerminalDrain === true) next.maxInFlightRequests = {};
+  let rejected = false;
+  next.onPayload = async (original, model, signal) => {
+    const replacement = await options.onPayload?.(original, model, signal);
+    const payload = replacement === undefined ? original : replacement;
+    rejected = true;
+    if (!record(payload) || payload.model !== row.id) mismatch();
+    if (noTools) {
+      if ((payload.tools !== undefined && (!Array.isArray(payload.tools) || payload.tools.length)) || payload.functions ||
+          payload.function_call || (payload.tool_choice && payload.tool_choice !== "none" && payload.tool_choice !== "auto")) mismatch();
+      delete payload.tools; delete payload.tool_choice; delete payload.parallel_tool_calls;
+    }
+    if (info.flags.structured_output === false) {
+      for (const format of [payload.response_format, record(payload.text) ? payload.text.format : undefined]) {
+        if (format !== undefined && (!record(format) || format.type !== "text")) mismatch();
+      }
+    }
+    if (!images) for (const items of [payload.messages, payload.input]) {
+      if (Array.isArray(items) && items.some(m => record(m) && (m.type === "input_image" || Array.isArray(m.content) &&
+        m.content.some(b => record(b) && (b.type === "input_image" || b.type === "image_url"))))) mismatch();
+    }
+    if (info.flags.temperature === false) delete payload.temperature;
+    if (!row.reasoning) for (const key of ["reasoning", "reasoning_effort", "thinking", "enable_thinking", "reasoning_budget"]) delete payload[key];
+    for (const key of ["max_tokens", "max_completion_tokens", "max_output_tokens"]) {
+      if (key in payload) {
+        const value = payload[key];
+        if (typeof value !== "number" || !Number.isSafeInteger(value) || value <= 0) mismatch();
+        payload[key] = Math.min(max, value);
+      }
+    }
+    rejected = false;
+    return payload;
+  };
+  return { context, options: next, rejected: () => rejected };
+}
 
-function materializeNativeModel(model: Model<Api>, api: EndpointApi, baseUrl: string, generation: number, live: LiveModel | undefined): Model<Api> {
-  const cached = nativeModelCache.get(model);
-  if (
-    cached?.api === api &&
-    cached.baseUrl === baseUrl &&
-    cached.generation === generation &&
-    cached.live === live &&
-    cached.compatConfig === model.compatConfig
-  ) return cached.model;
-  const { thinking, supportsTools, ...spec } = model;
-  const tiers = live ? live.thinking : thinking;
-  const tools = live ? live.supportsTools : supportsTools;
-  const nativeModel = buildModel<Api>({
-    ...spec,
-    ...(tiers && { thinking: tiers }),
-    ...(tools !== undefined && { supportsTools: tools }),
-    ...(live && {
-      reasoning: live.reasoning, input: live.input, contextWindow: live.contextWindow, maxTokens: live.maxTokens,
-    }),
-    api,
-    baseUrl,
-    compat: model.compatConfig,
-  });
-  nativeModelCache.set(model, { api, baseUrl, generation, live, compatConfig: model.compatConfig, model: nativeModel });
-  return nativeModel;
+function relevant(info: RuntimeCapabilities) {
+  const row = info.chat!;
+  return [row.api, row.input, row.contextWindow, row.maxTokens, row.reasoning, row.thinking, info.flags];
 }
 
 export function createSingleDispatchFetch(
@@ -181,8 +222,9 @@ export function createSingleDispatchFetch(
 
     const headers = new Headers(input instanceof Request ? input.headers : undefined);
     new Headers(init?.headers).forEach((value, name) => headers.set(name, value));
+    for (const name of [...headers.keys()]) if (/(?:^|-)(?:authorization|cookie|api-?key|auth-?token|access-?token|security-token|auth)(?:-|$)/i.test(name)) headers.delete(name);
     if (boundCredential !== undefined) headers.set("authorization", `Bearer ${boundCredential}`);
-    const response = await baseFetch(input, { ...init, headers, redirect: "manual" });
+    const response = await baseFetch(input, { ...init, headers, credentials: "omit", redirect: "manual" });
     if (response.status >= 300 && response.status < 400) {
       try { await response.body?.cancel(); } catch { /* best effort */ }
       throw inferenceError("inference redirect rejected", "inference-redirect");
@@ -209,113 +251,92 @@ export function createBoundInferenceStream(options: BoundInferenceOptions) {
     ) throw inferenceError("OmniRoute inference binding is no longer active", "inference-binding-invalid");
     if (streamOptions?.signal?.aborted) throw inferenceError("inference aborted", "aborted");
 
-    const nativeApi = options.currentModelApi(model.id);
-    if (!nativeApi) throw inferenceError("model is not in the validated live catalog", "inference-model-invalid");
+    const id = model.id;
+    const info = options.currentCapabilities(id);
+    const api = info?.chat?.api;
+    const nativeApi = api === "openai-responses" ? "openai-responses" : api === "openai-completions" ? "openai-completions" : undefined;
+    if (!info?.chat || !nativeApi) throw inferenceError("model is not in the validated live catalog", "inference-model-invalid");
+    const nativeModel = projectedModel(info.chat, nativeApi, endpointApiRoot(binding.endpoint).toString().slice(0, -1), binding.generation);
+    const wire = wireOptions(info, context, streamOptions);
+    const revoked = new AbortController();
+    let dispatched = false;
     const isCurrent = () => {
       const current = options.currentBinding();
-      return !options.stopped() && !generationSignal.aborted && options.currentSignal() === generationSignal && current !== undefined && current.endpoint === binding.endpoint && current.generation === binding.generation && current.credential === binding.credential && options.currentModelApi(model.id) === nativeApi;
+      const updated = options.currentCapabilities(id);
+      if (options.stopped() || generationSignal.aborted || options.currentSignal() !== generationSignal || !current || current.endpoint !== binding.endpoint ||
+          current.generation !== binding.generation || current.credential !== binding.credential || updated?.chat?.api !== nativeApi) return false;
+      if (updated === info) return true;
+      if (!dispatched) return canonical(relevant(updated)) === canonical(relevant(info));
+      return !Object.entries(updated.flags).some(([k, v]) => v === false && info.flags[k as keyof RuntimeCapabilities["flags"]] !== false)
+        && info.chat!.input!.every(m => updated.chat!.input!.includes(m))
+        && (!wire.options.reasoning || !updated.chat.thinking || updated.chat.thinking.efforts.includes(wire.options.reasoning));
     };
+    const unsubscribe = options.watchCatalog(() => { if (!isCurrent()) revoked.abort(); });
     const settings = options.reconnectSettings?.() ?? { maxAttempts: 5, delayMs: 30000 };
     const outer = createAssistantMessageEventStream();
-    const composed = composeAbortSignals(streamOptions?.signal, generationSignal);
+    const composed = composeAbortSignals(streamOptions?.signal, generationSignal, revoked.signal);
+    const turn = visibleTurn(outer, id, nativeApi, wire.context);
     void (async () => {
+      let status: number | undefined;
+      let exhausted = false;
+      let succeeded = false;
       try {
-        for (let attempt = 1; attempt <= settings.maxAttempts; attempt++) {
-          if (!isCurrent() || composed.signal.aborted) throw inferenceError("OmniRoute inference binding is no longer active", "inference-binding-invalid");
-          const live = options.currentModel?.(model.id);
-          const effort = streamOptions?.disableReasoning ? undefined : streamOptions?.reasoning;
-          if (live && effort && (!live.reasoning || (live.thinking && !live.thinking.efforts.includes(effort)))) {
-            throw inferenceError("Selected effort is no longer available. Refresh OmniRoute and choose a supported level.", "inference-effort-unavailable");
-          }
+        for (let attempt = 1; attempt <= settings.maxAttempts && isCurrent() && !composed.signal.aborted; attempt++) {
           const attemptSignal = composeAbortSignals(composed.signal);
-          let status: number | undefined;
-          let transportMessage: string | undefined;
+          let refused = false;
           const baseFetch = streamOptions?.fetch ?? globalThis.fetch;
           const observedFetch: typeof fetch = Object.assign(async (input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => {
+            dispatched = true;
             try {
               const response = await baseFetch(input, init);
               if (!response.ok) status = response.status;
               return response;
             } catch (error) {
-              const details: string[] = [];
-              for (let cause: unknown = error, depth = 0; cause && typeof cause === "object" && depth < 4; depth++) {
-                if ("message" in cause && typeof cause.message === "string") details.push(cause.message);
-                if ("code" in cause && typeof cause.code === "string") details.push(cause.code);
-                cause = "cause" in cause ? cause.cause : undefined;
-              }
-              transportMessage = details.join(" ");
+              refused = preAcceptanceFailure(error);
+              dispatched = false;
               throw error;
             }
           }, { preconnect: baseFetch.preconnect });
-          const nativeModel = materializeNativeModel(model, nativeApi, endpointApiRoot(binding.endpoint).toString().replace(/\/$/, ""), binding.generation, live);
-          let terminal: Extract<AssistantMessageEvent, { type: "done" | "error" }> | undefined;
           try {
-            const inner = streamSimple(nativeModel, context, {
-              ...streamOptions, signal: attemptSignal.signal, apiKey: binding.credential,
-              fetch: createSingleDispatchFetch(binding.endpoint, nativeApi, observedFetch, isCurrent, binding.credential),
+            const { credential: apiKey } = binding;
+            const inner = streamSimple(nativeModel, wire.context, {
+              ...wire.options, signal: attemptSignal.signal, apiKey,
+              fetch: createSingleDispatchFetch(binding.endpoint, nativeApi, observedFetch, () => !composed.signal.aborted && isCurrent(), binding.credential),
               statefulResponses: false, preferWebsockets: false, maxHttpAttempts: 1, acceptEmptyResponse: true,
             });
             for await (const event of inner) {
-              if (event.type === "done" || event.type === "error") { terminal = event; break; }
-            }
-            if (!terminal) throw inferenceError("inference stream ended without a result", "inference-stream-ended");
-          } catch (error) {
-            attemptSignal.cleanup();
-            const message = error instanceof Error ? error.message : "";
-            if (!composed.signal.aborted && isCurrent() && retryableFailure(status, transportMessage || message)) {
-              if (attempt < settings.maxAttempts) {
-                await reconnectWait(settings.delayMs, composed.signal);
-                continue;
+              if (event.type === "error") { turn.partial.usage = event.error.usage; break; }
+              if (composed.signal.aborted) break;
+              if (event.type === "done") {
+                turn.partial.usage = event.message.usage;
+                if (isCurrent()) succeeded = turn.complete(event);
+                break;
               }
-              throw inferenceError(`OmniRoute inference reconnect attempts exhausted (${settings.maxAttempts})`, "inference-attempts-exhausted");
+              turn.progress(event);
             }
-            throw error;
-          } finally { attemptSignal.cleanup(); }
-          if (terminal.type === "done") {
-            if (!isCurrent() || composed.signal.aborted) throw inferenceError("OmniRoute inference binding is no longer active", "inference-binding-invalid");
-            // The host's replay-safe stream wrapper commits only on content events;
-            // a terminal-only successful tool call can be mistaken for an empty response.
-            // Reconstruct one lifecycle from the final accumulator, never failed attempts.
-            const partial = terminal.message;
-            outer.push({ type: "start", partial });
-            for (let contentIndex = 0; contentIndex < partial.content.length; contentIndex++) {
-              const block = partial.content[contentIndex]!;
-              if (block.type === "text" || block.type === "thinking") {
-                if (block.type === "text") {
-                  outer.push({ type: "text_start", contentIndex, partial });
-                  outer.push({ type: "text_delta", contentIndex, delta: block.text, partial });
-                  outer.push({ type: "text_end", contentIndex, content: block.text, partial });
-                } else {
-                  outer.push({ type: "thinking_start", contentIndex, partial });
-                  outer.push({ type: "thinking_delta", contentIndex, delta: block.thinking, partial });
-                  outer.push({ type: "thinking_end", contentIndex, content: block.thinking, partial });
-                }
-              } else if (block.type === "toolCall") {
-                outer.push({ type: "toolcall_start", contentIndex, partial });
-                outer.push({ type: "toolcall_delta", contentIndex, delta: JSON.stringify(block.arguments), partial });
-                outer.push({ type: "toolcall_end", contentIndex, toolCall: block, partial });
-              } else if (block.type === "image") {
-                outer.push({ type: "image_end", contentIndex, content: block, partial });
-              }
-            }
-            outer.push(terminal);
-            return;
-          }
-          const recoverable = !composed.signal.aborted && isCurrent() && retryableFailure(status ?? terminal.error.errorStatus, transportMessage || terminal.error.errorMessage);
-          if (recoverable && attempt < settings.maxAttempts) {
-            try { await reconnectWait(settings.delayMs, composed.signal); } catch { /* handled below */ }
-            if (!composed.signal.aborted && isCurrent()) continue;
-          }
-          const error = { ...terminal.error, content: [] };
-          if (composed.signal.aborted) { error.stopReason = "aborted"; error.errorMessage = "OmniRoute inference cancelled"; delete error.errorId; delete error.errorStatus; }
-          else if (!isCurrent()) { error.errorMessage = "OmniRoute inference binding is no longer active"; delete error.errorId; delete error.errorStatus; }
-          else if (recoverable) { error.errorMessage = `OmniRoute inference reconnect attempts exhausted (${settings.maxAttempts}); last failure category: ${status ? "gateway" : "transport"}`; delete error.errorId; delete error.errorStatus; }
-          if (composed.signal.aborted || !isCurrent() || recoverable) delete error.errorClassificationMessage;
-          outer.push({ type: "error", reason: error.stopReason === "aborted" ? "aborted" : "error", error });
-          return;
+          } catch { /* SDK errors and invalid tool batches use the same sanitized terminal. */ }
+          finally { attemptSignal.cleanup(); }
+          if (succeeded || !refused || turn.observed() || composed.signal.aborted || !isCurrent()) break;
+          if (attempt === settings.maxAttempts) { exhausted = true; break; }
+          await reconnectWait(settings.delayMs, composed.signal);
         }
-      } catch (error) { outer.fail(error); }
-      finally { composed.cleanup(); }
+      } catch { /* Cancellation or authority loss during backoff. */ }
+      finally {
+        unsubscribe();
+        composed.cleanup();
+        if (!succeeded) {
+          const cancelled = streamOptions?.signal?.aborted === true;
+          const inactive = revoked.signal.aborted || !isCurrent();
+          const stopReason = cancelled || inactive ? "aborted" : "error";
+          const errorMessage = cancelled ? "OmniRoute inference cancelled"
+            : inactive ? "OmniRoute inference binding is no longer active"
+            : wire.rejected() ? "inference-capability-mismatch: OmniRoute request conflicts with live model capabilities"
+            : exhausted ? `inference-attempts-exhausted: OmniRoute inference reconnect attempts exhausted (${settings.maxAttempts})`
+            : status ? `OmniRoute request rejected (HTTP ${status}). Not retried.`
+            : "OmniRoute response interrupted; request may have been processed. Not retried.";
+          outer.push({ type: "error", reason: stopReason, error: { ...turn.partial, stopReason, errorMessage } });
+        }
+      }
     })();
     return outer;
   };

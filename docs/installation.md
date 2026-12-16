@@ -97,7 +97,9 @@ protected authentication endpoint but paired with an empty or incompatible
 catalog is reported as “key verified, no compatible chat models available”
 in the informational `no-models` state. While verification and discovery
 are pending, OMP reports a checking state; a completed empty catalog is never
-presented as a healthy model list. After restart or refresh, a validated
+presented as a healthy model list. Paged catalogs must be complete and consistent
+before activation or refresh. An unavailable or gateway-reported stale snapshot
+cannot authorize a new connection or a guided task. After restart or refresh, a validated
 pending native login can recover only after the single eligible saved key is
 rechecked against the pending endpoint and its live catalog, with the same
 profile revision and generation. The saved key cannot prove it was the original
@@ -134,20 +136,11 @@ settings with project overrides;
 project values take precedence. These are plugin settings, not credentials or
 fields in the provider's `config.json`.
 
-The connector buffers response text until generation succeeds, so live token
-streaming is not available. A recoverable interrupted stream starts a fresh
-generation; partial output from the failed attempt is discarded, and its tool
-calls are never started.
-
-The connector drains incoming events independently of OMP's response consumer
-and keeps the native response accumulator, rather than copying every growing
-partial response. A busy consumer therefore does not pause network intake.
-Successful output is delivered once, avoiding a burst of queued token updates.
-Memory use grows with the current response, not a second token-event history.
-This is asynchronous buffering, not a separate processing thread: a synchronous
-stall of the entire JavaScript event loop still delays parsing while the
-network stack buffers incoming bytes. It does not increase the model server's
-token generation rate.
+Chat text and reasoning stream as they arrive. Tool calls appear only after
+the full batch validates and the turn completes successfully. The provider
+retries only recognized connection failures before the gateway responds.
+HTTP errors and interrupted streams are not replayed. These settings do not
+apply to guided tasks or to independent retries initiated by OMP.
 
 See [Troubleshooting and Recovery](troubleshooting.md#inference-connection-interrupted)
 for retry boundaries.

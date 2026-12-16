@@ -47,7 +47,8 @@ The extension handles three intentionally separate credential domains:
 
 1. **Runtime inference** — the native OMP key or the atomic pair
    `OMP_OMNIROUTE_API_KEY` plus `OMP_OMNIROUTE_BASE_URL`, used only for
-   `/v1/models` and inference transport.
+   protected key verification, live catalog discovery, runtime inference,
+   guided tasks, and the explicitly requested key-scoped usage read.
 2. **Metadata** — `OMP_OMNIROUTE_METADATA_API_KEY`, used only for optional
    same-deployment catalog enrichment.
 3. **Administration** — a separate API key or cookie kept in memory for the
@@ -92,12 +93,16 @@ The principal threats and controls are:
 - **Write replay or ambiguous outcomes:** writes are not automatically retried;
   uncertain outcomes are reconciled once and remain explicitly unknown; plans
   cannot be applied after expiry, endpoint/credential changes, or drift.
-- **Inference replay and selector cache:** one extension invocation permits one
-  outbound POST and rejects redirects. Host selector caching and later outer-loop retries remain outside the
-  extension invocation boundary,
-  so cached rows may remain visible and session-wide no-replay is not claimed.
+- **Inference replay and selector cache:** the provider retries only recognized
+  pre-response connection failures; HTTP failures and interrupted responses are
+  not replayed. Guided task POSTs are sent once. Host selector caching and
+  independent host retries remain outside the extension invocation boundary,
+  so session-wide no-replay is not claimed.
   Binding guards still prevent stale rows from dispatching after endpoint,
   credential, generation, or shutdown changes.
+- **Guided task disclosure:** uploads are explicitly selected and confirmed;
+  results are private local files or terminal readouts, not automatic chat
+  attachments. Cancellation cannot undo work already accepted by the gateway.
 - **Path and artifact disclosure:** imports/exports use validated paths,
   restricted permissions, size/type checks, and no symlink overwrite. Raw
   backups, prompts, cookies, account identifiers, and key material stay

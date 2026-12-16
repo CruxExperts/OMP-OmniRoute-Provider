@@ -50,6 +50,10 @@ new host needs reviewed compatibility evidence; changing an immutable source
 pin also requires refreshed contracts, qualification, and notices. See the
 [maintenance guide](docs/reference/maintenance.md) for the recorded decision to
 retain an SDK source pin while testing a newer compatible host.
+The optional `bun run check:upstreams --runtime` compares the reviewed runtime
+surface with current upstream; it does not update the source pin or qualify
+administration operations. Treat drift and unavailable observations as review
+findings, not as permission to add routes automatically.
 
 Use a disposable checkout/profile and fixture credentials only. Do not put
 secrets in environment-capture files, shell history, test output, screenshots,

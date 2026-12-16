@@ -302,3 +302,21 @@ test("shutdown aborts active discovery and resume does not restore old model aut
 	manager.resume();
 	expect(await manager.refresh()).toBeUndefined();
 });
+
+test("offline snapshots preserve only same-binding labeled chat, never specialty authority", async () => {
+  const projection = projectCatalog({data:[{id:"chat"},{id:"p/e",type:"embedding"}]});
+  let offline = false;
+  const manager = new DiscoveryManager(async () => {
+    if (offline) throw Object.assign(new Error(), {code:"network"});
+    return {projection};
+  });
+  manager.setBinding("https://example.com", "key", 1);
+  await manager.refresh(); offline = true;
+  const stale = (await manager.refresh({force:true}))!.projection;
+  expect(stale.capabilities.get("chat")?.chat).toBe(stale.models[0]);
+  expect(stale.capabilities.get("p/e")?.actions).toEqual([]);
+  expect(projection.capabilities.get("p/e")?.actions).toEqual(["embed"]);
+  manager.setBinding("https://example.com", "other", 2);
+  await expect(manager.refresh()).rejects.toMatchObject({code:"network"});
+  expect(manager.currentResult).toBeUndefined();
+});

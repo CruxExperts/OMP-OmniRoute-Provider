@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 // Opt-in smoke diagnostics contain only fixed fields, never filesystem data.
 export function windowsDiagnostic(event: Record<string, string | number | boolean | null>): void {
@@ -50,6 +50,14 @@ if ($request.create) {
   [void][System.IO.Directory]::CreateDirectory($request.path, $security)
 }
 $trusted = @($user.Value, $system.Value, $admins.Value)
+# Windows Modules Installer owns some protected system directories.
+$trustedAncestorOwners = $trusted + @('S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464')
+$mutationRights = [int]([System.Security.AccessControl.FileSystemRights]::Delete -bor
+  [System.Security.AccessControl.FileSystemRights]::DeleteSubdirectoriesAndFiles -bor
+  [System.Security.AccessControl.FileSystemRights]::ChangePermissions -bor
+  [System.Security.AccessControl.FileSystemRights]::TakeOwnership -bor
+  [System.Security.AccessControl.FileSystemRights]::WriteAttributes -bor
+  [System.Security.AccessControl.FileSystemRights]::WriteExtendedAttributes)
 foreach ($target in $request.targets) {
   $stage = 9
   # Use the framework API directly; inherited PowerShell module paths can prevent
@@ -62,13 +70,20 @@ foreach ($target in $request.targets) {
   $stage = 12
   $owner = $acl.GetOwner([System.Security.Principal.SecurityIdentifier]).Value
   $stage = 13
-  if ($owner -notin $trusted) { throw 'Untrusted owner' }
-  if ($target.directory -and -not $acl.AreAccessRulesProtected) { throw 'Directory inherits access rules' }
+  if ($target.ancestor) {
+    if ($owner -notin $trustedAncestorOwners) { throw 'Untrusted ancestor owner' }
+  } else {
+    if ($owner -notin $trusted) { throw 'Untrusted owner' }
+    if ($target.directory -and -not $acl.AreAccessRulesProtected) { throw 'Directory inherits access rules' }
+  }
   $stage = 14
   $rules = $acl.GetAccessRules($true, $true, [System.Security.Principal.SecurityIdentifier])
   $stage = 15
   foreach ($rule in $rules) {
-    if ($rule.AccessControlType -eq [System.Security.AccessControl.AccessControlType]::Allow -and $rule.IdentityReference.Value -notin $trusted) { throw 'Untrusted access rule' }
+    if ($rule.AccessControlType -ne [System.Security.AccessControl.AccessControlType]::Allow -or $rule.IdentityReference.Value -in $trusted) { continue }
+    if ($target.ancestor -and $rule.IdentityReference.Value -in $trustedAncestorOwners) { continue }
+    if ($target.ancestor -and ($rule.PropagationFlags -band [System.Security.AccessControl.PropagationFlags]::InheritOnly)) { continue }
+    if (-not $target.ancestor -or ([int]$rule.FileSystemRights -band $mutationRights)) { throw 'Untrusted access rule' }
   }
 }
 Trace-Phase 'checks-complete'
@@ -86,7 +101,7 @@ Trace-Phase 'checks-complete'
 `;
 const encodedWindowsScript = Buffer.from(windowsScript, "utf16le").toString("base64");
  
-async function windowsAcl(targets: Array<{ path: string; directory: boolean }>, create = false, signal?: AbortSignal): Promise<void> {
+async function windowsAcl(targets: Array<{ path: string; directory: boolean; ancestor?: true }>, create = false, signal?: AbortSignal): Promise<void> {
   const started = performance.now();
   const abortedAtEntry = signal?.aborted ?? false;
   if (abortedAtEntry) windowsDiagnostic({ kind: "acl", elapsedMs: diagnosticElapsed(started), outcome: "aborted", abortedAtEntry, exitCode: null, signal: null, sentinel: "" });
@@ -141,6 +156,16 @@ export async function createPrivateWindowsDirectory(path: string, signal?: Abort
 
 export async function verifyPrivateWindowsPath(path: string, directory: boolean, signal?: AbortSignal): Promise<void> {
   await windowsAcl([{ path, directory }], false, signal);
+}
+
+/** The output itself must be private; ordinary ancestors must resist replacement. */
+export async function verifyWindowsResultHierarchy(directory: string, signal: AbortSignal): Promise<void> {
+  const targets: Array<{ path: string; directory: true; ancestor?: true }> = [{ path: directory, directory: true }];
+  for (let path = dirname(directory); ; path = dirname(path)) {
+    targets.push({ path, directory: true, ancestor: true });
+    if (dirname(path) === path) break;
+  }
+  await windowsAcl(targets, false, signal);
 }
 
 export async function verifyPrivateWindowsConfig(directory: string, file?: string, signal?: AbortSignal): Promise<void> {

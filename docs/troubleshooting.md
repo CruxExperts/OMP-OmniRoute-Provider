@@ -183,6 +183,10 @@ mixed valid/malformed catalogs retain valid rows with diagnostics.
 HTTP 401/403 removes runnable models and marks the connection unauthorized.
 Same-connection network, rate-limit or server failures can retain last-known
 models, explicitly marked stale.
+Discovery accepts paged catalogs only as a complete, consistent snapshot. If a
+later page fails or the gateway reports stale or partial data, retry refresh
+after resolving the gateway issue; partial pages do not activate a connection.
+Stale retained chat entries do not authorize guided non-chat tasks.
 
 If a thinking level is missing, compare `/omniroute capabilities <id>` with
 the picker. The plugin reads `capabilities.effort_tiers` from `/v1/models` for
@@ -213,21 +217,29 @@ the current credential, and check the separate metadata diagnostics.
 
 ## Inference connection interrupted
 
-Transient inference failures, including interrupted streams during gateway
-restarts, can trigger a fresh generation after a delay. Response text is held
-until generation succeeds; the connector does not stream live tokens. Partial
-output from failed attempts is discarded, and their tool calls are never started.
-By default, the client allows 5 total attempts, including the initial request,
-with 30000 milliseconds between attempts. Terminal failures are not retried.
-Cancellation or a connection binding change stops retries. No synthetic resume
-prompt is sent, and administration operations are not replayed. A fresh
-inference attempt does not guarantee exactly-once processing by the model
-server or restart the OMP process.
+The provider retries only a refused connection, a failed DNS lookup or a
+connection timeout known to precede the response. The default is five total
+attempts, 30 seconds apart. Cancellation or a changed connection stops the
+retry. HTTP errors, ambiguous disconnects and interrupted responses are not
+retried by the provider. Visible text remains, but no pending tool calls are
+released. Check the gateway before trying again: the request may have been
+processed already.
 
 Set `reconnectMaxAttempts` to `1` to disable retries, or adjust the attempt
 count and delay using the [plugin settings](installation.md#inference-reconnect-settings).
 After attempts are exhausted, investigate the gateway and connection before
 trying again.
+
+## A guided task or usage read is unavailable
+
+Run guided tasks and usage reads in an interactive OMP terminal. Refresh and
+check `/omniroute capabilities` if a model-bound action is missing; a
+specialty-only catalog can have tasks even when the chat picker is empty.
+Availability and permissions are determined by the gateway, not the separate
+administration inventory. Usage requires the key's `self:usage` scope when
+enabled by the gateway. A denied usage read does not change chat access.
+If a task is cancelled or its response is interrupted, the gateway may still
+have processed it; check before sending again. The plugin does not retry it.
 
 ## An optional catalog is unavailable or its fields are missing
 

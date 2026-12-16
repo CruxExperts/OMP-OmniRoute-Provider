@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import { RUNTIME_ACTIONS } from "../src/runtime-actions.ts";
 
 type JsonObject = Record<string, unknown>;
 type ReleaseRecord = {
@@ -374,6 +375,99 @@ export async function recheckUpstreams(fetchImpl: FetchLike = fetch): Promise<Js
   return result;
 }
 
+const runtimeRepository = "cheaper-inference/OmniRoute";
+const runtimeTag = "v3.8.55";
+const runtimeCommit = "07315b10ac3293c54187b125a8041b097937bd19";
+const runtimeTree = "2b1684cdda9d5a750b81aab611978a3bff0f8a43";
+const runtimeTagObject = "dc272bfe1baa8171a375fb98dbb0a10e47d8e069";
+const runtimeFiles = ["src/app/api/cloud/auth/route.ts", "src/app/api/models/catalog/route.ts", "src/shared/constants/modelSupportedEndpoints.ts", "src/shared/validation/schemas/apiV1.ts", "src/shared/schemas/selfUsage.ts", "src/lib/modelMetadataRegistry.ts", "open-sse/config/audioRegistry.ts", "open-sse/services/decision/native/openaiDecisions.ts", "open-sse/handlers/mediaGeneration/elevenLabsSchemas.ts"];
+type TreeEntry = { path: string; sha: string; type: "tree" | "blob" };
+
+/** Compare the reviewed runtime surface with the current stable upstream release. */
+export async function checkRuntimeSurface(fetchImpl: FetchLike = fetch): Promise<JsonObject> {
+  const selector = await selectorTag(`https://github.com/${runtimeRepository}/releases/latest`, fetchImpl);
+  const release = await requestJson(apiUrl(runtimeRepository, "/releases/latest"), fetchImpl);
+  const tag = stringValue(release.tag_name, "latest tag");
+  const releaseUrl = `https://github.com/${runtimeRepository}/releases/tag/${tag}`;
+  if (!Number.isSafeInteger(release.id) || Number(release.id) < 1 || !/^v\d+\.\d+\.\d+$/.test(tag) || selector.tag !== tag || selector.redirectedUrl !== releaseUrl || release.html_url !== releaseUrl || release.draft !== false || release.prerelease !== false) throw new Error("latest release selectors disagree or are not stable");
+  const resolved = await resolvePeeledCommit(runtimeRepository, tag, fetchImpl);
+  if (resolved.ref !== `refs/tags/${tag}`) throw new Error("tag ref disagrees with release");
+  const commitData = await requestJson(apiUrl(runtimeRepository, `/git/commits/${resolved.peeledCommit}`), fetchImpl);
+  if (commitData.sha !== resolved.peeledCommit) throw new Error("commit identity mismatch");
+  const observedTree = hex(stringValue(record(commitData.tree, "commit tree").sha, "commit tree sha"), "commit tree sha", 40);
+  if (resolved.peeledCommit === runtimeCommit && observedTree !== runtimeTree) throw new Error("reviewed tree identity mismatch");
+  const cache = new Map<string, Promise<TreeEntry[]>>();
+  const tree = (sha: string, recursive = false): Promise<TreeEntry[]> => {
+    const key = `${sha}:${recursive}`;
+    let pending = cache.get(key);
+    if (!pending) {
+      pending = (async () => {
+        const body = await requestJson(apiUrl(runtimeRepository, `/git/trees/${sha}${recursive ? "?recursive=1" : ""}`), fetchImpl);
+        if (body.sha !== sha || body.truncated !== false) throw new Error("invalid or truncated tree");
+        const seen = new Set<string>();
+        return arrayValue(body.tree, "tree entries").map(value => {
+          const entry = record(value, "tree entry");
+          const path = stringValue(entry.path, "tree entry path");
+          if (!/^[A-Za-z0-9._@()\[\]\/-]+$/.test(path) || path.split("/").some(part => !part || part === "." || part === "..") || (!recursive && path.includes("/")) || seen.has(path)) throw new Error("invalid tree path");
+          seen.add(path);
+          if (entry.type !== "tree" && entry.type !== "blob") throw new Error("invalid tree entry type");
+          return { path, sha: hex(stringValue(entry.sha, "tree entry sha"), "tree entry sha", 40), type: entry.type };
+        });
+      })();
+      cache.set(key, pending);
+    }
+    return pending;
+  };
+  const lookup = async (root: string, path: string): Promise<TreeEntry | undefined> => {
+    let sha = root;
+    const parts = path.split("/");
+    for (let index = 0; index < parts.length; index++) {
+      const entry = (await tree(sha)).find(item => item.path === parts[index]);
+      if (!entry) return undefined;
+      if (index === parts.length - 1) return entry;
+      if (entry.type !== "tree") throw new Error("invalid tree ancestry");
+      sha = entry.sha;
+    }
+    return undefined;
+  };
+  const surface = async (root: string, baseline: boolean): Promise<Map<string, string>> => {
+    const result = new Map<string, string>();
+    for (const path of runtimeFiles) {
+      const entry = await lookup(root, path);
+      if (!entry) { if (baseline) throw new Error("missing reviewed runtime file"); continue; }
+      if (entry.type !== "blob") throw new Error("invalid runtime file type");
+      result.set(path, entry.sha);
+    }
+    const v1 = await lookup(root, "src/app/api/v1");
+    if (!v1) { if (baseline) throw new Error("missing reviewed runtime tree"); return result; }
+    if (v1.type !== "tree") throw new Error("invalid runtime tree type");
+    const routes = await tree(v1.sha, true);
+    if (!routes.length) throw new Error("missing runtime tree entries");
+    for (const entry of routes) {
+      if (entry.type !== "blob") {
+        if (entry.path.endsWith(".ts")) throw new Error("invalid handler type");
+        continue;
+      }
+      if (entry.path === "route.ts" || entry.path.endsWith("/route.ts") || /^models\/[^/]+\.ts$/.test(entry.path) || /^_shared\/[^/]+\.ts$/.test(entry.path)) result.set(`src/app/api/v1/${entry.path}`, entry.sha);
+    }
+    if (baseline) {
+      for (const action of Object.values(RUNTIME_ACTIONS)) {
+        for (const path of [action.path, ...("alternate" in action ? [action.alternate] : [])]) {
+          if (!result.has(`src/app/api/v1/${path}/route.ts`)) throw new Error("missing reviewed runtime handler");
+        }
+      }
+      for (const path of ["models", "systemone/models", "me/usage", "responses", "chat/completions"]) if (!result.has(`src/app/api/v1/${path}/route.ts`)) throw new Error("missing reviewed runtime handler");
+    }
+    return result;
+  };
+  const [reviewed, observed] = await Promise.all([surface(runtimeTree, true), surface(observedTree, false)]);
+  const added = [...observed.keys()].filter(path => !reviewed.has(path)).sort();
+  const removed = [...reviewed.keys()].filter(path => !observed.has(path)).sort();
+  const changedFiles = [...reviewed.keys()].filter(path => observed.has(path) && reviewed.get(path) !== observed.get(path)).sort();
+  const changed = tag !== runtimeTag || release.id !== 471264753 || resolved.tagObject !== runtimeTagObject || resolved.peeledCommit !== runtimeCommit || observedTree !== runtimeTree || added.length > 0 || removed.length > 0 || changedFiles.length > 0;
+  return { schema_version: 1, policy: "read_only_runtime_surface", status: changed ? "drift" : "verified", changed, reviewed: { version: runtimeTag, sha: runtimeCommit }, observed: { version: tag, sha: resolved.peeledCommit }, added, removed, changedFiles };
+}
+
 function printResult(result: JsonObject): void {
   process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
 }
@@ -381,23 +475,19 @@ function printResult(result: JsonObject): void {
 if (import.meta.main) {
   const args = process.argv.slice(2);
   const latest = args.length === 1 && args[0] === "--latest";
-  const policy = latest ? "read_only_latest_selector_recheck" : "read_only_pinned_upstream_verification";
-  const check = args.length === 0
-    ? () => verifyPinnedUpstreams()
-    : latest
-      ? () => recheckUpstreams()
-      : null;
-  if (!check) {
-    printResult({ schema_version: 1, policy, status: "error", changed: true, error: "usage: check-upstreams.ts [--latest]" });
+  const runtime = args.length === 1 && args[0] === "--runtime";
+  const help = args.length === 1 && ["-h", "--help", "-?", "--?"].includes(args[0]!);
+  const policy = runtime ? "read_only_runtime_surface" : latest ? "read_only_latest_selector_recheck" : "read_only_pinned_upstream_verification";
+  const check = args.length === 0 ? () => verifyPinnedUpstreams() : latest ? () => recheckUpstreams() : runtime ? () => checkRuntimeSurface() : null;
+  if (help || !check) {
+    process.stdout.write("Usage: bun run check:upstreams [--latest | --runtime]\n");
+    if (!help) process.exitCode = 2;
+  } else check().then(result => {
+    printResult(result);
+    if (result.status !== "verified") process.exitCode = 1;
+  }).catch(error => {
+    const message = runtime ? "runtime surface evidence unavailable" : error instanceof Error ? error.message : String(error);
+    printResult({ schema_version: 1, policy, status: "error", changed: true, error: message });
     process.exitCode = 1;
-  } else check()
-    .then(result => {
-      printResult(result);
-      if (result.status !== "verified") process.exitCode = 1;
-    })
-    .catch(error => {
-      const message = error instanceof Error ? error.message : String(error);
-      printResult({ schema_version: 1, policy, status: "error", changed: true, error: message });
-      process.exitCode = 1;
-    });
+  });
 }

@@ -1,6 +1,6 @@
+import { RUNTIME_ACTIONS } from "./runtime-actions.ts";
 import type { ExtensionAPI, ExtensionContext, ProviderConfig } from "@oh-my-pi/pi-coding-agent";
 import { registerCustomApi, unregisterCustomApis, type Api } from "@oh-my-pi/pi-ai";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
 import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { DISPLAY_NAME, PACKAGE_NAME } from "./identity.ts";
@@ -17,7 +17,7 @@ import { readSellerPricing, PRICING_WARNING, type SellerPricing } from "./pricin
 import { TransportError } from "./transport.ts";
 import { addProviderOwner, isProviderOwner, updateProviderOwner, retireProviderOwner, type ProviderOwner } from "./provider-owners.ts";
 import type { AdminRuntime } from "./admin/runtime.ts";
-import { createBoundInferenceStream, OMNIROUTE_GUARDED_API, parseReconnectSettings } from "./inference.ts";
+import { createBoundInferenceStream, projectedModel, OMNIROUTE_GUARDED_API, parseReconnectSettings } from "./inference.ts";
 import { formatReadiness, type CredentialPresence, type ReadinessIssue } from "./readiness.ts";
 import { diagnosticElapsed, windowsDiagnostic } from "./private-path.ts";
 
@@ -163,6 +163,7 @@ export async function createProviderSession(pi: ExtensionAPI) {
 	};
 	let recoveryBlocked = false;
 	let recoveryEpoch = 0;
+	let runtimeController: AbortController | undefined;
 	let credentialRevision = 0;
 	let credentialPresence: CredentialPresence = "unknown";
 	let readinessIssue: ReadinessIssue | undefined;
@@ -292,8 +293,8 @@ export async function createProviderSession(pi: ExtensionAPI) {
 				expectedEndpoint: endpoint,
 				expectedGeneration: binding?.generation ?? manager.status.generation,
 				currentBinding: () => manager.currentBinding,
-				currentModelApi: id => manager.getModelApi(id),
-				currentModel: id => manager.getModel(id),
+				currentCapabilities: id => manager.getCapabilities(id),
+				watchCatalog: listener => manager.addListener(listener),
 				currentSignal: () => manager.bindingSignal,
 				reconnectSettings: () => reconnectSettings,
 				stopped: () => stopped,
@@ -409,8 +410,7 @@ export async function createProviderSession(pi: ExtensionAPI) {
 		const endpoint = pending ? undefined : binding?.endpoint ?? runtimeEndpoint;
 		const generation = manager.status.generation;
 		latestProjection = projection;
-		if (endpoint === publishedEndpoint && generation === publishedGeneration &&
-			(projection === publishedProjection || isDeepStrictEqual(projection?.models, publishedProjection?.models))) return;
+		if (endpoint === publishedEndpoint && generation === publishedGeneration && projection === publishedProjection) return;
 		publishedProjection = projection;
 		publishedEndpoint = endpoint;
 		publishedGeneration = generation;
@@ -430,7 +430,7 @@ export async function createProviderSession(pi: ExtensionAPI) {
 		while (selectionFlight) await selectionFlight;
 		const selected = ctx.models ? ctx.models.current() : ctx.model;
 		if (!ownsRegistry() || ctx.modelRegistry !== registry || selected?.provider !== PROVIDER_ID ||
-			!manager.getModel(selected.id) || manager.status.stale || !ctx.isIdle()) return;
+			!manager.getCapabilities(selected.id)?.chat || manager.status.stale || !ctx.isIdle()) return;
 		const next = ctx.modelRegistry.find(PROVIDER_ID, selected.id);
 		if (!next || next.api !== guardedApi || next.id !== selected.id || next.provider !== PROVIDER_ID || next === selected) return;
 		if (selected.api === next.api && selected.contextWindow === next.contextWindow && selected.maxTokens === next.maxTokens &&
@@ -504,6 +504,7 @@ export async function createProviderSession(pi: ExtensionAPI) {
 			if (invitationFlight) await settleInvitation();
 			readinessIssue = undefined;
 			pendingFailure = undefined;
+			const previousRuntimeSource = config.runtimeSource;
 			const previousActiveGeneration = config.active?.generation;
 			const loaded = ctx ? await loadConfig() : await loadStartupConfig(startupSignal);
 			config = loaded;
@@ -514,7 +515,7 @@ export async function createProviderSession(pi: ExtensionAPI) {
 				publishCurrent();
 				return { pendingValidated: false };
 			}
-			await synchronizeAdministration(config);
+			// Revoke stale runtime authority before optional administration work awaits.
 			const environment = envBinding(config);
 			const pending = environment ? undefined : config.pending;
 			const active = environment ?? config.active;
@@ -526,12 +527,13 @@ export async function createProviderSession(pi: ExtensionAPI) {
 					metadataState = "not configured";
 					pricingCurrent = false;
 				}
-			} else if (pending || manager.currentBinding?.endpoint !== active?.endpoint || previousActiveGeneration !== active?.generation) {
+			} else if (pending || manager.currentBinding?.endpoint !== active?.endpoint || previousActiveGeneration !== active?.generation || previousRuntimeSource !== config.runtimeSource) {
 				manager.reset();
 				metadataState = "not configured";
 				pricingCurrent = false;
 			}
 			publishCurrent();
+			await synchronizeAdministration(config);
 			if (pending && !pendingCandidateKey && pending.status === "validated" && loaded.runtimeSource === "native" && ctx && loaded.revision !== undefined) {
 				const controller = new AbortController();
 				recoveryAborter = controller;
@@ -689,7 +691,7 @@ export async function createProviderSession(pi: ExtensionAPI) {
 	const setup = createSetupWizard({
 		credentials: optionalCredentials,
 		refresh: ctx => refresh(ctx, true),
-		status: () => `${readiness()}; metadata=${metadataState}; catalogs=${catalogStatus()}`,
+		status: () => `${readiness()}; metadata=${metadataState}; catalogs=${catalogStatus()}${publishedProjection && !manager.status.stale ? "; capabilities | run | usage" : ""}`,
 		synchronizeAdmin: async ctx => {
 			setContext(ctx);
 			await synchronizeAdministration(await loadConfig());
@@ -700,6 +702,54 @@ export async function createProviderSession(pi: ExtensionAPI) {
 		handler: async (args, ctx) => {
 			const commandParts = args.trim().split(/\s+/);
 			const command = commandParts[0] ?? "status";
+			const help = ["-h", "--help", "-?", "--?"];
+			if (help.includes(command) || command === "help") {
+				notify(ctx, "Usage: /omniroute status | setup | refresh | recover | pricing | capabilities [ID] | run [action] | usage [1d|7d|30d|90d] | cancel");
+				return;
+			}
+			if (command === "cancel") {
+				if (commandParts.length > 1) notify(ctx, "Usage: /omniroute cancel");
+				else if (runtimeController) runtimeController.abort();
+				else notify(ctx, "no_runtime_request");
+				return;
+			}
+			if (command === "capabilities") {
+				const id = args.trimStart().replace(/^capabilities(?:\s|$)/, "");
+				if (help.includes(id)) { notify(ctx, "Usage: /omniroute capabilities [exact ID]"); return; }
+				const { showCapabilities } = await import("./runtime-command.ts");
+				if (!stopped) await showCapabilities(ctx, id, publishedProjection, manager.status.stale,
+					manager.bindingSignal ?? AbortSignal.abort(), manager.currentBinding?.credential);
+				return;
+			}
+			if (command === "run" || command === "usage") {
+				const arg = commandParts[1];
+				if (commandParts.length > 2 || arg && (command === "run" ? !Object.hasOwn(RUNTIME_ACTIONS, arg) : !["1d", "7d", "30d", "90d"].includes(arg))) {
+					notify(ctx, command === "run" ? "Usage: /omniroute run [action]" : "Usage: /omniroute usage [1d|7d|30d|90d]");
+					return;
+				}
+				if (!ctx.hasUI || ctx.mode !== "tui") { notify(ctx, "OmniRoute runtime requires an interactive OMP terminal", "warning"); return; }
+				if (runtimeController) { notify(ctx, "runtime_busy", "warning"); return; }
+				const revision = credentialRevision;
+				const binding = manager.currentBinding;
+				const generationSignal = manager.bindingSignal;
+				const eligible = () => !stopped && !recoveryBlocked && !config.pending && credentialRevision === revision &&
+					manager.currentBinding === binding && manager.bindingSignal === generationSignal;
+				if (!binding || !generationSignal || !eligible()) { notify(ctx, "No active connection; try /omniroute refresh", "warning"); return; }
+				const controller = new AbortController();
+				runtimeController = controller;
+				const signal = AbortSignal.any([controller.signal, generationSignal]);
+				const authorized = () => eligible() && !!publishedProjection && publishedProjection === manager.currentResult?.projection &&
+					!manager.status.stale && (manager.status.state === "ready" || manager.status.state === "no-models");
+				const remove = manager.addListener(() => { if (!authorized()) controller.abort(); });
+				try {
+					await refresh(ctx, false);
+					if (signal.aborted || !authorized()) { notify(ctx, "Current catalog unavailable; try /omniroute refresh", "warning"); return; }
+					const { runRuntimeCommand } = await import("./runtime-command.ts");
+					if (authorized() && !signal.aborted) await runRuntimeCommand(ctx, args.trim(), manager, signal, authorized);
+				} catch { if (!stopped) notify(ctx, signal.aborted ? "cancelled" : "request failed", "warning"); }
+				finally { remove(); if (runtimeController === controller) runtimeController = undefined; }
+				return;
+			}
 			if (command === "recover" && (!ctx.hasUI || ctx.mode !== "tui")) {
 				notify(ctx, "omniroute: recovery requires an interactive OMP terminal; run /omniroute recover there, or sign in again.", "warning");
 				return;
@@ -721,26 +771,6 @@ export async function createProviderSession(pi: ExtensionAPI) {
 				catch (error) { notify(ctx, `omniroute: setup unavailable (${safeDetail(error)}); inspect configuration before retrying.`, "warning"); }
 			}
 			else if (command === "refresh") await refresh(typed, true);
-			else if (command === "capabilities") {
-				await refreshCapabilities(ctx);
-				const requested = commandParts.slice(1).join(" ");
-				const id = requested ? requested.replace(/^omniroute\//, "") : ctx.model?.provider === PROVIDER_ID ? ctx.model.id : undefined;
-				const model = id ? manager.getModel(id) : undefined;
-				const raw = id ? latestProjection?.rows.get(id) : undefined;
-				if (!model || !raw) {
-					notify(ctx, "omniroute: select an OmniRoute model or specify a live chat model ID", "warning");
-					return;
-				}
-				const caps = isRecord(raw.capabilities) ? raw.capabilities : {};
-				const additional = ["structured_output", "temperature", "attachment"].map(key => {
-					const value = caps[key] ?? raw[key];
-					return key + "=" + (typeof value === "boolean" ? value : "unknown");
-				});
-				const tiers = model.thinking?.efforts.join(",") ?? (model.reasoning ? "unverified" : "none verified");
-				notify(ctx, ["omniroute: " + model.id, manager.status.stale ? "stale" : "live catalog", model.api,
-					"efforts=" + tiers, "tools=" + (model.supportsTools ?? "unknown"), "input=" + model.input.join(","),
-					"context=" + model.contextWindow, "output=" + model.maxTokens, ...additional].join("; "));
-			}
 			else if (command === "recover") {
 				while (bindingSyncFlight) {
 					const previous = bindingSyncFlight;
@@ -823,20 +853,24 @@ export async function createProviderSession(pi: ExtensionAPI) {
 	const rebindCurrentModel = async (ctx: ContextLike): Promise<void> => {
 		if (!ownsRegistry()) return;
 		const current = ctx.model;
-		if (!current || current.provider !== PROVIDER_ID || current.api === guardedApi
-			|| !current.api.startsWith(`${OMNIROUTE_GUARDED_API}-`)) return;
-		// A resumed worker can retain a model from its disposed extension instance.
-		// Only the same model in this instance's validated catalog may be rebound.
-		if (stopped || !manager.getModelApi(current.id)) throw Object.assign(new Error("OmniRoute model is not in the active live catalog"), { code: "inference-model-invalid" });
+		if (!current || current.provider !== PROVIDER_ID || !current.api.startsWith(`${OMNIROUTE_GUARDED_API}-`)) return;
+		const row = manager.getCapabilities(current.id)?.chat;
+		const binding = manager.currentBinding;
+		if (stopped || !row || !binding || publishedProjection !== manager.currentResult?.projection) throw Object.assign(new Error("OmniRoute model is not in the active live catalog"), { code: "inference-model-invalid" });
+		const rebound = projectedModel(row, guardedApi, baseApi(binding.endpoint), binding.generation);
+		const fields = ["name", "api", "baseUrl", "requestModelId", "headers", "compatConfig", "compat", "input", "reasoning", "thinking", "supportsTools", "contextWindow", "maxTokens", "cost"] as const;
+		if (fields.every(key => isDeepStrictEqual(current[key], rebound[key]))) return;
 		const thinking = pi.getThinkingLevel();
-		const rebound = buildModel({ ...current, api: guardedApi, compat: current.compatConfig });
 		if (!await pi.setModel(rebound)) throw Object.assign(new Error("OmniRoute model could not be rebound to the active connection"), { code: "inference-binding-invalid" });
-		if (thinking !== undefined && pi.getThinkingLevel() !== thinking) pi.setThinkingLevel(thinking);
+		if (thinking === undefined || !row.reasoning) return;
+		const levels = row.thinking?.efforts;
+		const desired = levels && thinking !== "off" && !levels.some(level => level === thinking) ? row.thinking?.defaultLevel ?? levels[0] : thinking;
+		if (desired !== undefined && pi.getThinkingLevel() !== desired) pi.setThinkingLevel(desired);
 	};
 	const beforeAgentStart = async (ctx: ContextLike): Promise<void> => {
 		if (!ownsRegistry()) return;
-		await rebindCurrentModel(ctx);
 		if (ctx.model?.provider === PROVIDER_ID) await refreshCapabilities(ctx);
+		await rebindCurrentModel(ctx);
 	};
 	const sessionStart = async (ctx: ContextLike): Promise<void> => {
 		if (bindingSyncFlight) await bindingSyncFlight.catch(() => undefined);
@@ -858,7 +892,7 @@ export async function createProviderSession(pi: ExtensionAPI) {
 		await reconcileSelection(ctx);
 		if (ctx.mode === "tui" && !catalogTimer && !stopped) {
 			catalogTimer = setInterval(() => {
-				if (ctx.isIdle?.()) void refreshCapabilities(ctx).catch(reportSelectionFailure);
+				if (!runtimeController && ctx.isIdle?.()) void refreshCapabilities(ctx).catch(reportSelectionFailure);
 			}, 30_000);
 			catalogTimer.unref();
 		}
@@ -896,6 +930,8 @@ export async function createProviderSession(pi: ExtensionAPI) {
 		stopped = true;
 		clearInterval(catalogTimer);
 		catalogTimer = undefined;
+		runtimeController?.abort();
+		runtimeController = undefined;
 		recoveryAborter?.abort();
 		invitationAborter?.abort();
 		// Retire ownership before asynchronous administration cleanup can block or

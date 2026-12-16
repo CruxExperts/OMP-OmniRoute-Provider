@@ -1,3 +1,4 @@
+import { readLiveCatalog } from "./live-catalog.ts";
 import type { AuthStorage } from "@oh-my-pi/pi-ai";
 import { projectCatalog } from "./catalog.ts";
 import {
@@ -258,9 +259,7 @@ async function validateCandidate(endpoint: string, key: string, request: typeof 
   checkCancelled(signal);
   await beforeCatalog?.();
   try {
-    const catalog = await request({ endpoint: root, path: "/v1/models" }, key,
-      { totalBudgetMs: 10_000, maxBytes: 8 * 1024 * 1024, maxDepth: 24 }, signal,
-      { safeRead: true, maxRetries: 1 });
+    const catalog = await readLiveCatalog(root, key, signal, request);
     checkCancelled(signal);
     const projection = projectCatalog(catalog);
     return { raw: projection.rows.size, usable: projection.models.length };

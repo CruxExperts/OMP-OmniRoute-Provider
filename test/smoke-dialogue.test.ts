@@ -32,6 +32,7 @@ import {
   nativeLoginCommandRenderedPattern,
   nativeLoginCommandCompletedPattern,
   nativePtyDialogueText,
+  nativeRuntimeDialogue,
   nativeSetupActivatedPattern,
   normalizeTerminalOutput,
   parseWindowsDiagnostic,
@@ -418,6 +419,41 @@ test("composed native menu dialogue cancels after the selected available row", a
   expect(written).toEqual(["\u001b"]);
   expect(scheduler.completed).toBe(1);
   scheduler.cancel();
+});
+
+test("runtime walkthrough declines before repeating and confirming the embedding", async () => {
+  const written: string[] = [];
+  const steps = nativeRuntimeDialogue().map(step => ({ ...step, afterMs: 0 }));
+  let dispatched: (() => void) | undefined;
+  const scheduler = createDialogueScheduler(steps, async (_step, _index, text) => { written.push(text); dispatched?.(); });
+  const screens = [
+    "omniroute: source=native profile; catalog ready; chat models=2; live rows=3",
+    "Select model\n1. fixture/embed",
+    "Embedding input\nSingle text",
+    "Embedding text",
+    "Confirm OmniRoute request\nMay incur charges. Send once?\nYes\nNo",
+    "cancelled\nπ-omniroute-smoke > model >",
+    "Select model\n1. fixture/embed",
+    "Embedding input\nSingle text",
+    "Embedding text",
+    "Confirm OmniRoute request\nMay incur charges. Send once?\nYes\nNo",
+    "Embedding saved: dimensions=2\nPrivate result\nClose",
+    "π-omniroute-smoke > model >",
+  ];
+  try {
+    for (const screen of screens) {
+      // Exercise the scheduler's real timer and await dispatch, not a guessed delay.
+      const done = Promise.withResolvers<void>();
+      dispatched = done.resolve;
+      expect(scheduler.observe(screen)).toBe(true);
+      await done.promise;
+      for (let i = 0; i < 5; i++) await Promise.resolve();
+    }
+    expect(scheduler.completed).toBe(steps.length);
+    expect(written).toEqual(["/omniroute run embed\n", "\n", "\n", "hello\n", "\u001b[B\n", "/omniroute run embed\n", "\n", "\n", "hello\n", "\n", "\n", "__SIGTERM__"]);
+  } finally {
+    scheduler.cancel();
+  }
 });
 
 test("login submits only after Tab completion renders, including output during writes", async () => {

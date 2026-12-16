@@ -154,10 +154,18 @@ You only need a few plugin commands for routine work. Enter these **inside OMP**
 | Connect or change setup options | `/omniroute setup` |
 | Check the current connection and model information | `/omniroute` |
 | Refresh models after changes in OmniRoute | `/omniroute refresh` |
-| Inspect the selected model or combo | `/omniroute capabilities` |
+| Inspect catalog capabilities | `/omniroute capabilities` |
+| Run a guided non-chat task | `/omniroute run` |
+| Check this key's reported usage | `/omniroute usage` |
 | Inspect optional configured pricing information | `/omniroute-pricing` |
 
 The earlier `/cruxomni`, `/cruxomni-admin`, and `/cruxomni-pricing` names remain supported aliases. You do not need to rename saved credentials or start over.
+
+Guided tasks use the runtime key and require confirmation before sending; they
+may incur charges. Availability depends on the live catalog or gateway service.
+Results are shown or saved privately, not added to chat. Cancellation stops
+waiting but cannot guarantee that the gateway stopped processing. See
+[everyday use](docs/first-use.md#inspect-capabilities-and-run-a-task).
 
 ## More control when you need it
 

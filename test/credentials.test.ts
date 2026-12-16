@@ -1,8 +1,8 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
-import { mkdtemp, mkdir, rm, readFile, writeFile, chmod, unlink } from "node:fs/promises";
+import { readdir, mkdtemp, mkdir, rm, readFile, writeFile, chmod, unlink } from "node:fs/promises";
 import { appendFileSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { discoverAuthStorage, z, type ProviderConfig } from "@oh-my-pi/pi-coding-agent";
 import { OptionalCredentials, type CredentialStore } from "../src/credentials.ts";
 import type { AuthStorage, StoredAuthCredential } from "@oh-my-pi/pi-ai";
@@ -82,6 +82,8 @@ type IntegrationFixtureOptions = {
   authStatus?: number;
   rejectedKeys?: readonly string[];
   modelCatalog?: unknown;
+  catalogPage?: (url: URL) => Response;
+  runtime?: (request: Request) => Response | Promise<Response>;
   modelStatus?: number;
   authGate?: {
     started: IntegrationGate;
@@ -121,6 +123,7 @@ function integrationFixture(options: IntegrationFixtureOptions | boolean = {}): 
         return Response.json({ connections: [], modelAliases: {} });
       }
       if (url.pathname === "/v1/models") {
+        if (settings.catalogPage) return settings.catalogPage(url);
         const modelRequestCount = requests.filter(item => item.path === "/v1/models").length;
         if (settings.modelGate && modelRequestCount > (settings.modelGateAfterRequests ?? 0)) {
           settings.modelGate.started.resolve();
@@ -132,6 +135,7 @@ function integrationFixture(options: IntegrationFixtureOptions | boolean = {}): 
         if (modelsStatus !== 200) return new Response("unavailable", { status: modelsStatus });
         return Response.json(settings.modelCatalog ?? { data: emptyModels ? [] : [{ id: "fixture-model", owned_by: capabilities ? "combo" : "fixture-owner", capabilities }] });
       }
+      if (settings.runtime && url.pathname.startsWith("/v1/")) return settings.runtime(request);
       if (url.pathname === "/v1/chat/completions" || url.pathname === "/v1/responses") return new Response("data: [DONE]\n\n", { headers: { "content-type": "text/event-stream" } });
       if (url.pathname === "/api/models/catalog") {
         metadataRequest.resolve(observed);
@@ -968,7 +972,8 @@ test("shared registry restores the surviving provider and keeps instance callbac
 test("resumed worker rebinds its retired API before inference without changing model identity", async () => {
   await isolated();
   const environment = { ...process.env };
-  const fixture = integrationFixture();
+  const row = { id: "fixture-model", reasoning: true, tool_calling: false, max_output_tokens: 512 };
+  const fixture = integrationFixture({modelCatalog:{data:[row]}});
   let nativeStorage: AuthStorage | undefined;
   let host: ReturnType<typeof extensionHost> | undefined;
   try {
@@ -991,7 +996,7 @@ test("resumed worker rebinds its retired API before inference without changing m
     await host.events.get("session_start")!(undefined as never, host.context());
     const live = { ...config!.models![0]!, provider: "omniroute", baseUrl: `${fixture.endpoint}/v1` } as Model<Api>;
     const retiredApi = "omniroute-native-guard-retired-worker" as Api;
-    const retired = { ...live, api: retiredApi };
+    const retired = { ...live, api: retiredApi, maxTokens: 2048, supportsTools: true, headers: { "x-old": "discard" } };
     expect(getCustomApi(retiredApi)).toBeUndefined();
     const resumed = { ...host.context() as unknown as object, model: retired };
     await host.events.get("before_agent_start")!(undefined as never, resumed as never);
@@ -999,6 +1004,12 @@ test("resumed worker rebinds its retired API before inference without changing m
     expect(selected?.provider).toBe("omniroute");
     expect(selected?.api).toBe(config!.api);
     expect(thinking).toBe("high");
+    expect(selected).toMatchObject({maxTokens:512,supportsTools:false});
+    expect(selected?.headers).toBeUndefined();
+    row.max_output_tokens = 256; row.tool_calling = true;
+    await host.commands.get("omniroute")!.handler("refresh", host.context());
+    await host.events.get("before_agent_start")!(undefined as never, { ...resumed, model: selected } as never);
+    expect(selected).toMatchObject({maxTokens:256,supportsTools:true});
     const requests: string[] = [];
     const capture: typeof fetch = Object.assign(async (input: Parameters<typeof fetch>[0]) => {
       requests.push(String(input));
@@ -1343,16 +1354,18 @@ test("an idle selected combo follows membership changes before a prompt without 
     fixture.setCapabilities({ thinking: true, effort_tiers: ["low", "high"], tool_calling: false, vision: false, structured_output: true });
     await host.events.get("before_agent_start")!(undefined as never, ctx as never);
     expect(selected).toMatchObject({ id: "fixture-model", input: ["text"], supportsTools: false, thinking: { efforts: ["low", "high"] } });
-    await host.commands.get("omniroute")!.handler("capabilities", ctx as never);
-    expect(messages.at(-1)).toContain("efforts=low,high; tools=false");
-    expect(messages.at(-1)).toContain("structured_output=true");
+    await host.commands.get("omniroute")!.handler("capabilities fixture-model", ctx as never);
+    expect(messages.at(-1)).toContain("Efforts: low, high");
+    expect(messages.at(-1)).toContain("tool_calling: no");
+    expect(messages.at(-1)).toContain("structured_output: yes");
     expect(changes).toBe(1);
     fixture.setCapabilities({ reasoning: true, effort_tiers: [] });
     await host.commands.get("omniroute")!.handler("refresh", ctx as never);
     expect(selected.reasoning).toBe(false);
     expect(selected.thinking).toBeUndefined();
     fixture.setModels(200, true);
-    await host.events.get("before_agent_start")!(undefined as never, ctx as never);
+    await expect(Promise.resolve(host.events.get("before_agent_start")!(undefined as never, ctx as never)))
+      .rejects.toThrow("not in the active live catalog");
     expect(find().id).toBeUndefined();
     expect(changes).toBe(2);
   } finally {
@@ -1914,4 +1927,118 @@ test("session-only metadata saved through the registered wizard authorizes expli
   } finally {
     cleanupIntegration?.();
   }
+});
+
+test("pending activation and published roster use complete pages with opaque cursors", async () => {
+  const seen: (string|null)[] = [];
+  const fixture = integrationFixture({ catalogPage(url) {
+    const after = url.searchParams.get("after"); seen.push(after);
+    if (!after) return Response.json({data:[{id:"auto/a+b", supported_endpoints:["chat"],api_format:"responses",capabilities:{tool_calling:false,vision:true,reasoning:true,effort_tiers:["high","none","low"]},max_input_tokens:8192,max_output_tokens:1024}],has_more:true,last_id:"auto/a+b"});
+    return Response.json({data:[{id:"p/e",type:"embedding"}, ...["speech","transcription"].map(subtype => ({id:"p/a",type:"audio",owned_by:"p",subtype}))],has_more:false});
+  }});
+  const { host } = await startPendingNativeRestart(fixture, { runtimeKey: RUNTIME_KEY });
+  await host.events.get("session_start")!(undefined as never, host.context());
+  const models = host.providerConfigs.get("omniroute")?.models;
+  expect(models?.map(m => m.id)).toEqual(["auto/a+b"]);
+  expect(models?.[0]).toMatchObject({input:["text","image"],supportsTools:false,thinking:{efforts:["low","high"]},contextWindow:8192,maxTokens:1024});
+  expect(seen).toEqual([null,"auto/a+b",null,"auto/a+b"]);
+});
+
+function runtimeUI(notices: string[], confirm: () => Promise<boolean>) {
+  return {
+    notify(message: string) { notices.push(message); },
+    input: async () => "hello",
+    select: async (title: string, options: string[], {signal}: {signal: AbortSignal}) => {
+      if (title === "OmniRoute request in progress") {
+        await new Promise<void>(resolve => signal.addEventListener("abort", () => resolve(), {once:true}));
+        return undefined;
+      }
+      return options[0];
+    },
+    confirm,
+  };
+}
+
+test("guided runtime aliases: capability report is offline, specialty dispatch private, usage isolated", async () => {
+  const notices: string[] = [];
+  const posts: unknown[] = [];
+  let deny = false;
+  const fixture = integrationFixture({modelCatalog:{data:[{id:"fixture/embed",type:"embedding"}]}, async runtime(req) {
+    const url = new URL(req.url);
+    if (url.pathname === "/v1/me/usage" && url.search === "?range=7d") return deny ? new Response(null,{status:403}) : Response.json({range:"7d",summary:{requests:3,promptTokens:3,completionTokens:1,totalTokens:4,costUsd:0.2,listPriceUsd:0.4},coverage:{truncatedByRetention:true}});
+    posts.push([url.pathname, req.method, req.headers.get("authorization"), await req.json()]);
+    return Response.json({data:[{index:0,embedding:[0.25,-0.5]}],headers:{secret:"unsafe"}});
+  }});
+  const {host} = await startPendingNativeRestart(fixture,{runtimeKey:RUNTIME_KEY});
+  let yes = false;
+  const ctx = host.context(runtimeUI(notices,async()=>yes));
+  await host.events.get("session_start")!(undefined as never,ctx);
+  expect(host.providerConfigs.get("omniroute")?.models).toEqual([]);
+  const primary = host.commands.get("omniroute")!, alias = host.commands.get("cruxomni")!;
+  const start = fixture.requests.length;
+  await primary.handler("capabilities fixture/embed",ctx);
+  expect(notices.join(" ")).toContain("Commands: embed");
+  await primary.handler("run embed hello",ctx);
+  await alias.handler("run --help",ctx);
+  await alias.handler("run embed",{...ctx as object,hasUI:false,mode:"rpc"} as never);
+  expect(fixture.requests).toHaveLength(start);
+  await alias.handler("run embed",ctx);
+  expect(posts).toEqual([]);
+  yes = true;
+  await primary.handler("run embed",ctx);
+  expect(posts).toEqual([["/v1/embeddings","POST","Bearer " + RUNTIME_KEY,{model:"fixture/embed",input:"hello",encoding_format:"float"}]]);
+  const results = join(dirname(getConfigPath()),"results");
+  const paths = await readdir(results);
+  expect(paths).toHaveLength(1);
+  expect(JSON.parse(await readFile(join(results, paths[0]!,"result.json"),"utf8"))).toEqual([{index:0,embedding:[0.25,-0.5]}]);
+  await alias.handler("usage 7d",ctx);
+  deny = true;
+  await primary.handler("usage 7d",ctx);
+  const output = notices.join(" ");
+  expect(output).toContain("Embedding saved: dimensions=2");
+  expect(output).toContain("Cost: "); expect(output).toContain("List price: "); expect(output).toContain("Truncated by retention: yes");
+  expect(output).toContain("usage unavailable for this key");
+  for (const secret of [RUNTIME_KEY,"unsafe",results,"hello","0.25"]) expect(output).not.toContain(secret);
+});
+
+for (const stop of ["cancel","refresh","rotation","pending","shutdown"] as const) test("runtime confirmation cannot outlive " + stop,async()=>{
+  const fixture = integrationFixture({modelCatalog:{data:[{id:"fixture/embed",type:"embedding"}]}});
+  const {host,nativeStorage} = await startPendingNativeRestart(fixture,{runtimeKey:RUNTIME_KEY});
+  const entered = Promise.withResolvers<void>(), release = Promise.withResolvers<boolean>();
+  const notices: string[] = [];
+  const ctx = host.context(runtimeUI(notices,async()=>{entered.resolve();return release.promise;}));
+  await host.events.get("session_start")!(undefined as never,ctx);
+  const command = host.commands.get("omniroute")!;
+  const run = command.handler("run embed",ctx);
+  await entered.promise;
+  await command.handler("usage",ctx);
+  expect(notices).toContain("runtime_busy");
+  if (stop === "shutdown") await host.events.get("session_shutdown")!();
+  else if (stop === "rotation") await nativeStorage!.credentials.set("omniroute",{type:"api_key",key:"fixture-other-key",source:"login"});
+  else if (stop === "pending") {
+    await updateConfig(current => ({ ...current, pending: { endpoint: fixture.endpoint, generation: 4, status: "unverified" } }));
+    await command.handler("refresh", ctx);
+  }
+  else await command.handler(stop,ctx);
+  release.resolve(true); await run;
+  expect(fixture.requests.some(req=>req.path === "/v1/embeddings")).toBe(false);
+});
+
+test("Escape during upload transfer aborts one request without saving or retrying",async()=>{
+  const started = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<Response>();
+  const fixture = integrationFixture({modelCatalog:{data:[{id:"fixture/embed",type:"embedding"}]}, runtime:async()=>{started.resolve();return release.promise;}});
+  const {host} = await startPendingNativeRestart(fixture,{runtimeKey:RUNTIME_KEY});
+  const notices: string[] = [];
+  const ctx = host.context({...runtimeUI(notices,async()=>true), select: async(title:string, choices:string[])=>{
+    if (title === "OmniRoute request in progress") { await started.promise; return undefined; }
+    return choices[0];
+  }});
+  await host.events.get("session_start")!(undefined as never,ctx);
+  try {
+    await host.commands.get("omniroute")!.handler("run embed",ctx);
+    expect(notices.join(" ")).toContain("cancelled. Outcome unknown; not retried");
+    expect(fixture.requests.filter(r=>r.path === "/v1/embeddings")).toHaveLength(1);
+    await expect(readdir(join(dirname(getConfigPath()),"results"))).rejects.toMatchObject({code:"ENOENT"});
+  } finally { release.resolve(Response.json({data:[]})); }
 });

@@ -4,7 +4,7 @@
 
 ## Version and compatibility
 
-Source version: **1.2.1**. This identifies checkout source, not an npm publication or a completed platform qualification.
+Source version: **1.3.0**. This identifies checkout source, not an npm publication or a completed platform qualification.
 
 | Component | Declared source | Meaning |
 | --- | --- | --- |
@@ -13,6 +13,15 @@ Source version: **1.2.1**. This identifies checkout source, not an npm publicati
 | OMP active feature line | 19.7.x | Latest stable patch resolved at qualification time |
 | omniroute | v3.8.53 (191dce8d534ceb56c28a08e71381284a9a87838f) | Pinned provenance; latest release must be rechecked |
 | omp | v18.12.5 (d5cd750e41fede277f9eb933455da92a0738915e) | Pinned provenance; latest release must be rechecked |
+
+## Runtime commands
+
+Use `/omniroute capabilities` to inspect the current live catalog, `/omniroute run [action]` for an interactive guided task, `/omniroute usage [1d|7d|30d|90d]` for key-scoped usage, and `/omniroute cancel` to stop waiting for an active task. The `/cruxomni` alias also works.
+
+Guided tasks use the runtime key, require confirmation, may incur charges, and are not automatically retried. Results stay out of chat. Availability depends on the fresh live catalog or the selected gateway service; these commands do not grant administration authority. Usage requires gateway support and appropriate key scope.
+
+Actions: `embed`, `embed-media`, `rerank`, `moderate`, `image`, `edit-image`, `upscale`, `video`, `music`, `speech`, `transcribe`, `translate`, `ocr`, `tokens`, `decide`, `search`, `fetch`, `map`, `classify`, `segment`, `sound`, `music-plan`.
+
 
 ## Registered commands
 

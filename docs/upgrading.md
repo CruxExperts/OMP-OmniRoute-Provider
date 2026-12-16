@@ -27,15 +27,15 @@ An interrupted pending connection remains inactive after restart. Use
 `/omniroute recover` in an interactive OMP terminal to confirm and revalidate
 the saved native key, or sign in again. A native profile ignores runtime
 environment overrides; it does not fall back to them when its key is missing.
-Inference now permits bounded fresh attempts for transient failures, defaulting
-to five total attempts separated by 30 seconds. Both settings are configurable;
-set `reconnectMaxAttempts` to `1` to disable retries. See the
-[plugin settings](installation.md#inference-reconnect-settings) for defaults and
-limits. Completed tool calls and administration operations are not automatically replayed.
-Fresh attempts do not guarantee exactly-once model-server processing.
-The connector buffers response text until generation succeeds rather than
-streaming live tokens. A recoverable interrupted stream starts a fresh generation;
-failed partial output is discarded and its tool calls are never started.
+Chat text and reasoning stream as they arrive. The connector retries only
+recognized connection failures known to occur before a response; it does not
+replay HTTP failures or interrupted responses. Visible partial text remains and
+pending tool calls are withheld. The gateway may have processed an interrupted
+request, so check before trying again. See the
+[plugin settings](installation.md#inference-reconnect-settings) for retry
+limits. Guided non-chat tasks are sent once after confirmation and can incur
+charges. Their results are kept out of chat; see
+[everyday use](first-use.md#inspect-capabilities-and-run-a-task).
 
 The plugin display name is **OMP OmniRoute Provider**; OMP's `/login` provider
 selector labels the entry **Crux OmniRoute Provider**. The provider ID remains

@@ -1,4 +1,4 @@
-import type { CatalogProjection, EndpointApi } from "./catalog.ts";
+import type { CatalogProjection, EndpointApi, RuntimeCapabilities } from "./catalog.ts";
 
 export type HealthState = "unconfigured" | "checking" | "ready" | "no-models" | "degraded" | "offline" | "unauthorized";
 
@@ -57,7 +57,10 @@ function staleProjection(projection: CatalogProjection): CatalogProjection {
 	const models = projection.models.map(model =>
 		model.name.endsWith(" (stale)") ? model : { ...model, name: `${model.name} (stale)` },
 	);
-	return { ...projection, models };
+	const capabilities = new Map(projection.capabilities);
+	for (const [id, info] of capabilities) capabilities.set(id, { ...info, actions: [] });
+	for (const chat of models) capabilities.set(chat.id, { ...capabilities.get(chat.id)!, chat });
+	return { ...projection, models, capabilities };
 }
 
 
@@ -75,7 +78,6 @@ export class DiscoveryManager {
 	private generationController: AbortController | undefined;
 	private lastGood: DiscoveryResult | undefined;
 	private current: DiscoveryResult | undefined;
-	private readonly models = new Map<string, CatalogProjection["models"][number]>();
 	private lastSuccessAt: number | undefined;
 	private snapshot: HealthSnapshot = { state: "unconfigured", generation: 0, modelCount: 0, rawModelCount: 0, stale: false };
 	private readonly listeners = new Set<HealthListener>();
@@ -105,13 +107,13 @@ export class DiscoveryManager {
 		return this.generationController?.signal;
 	}
 
-	getModelApi(id: string): EndpointApi | undefined {
-		const api = this.models.get(id)?.api;
-		return api === "openai-responses" ? "openai-responses" : api === "openai-completions" ? "openai-completions" : undefined;
+	getCapabilities(id: string): RuntimeCapabilities | undefined {
+		return this.current?.projection.capabilities.get(id);
 	}
 
-	getModel(id: string): CatalogProjection["models"][number] | undefined {
-		return this.models.get(id);
+	getModelApi(id: string): EndpointApi | undefined {
+		const api = this.getCapabilities(id)?.chat?.api;
+		return api === "openai-responses" ? "openai-responses" : api === "openai-completions" ? "openai-completions" : undefined;
 	}
 
 	/**
@@ -247,8 +249,6 @@ export class DiscoveryManager {
 
 	private setCurrentResult(result: DiscoveryResult | undefined): void {
 		this.current = result;
-		this.models.clear();
-		if (result) for (const model of result.projection.models) this.models.set(model.id, model);
 	}
 
 	private isCurrentGeneration(generation: number, binding: DiscoveryBinding, signal: AbortSignal): boolean {
@@ -280,7 +280,7 @@ export class DiscoveryManager {
 			const enriched: DiscoveryResult = { ...current, projection };
 			this.setCurrentResult(enriched);
 			this.lastGood = enriched;
-			this.setSnapshot({ ...this.snapshot, modelCount: projection.models.length, rawModelCount: projection.rows.size }, true);
+			this.setSnapshot({ ...this.snapshot, state: projection.models.length ? "ready" : "no-models", modelCount: projection.models.length, rawModelCount: projection.rows.size }, true);
 		}, () => {
 			const current = this.current;
 			if (

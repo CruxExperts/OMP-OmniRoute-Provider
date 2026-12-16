@@ -67,12 +67,12 @@ test("conflicting optional source fields are omitted instead of selected by arri
   expect(projection.models[0]?.contextWindow).toBe(128_000);
   expect(projection.models[0]?.maxTokens).toBe(1024);
   expect(projection.models[0]?.input).toEqual(["text"]);
-  expect(projection.models[0]?.supportsTools).toBeUndefined();
+  expect(projection.models[0]?.supportsTools).toBe(false);
   expect(projection.pricing.get("openrouter/vendor/model")?.state).toBe("unknown");
   expect(projection.diagnostics).toContainEqual(expect.objectContaining({ code: "external_field_conflict", modelId: "openrouter/vendor/model", detail: "context_length" }));
-  expect(projection.diagnostics).toContainEqual(expect.objectContaining({ code: "external_field_conflict", modelId: "openrouter/vendor/model", detail: "supportsTools" }));
+  expect(projection.diagnostics).toContainEqual(expect.objectContaining({ code: "capability_source_conflict", modelId: "openrouter/vendor/model", detail: "tool_calling" }));
   expect(projection.diagnostics).toContainEqual(expect.objectContaining({ code: "context_limit_unverified", modelId: "openrouter/vendor/model" }));
-  expect(projection.diagnostics).toContainEqual(expect.objectContaining({ code: "tools_unverified", modelId: "openrouter/vendor/model" }));
+  expect(projection.diagnostics).not.toContainEqual(expect.objectContaining({ code: "tools_unverified", modelId: "openrouter/vendor/model" }));
 });
 
 test("OpenRouter metadata must follow its pinned live-ID qualification before joining", () => {
@@ -116,4 +116,40 @@ test("specialty kinds and unknown kinds are not relabeled as chat models", () =>
   expect(projection.models).toEqual([]);
   expect(projection.diagnostics).toContainEqual({ code: "specialty_only_route", modelId: "image-generator" });
   expect(projection.diagnostics).toContainEqual({ code: "unsupported_model_kind", modelId: "unknown-kind" });
+});
+
+
+test("live route evidence is exact, per ID and independent from optional metadata", () => {
+  const audio = { id: "a", owned_by: "o", type: "audio", subtype: "speech" };
+  const result = projectCatalog({ data: [
+    { id: "auto/a+b", supported_endpoints: ["chat"], api_format: "responses", max_input_tokens: 8192, max_output_tokens: 1024,
+      capabilities: { tool_calling: false, vision: true, reasoning: true, effort_tiers: ["high", "none", "low"] } },
+    { id: "p/e", type: "embedding" }, audio, { ...audio, subtype: "transcription" },
+    { id: "mix", endpoints: { chat: true, embeddings: true, responses: {} } },
+    { id: "disabled", supported_in_api: false }, { id: "empty", endpoints: [] }, { id: "url", api: "https://x/responses" },
+    { id: "bad", type: "embedding", endpoints: ["chat"] }, { id: "bad2", output_modalities: ["audio"] },
+    { id: "hidden\u202e" }, { id: "\ud800" }, { id: "a".repeat(513) },
+  ] });
+  expect(result.models.map(m => m.id)).toEqual(["auto/a+b", "mix"]);
+  expect(result.capabilities.get("auto/a+b")?.chat).toBe(result.models[0]);
+  expect(result.models[0]).toMatchObject({ api: "openai-responses", contextWindow: 8192, maxTokens: 1024, supportsTools: false, input: ["text", "image"], thinking: { efforts: ["low", "high"] } });
+  expect(result.capabilities.get("mix")?.actions).toEqual(["embed", "tokens"]);
+  expect(result.capabilities.get("p/e")?.actions).toEqual(["embed"]);
+  expect(result.capabilities.get("a")?.actions).toEqual(["speech", "transcribe"]);
+  expect(result.pricing.size).toBe(4);
+  expect(result.rows.size).toBe(9);
+  expect(result.rows.get("a")).toBe(audio);
+  expect(() => projectCatalog({ data: [audio, { ...audio, owned_by: "x", subtype: "transcription" }] })).toThrow("duplicate_identity_conflict");
+  expect(() => projectCatalog({ data: [{ id: "\n" }] })).toThrow("invalid_live_data");
+});
+
+test("media uploads need an affirmative specialty type as well as a modality", () => {
+  const projection = projectCatalog({ data: [
+    { id: "untyped", supported_endpoints: ["embeddings", "images-edits"], input_modalities: ["image"] },
+    { id: "embedding", type: "embedding", input_modalities: ["pdf"] },
+    { id: "image", type: "image", input_modalities: ["text", "image"] },
+  ] });
+  expect(projection.capabilities.get("untyped")?.actions).toEqual(["embed"]);
+  expect(projection.capabilities.get("embedding")?.actions).toEqual(["embed", "embed-media"]);
+  expect(projection.capabilities.get("image")?.actions).toEqual(["image", "edit-image"]);
 });

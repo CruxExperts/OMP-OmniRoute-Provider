@@ -39,6 +39,7 @@ type FixtureServer = {
   releaseMetadata(): void;
   setToolRead(path: string | undefined): void;
   setMappingAcknowledgementLoss(enabled: boolean): void;
+  setRuntimeExample(enabled: boolean): void;
   close(): Promise<void>;
 };
 type InferenceProtocol = "responses" | "chat-completions";
@@ -663,6 +664,7 @@ export async function startFixtureServer(): Promise<FixtureServer> {
   let modelsStatus: 200 | 503 = 200;
   let metadataStalled = false;
   let toolRead: { path: string; callSent: boolean } | undefined;
+  let runtimeExample = false;
   const releaseMetadata = (): void => {
     metadataStalled = false;
     for (const release of [...metadataWaiters]) release();
@@ -722,8 +724,18 @@ export async function startFixtureServer(): Promise<FixtureServer> {
           data: [
             { id: responsesModelId, object: "model", owned_by: "fixture", supported_endpoints: ["responses"] },
             { id: chatModelId, object: "model", owned_by: "fixture", supported_endpoints: ["chat-completions"], supportsTools: true },
+            ...(runtimeExample ? [{ id: "fixture/embed", type: "embedding", owned_by: "fixture" }] : []),
           ],
         });
+        return;
+      }
+      if (runtimeExample && path === "/v1/embeddings") {
+        if (request.method !== "POST" || request.headers.authorization !== `Bearer ${runtimeKey}` ||
+            !isDeepStrictEqual(requestJson, { model: "fixture/embed", input: "hello", encoding_format: "float" })) {
+          fixtureResponse(response, 400, { error: "unexpected_embedding_request" });
+          return;
+        }
+        fixtureResponse(response, 200, { data: [{ index: 0, embedding: [0.25, -0.5] }] });
         return;
       }
       if (path === "/v1/responses" || path === "/v1/chat/completions") {
@@ -845,6 +857,7 @@ export async function startFixtureServer(): Promise<FixtureServer> {
     setModelsStatus: status => { modelsStatus = status; },
     setToolRead: path => { toolRead = path === undefined ? undefined : { path, callSent: false }; },
     setMappingAcknowledgementLoss: enabled => { loseMappingAcknowledgements = enabled; },
+    setRuntimeExample: enabled => { runtimeExample = enabled; },
     stallMetadata: () => { metadataStalled = true; },
     releaseMetadata,
     close: async () => {
@@ -1617,6 +1630,62 @@ async function nativeAdminWalkthrough(binary: string, cwd: string, environment: 
   }
 }
 
+export function nativeRuntimeDialogue(): DialogueStep[] {
+  const selectModel = /Select model[\s\S]{0,1000}1\. fixture\/embed/i;
+  const inputKind = /Embedding input[\s\S]{0,1000}Single text/i;
+  const confirmation = /Confirm OmniRoute request[\s\S]{0,4000}May incur charges\. Send once\?/i;
+  const steps: DialogueStep[] = [{ when: nativeSetupActivatedPattern, text: "/omniroute run embed\n", afterMs: 500, captureDuringDispatch: true }];
+  for (const answer of ["\u001b[B\n", "\n"]) {
+    steps.push(
+      { when: selectModel, text: "\n", captureDuringDispatch: true },
+      { when: inputKind, text: "\n", captureDuringDispatch: true },
+      { when: /Embedding text/i, text: "hello\n", captureDuringDispatch: true },
+      { when: confirmation, text: answer, captureDuringDispatch: true },
+    );
+    if (answer !== "\n") steps.push({ when: /cancelled[\s\S]{0,3000}π-omniroute-smoke[ \t]*>/i, text: "/omniroute run embed\n", captureDuringDispatch: true });
+  }
+  steps.push(
+    { when: /Embedding saved: dimensions=2[\s\S]{0,4000}Private result[\s\S]{0,1000}Close/i, text: "\n", captureDuringDispatch: true },
+    { when: nativePromptPattern, text: "__SIGTERM__" },
+  );
+  return steps;
+}
+
+async function nativeRuntimeWalkthrough(binary: string, cwd: string, environment: NodeJS.ProcessEnv, fixture: FixtureServer, profile: string): Promise<void> {
+  const start = fixture.requests.length;
+  fixture.setRuntimeExample(true);
+  try {
+    const dialogue = nativeRuntimeDialogue();
+    // Native startup, two synchronized commands and private output can invoke
+    // bounded Windows ACL helpers. Keep the ordinary interaction allowance.
+    const timeoutMs = 45_000 + (process.platform === "win32" ? 13 * 30_000 : 0);
+    const result = await runPtyCommand(binary, { cwd, env: environment, argv: ["/omniroute status"], timeoutMs, dialogue });
+    if (result.dialogueCompleted !== dialogue.length || (result.signal !== "SIGTERM" && result.code !== 143)) {
+      const output = normalizeTerminalOutput(result.stdout);
+      const screens = ["catalog ready", "Select model", "fixture/embed", "Embedding input", "Embedding text", "Confirm OmniRoute request", "May incur charges", "cancelled", "request failed", "no_compatible_model", "Private result", "Embedding saved", "Close"];
+      throw new Error(`native runtime walkthrough failed (dialogue ${result.dialogueCompleted}/${dialogue.length}, exit ${result.code ?? "unknown"}, screens: ${screens.filter(label => output.includes(label)).join(", ")})`);
+    }
+    const posts = fixture.requests.slice(start).filter(request => request.path === "/v1/embeddings" && request.method === "POST");
+    if (posts.length !== 1 || posts[0]!.status !== 200 || posts[0]!.authorization !== `Bearer ${runtimeKey}`) {
+      throw new Error("native runtime walkthrough did not send exactly one authorized embedding request");
+    }
+    const matches: string[] = [];
+    const visit = async (directory: string): Promise<void> => {
+      for (const entry of await readdir(directory, { withFileTypes: true })) {
+        const path = join(directory, entry.name);
+        if (entry.isDirectory()) await visit(path);
+        else if (entry.isFile() && entry.name === "result.json" && /[\\/]omniroute[\\/]results[\\/]/.test(path)) matches.push(path);
+      }
+    };
+    await visit(profile);
+    if (matches.length !== 1 || !isDeepStrictEqual(JSON.parse(await readFile(matches[0]!, "utf8")), [{ index: 0, embedding: [0.25, -0.5] }])) {
+      throw new Error("native runtime walkthrough did not save the expected private embedding result");
+    }
+  } finally {
+    fixture.setRuntimeExample(false);
+  }
+}
+
 type NativeAdministrationEvidence = {
   family: "model-combo-mappings";
   route: typeof adminMappingPath;
@@ -2363,6 +2432,7 @@ export async function runSmoke(firstReplyOnly = false): Promise<SmokeResult | { 
       await diagnosticWrite;
       if (diagnosticError) throw diagnosticError;
     }
+    await nativeRuntimeWalkthrough(binary, workspace, nativeEnvironment, fixture, profile);
     if (captureAdmin) {
       const beforeAdminBrowse = fixture.requests.length;
       await nativeAdminWalkthrough(binary, workspace, nativeEnvironment);
@@ -2456,6 +2526,9 @@ export async function runSmoke(firstReplyOnly = false): Promise<SmokeResult | { 
 }
 
 if (import.meta.main) {
+  // The CLI owns a disposable profile; host-created directories must not be
+  // group-writable when the caller uses a collaborative umask.
+  if (process.platform !== "win32" && process.argv[2] !== "--resolve-official-host") process.umask(0o077);
   (process.argv[2] === "--resolve-official-host" ? resolveOfficialSmokeHost(process.argv[3] ?? "") : runSmoke(process.argv[2] === "--first-reply"))
     .then(result => process.stdout.write(`${JSON.stringify(result, null, 2)}\n`))
     .catch(error => {

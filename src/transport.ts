@@ -1,3 +1,4 @@
+import { eligibleId } from "./runtime-actions.ts";
 import { createHash } from "node:crypto";
 export type TransportErrorCode =
   | "network"
@@ -36,6 +37,7 @@ export interface RequestTarget {
   endpoint: string;
   path?: string;
   query?: string;
+  catalogPage?: { limit: number; after?: string };
   method?: string;
   body?: BodyInit | null;
   headers?: HeadersInit;
@@ -43,6 +45,7 @@ export interface RequestTarget {
 }
 
 export interface RequestLimits {
+  onResponse?: (headers: Headers, byteLength: number) => void;
   /** Per-attempt cap. Defaults to totalBudgetMs. */
   timeoutMs?: number;
   /** Wall-clock cap across the request and its one permitted retry. */
@@ -87,6 +90,15 @@ function normalizeTarget(target: string | RequestTarget): NormalizedTarget {
     if (!source.path.startsWith("/") || source.path.includes("..") || /[?#]/.test(source.path)) throw new TransportError("invalid-endpoint", "request path is invalid");
     const prefix = url.pathname.replace(/\/+$/, "");
     url.pathname = `${prefix}${source.path}` || "/";
+  }
+  if (source.catalogPage !== undefined) {
+    const page = source.catalogPage;
+    if (!page || (source.method ?? "GET").toUpperCase() !== "GET" || source.query !== undefined ||
+        (source.path !== "/v1/models" && source.path !== "/v1/systemone/models") ||
+        !Number.isInteger(page.limit) || page.limit < 1 || page.limit > 10000 ||
+        (page.after !== undefined && !eligibleId(page.after))) throw new TransportError("invalid-endpoint", "invalid catalog page");
+    url.searchParams.set("limit", String(page.limit));
+    if (page.after !== undefined) url.searchParams.set("after", page.after);
   }
   if (source.query !== undefined) {
     if (!/^[A-Za-z0-9_.~=-]+(?:&[A-Za-z0-9_.~=-]+)*$/.test(source.query)) throw new TransportError("invalid-endpoint", "request query is invalid");
@@ -205,7 +217,7 @@ async function readBody(response: Response, maxBytes: number, signal: AbortSigna
 }
 function parseJson(bytes: Uint8Array, maxDepth: number): unknown {
   let value: unknown;
-  try { value = JSON.parse(new TextDecoder().decode(bytes)); } catch (error) { throw new TransportError("invalid-json", "response is not valid JSON", undefined, undefined, { cause: error }); }
+  try { value = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)); } catch (error) { throw new TransportError("invalid-json", "response is not valid JSON", undefined, undefined, { cause: error }); }
   validateDepth(value, maxDepth);
   return value;
 }
@@ -283,7 +295,7 @@ async function attempt(target: NormalizedTarget, credential: TransportCredential
   try {
     const init: RequestInit = {
       method: target.method,
-      headers: mergedHeaders(target.headers, credential, target.body !== undefined && target.body !== null),
+      headers: mergedHeaders(target.headers, credential, target.body !== undefined && target.body !== null && !(target.body instanceof FormData)),
       redirect: "manual",
       signal: controller.signal,
     };
@@ -366,6 +378,7 @@ async function readJsonResponse(
   const result = await execute(endpoint, credential, limits, signal, retryPolicy);
   try {
     const bytes = await readBody(result.response, result.limits.maxBytes, result.controller.signal, result.timedOut);
+    limits?.onResponse?.(result.response.headers, bytes.byteLength);
     return { value: parseJson(bytes, result.limits.maxDepth), bytes };
   } finally {
     result.cleanup();

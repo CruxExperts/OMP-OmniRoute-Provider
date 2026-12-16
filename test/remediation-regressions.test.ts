@@ -1,3 +1,4 @@
+import { projectCatalog } from "../src/catalog.ts";
 import { createHash } from "node:crypto";
 import { expect, test } from "bun:test";
 import type { Context, SimpleStreamOptions } from "@oh-my-pi/pi-ai";
@@ -259,11 +260,13 @@ test("inference rejects native API rows, missing current mappings, and aborted g
   const binding = { endpoint: "https://gateway.example", credential: "fixture-runtime-key", generation: 2 };
   const generation = new AbortController();
   let api: "openai-responses" | "openai-completions" | undefined = "openai-responses";
-  const stream = createBoundInferenceStream({
+  const watchers = new Set<() => void>();
+    const stream = createBoundInferenceStream({
     expectedEndpoint: binding.endpoint,
     expectedGeneration: binding.generation,
     currentBinding: () => binding,
-    currentModelApi: id => id === "live-model" ? api : undefined,
+    currentCapabilities: id => api ? projectCatalog({data:[{id:"live-model",api}]}).capabilities.get(id) : undefined,
+    watchCatalog: fn => { watchers.add(fn); return () => watchers.delete(fn); },
     currentSignal: () => generation.signal,
     stopped: () => false,
   });
@@ -321,11 +324,13 @@ test("bound native streaming sends one prefixed request and reports caller or bi
     const generation = new AbortController();
     const caller = new AbortController();
     try {
-      const stream = createBoundInferenceStream({
+      const watchers = new Set<() => void>();
+    const stream = createBoundInferenceStream({
         expectedEndpoint: endpoint,
         expectedGeneration: binding.generation,
         currentBinding: () => binding,
-        currentModelApi: id => id === "live-model" ? api : undefined,
+        currentCapabilities: id => api ? projectCatalog({data:[{id:"live-model",api}]}).capabilities.get(id) : undefined,
+    watchCatalog: fn => { watchers.add(fn); return () => watchers.delete(fn); },
         currentSignal: () => generation.signal,
         stopped: () => false,
       });

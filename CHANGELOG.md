@@ -2,6 +2,22 @@
 
 All notable changes to OMP OmniRoute Provider are recorded here.
 
+## 1.3.0
+
+- Read the complete live catalog before activating a connection or publishing a
+  refresh, including paged catalogs. Incomplete or stale gateway snapshots are
+  not treated as fresh authority.
+- Stream chat text and reasoning as they arrive. Do not replay interrupted
+  responses or release incomplete tool calls; only recognized connection
+  failures before a response are eligible for bounded retries.
+- Inspect catalog capabilities and run guided non-chat tasks using the runtime
+  key. Tasks require confirmation and can incur charges; results are kept out
+  of chat. View key-scoped usage where the gateway permits it.
+- Add an opt-in runtime surface drift check for maintainers, separate from
+  administration qualification and the pinned upstream integrity check.
+- Retain the OMP compatibility ranges and host matrix from 1.2.1. Release and
+  platform qualification remain separate from these source changes.
+
 ## 1.2.1
 
 - Support Oh My Pi 19.7.x and 19.6.x alongside 19.4.x and supported OMP 18 releases.

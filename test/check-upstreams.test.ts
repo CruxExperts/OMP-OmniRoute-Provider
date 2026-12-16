@@ -3,7 +3,8 @@ import { createHash } from "node:crypto";
 import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { recheckUpstreams, verifyPinnedUpstreams } from "../scripts/check-upstreams.ts";
+import { checkRuntimeSurface, recheckUpstreams, verifyPinnedUpstreams } from "../scripts/check-upstreams.ts";
+import { RUNTIME_ACTIONS } from "../src/runtime-actions.ts";
 
 const tag = "v1.2.3";
 const repository = "example/upstream";
@@ -282,5 +283,88 @@ test("latest release selector does not receive API credentials", async () => {
     expect(calls).toBe(2);
   } finally {
     if (previous === undefined) delete process.env.GH_TOKEN; else process.env.GH_TOKEN = previous;
+  }
+});
+
+test("runtime surface detects changes and rejects missing evidence", async () => {
+  const root = "2b1684cdda9d5a750b81aab611978a3bff0f8a43";
+  const reviewedCommit = "07315b10ac3293c54187b125a8041b097937bd19";
+  const tagSha = "dc272bfe1baa8171a375fb98dbb0a10e47d8e069";
+  const files = ["src/app/api/cloud/auth/route.ts", "src/app/api/models/catalog/route.ts", "src/shared/constants/modelSupportedEndpoints.ts", "src/shared/validation/schemas/apiV1.ts", "src/shared/schemas/selfUsage.ts", "src/lib/modelMetadataRegistry.ts", "open-sse/config/audioRegistry.ts", "open-sse/services/decision/native/openaiDecisions.ts", "open-sse/handlers/mediaGeneration/elevenLabsSchemas.ts", ...Object.values(RUNTIME_ACTIONS).flatMap(action => [action.path, ...("alternate" in action ? [action.alternate] : [])]).map(path => `src/app/api/v1/${path}/route.ts`), "src/app/api/v1/models/route.ts", "src/app/api/v1/systemone/models/route.ts"];
+  files.push(...["me/usage", "responses", "chat/completions"].map(path => `src/app/api/v1/${path}/route.ts`));
+  type Entry = { path: string; type: "tree" | "blob"; sha: string };
+  const build = (paths: string[], rootSha: string, changed = "") => {
+    const trees = new Map<string, Entry[]>();
+    const dirs = new Map<string, string>([["", rootSha]]);
+    for (const path of paths) {
+      const parts = path.split("/");
+      let dir = "";
+      for (const [index, name] of parts.entries()) {
+        const parent = dirs.get(dir)!;
+        const next = dir ? `${dir}/${name}` : name;
+        const entries = trees.get(parent) ?? [];
+        trees.set(parent, entries);
+        if (!entries.some(entry => entry.path === name)) {
+          const type = index === parts.length - 1 ? "blob" : "tree";
+          const sha = createHash("sha1").update(`${type === "tree" ? rootSha : "blob"}:${next}:${next === changed ? "changed" : ""}`).digest("hex");
+          entries.push({ path: name, type, sha });
+          if (type === "tree") dirs.set(next, sha);
+        }
+        dir = next;
+      }
+    }
+    return { trees, dirs };
+  };
+  files.push("src/app/api/v1/providers/[provider]/route.ts");
+  const base = build(files, root);
+  for (const mode of ["same", "added", "removed", "schema", "moved", "truncated", "disagree", "offline"] as const) {
+    const different = ["added", "removed", "schema"].includes(mode);
+    const otherRoot = different ? "d".repeat(40) : root;
+    const otherCommit = different ? "e".repeat(40) : reviewedCommit;
+    const other = different ? build(mode === "added" ? [...files, "src/app/api/v1/new/route.ts"] : mode === "removed" ? files.filter(path => !path.endsWith("embeddings/route.ts")) : files, otherRoot, mode === "schema" ? "src/shared/validation/schemas/apiV1.ts" : "") : base;
+    const fetchImpl: Parameters<typeof checkRuntimeSurface>[0] = async (input, init) => {
+      const url = new URL(String(input));
+      expect(init?.method ?? "GET").toBe("GET");
+      if (mode === "offline") throw new Error("offline");
+      if (url.origin === "https://github.com") {
+        expect(new Headers(init?.headers).has("authorization")).toBe(false);
+        const response = new Response("");
+        Object.defineProperty(response, "url", { value: `https://github.com/cheaper-inference/OmniRoute/releases/tag/${mode === "disagree" ? "v3.8.54" : "v3.8.55"}` });
+        return response;
+      }
+      const path = url.pathname;
+      let body: unknown;
+      if (path.endsWith("/releases/latest")) body = { tag_name: "v3.8.55", id: 471264753, html_url: "https://github.com/cheaper-inference/OmniRoute/releases/tag/v3.8.55", draft: false, prerelease: false };
+      else if (path.includes("/git/ref/tags/")) body = { ref: "refs/tags/v3.8.55", object: { type: "tag", sha: tagSha } };
+      else if (path.endsWith(`/git/tags/${tagSha}`)) body = { object: { type: "commit", sha: mode === "moved" ? "f".repeat(40) : otherCommit } };
+      else if (path.includes("/git/commits/")) body = { sha: mode === "moved" ? "f".repeat(40) : otherCommit, tree: { sha: otherRoot } };
+      else {
+        const sha = path.split("/").pop()!;
+        const source = base.trees.has(sha) ? base : other;
+        const direct = source.trees.get(sha);
+        if (!direct) throw new Error("missing fixture tree");
+        const entries: Entry[] = [];
+        const walk = (items: Entry[], prefix = "") => { for (const item of items) { entries.push({ ...item, path: prefix + item.path }); if (item.type === "tree" && url.search) walk(source.trees.get(item.sha) ?? [], `${prefix}${item.path}/`); } };
+        walk(direct);
+        body = { sha, truncated: mode === "truncated", tree: entries };
+      }
+      return Response.json(body);
+    };
+    if (["truncated", "disagree", "offline"].includes(mode)) await expect(checkRuntimeSurface(fetchImpl)).rejects.toThrow();
+    else {
+      const result = await checkRuntimeSurface(fetchImpl);
+      expect(result.status).toBe(mode === "same" ? "verified" : "drift");
+      if (mode === "added") expect(result.added).toContain("src/app/api/v1/new/route.ts");
+      if (mode === "removed") expect(result.removed).toContain("src/app/api/v1/embeddings/route.ts");
+      if (mode === "schema") expect(result.changedFiles).toEqual(["src/shared/validation/schemas/apiV1.ts"]);
+    }
+  }
+});
+
+test("runtime checker CLI help and invalid arguments", async () => {
+  for (const [args, code] of [["--help", 0], ["-?", 0], ["--runtime --latest", 2]] as const) {
+    const proc = Bun.spawn([process.execPath, "scripts/check-upstreams.ts", ...args.split(" ")], { stdout: "pipe", stderr: "pipe" });
+    expect(await proc.exited).toBe(code);
+    expect(await new Response(proc.stdout).text()).toContain("Usage: bun run check:upstreams [--latest | --runtime]");
   }
 });
