@@ -24,9 +24,9 @@ Dependency audit diagnostics remain private and are never copied into public iss
 ## OMP feature-line maintenance
 
 Set the active feature line and its bounded host range in `package.json`.
-The active line is `>=19.7.0 <19.8.0`. Keep 19.6 as a separate range.
-The 19.4 and OMP 18 ranges stay supported. Fixed tests cover 18.12.2,
-18.12.5, 18.21.0, 19.4.0, 19.6.0 and 19.7.0.
+The active line is `>=19.8.0 <19.9.0`. Keep the 19.7, 19.6, 19.4 and OMP 18
+ranges separate. Fixed tests cover 18.12.2, 18.12.5, 18.21.0, 19.4.0,
+19.6.0, 19.7.0 and 19.8.0.
 The development SDK and native platform baseline remain pinned at 18.12.5.
 
 The scheduled and manual maintenance runs use a read-only Linux x64 job to

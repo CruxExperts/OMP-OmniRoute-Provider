@@ -13,7 +13,7 @@ Connect the AI setup you already have to the coding assistant you want to use.
 
 **[Get started](#get-started)** · **[See the real screens](docs/visual-walkthrough.md)** · **[Get help](#need-a-hand)**
 
-[![Plugin release 1.2.1](assets/brand/marketing/badge-release.svg)](https://github.com/CruxExperts/OMP-OmniRoute-Provider/releases/tag/v1.2.1)
+[![Plugin release 1.3.1](assets/brand/marketing/badge-release.svg)](https://github.com/CruxExperts/OMP-OmniRoute-Provider/releases/tag/v1.3.1)
 [![Source code MIT licensed](assets/brand/marketing/badge-license.svg)](LICENSE)
 [![Plugin for Oh My Pi](assets/brand/marketing/badge-omp.svg)](https://github.com/can1357/oh-my-pi)
 
@@ -63,14 +63,14 @@ Connect, choose a model, and get to work. Additional model information, pricing 
 
 Have **OMP installed**, **a working OmniRoute gateway**, and **the gateway's address and runtime API key** ready. The runtime key is the access key OMP will use for model requests. It is not automatically an administration credential.
 
-New to either tool? Start with [Oh My Pi](https://github.com/can1357/oh-my-pi) and [OmniRoute](https://github.com/cheaper-inference/OmniRoute), then return here to connect them. Use OMP 19.7.x, 19.6.x, 19.4.x, or an OMP 18 release starting at 18.12.2. See the [compatibility notes](#compatibility-and-release-notes).
+New to either tool? Start with [Oh My Pi](https://github.com/can1357/oh-my-pi) and [OmniRoute](https://github.com/cheaper-inference/OmniRoute), then return here to connect them. Use OMP 19.8.x, 19.7.x, 19.6.x, 19.4.x, or an OMP 18 release starting at 18.12.2. See the [compatibility notes](#compatibility-and-release-notes).
 
 ### 1. Install the plugin
 
 Run this in your normal terminal, **outside an OMP conversation**:
 
 ```sh
-omp plugin install https://github.com/CruxExperts/OMP-OmniRoute-Provider#v1.2.1
+omp plugin install https://github.com/CruxExperts/OMP-OmniRoute-Provider#v1.3.1
 ```
 
 Close and restart OMP after installation. This command installs the tagged GitHub source; there is no npm-registry installation step for this release.
@@ -255,14 +255,14 @@ The relevant question is whether your gateway exposes the model through a suppor
 
 | Item | Reference for this README |
 | --- | --- |
-| Tagged plugin installation | `v1.2.1` |
-| Supported OMP lines | 19.7.x, 19.6.x, 19.4.x, and OMP 18 starting at 18.12.2 |
+| Tagged plugin installation | `v1.3.1` |
+| Supported OMP lines | 19.8.x, 19.7.x, 19.6.x, 19.4.x, and OMP 18 starting at 18.12.2 |
 | Distribution | GitHub release assets and tagged GitHub source |
 | Optional administration | Availability is defined by the current operation inventory |
 
 OMP patch upgrades within the supported lines ordinarily use the same provider
 release. Release qualification checks fixed OMP anchors and resolves the latest
-stable 19.7 patch at run time. The daily maintenance check exercises setup,
+stable 19.8 patch at run time. The daily maintenance check exercises setup,
 discovery, and a streamed reply against the latest stable upstream OMP on
 Linux x64. The [generated reference](docs/reference/generated.md#version-and-compatibility)
 lists the anchors. Each release's Actions run records the exact moving patch

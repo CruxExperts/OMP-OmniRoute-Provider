@@ -2,6 +2,14 @@
 
 All notable changes to OMP OmniRoute Provider are recorded here.
 
+## 1.3.1
+
+- Support [Oh My Pi 19.8.x](https://github.com/can1357/oh-my-pi/releases/tag/v19.8.0)
+  alongside 19.7.x, 19.6.x, 19.4.x and OMP 18 starting at 18.12.2. Keep your
+  existing OmniRoute profile and credentials.
+- OMP's new audio attachments for the omp pass do not enable audio in
+  OmniRoute chat. Use `/omniroute run` for available audio tasks.
+
 ## 1.3.0
 
 - Read the complete live catalog before activating a connection or publishing a

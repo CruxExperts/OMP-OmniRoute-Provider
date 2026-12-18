@@ -4,13 +4,13 @@
 
 ## Version and compatibility
 
-Source version: **1.3.0**. This identifies checkout source, not an npm publication or a completed platform qualification.
+Source version: **1.3.1**. This identifies checkout source, not an npm publication or a completed platform qualification.
 
 | Component | Declared source | Meaning |
 | --- | --- | --- |
-| OMP host | >=18.12.2 <19 \|\| >=19.4.0 <19.5.0 \|\| >=19.6.0 <19.7.0 \|\| >=19.7.0 <19.8.0 | Declared compatible range |
-| OMP host test matrix | 18.12.2, 18.12.5, 18.21.0, 19.4.0, 19.6.0, 19.7.0 | Fixed release-qualification anchors |
-| OMP active feature line | 19.7.x | Latest stable patch resolved at qualification time |
+| OMP host | >=18.12.2 <19 \|\| >=19.4.0 <19.5.0 \|\| >=19.6.0 <19.7.0 \|\| >=19.7.0 <19.8.0 \|\| >=19.8.0 <19.9.0 | Declared compatible range |
+| OMP host test matrix | 18.12.2, 18.12.5, 18.21.0, 19.4.0, 19.6.0, 19.7.0, 19.8.0 | Fixed release-qualification anchors |
+| OMP active feature line | 19.8.x | Latest stable patch resolved at qualification time |
 | omniroute | v3.8.53 (191dce8d534ceb56c28a08e71381284a9a87838f) | Pinned provenance; latest release must be rechecked |
 | omp | v18.12.5 (d5cd750e41fede277f9eb933455da92a0738915e) | Pinned provenance; latest release must be rechecked |
 

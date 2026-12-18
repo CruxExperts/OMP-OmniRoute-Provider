@@ -4,8 +4,9 @@ Use an exact released GitHub tag when upgrading. Check the release notes and the
 [generated compatibility reference](reference/generated.md) first. Preserve your
 OMP profile using your normal private backup procedure before a migration.
 
-Keep the same provider tag for OMP patch updates within 19.7.x, 19.6.x or 19.4.x. Review the
-compatibility reference when moving to a different OMP feature line. OMP
+For OMP 19.8.x, use provider 1.3.1. You can keep the same provider tag for
+patch updates within a supported OMP line. Check the compatibility reference
+before switching feature lines. OMP
 19.4.x users upgrading from provider 1.0.5 get the extension loading and guided
 sign-in fixes introduced in 1.1.0.
 
@@ -15,7 +16,7 @@ combos. If you added local entries to supply missing levels, compare
 capability overrides. Preserve connection settings and intentional routing rules.
 
 ```text
-omp plugin install https://github.com/CruxExperts/OMP-OmniRoute-Provider#v1.2.1
+omp plugin install https://github.com/CruxExperts/OMP-OmniRoute-Provider#v1.3.1
 ```
 
 Restart OMP, run `/omniroute`, and refresh discovery. The GitHub release does not imply npm publication. The package identity and
