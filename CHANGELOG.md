@@ -2,6 +2,17 @@
 
 All notable changes to OMP OmniRoute Provider are recorded here.
 
+## 1.3.2
+
+- A missed catalog check after a long run no longer produces an error followed
+  by a recovery message when the next check succeeds. OMP still marks retained
+  models stale immediately. Repeated failures produce one warning, and
+  `/omniroute` shows the reason even after the first missed check.
+- If a large catalog changes between pages, the provider starts the read over
+  once within the original limits. It never combines pages from different
+  versions. A rejected key or model access still removes runnable models.
+- Keep your existing OMP profile, credentials and supported OMP version.
+
 ## 1.3.1
 
 - Support [Oh My Pi 19.8.x](https://github.com/can1357/oh-my-pi/releases/tag/v19.8.0)

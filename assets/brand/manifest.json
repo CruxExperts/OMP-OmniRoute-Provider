@@ -3,7 +3,7 @@
   "productName": "OMP OmniRoute Provider",
   "providerName": "Oh My Pi provider",
   "repositoryName": "OMP-OmniRoute-Provider",
-  "sourceVersion": "1.3.1",
+  "sourceVersion": "1.3.2",
   "copyright": "Copyright \u00a9 2026 Crux Experts LLC",
   "source": "https://www.cruxexperts.com/",
   "rights": "Private asset. Property of Crux Experts LLC. Use, reproduction, modification, distribution, or publication without prior written permission is prohibited.",
@@ -56,7 +56,7 @@
     },
     {
       "path": "assets/brand/marketing/badge-release.svg",
-      "sha256": "67098a7c4df1e8d5145d8d8cb09f6aff62dd63a2628bea6d456aeaa5c0ea2d2d"
+      "sha256": "a25089e63f169b212dcd4960ce0834da8e3e4383e194a370da0598acc7f33da5"
     },
     {
       "path": "assets/brand/marketing/crux-experts-official.jpg",

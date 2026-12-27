@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, spyOn, test } from "bun:test";
 import { CatalogError, projectCatalog, type CatalogProjection } from "../src/catalog.ts";
 import { DiscoveryManager } from "../src/health.ts";
 
@@ -105,6 +105,23 @@ test("automatic discovery reuses the successful snapshot while forced callers jo
 	const [forcedResult, joinedResult] = await Promise.all([forced, joined]);
 	expect(forcedResult).toBe(joinedResult);
 	expect(manager.status.stale).toBe(false);
+});
+
+test("network latency does not skip the next 30-second idle check", async () => {
+	let now = Date.now();
+	const clock = spyOn(Date, "now").mockImplementation(() => now);
+	try {
+		let calls = 0;
+		const manager = new DiscoveryManager(async () => {
+			now += 200;
+			return { projection: projectCatalog({ data: [{ id: `model-${++calls}` }] }) };
+		});
+		manager.setBinding("https://gateway.example", "fixture");
+		const first = await manager.refresh();
+		expect(await manager.refresh()).toBe(first);
+		now += 29_800;
+		expect((await manager.refresh())?.projection.models[0]?.id).toBe("model-2");
+	} finally { clock.mockRestore(); }
 });
 
 test("source generations are compared independently from manager epochs", () => {

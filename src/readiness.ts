@@ -15,7 +15,16 @@ export interface ReadinessFacts {
   pendingFailure?: "rejected" | "offline" | "unavailable" | undefined;
   pendingChecking?: boolean | undefined;
   issue?: ReadinessIssue | undefined;
-  health: Pick<HealthSnapshot, "state" | "modelCount" | "rawModelCount" | "stale">;
+  health: Pick<HealthSnapshot, "state" | "modelCount" | "rawModelCount" | "stale" | "lastError">;
+}
+
+/** Render only known categories, never external exception text or headers. */
+export function catalogFailureReason(code: string | undefined): string {
+  if (code === "catalog_incomplete") return "gateway reported a stale or partial catalog";
+  if (code === "catalog_changed") return "catalog changed between pages";
+  if (code === "timeout" || code === "budget-exhausted" || code === "request_timeout") return "request timed out";
+  if (code && /^http_(408|429|5\d\d)$/.test(code)) return `HTTP ${code.slice(5)}`;
+  return "connection interrupted";
 }
 
 export function formatReadiness(facts: ReadinessFacts): string {
@@ -42,7 +51,10 @@ export function formatReadiness(facts: ReadinessFacts): string {
     else if (state === "ready") parts.push(`catalog ready; chat models=${modelCount}; live rows=${rawModelCount}`);
     else if (state === "no-models") parts.push(`catalog valid; no chat-compatible models; live rows=${rawModelCount}`);
     else if (state === "unauthorized") parts.push("catalog request unauthorized; check the selected credential or sign in again");
-    else if (state === "offline") parts.push(stale ? `catalog offline; stale same-connection models=${modelCount}; retry /omniroute refresh` : "catalog offline; check the connection and retry /omniroute refresh");
+    else if (state === "offline") {
+      const detail = catalogFailureReason(facts.health.lastError);
+      parts.push(stale ? `catalog refresh failed (${detail}); stale same-connection models=${modelCount}; retry /omniroute refresh` : `catalog offline (${detail}); check the connection and retry /omniroute refresh`);
+    }
     else if (state === "degraded") parts.push("catalog unavailable or invalid; inspect the connection and retry /omniroute refresh");
     else parts.push("connection not ready; inspect setup and retry /omniroute refresh");
   }

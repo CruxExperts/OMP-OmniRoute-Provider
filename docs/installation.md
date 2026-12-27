@@ -16,10 +16,10 @@ preserving model names and native credential identity.
 
 ## Install the GitHub release
 
-Install the pinned `1.3.1` GitHub source tag through OMP's native plugin installer:
+Install the pinned `1.3.2` GitHub source tag through OMP's native plugin installer:
 
 ```text
-omp plugin install https://github.com/CruxExperts/OMP-OmniRoute-Provider#v1.3.1
+omp plugin install https://github.com/CruxExperts/OMP-OmniRoute-Provider#v1.3.2
 ```
 
 Restart OMP and run `/omniroute setup`. This command installs from GitHub; it does
@@ -112,9 +112,10 @@ overrides and does not fall back to them. A partial environment pair must be
 completed or replaced through native setup. Catalog availability alone is not
 proof that the runtime key was accepted. OMP controls the model picker and JSON
 output; actionable startup diagnostics go to standard error.
-Automatic refreshes share one request and reuse a successful snapshot for
-30 seconds. Explicit refresh bypasses that freshness window but joins an
-already-running request.
+Idle checks reuse a successful snapshot for 30 seconds. Before an OmniRoute
+prompt, from the picker, or on `/omniroute refresh`, OMP requests a fresh
+catalog. Concurrent checks share one request. See [catalog messages after a long
+run](troubleshooting.md#catalog-messages-after-a-long-run) for recovery guidance.
 
 ## Inference reconnect settings
 

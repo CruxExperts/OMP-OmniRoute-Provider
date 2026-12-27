@@ -20,6 +20,15 @@ test("readiness distinguishes model discovery from credential verification", () 
   ] as const) expect(formatReadiness({ ...base, health })).toContain(expected);
 });
 
+test("offline diagnostics distinguish snapshot failures without echoing unknown reasons", () => {
+  const report = (lastError: string) => formatReadiness({ ...base, health: { ...base.health, state: "offline", stale: true, lastError } });
+  expect(report("catalog_changed")).toContain("catalog changed between pages");
+  expect(report("catalog_incomplete")).toContain("stale or partial catalog");
+  expect(report("budget-exhausted")).toContain("timed out");
+  expect(report("http_429")).toContain("HTTP 429");
+  expect(report("private_response")).not.toContain("private_response");
+});
+
 test("readiness explains source precedence, pending recovery and failures", () => {
   expect(formatReadiness({ ...base, environmentUrl: true, environmentKey: true })).toContain("native source never falls back");
   expect(formatReadiness({ ...base, source: "environment", environmentUrl: true, environmentKey: true })).toContain("environment overrides the saved profile connection");

@@ -12,13 +12,13 @@ import type { CatalogProjection } from "./catalog.ts";
 import { createDiscovery } from "./discovery.ts";
 import { createProviderLogin } from "./provider-login.ts";
 import { getCatalogSourceStatus } from "./catalog-sources.ts";
-import { DiscoveryManager, type HealthSnapshot } from "./health.ts";
+import { DiscoveryManager, type DiscoveryBinding, type HealthSnapshot } from "./health.ts";
 import { readSellerPricing, PRICING_WARNING, type SellerPricing } from "./pricing.ts";
 import { TransportError } from "./transport.ts";
 import { addProviderOwner, isProviderOwner, updateProviderOwner, retireProviderOwner, type ProviderOwner } from "./provider-owners.ts";
 import type { AdminRuntime } from "./admin/runtime.ts";
 import { createBoundInferenceStream, projectedModel, OMNIROUTE_GUARDED_API, parseReconnectSettings } from "./inference.ts";
-import { formatReadiness, type CredentialPresence, type ReadinessIssue } from "./readiness.ts";
+import { catalogFailureReason, formatReadiness, type CredentialPresence, type ReadinessIssue } from "./readiness.ts";
 import { diagnosticElapsed, windowsDiagnostic } from "./private-path.ts";
 
 const PROVIDER_ID = "omniroute";
@@ -173,6 +173,8 @@ export async function createProviderSession(pi: ExtensionAPI) {
 	let observedNativeKey: string | undefined;
 	let unsubscribeCredentials: (() => void) | undefined;
 	let lastNotifiedState: HealthSnapshot["state"] | undefined;
+	let stalePending = false;
+	let manualDiscovery: DiscoveryBinding | undefined;
 	const contextWaiters = new Set<(value: ContextLike | undefined) => void>();
 	const setContext = (value: ContextLike | undefined): void => {
 		context = value;
@@ -259,9 +261,26 @@ export async function createProviderSession(pi: ExtensionAPI) {
 
 	const manager = new DiscoveryManager(discover, [snapshot => {
 		publishCurrent();
-		const changed = snapshot.state !== lastNotifiedState;
+		// Publish immediately, but only announce a retained roster if the next
+		// automatic check also fails. A single miss must not announce recovery.
+		const previous = lastNotifiedState;
+		const manual = manualDiscovery !== undefined && manager.currentBinding === manualDiscovery;
+		const retained = snapshot.state === "offline" && snapshot.stale && snapshot.modelCount > 0;
+		if (retained && previous === "ready" && !stalePending && !manual) {
+			stalePending = true;
+			return;
+		}
+		stalePending = false;
 		lastNotifiedState = snapshot.state;
-		if (!changed || !transitionNotifications || stopped || snapshot.state === "unconfigured") return;
+		if (manual || previous === snapshot.state || !transitionNotifications || stopped || snapshot.state === "unconfigured") return;
+		if (retained) {
+			notify(context, `omniroute: catalog refresh failed (${catalogFailureReason(snapshot.lastError)}); ${snapshot.modelCount} models are stale. Retry /omniroute refresh.`, "warning");
+			return;
+		}
+		if (previous === "offline" && snapshot.state === "ready") {
+			notify(context, `omniroute: catalog refreshed; ${snapshot.modelCount} chat models available.`);
+			return;
+		}
 		const kind = snapshot.state === "checking" || snapshot.state === "ready" || snapshot.state === "no-models" ? "info" : snapshot.state === "unauthorized" ? "warning" : "error";
 		notify(context, `omniroute: ${readiness(snapshot)}`, kind);
 	}]);
@@ -441,9 +460,9 @@ export async function createProviderSession(pi: ExtensionAPI) {
 		try { await flight; } finally { if (selectionFlight === flight) selectionFlight = undefined; }
 	}
 
-	async function refreshCapabilities(ctx: ContextLike): Promise<void> {
+	async function refreshCapabilities(ctx: ContextLike, force: boolean): Promise<void> {
 		if (!ownsRegistry() || ctx.modelRegistry !== registry || !manager.currentBinding || recoveryBlocked || (!runtimeEnvironment && config.pending) || manager.status.state === "unauthorized") return;
-		try { await manager.refresh({ force: true }); } catch { return; }
+		try { await manager.refresh({ force }); } catch { return; }
 		await reconcileSelection(ctx);
 	}
 
@@ -679,7 +698,13 @@ export async function createProviderSession(pi: ExtensionAPI) {
 			return;
 		}
 		try {
-			if (!synchronized.pendingValidated) await manager.refresh({ force: manual });
+			if (!synchronized.pendingValidated) {
+				const binding = manager.currentBinding;
+				if (manual) manualDiscovery = binding;
+				try { await manager.refresh({ force: manual }); }
+				finally { if (manual && manualDiscovery === binding) manualDiscovery = undefined; }
+				if (stopped || manager.currentBinding !== binding) return;
+			}
 			if (ctx && manual) await reconcileSelection(ctx);
 			if (manual) notify(ctx, `omniroute: ${readiness()}`, manager.status.stale ? "warning" : "info");
 		} catch (error) {
@@ -869,7 +894,7 @@ export async function createProviderSession(pi: ExtensionAPI) {
 	};
 	const beforeAgentStart = async (ctx: ContextLike): Promise<void> => {
 		if (!ownsRegistry()) return;
-		if (ctx.model?.provider === PROVIDER_ID) await refreshCapabilities(ctx);
+		if (ctx.model?.provider === PROVIDER_ID) await refreshCapabilities(ctx, true);
 		await rebindCurrentModel(ctx);
 	};
 	const sessionStart = async (ctx: ContextLike): Promise<void> => {
@@ -892,7 +917,7 @@ export async function createProviderSession(pi: ExtensionAPI) {
 		await reconcileSelection(ctx);
 		if (ctx.mode === "tui" && !catalogTimer && !stopped) {
 			catalogTimer = setInterval(() => {
-				if (!runtimeController && ctx.isIdle?.()) void refreshCapabilities(ctx).catch(reportSelectionFailure);
+				if (!runtimeController && ctx.isIdle?.()) return refreshCapabilities(ctx, false).catch(reportSelectionFailure);
 			}, 30_000);
 			catalogTimer.unref();
 		}

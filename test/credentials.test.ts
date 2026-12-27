@@ -400,10 +400,11 @@ test("refresh reports offline stale, unauthorized, and a valid empty catalog dis
     fixture.setModels(503);
     await command.handler("refresh", ctx);
     expect(messages.join(" ")).toContain("stale same-connection models=1");
+    expect(notices.filter(notice => notice.message.includes("stale same-connection")).map(notice => notice.kind)).toEqual(["warning"]);
     messages.length = 0;
     fixture.setModels(401);
     await command.handler("refresh", ctx);
-    expect(messages.join(" ")).toContain("catalog request unauthorized");
+    expect(messages.filter(message => message.includes("catalog request unauthorized"))).toHaveLength(1);
     messages.length = 0;
     fixture.setModels(200, true);
     await command.handler("refresh", ctx);
@@ -415,6 +416,70 @@ test("refresh reports offline stale, unauthorized, and a valid empty catalog dis
     nativeStorage?.close();
     fixture.server.stop(true);
     process.env = environment;
+  }
+});
+
+test("idle native catalog checks coalesce brief outages but report persistent failures and revoked access", async () => {
+  const fixture = integrationFixture();
+  const { host } = await startPendingNativeRestart(fixture, { runtimeKey: RUNTIME_KEY });
+  const notices: Array<{ message: string; kind: string }> = [];
+  const ctx = host.context({ notify(message: string, kind: string) { notices.push({ message, kind }); } });
+  let idle = false;
+  Object.assign(ctx, { isIdle: () => idle });
+  const intervals = spyOn(globalThis, "setInterval");
+  let now = Date.now();
+  const clock = spyOn(Date, "now").mockImplementation(() => now);
+  try {
+    process.env.OMP_OMNIROUTE_API_KEY = "ignored-environment-key";
+    await host.events.get("session_start")!(undefined as never, ctx);
+    const tick = intervals.mock.calls.find(([, ms]) => ms === 30_000)?.[0];
+    if (typeof tick !== "function") throw new Error("missing idle catalog check");
+    const nextCheck = async () => { now += 30_001; await tick(); };
+    const models = () => host.providerConfigs.get("omniroute")?.models;
+    const command = host.commands.get("omniroute")!;
+    const initialRequests = fixture.requests.length;
+    now += 60 * 60 * 1000;
+    await tick();
+    expect(fixture.requests).toHaveLength(initialRequests);
+    idle = true;
+    fixture.setModels(503);
+    await tick();
+    expect(models()?.[0]?.name).toEndWith(" (stale)");
+    expect(notices).toEqual([]);
+    await command.handler("status", ctx);
+    const status = notices.pop()!.message;
+    expect(status).toContain("HTTP 503");
+    expect(status).toContain("stale same-connection models=1");
+    expect(status).toContain("native source never falls back");
+    fixture.setModels(200);
+    await nextCheck();
+    expect(models()?.[0]?.name).not.toEndWith(" (stale)");
+    expect(notices).toEqual([]);
+    const recoveredRequests = fixture.requests.length;
+    await tick();
+    expect(fixture.requests).toHaveLength(recoveredRequests);
+
+    fixture.setModels(503);
+    await nextCheck();
+    expect(notices).toEqual([]);
+    await nextCheck();
+    await nextCheck();
+    expect(notices.map(n => n.kind)).toEqual(["warning"]);
+    expect(notices[0]?.message).toContain("HTTP 503");
+    fixture.setModels(200);
+    await nextCheck();
+    expect(notices.map(n => n.kind)).toEqual(["warning", "info"]);
+    expect(notices[1]?.message).toContain("catalog refreshed");
+    expect(notices.some(n => n.message.includes("credential"))).toBe(false);
+    fixture.setModels(401);
+    await nextCheck();
+    expect(models()).toEqual([]);
+    expect(notices.at(-1)?.message).toContain("catalog request unauthorized");
+    expect(fixture.requests.every(request => request.authorization === `Bearer ${RUNTIME_KEY}`)).toBe(true);
+  } finally {
+    clock.mockRestore();
+    intervals.mockRestore();
+    await cleanupIntegration?.();
   }
 });
 

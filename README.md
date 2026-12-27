@@ -13,7 +13,7 @@ Connect the AI setup you already have to the coding assistant you want to use.
 
 **[Get started](#get-started)** · **[See the real screens](docs/visual-walkthrough.md)** · **[Get help](#need-a-hand)**
 
-[![Plugin release 1.3.1](assets/brand/marketing/badge-release.svg)](https://github.com/CruxExperts/OMP-OmniRoute-Provider/releases/tag/v1.3.1)
+[![Plugin release 1.3.2](assets/brand/marketing/badge-release.svg)](https://github.com/CruxExperts/OMP-OmniRoute-Provider/releases/tag/v1.3.2)
 [![Source code MIT licensed](assets/brand/marketing/badge-license.svg)](LICENSE)
 [![Plugin for Oh My Pi](assets/brand/marketing/badge-omp.svg)](https://github.com/can1357/oh-my-pi)
 
@@ -43,6 +43,8 @@ Point OMP at your existing gateway. The plugin uses the models exposed by that g
 
 OMP checks the gateway before an OmniRoute prompt and every 30 seconds while the terminal is idle. When you change a combo, its thinking levels, tool support, image input and token limits follow the capabilities the gateway publishes. You do not need a separate local definition for each combo.
 
+A brief catalog interruption after a reply does not mean the reply failed. Run `/omniroute` to [check the catalog and see when to retry](docs/troubleshooting.md#catalog-messages-after-a-long-run).
+
 ### Start with the essentials. Leave the rest for later.
 
 Connect, choose a model, and get to work. Additional model information, pricing views, and administration are optional. You do not need to enable them to use the basic connection.
@@ -70,7 +72,7 @@ New to either tool? Start with [Oh My Pi](https://github.com/can1357/oh-my-pi) a
 Run this in your normal terminal, **outside an OMP conversation**:
 
 ```sh
-omp plugin install https://github.com/CruxExperts/OMP-OmniRoute-Provider#v1.3.1
+omp plugin install https://github.com/CruxExperts/OMP-OmniRoute-Provider#v1.3.2
 ```
 
 Close and restart OMP after installation. This command installs the tagged GitHub source; there is no npm-registry installation step for this release.
@@ -253,9 +255,11 @@ The relevant question is whether your gateway exposes the model through a suppor
 
 ## Compatibility and release notes
 
+**Version:** 1.3.2
+
 | Item | Reference for this README |
 | --- | --- |
-| Tagged plugin installation | `v1.3.1` |
+| Tagged plugin installation | `v1.3.2` |
 | Supported OMP lines | 19.8.x, 19.7.x, 19.6.x, 19.4.x, and OMP 18 starting at 18.12.2 |
 | Distribution | GitHub release assets and tagged GitHub source |
 | Optional administration | Availability is defined by the current operation inventory |

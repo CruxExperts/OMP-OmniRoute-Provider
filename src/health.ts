@@ -1,4 +1,5 @@
 import type { CatalogProjection, EndpointApi, RuntimeCapabilities } from "./catalog.ts";
+import { CatalogSnapshotError } from "./live-catalog.ts";
 
 export type HealthState = "unconfigured" | "checking" | "ready" | "no-models" | "degraded" | "offline" | "unauthorized";
 
@@ -39,6 +40,7 @@ interface ClassifiedError {
 function errorCode(error: unknown): string {
 	if (error && typeof error === "object") {
 		const value = error as { code?: unknown; status?: unknown };
+		if (value.code === "http" && typeof value.status === "number" && Number.isInteger(value.status)) return `http_${value.status}`;
 		if (typeof value.code === "string" && /^[a-z][a-z0-9_-]*$/.test(value.code)) return value.code;
 		if (typeof value.status === "number" && Number.isInteger(value.status)) return `http_${value.status}`;
 	}
@@ -46,6 +48,7 @@ function errorCode(error: unknown): string {
 }
 
 function classify(error: unknown): ClassifiedError {
+	if (error instanceof CatalogSnapshotError) return { state: "offline", code: error.reason };
 	const code = errorCode(error);
 	const status = error && typeof error === "object" && typeof (error as { status?: unknown }).status === "number"
 		? (error as { status: number }).status : undefined;
@@ -169,12 +172,14 @@ export class DiscoveryManager {
 			return undefined;
 		}
 
+		// Measure from dispatch: response latency must not skip the next idle tick.
+		const startedAt = Date.now();
 		if (
 			!options.force &&
 			this.current &&
 			!this.current.stale &&
 			this.lastSuccessAt !== undefined &&
-			Date.now() - this.lastSuccessAt < 30_000
+			startedAt - this.lastSuccessAt < 30_000
 		) return this.current;
 
 		let discovery: Promise<DiscoveryResult>;
@@ -188,7 +193,7 @@ export class DiscoveryManager {
 			const accepted: DiscoveryResult = { ...result, stale: false };
 			this.setCurrentResult(accepted);
 			this.lastGood = accepted;
-			this.lastSuccessAt = Date.now();
+			this.lastSuccessAt = startedAt;
 			this.setSnapshot({ state: accepted.projection.models.length > 0 ? "ready" : "no-models", generation, modelCount: accepted.projection.models.length, rawModelCount: accepted.projection.rows.size, stale: false }, true);
 			if (accepted.enrichment) this.trackEnrichment(generation, binding, signal, accepted.projection, accepted.enrichment);
 			return accepted;
@@ -204,7 +209,7 @@ export class DiscoveryManager {
 			}
 
 			if (failure.state === "offline" && this.lastGood) {
-				const retained: DiscoveryResult = { ...this.lastGood, projection: staleProjection(this.lastGood.projection), stale: true };
+				const retained = this.current?.stale ? this.current : { ...this.lastGood, projection: staleProjection(this.lastGood.projection), stale: true };
 				this.setCurrentResult(retained);
 				this.setSnapshot({ state: failure.state, generation, modelCount: retained.projection.models.length, rawModelCount: retained.projection.rows.size, stale: true, lastError: failure.code }, true);
 				return retained;

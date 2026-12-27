@@ -175,6 +175,20 @@ That host-owned wording does not mean the plugin opens a browser or requests an
 OAuth token. Use `/omniroute setup` for provider-specific API-key prompts and
 verification messages.
 
+## Catalog messages after a long run
+
+When OMP becomes idle, it checks the model list again. A failed catalog check
+does not mean the completed reply failed. Run `/omniroute` to see the current
+state and the reason for a missed check. `catalog ready` means discovery has
+recovered. You do not need to repeat the prompt or sign in again for that reason.
+
+If the same connection still has chat models, OMP marks them stale right away.
+One missed automatic check followed by a successful check is quiet. A second
+consecutive miss produces one warning, followed by a short notice on recovery.
+Use `/omniroute refresh` for an immediate report. For HTTP 429, wait before
+retrying. For repeated timeouts or HTTP 5xx, check the gateway and network.
+The native profile ignores runtime environment overrides by design.
+
 ## Models are stale or missing
 
 Run `/omniroute refresh`. A valid empty live catalog removes all package-owned
@@ -183,9 +197,10 @@ mixed valid/malformed catalogs retain valid rows with diagnostics.
 HTTP 401/403 removes runnable models and marks the connection unauthorized.
 Same-connection network, rate-limit or server failures can retain last-known
 models, explicitly marked stale.
-Discovery accepts paged catalogs only as a complete, consistent snapshot. If a
-later page fails or the gateway reports stale or partial data, retry refresh
-after resolving the gateway issue; partial pages do not activate a connection.
+If the catalog version changes between pages, discovery retries once from
+the first page within the original request limits. If it changes again, a later page
+fails, or the gateway reports stale or partial data, retry after the gateway
+stabilizes. Partial pages do not activate a connection.
 Stale retained chat entries do not authorize guided non-chat tasks.
 
 If a thinking level is missing, compare `/omniroute capabilities <id>` with
