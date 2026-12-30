@@ -23,7 +23,7 @@
   "generatedFrom": {
     "authority": "pinned exported handler bytes/imports; framework policy context; OpenAPI as a separate specification source",
     "eligibility": "contracts/release-eligibility.json",
-    "eligibilitySha256": "f20740dc96d0269fce2caa0c5b6d0a52467ed19a43d0dbd0fe3aed1134bf52d6",
+    "eligibilitySha256": "41df7ab98886acd0d62069463dba4e159d61d6f2e3fc1fdaf90e6579f335b308",
     "manifest": "provenance/route-sources.json",
     "manifestSha256": "b5104175aa38022d133b0fadd71c1996c3164a8f8d6f05c18eea91887ade730b",
     "sourceCorpusFileCount": 4806
@@ -6615,7 +6615,7 @@
         "lifecycleSha256": "3132328d97ad1a3b5e408539ae40c03608737c51fe114a9135242aec53157356",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "51c0950b8dfba9674604519441756715a3ab16e1c00cac736f8b2ec4a5ec05c1",
+          "caseSha256": "5094f1e620ecec5b397b8bd246889d4e8c24d724cf83c8a0e222b2ea4cc6f862",
           "id": "test/admin-combos.test.ts",
           "outcomeSha256": "7b96682d92b61c22d9a566ce0493bc81af1a6084fd7179a37637275058e72c7f"
         }
@@ -8402,7 +8402,7 @@
         "lifecycleSha256": "3132328d97ad1a3b5e408539ae40c03608737c51fe114a9135242aec53157356",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "bcf73bed0bad6f64f2864b9989c32298bd3f152bcf87095b9673942f9dba065d",
+          "caseSha256": "e452b78421b76fe345463504614b39c1c3821eb913b53595116ee6bb63ab505a",
           "id": "test/admin-fallback-chains.test.ts",
           "outcomeSha256": "da01054890405de1c6f815454372e1b5bf7c6df7bdf106d3e36da693cc2333f6"
         }
@@ -12546,7 +12546,7 @@
         "lifecycleSha256": "3132328d97ad1a3b5e408539ae40c03608737c51fe114a9135242aec53157356",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "64d2954ce30ccbb69563cb4a3156c2d04608416deac8fe670ae9deb76b9e975b",
+          "caseSha256": "947ee015bd8f7eacdd0c5153ab033e47163618d859474a2986b1d0fc9b293870",
           "id": "test/admin-model-combo-mappings.test.ts",
           "outcomeSha256": "043c373797a23a47f37eb3bca82f5bdc0bddf7582fc3bcd0186c118100f3b193"
         }
@@ -15736,7 +15736,7 @@
         "lifecycleSha256": "3132328d97ad1a3b5e408539ae40c03608737c51fe114a9135242aec53157356",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "9ce7d316d8b8be2ee09ad8c5a073c8490aa1076549f73475f71db511bfb92936",
+          "caseSha256": "aa202e49a814c4579364834a61bad7a9d98d34e2b3e1b1a2737c04d0ebe079c4",
           "id": "test/admin-provider-configuration.test.ts",
           "outcomeSha256": "60581f12596f76b999060d7d606a6b6505d7d6d90c7c7cc8822dd0a0dfb56ab8"
         }
@@ -16120,7 +16120,7 @@
         "lifecycleSha256": "3132328d97ad1a3b5e408539ae40c03608737c51fe114a9135242aec53157356",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "9ce7d316d8b8be2ee09ad8c5a073c8490aa1076549f73475f71db511bfb92936",
+          "caseSha256": "aa202e49a814c4579364834a61bad7a9d98d34e2b3e1b1a2737c04d0ebe079c4",
           "id": "test/admin-provider-configuration.test.ts",
           "outcomeSha256": "95f8ecb15a9c5a99d3beae9ed6582d4892d749cbcb5256ec31871b950189885b"
         }
@@ -18269,7 +18269,7 @@
         "lifecycleSha256": "3132328d97ad1a3b5e408539ae40c03608737c51fe114a9135242aec53157356",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "dc8b3c0c7bc1d910c7f915db415bfac85ab6bc8462660b0980dfb7310d24b927",
+          "caseSha256": "4a121cbe251a8f3016b639318f30be7b394b17654dcf2b9348f96dd249b214c1",
           "id": "test/admin-cache-metrics.test.ts",
           "outcomeSha256": "843565a84e0835b646d08c0351a94c59f71fcb81a9a9b9a8fc38548bb5dcf1b7"
         }
@@ -28185,7 +28185,7 @@
         "ingressSha256": "3c6de929a30db796d87aa1a6421ca32ec29e11b0acc21ec553156fb06d891bf6",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "9c9b2ee42b4c487d4c58d871063f22e211c837d6419337095cd1c4a1fc063bfc",
+          "caseSha256": "1d5c6578b21f023ed0cbb4a1816e4be674fbefc34e4aa3008d5321386e0a5da0",
           "id": "test/admin-well-known-agent-cards.test.ts",
           "outcomeSha256": "a94b362a607632bf83bf7274a51e1835878616fc1d16268176505028eccf4e4f"
         }
@@ -28398,7 +28398,7 @@
         "ingressSha256": "3c6de929a30db796d87aa1a6421ca32ec29e11b0acc21ec553156fb06d891bf6",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "9c9b2ee42b4c487d4c58d871063f22e211c837d6419337095cd1c4a1fc063bfc",
+          "caseSha256": "1d5c6578b21f023ed0cbb4a1816e4be674fbefc34e4aa3008d5321386e0a5da0",
           "id": "test/admin-well-known-agent-cards.test.ts",
           "outcomeSha256": "a94b362a607632bf83bf7274a51e1835878616fc1d16268176505028eccf4e4f"
         }
@@ -28647,7 +28647,7 @@
         "lifecycleSha256": "3132328d97ad1a3b5e408539ae40c03608737c51fe114a9135242aec53157356",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "d759803419c96c8bfa396387e19d390952b16e72cfc00030079b1fe1d370f17f",
+          "caseSha256": "0bce12fe8a66cdb23fd54c6dc643b68110a3d59e799a41b35e5e98bc64896346",
           "id": "test/admin-a2a-status.test.ts",
           "outcomeSha256": "8e4a5f4bf1697c2fb0734afbe4db67c2c12b116a8787ddb92e0faa1dd11d2632"
         }
@@ -29420,7 +29420,7 @@
         "lifecycleSha256": "3132328d97ad1a3b5e408539ae40c03608737c51fe114a9135242aec53157356",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "062457489d013499c62c298705f3b4b59f29138b8745c007ac6fd1cfdeed1ede",
+          "caseSha256": "48eae568f1dd82c6979c3fcd87d22ae760f8f5cae3b03a42aa807a77bc7822a9",
           "id": "test/admin-a2a-history.test.ts",
           "outcomeSha256": "4f38aa1c878fee6edfb87fcafa2d4578f0a35e74ecebb80a215d6f8365a4d1ca"
         }
@@ -30220,10 +30220,10 @@
         },
         "ingressSha256": "3c6de929a30db796d87aa1a6421ca32ec29e11b0acc21ec553156fb06d891bf6",
         "lifecycleSha256": "3132328d97ad1a3b5e408539ae40c03608737c51fe114a9135242aec53157356",
-        "nativeEvidenceSha256": "947ec604fe853943f706cd218fa6e39c1bb18222264a68925ff673bfd193ee7a",
+        "nativeEvidenceSha256": "444cabca9c5ea3dc9ec24adb4db6797dafabad003150465dbdedffc7c966e793",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "1e4358dd42317b415441aa6135275c56acbcfe4ca24ba93e4eedfc47af7ba5bd",
+          "caseSha256": "5a28528b5f6b0e736f542a50afb0356e963faa86d620b03f6d071c96660fd98d",
           "id": "test/admin-acp-agents.test.ts",
           "outcomeSha256": "5ed1234c89b454878d5eb2d12c8107e8290f8d20737d1a31dd3947f454894954"
         }
@@ -30574,7 +30574,7 @@
         "lifecycleSha256": "3132328d97ad1a3b5e408539ae40c03608737c51fe114a9135242aec53157356",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "5f45b946c3956d1086765d49a66161226fad96a62da1cf3ace07e7e738ea12db",
+          "caseSha256": "4de42fb4bf24026272edbaee35e12f2a711baaaaa35e9f31d61a2539df08b459",
           "id": "test/admin-concurrency.test.ts",
           "outcomeSha256": "e4c7d1fae5304fd3202fa2031aa91c1a2d4180ecd0887f6bd60ee9ac4f16aa63"
         }
@@ -30919,7 +30919,7 @@
         "lifecycleSha256": "3132328d97ad1a3b5e408539ae40c03608737c51fe114a9135242aec53157356",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "d491fb034869f628810733015b8a09c46d5f3c14cfa1104aab706fe1382c5d40",
+          "caseSha256": "dacc03fcc3cc9ceb049abe550cbbb63075df5c2c329b18f5640538bd656983c0",
           "id": "test/admin-proxy-pool-visibility.test.ts",
           "outcomeSha256": "836b64b19691a5c78be95a82bae0c4fa403e4be5af25545ae8a91dc74c4fb419"
         }
@@ -31616,7 +31616,7 @@
         "lifecycleSha256": "3132328d97ad1a3b5e408539ae40c03608737c51fe114a9135242aec53157356",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "80b7af2ce24dc48dac3e9f81ff987bd60990154eb921cfe780f766b483415b59",
+          "caseSha256": "0cdff90e8496bcd419b99fe0ff2f90b4d89f0d90f74863e05145ebe367093d7b",
           "id": "test/admin-agent-skills-source.test.ts",
           "outcomeSha256": "febe9ce9a005d5d74b68709d13589be4931006c781ca2a791e1d42e9a9636d1d"
         }
@@ -32323,7 +32323,7 @@
         "lifecycleSha256": "3132328d97ad1a3b5e408539ae40c03608737c51fe114a9135242aec53157356",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "80b7af2ce24dc48dac3e9f81ff987bd60990154eb921cfe780f766b483415b59",
+          "caseSha256": "0cdff90e8496bcd419b99fe0ff2f90b4d89f0d90f74863e05145ebe367093d7b",
           "id": "test/admin-agent-skills-source.test.ts",
           "outcomeSha256": "9fff0dfcfb77ece861111d51f5e849d9e4ac70215388afdaaf8c76eada7d0005"
         }
@@ -32785,7 +32785,7 @@
         "lifecycleSha256": "3132328d97ad1a3b5e408539ae40c03608737c51fe114a9135242aec53157356",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "80b7af2ce24dc48dac3e9f81ff987bd60990154eb921cfe780f766b483415b59",
+          "caseSha256": "0cdff90e8496bcd419b99fe0ff2f90b4d89f0d90f74863e05145ebe367093d7b",
           "id": "test/admin-agent-skills-source.test.ts",
           "outcomeSha256": "b7795bf10b0d10ff7d518bfa1d15a127f3399b6e3f14276ae4cbb2281b609aa9"
         }
@@ -33712,7 +33712,7 @@
         "lifecycleSha256": "3132328d97ad1a3b5e408539ae40c03608737c51fe114a9135242aec53157356",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "d5f2752dbbbdaec68ec0e3ed4172f93ffdc16e706242315ee0422199e8a05c19",
+          "caseSha256": "583b53585008ef61b74c827469bf9f1e2d64c4696841fc4e1c7cabd609c7caa9",
           "id": "test/admin-auto-routing-analytics.test.ts",
           "outcomeSha256": "7a8965664090ae433db72e33fe6afe740175ca5393d194f3c758cfa8e31e6dd0"
         }
@@ -34089,7 +34089,7 @@
         "lifecycleSha256": "3132328d97ad1a3b5e408539ae40c03608737c51fe114a9135242aec53157356",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "f5975a6fea1f3c9a90b83e414c49095861801ac92bf2b495646e2b0e5200e5c5",
+          "caseSha256": "acf71ac08cc2fc61ea86daa1888aac2be18e49f297eb483359acb4a0950467d1",
           "id": "test/admin-compression-analytics.test.ts",
           "outcomeSha256": "88b7cd0da1ff0ec9477d1e5d9abf10a1dd00e1c5ea25709a56c3e7d7020dde53"
         }
@@ -34658,7 +34658,7 @@
         "lifecycleSha256": "3132328d97ad1a3b5e408539ae40c03608737c51fe114a9135242aec53157356",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "f1a8a54e2995ceaed4cd0f79e7fc0c87089fd558f5a743b84ed8b27b7dae0191",
+          "caseSha256": "43cc7e696246c00d0d0c1a43dd2870fb2f9055bd104a7dc285cbfe052e1f85be",
           "id": "test/admin-diversity-analytics.test.ts",
           "outcomeSha256": "8ad0dd91f9e64c65ce92d8cb156daa9fbb5255d47a3b472bb415005a663d240b"
         }
@@ -35195,7 +35195,7 @@
         "lifecycleSha256": "3132328d97ad1a3b5e408539ae40c03608737c51fe114a9135242aec53157356",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "7588497219a0246b1a88c3d3582e5c565e55a97231511ff0d2cc1c87bf4512d0",
+          "caseSha256": "46c4c5d21def79d2c61e833c8a36c2903b1b48a26d9e99460da53d0cf90ed917",
           "id": "test/admin-auth-csrf.test.ts",
           "outcomeSha256": "8e47454cd4082ed355f6e4ed11e235fa3e9ecc5d653f58db746da2f124ee61f3"
         }
@@ -35507,7 +35507,7 @@
         "lifecycleSha256": "3132328d97ad1a3b5e408539ae40c03608737c51fe114a9135242aec53157356",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "85c5d6277cbbce090c83eb0a639a6fab043876988f6d01179b3efdf2e38306a1",
+          "caseSha256": "07172594f6c19d4670ef98f751fdaa4953a2205eafaefa8f8753ab1ab3a6a2cb",
           "id": "test/admin-mfa-status.test.ts",
           "outcomeSha256": "03fcbc008204b26eb9518dfecb09f809f2577838738251bfe1b54a5ee499cc50"
         }
@@ -36146,7 +36146,7 @@
         "lifecycleSha256": "3132328d97ad1a3b5e408539ae40c03608737c51fe114a9135242aec53157356",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "ba0779f89bb970027eb4a5c85e85aa0f11879eaf89f2f2ddd7fd48b4987718ee",
+          "caseSha256": "fbf405030670f9e4e722429bcd45bfba7f3c1c0e016ddee91e6c9980d03b42be",
           "id": "test/admin-sso-config.test.ts",
           "outcomeSha256": "83619099fba3b2421b88e65596c23235a0f2c0928a4ef5c0733c408070ee3ada"
         }
@@ -36443,7 +36443,7 @@
         "lifecycleSha256": "3132328d97ad1a3b5e408539ae40c03608737c51fe114a9135242aec53157356",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "69a96441e80aec901fa0391a665b2afac64d4b650f8ab53015eec8e02c96a4f8",
+          "caseSha256": "32822fdbe0f1d37e27b944b6deaa41c7ed6ccf097097b18cf309fe1e1b6e9eaa",
           "id": "test/admin-auth-status.test.ts",
           "outcomeSha256": "664a6d584db094dcccc32cec4cf488a2c0f9d149808d3876999103b18a99687d"
         }
@@ -45798,7 +45798,7 @@
         "lifecycleSha256": "3132328d97ad1a3b5e408539ae40c03608737c51fe114a9135242aec53157356",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "51c0950b8dfba9674604519441756715a3ab16e1c00cac736f8b2ec4a5ec05c1",
+          "caseSha256": "5094f1e620ecec5b397b8bd246889d4e8c24d724cf83c8a0e222b2ea4cc6f862",
           "id": "test/admin-combos.test.ts",
           "outcomeSha256": "3be23c8f5d27ecd14f93d0738a492ddec5b9eb7fee4d29dcf3a5baf59ed42df8"
         }
@@ -48996,7 +48996,7 @@
         "lifecycleSha256": "3132328d97ad1a3b5e408539ae40c03608737c51fe114a9135242aec53157356",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "51c0950b8dfba9674604519441756715a3ab16e1c00cac736f8b2ec4a5ec05c1",
+          "caseSha256": "5094f1e620ecec5b397b8bd246889d4e8c24d724cf83c8a0e222b2ea4cc6f862",
           "id": "test/admin-combos.test.ts",
           "outcomeSha256": "1a035beee78f258404c17aee17d1453ded8a7502174061e513b914f86a7c9513"
         }
@@ -50353,7 +50353,7 @@
         "lifecycleSha256": "3132328d97ad1a3b5e408539ae40c03608737c51fe114a9135242aec53157356",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "51c0950b8dfba9674604519441756715a3ab16e1c00cac736f8b2ec4a5ec05c1",
+          "caseSha256": "5094f1e620ecec5b397b8bd246889d4e8c24d724cf83c8a0e222b2ea4cc6f862",
           "id": "test/admin-combos.test.ts",
           "outcomeSha256": "668d492e819afcc480957edc95095c7d7b5fbc8ef218f84a41329d12cad7804b"
         }
@@ -51663,7 +51663,7 @@
         "lifecycleSha256": "3132328d97ad1a3b5e408539ae40c03608737c51fe114a9135242aec53157356",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "51c0950b8dfba9674604519441756715a3ab16e1c00cac736f8b2ec4a5ec05c1",
+          "caseSha256": "5094f1e620ecec5b397b8bd246889d4e8c24d724cf83c8a0e222b2ea4cc6f862",
           "id": "test/admin-combos.test.ts",
           "outcomeSha256": "51df78e53aa255af88772afd7649ef9ba91e09ce664d006e015ba49b95c7267c"
         }
@@ -54349,7 +54349,7 @@
         "lifecycleSha256": "3132328d97ad1a3b5e408539ae40c03608737c51fe114a9135242aec53157356",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "51c0950b8dfba9674604519441756715a3ab16e1c00cac736f8b2ec4a5ec05c1",
+          "caseSha256": "5094f1e620ecec5b397b8bd246889d4e8c24d724cf83c8a0e222b2ea4cc6f862",
           "id": "test/admin-combos.test.ts",
           "outcomeSha256": "d7ffc407dfdbe413fa53c9b2a99d1a6a332ea100841284af7f4c34f3a6cd9845"
         }
@@ -65036,7 +65036,7 @@
         "lifecycleSha256": "3132328d97ad1a3b5e408539ae40c03608737c51fe114a9135242aec53157356",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "bcf73bed0bad6f64f2864b9989c32298bd3f152bcf87095b9673942f9dba065d",
+          "caseSha256": "e452b78421b76fe345463504614b39c1c3821eb913b53595116ee6bb63ab505a",
           "id": "test/admin-fallback-chains.test.ts",
           "outcomeSha256": "990b901a1ef77e2e09899318250e1fa5017b9d42d216681ec1e0e039607ae359"
         }
@@ -69361,7 +69361,7 @@
         "ingressSha256": "3c6de929a30db796d87aa1a6421ca32ec29e11b0acc21ec553156fb06d891bf6",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "8568be6f98a5242bf63941f020ff68078001565da1995aa519cbf348c9464004",
+          "caseSha256": "f9ec762b27c10066bcaed81a816a9aa0762b6730a5e45d6b5863706187dbccf9",
           "id": "test/admin-json-health-source.test.ts",
           "outcomeSha256": "1dfceb75c5a4f6ed3a635d029fedf913b7526771c37d8bcdf071f920a14f68e4"
         }
@@ -69599,7 +69599,7 @@
         "ingressSha256": "3c6de929a30db796d87aa1a6421ca32ec29e11b0acc21ec553156fb06d891bf6",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "70bce4282900b93121c08ad028e77377fd35229214432a6c3024fbd05b646b3d",
+          "caseSha256": "4aefa080e42c19ecf0e3c5345c7d4bbcba70ecbdbe15550ff48432b846684238",
           "id": "test/admin-degradation.test.ts",
           "outcomeSha256": "f0a24acf1431365d1a3f1bbe92824967e43ad367bea49a694621ac1b9cb31d14"
         }
@@ -70139,7 +70139,7 @@
         "lifecycleSha256": "3132328d97ad1a3b5e408539ae40c03608737c51fe114a9135242aec53157356",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "8568be6f98a5242bf63941f020ff68078001565da1995aa519cbf348c9464004",
+          "caseSha256": "f9ec762b27c10066bcaed81a816a9aa0762b6730a5e45d6b5863706187dbccf9",
           "id": "test/admin-json-health-source.test.ts",
           "outcomeSha256": "1c157efb14626d98b1c14fa8ade1212d1c1f87d229fce073a8d00a8599046a1e"
         }
@@ -71476,7 +71476,7 @@
         "lifecycleSha256": "3132328d97ad1a3b5e408539ae40c03608737c51fe114a9135242aec53157356",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "10014be4aa19dbf1f5fe0e78f14fc08101c6cfe829f11e7cce76adafd772f9fb",
+          "caseSha256": "55b72d636b29493efcf5cb227cb10933bc39404fcbf3a288078451cc900cee58",
           "id": "test/admin-keys.test.ts",
           "outcomeSha256": "f2d72e71a11762ac114008bf488cbd76b4b3c89f3a3ab7eab68bb1e628076b1f"
         }
@@ -81507,7 +81507,7 @@
         "lifecycleSha256": "3132328d97ad1a3b5e408539ae40c03608737c51fe114a9135242aec53157356",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "acf0bea72d5fcd2bb978fc8f0eba0693b748377fc96e27c5ef394e712c6cc823",
+          "caseSha256": "b9abd19e155e31e3db22c6a912f7839bbe0f741d64b5e80357a605d52a37cf1c",
           "id": "test/admin-model-capability-overrides.test.ts",
           "outcomeSha256": "da2834bc4bd430a77ac62e12e7bce49387617a44b8be286af4eeeeb3a6864d56"
         }
@@ -82258,7 +82258,7 @@
         "lifecycleSha256": "3132328d97ad1a3b5e408539ae40c03608737c51fe114a9135242aec53157356",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "64d2954ce30ccbb69563cb4a3156c2d04608416deac8fe670ae9deb76b9e975b",
+          "caseSha256": "947ee015bd8f7eacdd0c5153ab033e47163618d859474a2986b1d0fc9b293870",
           "id": "test/admin-model-combo-mappings.test.ts",
           "outcomeSha256": "cfe55b7c58b69885445b188ac2e2c087340302eb46ce6934fbb04dc92a8a176f"
         }
@@ -82978,7 +82978,7 @@
         "lifecycleSha256": "3132328d97ad1a3b5e408539ae40c03608737c51fe114a9135242aec53157356",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "64d2954ce30ccbb69563cb4a3156c2d04608416deac8fe670ae9deb76b9e975b",
+          "caseSha256": "947ee015bd8f7eacdd0c5153ab033e47163618d859474a2986b1d0fc9b293870",
           "id": "test/admin-model-combo-mappings.test.ts",
           "outcomeSha256": "5511450fe273fec0da4ba2788d092fe675c9421377ccc1b0b7095ecce01bbeca"
         }
@@ -90785,7 +90785,7 @@
         "lifecycleSha256": "3132328d97ad1a3b5e408539ae40c03608737c51fe114a9135242aec53157356",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "9afb8274dd7471df17271f954a21ef91ac5a1e481b5cfafd40ed3ae294e15ba6",
+          "caseSha256": "9c04b8605b4a387dcd0f2ff705873fca391593920e019c34ed5754ccbcbde8ac",
           "id": "test/admin-provider-nodes.test.ts",
           "outcomeSha256": "03681fcb5c98cb2e8417e441ead610fffffc145b7028272f0bbac9e344bc7c5b"
         }
@@ -91522,7 +91522,7 @@
         "lifecycleSha256": "3132328d97ad1a3b5e408539ae40c03608737c51fe114a9135242aec53157356",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "6c67025f6171279b2e42c779558d848003a1bd376e3743308543facf91de1ff7",
+          "caseSha256": "ec66e14e3aa5b852b082a45ea14fbdf7e610b368149c040b0916022cd72e0372",
           "id": "test/admin-provider-family.test.ts",
           "outcomeSha256": "d419646f848b42986a1f96e6e027582904b69856bc2ebe0fb0f6b267b89201f0"
         }
@@ -92609,7 +92609,7 @@
         "lifecycleSha256": "3132328d97ad1a3b5e408539ae40c03608737c51fe114a9135242aec53157356",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "6c67025f6171279b2e42c779558d848003a1bd376e3743308543facf91de1ff7",
+          "caseSha256": "ec66e14e3aa5b852b082a45ea14fbdf7e610b368149c040b0916022cd72e0372",
           "id": "test/admin-provider-family.test.ts",
           "outcomeSha256": "2ed9e0ac0587edca72f2905b85e9d1a61e90880ae616fce04857e28edee57e83"
         }
@@ -95294,7 +95294,7 @@
         "lifecycleSha256": "3132328d97ad1a3b5e408539ae40c03608737c51fe114a9135242aec53157356",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "ccd202058114f13ce1ddaa1a7f99e412ae90e200ebb5e9bb05372d5776f3bba5",
+          "caseSha256": "db0e4faf23f2708c634ec6d078c16931540d047427a9cc527a8be23a71f6d3c8",
           "id": "test/admin-provider-cc-alias.test.ts",
           "outcomeSha256": "5f4e0da20073879d7770b68f284224857cacfb89f7efae93f363ece6c72f6718"
         }
@@ -95904,7 +95904,7 @@
         "lifecycleSha256": "3132328d97ad1a3b5e408539ae40c03608737c51fe114a9135242aec53157356",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "9ce7d316d8b8be2ee09ad8c5a073c8490aa1076549f73475f71db511bfb92936",
+          "caseSha256": "aa202e49a814c4579364834a61bad7a9d98d34e2b3e1b1a2737c04d0ebe079c4",
           "id": "test/admin-provider-configuration.test.ts",
           "outcomeSha256": "0154ae64f1f17233c168e3c0e92a225d07c709ef4c0121f5f0efef36a03b5e7c"
         }
@@ -96592,7 +96592,7 @@
         "lifecycleSha256": "3132328d97ad1a3b5e408539ae40c03608737c51fe114a9135242aec53157356",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "9ce7d316d8b8be2ee09ad8c5a073c8490aa1076549f73475f71db511bfb92936",
+          "caseSha256": "aa202e49a814c4579364834a61bad7a9d98d34e2b3e1b1a2737c04d0ebe079c4",
           "id": "test/admin-provider-configuration.test.ts",
           "outcomeSha256": "31e114922c376536bdefa69966f5c9dd6ecb5c6c9ad4cc85f8bb68c664e1b5f7"
         }
@@ -109694,7 +109694,7 @@
         "lifecycleSha256": "3132328d97ad1a3b5e408539ae40c03608737c51fe114a9135242aec53157356",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "dc8b3c0c7bc1d910c7f915db415bfac85ab6bc8462660b0980dfb7310d24b927",
+          "caseSha256": "4a121cbe251a8f3016b639318f30be7b394b17654dcf2b9348f96dd249b214c1",
           "id": "test/admin-cache-metrics.test.ts",
           "outcomeSha256": "843565a84e0835b646d08c0351a94c59f71fcb81a9a9b9a8fc38548bb5dcf1b7"
         }
@@ -110489,7 +110489,7 @@
         "lifecycleSha256": "3132328d97ad1a3b5e408539ae40c03608737c51fe114a9135242aec53157356",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "4e8ecdab79138b3bfed54def04eea5a5964dd5b5107935cbdaf68a19df4fcbb4",
+          "caseSha256": "118fa4093abc96f4e8d22ba2c76ecdb73c239076926a1d474cd28b2fd916d3a9",
           "id": "test/admin-cc-discovery-metrics.test.ts",
           "outcomeSha256": "4bbe2c9f25a399915b98c2f9914c5cc55bbe0e8dc2bb34b461bffe4fe101cde0"
         }
@@ -117442,7 +117442,7 @@
         "lifecycleSha256": "3132328d97ad1a3b5e408539ae40c03608737c51fe114a9135242aec53157356",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "3fe5f1d7ec2bf89c31b03ef221d5859d7d2e4acac400d43e266be2a2e938a942",
+          "caseSha256": "e71d896df6ebab7a5c4cf92f6775ff328ab5fa2b7e11d82c9e6b0e097448f790",
           "id": "test/admin-proxies.test.ts",
           "outcomeSha256": "6a5a30f012cd2acafff02b5a51b519cc9e204e99032c725ac57b8b8edbb94104"
         }
@@ -118149,7 +118149,7 @@
         "lifecycleSha256": "3132328d97ad1a3b5e408539ae40c03608737c51fe114a9135242aec53157356",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "3fe5f1d7ec2bf89c31b03ef221d5859d7d2e4acac400d43e266be2a2e938a942",
+          "caseSha256": "e71d896df6ebab7a5c4cf92f6775ff328ab5fa2b7e11d82c9e6b0e097448f790",
           "id": "test/admin-proxies.test.ts",
           "outcomeSha256": "79ea42053da643c0c10384406727b4032e9dfbb3c0fe107a34054d2972270436"
         }
@@ -121472,7 +121472,7 @@
         "lifecycleSha256": "3132328d97ad1a3b5e408539ae40c03608737c51fe114a9135242aec53157356",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "f4e90af3a3846b655e61f461b5ffd14fbc55b9b8760197618cded84d9acdfb27",
+          "caseSha256": "63519898641691bdd7521376a25f415a8a6eb85f5d23c86af6c44afbb437a1b0",
           "id": "test/admin-settings-source.test.ts",
           "outcomeSha256": "60e6bf086f5251f2c19b6bf636e2b868ed51f375a032424fd757bbca64760653"
         }
@@ -122427,7 +122427,7 @@
         "lifecycleSha256": "3132328d97ad1a3b5e408539ae40c03608737c51fe114a9135242aec53157356",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "6f671e16ce22834da99ca81896d1e590ef052bf770affb75f3b9034b311aef87",
+          "caseSha256": "9960b2910f2b17996b89b61033607be2b5e2945f2d595c70766e2355d212b3f8",
           "id": "test/admin-require-login.test.ts",
           "outcomeSha256": "f743762d717404e2fe8b35df04433ae0f8a976f95b487dbbc21a6b8382bca336"
         }
@@ -157531,7 +157531,7 @@
         "ingressSha256": "3c6de929a30db796d87aa1a6421ca32ec29e11b0acc21ec553156fb06d891bf6",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "dfbbf0272026e8077af5be83b542c491a6d0befde9553e29f0a39318e101c3ee",
+          "caseSha256": "d450aa687a463f78007ff6775869966be789a502d578766b4d9b4104c309d83e",
           "id": "test/admin-health-source.test.ts",
           "outcomeSha256": "1844a34f4ed08002e481ae0a9758ebed6f9edd2d4cf1e39eeeb8942a67742f28"
         }
@@ -158638,7 +158638,7 @@
         "ingressSha256": "3c6de929a30db796d87aa1a6421ca32ec29e11b0acc21ec553156fb06d891bf6",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "dfbbf0272026e8077af5be83b542c491a6d0befde9553e29f0a39318e101c3ee",
+          "caseSha256": "d450aa687a463f78007ff6775869966be789a502d578766b4d9b4104c309d83e",
           "id": "test/admin-health-source.test.ts",
           "outcomeSha256": "f4c247fd87795d3895c298eed058e66bb065eb97f4f6703059ac06a5d6f93c40"
         }
@@ -198153,7 +198153,7 @@
         "lifecycleSha256": "3132328d97ad1a3b5e408539ae40c03608737c51fe114a9135242aec53157356",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "bcf73bed0bad6f64f2864b9989c32298bd3f152bcf87095b9673942f9dba065d",
+          "caseSha256": "e452b78421b76fe345463504614b39c1c3821eb913b53595116ee6bb63ab505a",
           "id": "test/admin-fallback-chains.test.ts",
           "outcomeSha256": "0c42e1b8ae46623306b4cc3af7a5f1e135122098b431545e80a2fbb64cf790bc"
         }
@@ -209640,7 +209640,7 @@
         "lifecycleSha256": "3132328d97ad1a3b5e408539ae40c03608737c51fe114a9135242aec53157356",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "64d2954ce30ccbb69563cb4a3156c2d04608416deac8fe670ae9deb76b9e975b",
+          "caseSha256": "947ee015bd8f7eacdd0c5153ab033e47163618d859474a2986b1d0fc9b293870",
           "id": "test/admin-model-combo-mappings.test.ts",
           "outcomeSha256": "459acd820fd4ebfbe3caa4c5bbe61b02ff0dea72c36da2057eab87a88c1d0b1b"
         }
@@ -300197,7 +300197,7 @@
         "lifecycleSha256": "3132328d97ad1a3b5e408539ae40c03608737c51fe114a9135242aec53157356",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "64d2954ce30ccbb69563cb4a3156c2d04608416deac8fe670ae9deb76b9e975b",
+          "caseSha256": "947ee015bd8f7eacdd0c5153ab033e47163618d859474a2986b1d0fc9b293870",
           "id": "test/admin-model-combo-mappings.test.ts",
           "outcomeSha256": "2413727fc49a4fb3d87f89eb44ad95ebe096196feef07832cfb1ef9ffcf56fb6"
         }
@@ -303528,7 +303528,7 @@
         "lifecycleSha256": "3132328d97ad1a3b5e408539ae40c03608737c51fe114a9135242aec53157356",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "9ce7d316d8b8be2ee09ad8c5a073c8490aa1076549f73475f71db511bfb92936",
+          "caseSha256": "aa202e49a814c4579364834a61bad7a9d98d34e2b3e1b1a2737c04d0ebe079c4",
           "id": "test/admin-provider-configuration.test.ts",
           "outcomeSha256": "97ef6353cdcbb5abce564c5a7fdb4739b00e37237f3ba20a08018049bb7f6939"
         }
@@ -304112,7 +304112,7 @@
         "lifecycleSha256": "3132328d97ad1a3b5e408539ae40c03608737c51fe114a9135242aec53157356",
         "releaseCommit": "191dce8d534ceb56c28a08e71381284a9a87838f",
         "test": {
-          "caseSha256": "9ce7d316d8b8be2ee09ad8c5a073c8490aa1076549f73475f71db511bfb92936",
+          "caseSha256": "aa202e49a814c4579364834a61bad7a9d98d34e2b3e1b1a2737c04d0ebe079c4",
           "id": "test/admin-provider-configuration.test.ts",
           "outcomeSha256": "fa3f91fcc36b8993e00ef1cce6ed4c772dfa7dd769b462bdbf6e56392af88750"
         }
