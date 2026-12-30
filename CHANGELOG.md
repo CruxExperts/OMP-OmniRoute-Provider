@@ -2,6 +2,17 @@
 
 All notable changes to OMP OmniRoute Provider are recorded here.
 
+## 1.3.3
+
+- Add support for [Oh My Pi 19.9.x](https://github.com/can1357/oh-my-pi/releases/tag/v19.9.0)
+  (`>=19.9.0 <19.10.0`) without changing previously supported host ranges or
+  the development SDK and gateway pins.
+- Keep the final administration question visible by compacting the redacted
+  preview. You still need to type `APPLY` and confirm the change.
+- OMP 19.9 removes the host's legacy image and speech tools. This does not
+  change the plugin's `/omniroute` commands. See the [upgrade guide](docs/upgrading.md)
+  if your own workflows use those tools.
+
 ## 1.3.2
 
 - A missed catalog check after a long run no longer produces an error followed

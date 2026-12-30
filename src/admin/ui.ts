@@ -45,9 +45,9 @@ function cachedPlans(options: AdminUiOptions): Map<string, AdminPlanHandle> {
 export function rememberAdminPlan(options: AdminUiOptions, plan: AdminPlanHandle): void {
   cachedPlans(options).set(plan.planId, plan);
 }
-function safeDisplay(value: unknown): string {
+function safeDisplay(value: unknown, indent = 2): string {
   try {
-    return JSON.stringify(value, (_key, child) => typeof child === "string" ? child.replace(/[\u0000-\u001f\u007f]/g, character => `\\u${character.charCodeAt(0).toString(16).padStart(4, "0")}`) : child, 2) ?? "[unavailable]";
+    return JSON.stringify(value, (_key, child) => typeof child === "string" ? child.replace(/[\u0000-\u001f\u007f]/g, character => `\\u${character.charCodeAt(0).toString(16).padStart(4, "0")}`) : child, indent) ?? "[unavailable]";
   } catch {
     return "[unavailable]";
   }
@@ -101,7 +101,7 @@ function redactPreview(preview: AdminPreview, registry: OperationRegistry): stri
     ...(preview.visibilityLimits === undefined ? {} : { visibilityLimits: preview.visibilityLimits }),
     consequence: preview.consequence,
     confirmationRequired: preview.confirmationRequired,
-  });
+  }, 0);
 }
 
 async function rememberCredential(options: AdminUiOptions): Promise<void> {
@@ -180,13 +180,15 @@ async function applyPlan(options: AdminUiOptions, context: AdminContext, planId:
   }
   const preview = plan.preview;
   const registry = operationRegistry(options);
-  notify(context, `Exact administration target and redacted change:\n${redactPreview(preview, registry)}\nThis preview will be re-read for drift before dispatch.`, "warning");
+  // A multi-line JSON tree can push the question out of OMP's confirmation dialog.
+  const change = redactPreview(preview, registry);
+  notify(context, `Exact administration target and redacted change:\n${change}\nThis preview will be re-read for drift before dispatch.`, "warning");
   const typed = await askText(context, `Type APPLY to confirm plan ${planId}`);
   if (typed !== "APPLY") {
     notify(context, "administration apply denied; no request was sent", "warning");
     return;
   }
-  const confirmed = await context.ui.confirm("Apply administration plan", `${redactPreview(preview, registry)}\n\nConfirm this exact target, side effect, and irreversible consequence?`);
+  const confirmed = await context.ui.confirm("Apply administration plan", `${change}\n\nConfirm this exact target, side effect, and irreversible consequence?`);
   if (!confirmed) {
     notify(context, "administration apply cancelled; no request was sent", "warning");
     return;

@@ -4,11 +4,16 @@ Use an exact released GitHub tag when upgrading. Check the release notes and the
 [generated compatibility reference](reference/generated.md) first. Preserve your
 OMP profile using your normal private backup procedure before a migration.
 
-For OMP 19.8.x, use provider 1.3.2. You can keep the same provider tag for
-patch updates within a supported OMP line. Check the compatibility reference
-before switching feature lines. OMP
-19.4.x users upgrading from provider 1.0.5 get the extension loading and guided
-sign-in fixes introduced in 1.1.0.
+For OMP 19.9.x, use provider 1.3.3. The previously supported OMP lines remain
+supported. Patch updates within a supported line ordinarily do not require a
+provider update; check the compatibility reference before switching feature lines.
+
+[OMP 19.9.0](https://github.com/can1357/oh-my-pi/releases/tag/v19.9.0) removes
+the host's `generate_image` and `tts` tools. If your own workflows call them,
+migrate to `media.image.gen`, `media.image.edit`, or `media.speech.speak` in
+OMP's `eval` tool as appropriate. Check the host's `media.enabled` setting and
+media approval rules. The plugin's `/omniroute` commands do not use the removed
+tools and do not need this migration.
 
 Version 1.2.0 reads thinking levels from OmniRoute for both direct models and
 combos. If you added local entries to supply missing levels, compare
@@ -16,7 +21,7 @@ combos. If you added local entries to supply missing levels, compare
 capability overrides. Preserve connection settings and intentional routing rules.
 
 ```text
-omp plugin install https://github.com/CruxExperts/OMP-OmniRoute-Provider#v1.3.2
+omp plugin install https://github.com/CruxExperts/OMP-OmniRoute-Provider#v1.3.3
 ```
 
 Restart OMP, run `/omniroute`, and refresh discovery. The GitHub release does not imply npm publication. The package identity and

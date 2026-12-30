@@ -286,6 +286,7 @@ test("apply confirmation renders the observed target and visibility limits with 
     },
   };
   const messages: string[] = [];
+  let confirmation = "";
   let applyCalls = 0;
   const executor = {
     apply: async () => { applyCalls += 1; return { status: "unknown" as const, plan }; },
@@ -297,11 +298,19 @@ test("apply confirmation renders the observed target and visibility limits with 
     hasUI: true,
     ui: {
       custom: async () => "APPLY",
-      confirm: async (_title: string, body: string) => { messages.push(body); return true; },
+      confirm: async (_title: string, body: string) => { confirmation = body; messages.push(body); return true; },
       notify: (message: string) => { messages.push(message); },
     },
   };
   await handler("apply p-visible-target", context as never);
+  const [summary, separator, question] = confirmation.split("\n");
+  expect(JSON.parse(summary!)).toMatchObject({
+    operation: descriptor.operationId,
+    visibilityLimits: plan.preview.visibilityLimits,
+    consequence: plan.preview.consequence,
+  });
+  expect(separator).toBe("");
+  expect(question).toBe("Confirm this exact target, side effect, and irreversible consequence?");
   const display = messages.join("\n");
   expect(display).toContain("observedTarget");
   expect(display).toContain("visibilityLimits");
